@@ -1,0 +1,98 @@
+# CLAUDE.md – Couch Console
+
+@AGENTS.md
+
+AGENTS.md enthält die verbindlichen Architekturregeln (Codex-Zeit). Diese Datei ergänzt, wie der Code
+tatsächlich aufgebaut ist und wie neue Minispiele hinzukommen. UI-Texte, Kommentare in Spielen, README und
+Commit-Messages auf Deutsch.
+
+## Befehle
+- `npm ci` – Installation (Node.js ≥ 24; Server läuft per nativer Type-Stripping direkt als `.ts`)
+- `npm start` – Vite-Build + Server auf Port 3000 (`PORT`, `PUBLIC_BASE_URL` optional). Kein Watch-Modus:
+  nach Änderungen neu starten.
+- `npm run typecheck` · `npm run build` · `npm test` (node:test, `tests/*.test.ts`) – vor jedem Abschluss alle drei.
+- README-Abschnitt „Prüfungen“ nur um tatsächlich ausgeführte Prüfungen ergänzen.
+- `node scripts/bomb-browser.mjs full|eight` – Browserdurchlauf der Bombe in Chrome headless gegen einen laufenden
+  Server (`BASE_URL`, `CHROME`). Vorlage für UI-Prüfungen weiterer Spiele: Views aus Socket.IO-Frames lesen, über
+  die Oberfläche klicken, Screenshots ansehen.
+
+## Architektur in Kürze
+- `src/server/index.ts`: Express liefert `dist/` und `/join/:code`, `/host/:code`; Socket.IO auf demselben Port.
+- `src/server/lobby.ts`: gesamte Raum-/Sitzungsverwaltung und Dispatch aller Socket-Events.
+  `Room.members[0]` ist der Host (seat 0), Spieler sind `members.slice(1)`, `seat` = Index, Plätze werden nie frei.
+  `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
+- Single Source of Truth ist die Spielinstanz am Server (`room.duel | room.quiz | room.hunt | room.bomb`). Höchstens eine aktiv.
+  Kein Spiel im Raum = Lobby/Spielauswahl.
+- Nach jeder Änderung ruft das Spiel `notify()` → `update(room)` → jede Verbindung erhält `view` mit der
+  vollständigen, rollenspezifischen `View` (`role: "host" | "player"`). Clients halten keinen eigenen Spielzustand.
+- `src/shared/protocol.ts`: `View`, `ClientEvents`, `ServerEvents`, Spielzustandstypen. `src/shared/fair.ts`:
+  Lampionjagd-Geometrie, die Server, TV und Handy gemeinsam nutzen. `src/shared/bomb.ts`: Typen, Konstanten
+  und `ruleText()` der Bombenentschärfung.
+- Bombenentschärfung: `src/server/bombGen.ts` (Seed-PRNG, `generate`, `accepts` als einzige Wertung, `check`
+  zählt alle Bestätigungen durch), `src/server/bomb.ts` (Zustandsautomat mit 100-ms-Takt, `online(seat)`-Callback
+  für Überbrücken und Host-Pause). Neue Regelvorlagen immer über `check` absichern, siehe `tests/bomb-gen.test.ts`.
+- `src/client/main.tsx`: ein globaler Socket, `App` routet anhand von `view.role` und dem aktiven Spielfeld
+  auf Bildschirm- oder Controllerkomponente; enthält auch Host-Lobby und Spielauswahl.
+
+## Sitzung, Reconnect, Disconnect
+- `enter` mit `create | join | resume` → Antwort `{ token, view }` oder `{ error }` (deutsche Fehlermeldung).
+- Token liegt in `localStorage` unter `couch:/host/CODE` bzw. `couch:/join/CODE`; niemals in URL, QR-Code oder Logs.
+- Neue Verbindung derselben Sitzung trennt die alte (`previous.disconnect(true)`); Handler prüfen immer
+  `active?.connection === socket`, damit späte Disconnects die neue Verbindung nicht abmelden.
+- Disconnect setzt nur `connection = undefined` (Offline). Spiele laufen weiter; Timer liegen am Server.
+
+## Lebenszyklus eines Minispiels
+1. Lobby: kein Spiel im Raum, Spieler wählen Figur (`character`, nur ohne laufendes Spiel).
+2. Host sendet `start(previousId, kind, …)`. Server prüft: Host-Sitzung, `previousId` = ID des aktuellen Spiels,
+   dessen `phase === "finished"` (oder kein Spiel), ≥ 2 Online-Spieler. Teilnehmer = zu diesem Zeitpunkt online.
+3. Optionale Vorphase (z. B. Hunt `brief`: Karte/Rollen), dann Runden mit Server-Timern.
+4. `phase: "finished"` → Endstand. Revanche = `start(id, gleicher kind)` → neue Instanz, neue ID, Punkte 0.
+   `start(id, "lobby")` löscht das Spiel → zurück zur Spielauswahl.
+5. Spätere Beitritte sehen „Du bist bei der nächsten Partie dabei.“
+
+## Neues Minispiel hinzufügen (Checkliste)
+Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `src/client/Duel.tsx`,
+`src/client/duel/`, `tests/duel.test.ts`).
+1. **Server** `src/server/<spiel>.ts`: Klasse mit `constructor(players: {seat,name}[], notify)`, `id = randomUUID()`,
+   `phase` inkl. `"finished"`, `view(seat)` für rollenspezifische Daten (geheime Infos pro Seat filtern).
+   Jede Eingabemethode prüft Spiel-ID, Runde, Phase und Teilnahme (`seat` in Teilnehmern) und ignoriert alles
+   andere stillschweigend. Timer mit `.unref()` und `clearTimeout`/`clearInterval` sauber halten.
+   Zufall über `node:crypto` (`randomInt`, `randomUUID`).
+2. **Protokoll** `src/shared/protocol.ts`: `<Spiel>State`-Typ, optionales Feld in `View`, neues Event in
+   `ClientEvents`, `kind` in `start` erweitern. Nur erasable TypeScript (kein `enum`, keine Parameter-Properties),
+   Importe mit `.ts`-Endung, `import type` für Typen.
+3. **Lobby** `src/server/lobby.ts`: Feld in `Room`, in `view()` für Host und Spieler, `kind` in `start` validieren,
+   andere Spiele beim Start löschen, Event-Handler mit `active?.connection === socket`-Guard; Identität immer aus
+   der Sitzung (`active.seat`), nie aus dem Payload. Payloads wie untrusted Input validieren.
+4. **Client** `src/client/<Spiel>.tsx` (+ Unterordner `src/client/<spiel>/` mit eigener CSS-Datei):
+   `<Spiel>Screen` (TV, erhält `players` und Start/Revanche-Callback) und `<Spiel>Pad` (Handy, erhält `player`,
+   `available` und Aktions-Callbacks). In `main.tsx` routen und in der Spielliste von `Host` eintragen.
+5. **Tests** `tests/<spiel>.test.ts`: Regeln mit `t.mock.timers` und ggf. gemocktem `performance.now`;
+   Socket-Ablauf nach Muster `tests/lobby.test.ts` / `tests/hunt-socket.test.ts`.
+6. **README**: Spielregeln-Abschnitt und tatsächlich ausgeführte Prüfungen ergänzen.
+
+## Mobile-/UI-Regeln
+- Deutschsprachig, große Touchflächen, lesbar auf ~390 × 844 (Handy) und 1280 × 720 (TV). Beide prüfen.
+- Controls bei `!available` (offline oder Verbindungsaufbau) deaktivieren und Status sichtbar machen.
+- Zeitkritische Taps: `onPointerDown` (sofort) plus `onClick` mit `e.detail === 0` (Tastatur); kein reines `onClick`.
+- Hochfrequente Eingaben (Stick, Buzzer) über `socket.volatile.emit`, einzelne wichtige Aktionen normal emitten.
+- Spielflächen: `touch-action: none|manipulation`, `user-select: none`, `-webkit-tap-highlight-color: transparent`,
+  Kontextmenü unterdrücken, `svh`/`dvh` statt `vh`, `env(safe-area-inset-*)` beachten.
+- Feedback nur aus Serverzustand anzeigen (kein optimistisches Punktezählen). `aria-live` für Statusänderungen.
+- Globale Styles in `src/client/style.css` treffen nackte Elemente (`button`, `section`, `em`, `b`, `i`) –
+  eigene Komponenten unter einer Spielklasse scopen und bewusst überschreiben. `<i>` nicht als Deko-Element
+  verwenden (wird gedreht und gelb). Klassennamen wie `.finale` nicht für Phase und Modul doppelt vergeben.
+- Quelldateien haben im Arbeitsverzeichnis CRLF (`core.autocrlf=true`); beim Skript-Editieren erhalten.
+- Farbe je Spielerplatz konsistent zwischen TV und Handy (siehe `colors` in `src/client/duel/Booths.tsx`).
+- Figuren über `Avatar`/`Face` aus `src/client/Character.tsx`.
+- 3D (Three.js) nur auf dem TV: per dynamischem `import()` laden, bei Fehler oder `webglcontextlost` auf
+  SVG/2D-Fallback wechseln, `dispose()` beim Unmount, `prefers-reduced-motion` respektieren. Handys laden kein 3D.
+
+## Bekannte Altlasten (beim Anfassen beachten, nicht ungefragt refaktorieren)
+- Kein Spiel-Registry/Interface: jedes Spiel erfordert Änderungen in `lobby.ts`, `protocol.ts` und `main.tsx`.
+- `start` hat den Default-`kind` `"duel"`; die Duel-Revanche verlässt sich darauf. Der 4. Parameter `hard`
+  gilt nur für die Bombe.
+- Quiz und Schätzspiel teilen sich `Quiz` (`mode`), Hunt hat ein eigenes `hunt`-Event für die Vorphase.
+- Räume/Sitzungen werden nie aufgeräumt; Plätze verlassener Spieler bleiben belegt.
+- Geht der Host-Token im Browser verloren, ist der Raum verwaist (nur der ursprüngliche Host-Browser kann fortsetzen).
+- `update(room)` sendet stets alle Views an alle; Lampionjagd tut das mit 25 Hz. Für Echtzeitspiele Payload klein halten.

@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem Beitritt könnt ihr zwischen Lampionjagd, Quizduell, Schätzspiel und Reaktionsduell wählen.
+Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem Beitritt könnt ihr zwischen Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell und Bombenentschärfung wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -96,6 +96,23 @@ Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe am
 4. Wer während der Partie neu beitritt, wartet bis zur Revanche. Dafür den bisherigen Link oder die Startseite mit dem Raumcode verwenden. Beim Neuladen bleibt der eigene Punktestand erhalten. Die Uhr läuft weiter.
 5. Nach fünf Runden zeigt der Laptop den Endstand. Bei gleicher Höchstpunktzahl gibt es einen Gleichstand. **Revanche** startet mit den aktuell verbundenen Spielern im selben Raum und setzt die Punkte zurück.
 
+## Bombenentschärfung
+
+Kooperativ für zwei bis acht Personen. Der Fernseher zeigt die Bombe, den Countdown, die Fehlerlampen und pro Person eine Regelzeile. Jedes Handy zeigt ein eigenes Modul und eine Plakette mit Farbe, Symbol und Zahl. Die eigene Regel steht nur am Fernseher und braucht fast immer die Plakette einer anderen Person. Ihr müsst also miteinander reden.
+
+1. Am Laptop **Bombenentschärfung starten** wählen. **Mit Namen** (Standard) nennt in jeder Regel, wessen Plakette ihr braucht, etwa „Schneide das Kabel in der Farbe von Ben“. **Mit Merkmalen** sagt ab Zünder 2 zum Beispiel „vom Herz“ oder „von der 5“. Dann ruft ihr durchs Wohnzimmer, wer diese Plakette hat.
+2. Die Bombe hat drei Zünder mit 45, 35 und 30 Sekunden. Vor jedem Zünder habt ihr drei Sekunden zum Anschauen. Es gibt drei Module:
+   - **Kabel:** das richtige Kabel antippen und **Schneiden**.
+   - **Schalter:** stellen und **Einrasten**.
+   - **Code-Schloss:** Ziffern mit ▲ und ▼ einstellen und **Öffnen**.
+
+   Nur das Bestätigen zählt. Vorher dürft ihr beliebig umstellen.
+3. Jede falsche Bestätigung leuchtet rot, kostet fünf Sekunden und zündet eine von drei Fehlerlampen. Die dritte Lampe oder eine abgelaufene Zeit lässt die Bombe als Konfettiwolke platzen. Der Fernseher zeigt dann für jedes offene Modul die richtige Lösung.
+4. Nach Zünder 3 kommt das Finale: Alle halten den großen Knopf zwei Sekunden lang gleichzeitig gedrückt. Danach gibt es je nach Fehlerzahl bis zu drei Sterne. **Neue Bombe** erzeugt mit denselben Regeln eine frische Bombe.
+5. Wer länger als fünf Sekunden offline ist, wird für den aktuellen Zünder überbrückt. Seine Plakette erscheint dann am Fernseher, damit alle Regeln lösbar bleiben. Verliert der Fernseher die Verbindung, pausiert die Bombe, bis er zurück ist. Später Beitretende spielen ab der nächsten Bombe mit.
+
+Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes Modul alle möglichen Bestätigungen durch, also bis zu 729 Codes, und verwirft jede Bombe, bei der nicht genau eine Bestätigung stimmt. Verworfen wird auch eine Bombe, bei der eine Plakette ungenutzt bleibt oder eine Regel keine fremde Plakette braucht.
+
 ## Prüfungen
 
 ```sh
@@ -127,5 +144,30 @@ In der Cloud mit Node.js 24 bestanden:
 - In Chromium über Raum erstellen und Handy-Beitritt mit simulierten Controllern durchgespielt. Nach 8 + 90 Sekunden gewann der Fuchs. Eine Revanche mit getauschten Rollen endete durch Fang. Die letzte Warnphase löste die rote Anzeige und Web-Audio-Töne aus. Der Fuchs hinter dem blauen Stand blieb auf dem Plan sichtbar und auf dem TV verborgen.
 - Gerenderte Ansichten für einen bis vier Dachse bei 1280 × 720 und den privaten Plan bei 390 × 844 geprüft. Die 3D-Ansicht lädt nur am TV. Sie nutzt einen WebGL-Kontext, räumlich gebündelte Modelle, vorberechnete Beleuchtung, vereinfachte Fernmodelle und adaptive Auflösung.
 - In einer 6,5-sekündigen Stichprobe mit vier bewegten Kameras erreichte Chromium in der Cloud mit SwiftShader rund 16 Bilder pro Sekunde bei reduzierter interner Auflösung. Das ist noch nicht flüssig. Die Leistung auf einem Laptop mit Grafikbeschleunigung und die Steuerung im echten WLAN sind offen.
+
+### Abnahme der Bombenentschärfung
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (29 Tests) bestanden.
+- Generatortests über 40 Seeds × 2–8 Spieler × 3 Zünder × beide Regelarten. Geprüft werden eindeutige Lösung, eindeutige Verweise, Bedarf an fremden Plaketten, Determinismus und Textlänge. Ein zusätzlicher Lauf mit 300 Seeds (12.600 Bomben) fand keine ungültige Bombe.
+- Regeltests mit simulierter Zeit decken Intro, drei Zünder, Finale mit Loslassen, Fehlerstrafe, Sperre gegen Doppeltipps, Explosion durch Fehler und Zeitablauf, ungültige und veraltete Eingaben, Überbrücken nach fünf Sekunden und Pause ohne Fernseher ab.
+- Der Socket.IO-Test prüft Gastrechte und dass Spieler weder Regeln noch fremde Plaketten oder Lösungen erhalten. Außerdem prüft er späten Beitritt, Wiederverbindung mit erhaltenem Modul und eine richtige Eingabe über den Socket.
+- Mit Chrome headless und mehreren Browserprofilen durchgespielt, das TV bei 1280 × 720 und die Handys bei 390 × 844. Die Eingaben liefen über die Oberfläche:
+  - drei Handys mit Namensregeln über drei Zünder, einen Fehler, Finale, Entschärfung und Revanche,
+  - acht Handys mit Merkmal-Regeln und einem 16-stelligen Namen bis zur Explosion durch drei Fehler.
+  
+  Es gab keine Konsolenfehler und keinen Überlauf.
+
+  Der Lauf ist als Skript nachvollziehbar. Er braucht einen laufenden Server und Chrome:
+
+  ```bash
+  npm start
+  node scripts/bomb-browser.mjs full    # 3 Handys, Namensregeln, Entschärfung und Revanche
+  node scripts/bomb-browser.mjs eight   # 8 Handys, Merkmal-Regeln, Explosion
+  ```
+
+  `BASE_URL` setzt eine andere Serveradresse, `CHROME` den Pfad zur Chrome-Binary. Ein optionales zweites Argument wählt den Ordner für die Screenshots. Bei Konsolenfehlern, Überlauf oder Abbruch endet das Skript mit Exit-Code 1.
+- Noch offen sind der Test mit echten Handys im WLAN, die Lautstärke der Töne und die Vibration (nur Android).
 
 Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.

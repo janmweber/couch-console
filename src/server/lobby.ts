@@ -3,6 +3,7 @@ import { Hunt } from "./hunt.ts";
 import { isCharacter } from "../shared/protocol.ts";
 import { Quiz } from "./quiz.ts";
 import { Duel } from "./duel.ts";
+import { Bomb } from "./bomb.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -18,6 +19,7 @@ type Session = {
   connection?: Connection;
 };
 type Room = {
+  bomb?: Bomb;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -89,6 +91,7 @@ export function attachLobby(server: HttpServer, base: string) {
     return seat === 0
       ? {
           role: "host",
+          bomb: room.bomb?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -98,6 +101,7 @@ export function attachLobby(server: HttpServer, base: string) {
         }
       : {
           role: "player",
+          bomb: room.bomb?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -170,20 +174,22 @@ export function attachLobby(server: HttpServer, base: string) {
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.quiz || room.duel || room.hunt) return;
+      if (room.quiz || room.duel || room.hunt || room.bomb) return;
       active.character = value;
       update(room);
     });
-    socket.on("start", (previousId, kind = "duel", topics) => {
+    socket.on("start", (previousId, kind = "duel", topics, hard) => {
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
-      const previous = room.duel?.state ?? room.quiz ?? room.hunt;
+      const previous =
+        room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb;
       if (
         (previous?.id ?? null) !== previousId ||
         (previous && previous.phase !== "finished")
       )
         return;
       if (kind === "lobby") {
+        delete room.bomb;
         delete room.hunt;
         delete room.quiz;
         delete room.duel;
@@ -194,11 +200,26 @@ export function attachLobby(server: HttpServer, base: string) {
         kind !== "hunt" &&
         kind !== "quiz" &&
         kind !== "estimate" &&
-        kind !== "duel"
+        kind !== "duel" &&
+        kind !== "bomb"
       )
         return;
       const players = room.members.slice(1).filter((p) => p.connection);
       if (players.length < 2) return;
+      if (kind === "bomb") {
+        delete room.hunt;
+        delete room.quiz;
+        delete room.duel;
+        room.bomb = new Bomb(
+          players,
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+          hard === true,
+        );
+        update(room);
+        return;
+      }
+      delete room.bomb;
       if (kind === "hunt") {
         if (players.length > 5) return;
         const prev = room.hunt?.members;
@@ -263,6 +284,10 @@ export function attachLobby(server: HttpServer, base: string) {
     socket.on("answer", (id, round, choice) => {
       if (active?.connection === socket)
         active.room.quiz?.answer(active.seat, id, round, choice);
+    });
+    socket.on("defuse", (id, stage, move) => {
+      if (active?.connection === socket && active.seat)
+        active.room.bomb?.move(active.seat, id, stage, move);
     });
     socket.on("press", (id, round) => {
       if (active?.connection === socket)
