@@ -1,0 +1,84 @@
+import type { HuntView, Command } from "./fair.ts";
+export const characters = [
+  "Fuchs",
+  "Panda",
+  "Hase",
+  "Katze",
+  "Koala",
+  "Frosch",
+  "Bär",
+  "Pinguin",
+] as const;
+export function isCharacter(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value < characters.length
+  );
+}
+export type Action =
+  | { type: "create" }
+  | { type: "join"; character?: number; code: string; name: string }
+  | { type: "resume"; token: string };
+export type Player = {
+  character: number;
+  name: string;
+  online: boolean;
+  seat: number;
+};
+export type View = {
+  hunt?: HuntView;
+  code: string;
+  duel?: DuelState;
+  quiz?: QuizState;
+} & (
+  | { role: "host"; link: string; players: Player[] }
+  | { role: "player"; player: Player; count: number }
+);
+export type Reply = { error: string } | { token: string; view: View };
+export interface ClientEvents {
+  hunt: (id: string, cmd: Command, seat?: number) => void;
+  steer: (id: string, x: number, z: number, jump: boolean) => void;
+
+  character: (value: number) => void;
+  start: (
+    previousId: string | null,
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "lobby",
+  ) => void;
+  answer: (id: string, round: number, choice: number) => void;
+  press: (id: string, round: number) => void;
+  enter: (action: Action, reply: (result: Reply) => void) => void;
+}
+export interface ServerEvents {
+  view: (view: View) => void;
+}
+
+export const rounds = 5;
+export type DuelState = {
+  id: string;
+  round: number;
+  phase: "waiting" | "go" | "result" | "finished";
+  scores: { seat: number; name: string; points: number; early: boolean }[];
+  winner?: number;
+};
+
+export type QuizState = {
+  mode: "quiz" | "estimate";
+  id: string;
+  round: number;
+  phase: "question" | "reveal" | "finished";
+  question: string;
+  options: string[];
+  seconds: number;
+  choice?: number;
+  correct?: number;
+  scores: {
+    seat: number;
+    name: string;
+    points: number;
+    answered: boolean;
+    guess?: number;
+    right?: boolean;
+  }[];
+};

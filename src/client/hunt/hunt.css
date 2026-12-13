@@ -1,0 +1,359 @@
+.games button:first-child {
+  background: #342863;
+  color: #ffe2ae;
+}
+.hunt {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 20%, #39346e, #13112b 80%);
+  color: #fff3d4;
+  overflow: auto;
+  overscroll-behavior: none;
+  display: grid;
+  place-items: center;
+}
+.hunt-card {
+  width: min(94vw, 610px);
+  padding: 24px 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.hunt-card small {
+  color: #ffbe72;
+}
+.hunt-card h1 {
+  font-size: clamp(34px, 6vw, 58px);
+  margin: 8px 0;
+}
+.hunt-card > button {
+  background: #ffbf68;
+  color: #231634;
+  margin-top: 14px;
+}
+.hunt-card .return {
+  color: #fff4d8;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.role-list button {
+  border: 2px solid var(--team);
+  color: white;
+  background: #211e40;
+  justify-content: space-between;
+  margin: 9px 0;
+  box-shadow: none;
+  padding: 6px 12px;
+  min-height: 50px;
+}
+.role-list button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.role-list strong {
+  text-align: left;
+  flex: 1;
+}
+.role-list span {
+  color: var(--team);
+}
+.role-list .mine,
+.role-list button:first-child:enabled {
+  background: var(--team);
+  color: #17122e;
+}
+.role-list .mine span,
+.role-list button:first-child:enabled span {
+  color: inherit;
+}
+.hunt-tv,
+.windows,
+.hunt-tv canvas,
+.hunt-pad {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+.windows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 50%);
+}
+.windows.n1 {
+  display: block;
+}
+.windows.n2 {
+  grid-template-rows: 100%;
+}
+.window {
+  border: 2px solid #13122c;
+  height: 100%;
+  padding: 12px;
+}
+.window span,
+.hunt-clock,
+.lost {
+  display: inline-block;
+  background: #14142ee6;
+  padding: 0.32em 0.8em;
+  border-radius: 1em;
+  font-size: clamp(15px, 2vw, 28px);
+  font-weight: 850;
+}
+.window span {
+  color: var(--team);
+  max-width: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hunt-clock,
+.lost {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lost,
+.urgent {
+  background: #d93147;
+  color: white;
+}
+.urgent {
+  box-shadow: 0 0 30px #ff5f44;
+}
+.scoreboard {
+  text-align: center;
+  background: #171631f5;
+  display: grid;
+  place-content: center;
+}
+.scoreboard .hunt-clock {
+  position: static;
+  transform: none;
+  font-size: 5vh;
+}
+.scoreboard p {
+  color: var(--team);
+  margin: 0.4vh;
+  font-size: 3vh;
+}
+.hunt-pad {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: max(12px, env(safe-area-inset-top));
+  background: radial-gradient(ellipse at 0% 100%, #394272, transparent 65%);
+}
+.pad-top {
+  display: flex;
+  width: 94%;
+  justify-content: space-between;
+  font-size: clamp(18px, 4vw, 27px);
+  font-weight: 900;
+  color: var(--team);
+}
+.pad-top span {
+  color: white;
+}
+.fair-map {
+  width: min(99vw, 82dvh);
+  max-height: 73%;
+  margin: auto 0;
+  filter: drop-shadow(0 6px 0 #120f21);
+  pointer-events: none;
+}
+.guide {
+  font-weight: bold;
+  font-size: clamp(14px, 3vw, 20px);
+  padding-bottom: 10vh;
+  color: #d9d3ff;
+}
+.hunter .guide {
+  position: absolute;
+  left: 6%;
+  top: 52%;
+  width: 45%;
+}
+.badge {
+  font-size: min(34vw, 36vh);
+  color: var(--team);
+  position: absolute;
+  left: 8%;
+  top: 14%;
+  line-height: 1;
+}
+.leap {
+  background: var(--team);
+  position: absolute;
+  right: 4%;
+  bottom: 10%;
+  width: min(45vw, 55vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font-size: clamp(18px, 4.6vw, 32px);
+  color: #191630;
+  box-shadow:
+    inset 0 -12px #0002,
+    0 8px #111028;
+  border: 5px solid white;
+  touch-action: none;
+}
+.stick,
+.stick div {
+  width: 112px;
+  height: 112px;
+  position: fixed;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 2px solid #ffffff99;
+  translate: -50% -50%;
+}
+.stick div {
+  width: 40px;
+  height: 40px;
+  background: var(--team);
+  opacity: 0.65;
+  left: 50%;
+  top: 50%;
+}
+@media (orientation: landscape) {
+  .runner .fair-map {
+    position: absolute;
+    top: 0;
+    max-height: 100%;
+    width: min(78vw, 110vh);
+    height: 100%;
+  }
+  .runner .guide {
+    display: none;
+  }
+  .runner .pad-top {
+    font-size: 14px;
+  }
+  .hunter .guide {
+    top: 68%;
+  }
+}
+.windows:not(.n1) .window:nth-child(2n) {
+  text-align: right;
+}
+.windows:not(.n1) .window span {
+  font-size: clamp(14px, 1.6vw, 23px);
+}
+.windows:not(.n1) .window {
+  padding: 9px;
+}
+.hunt-pad:before,
+.hunt-pad:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.hunt-pad {
+  isolation: isolate;
+}
+.hunt-pad:before {
+  background:
+    radial-gradient(ellipse at 50% 45%, #20244b, transparent 58%),
+    radial-gradient(circle, #ffe09144 1px, transparent 1.5px) 20px 20px/38px
+      38px;
+  opacity: 0.46;
+}
+.hunt-pad:after {
+  background: radial-gradient(
+    ellipse at top,
+    color-mix(in srgb, var(--team) 12%, transparent),
+    transparent 55%
+  );
+}
+.runner .guide {
+  font-size: clamp(13px, 3.7vw, 20px);
+}
+.pad-top span.urgent {
+  border-radius: 1em;
+  padding: 0 0.6em;
+}
+.hunt-banner {
+  text-align: center;
+  margin: 5vh 0 0;
+}
+.hunt-banner small {
+  font-size: 12px;
+  color: #ffca88;
+  letter-spacing: 0.18em;
+}
+.hunt-banner h2 {
+  margin: 4px 0 0;
+  font-size: clamp(25px, 7vw, 38px);
+  font-weight: 850;
+}
+.legend {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: clamp(11px, 3.4vw, 16px);
+  font-weight: 700;
+  color: #fff4d0;
+  margin-bottom: 5vh;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend span:before {
+  content: "";
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 4px;
+  background: var(--swatch);
+  box-shadow: 0 0 0 2px #ffffff38;
+}
+.hunter .guide {
+  padding: 10px 0;
+  font-size: clamp(16px, 4vw, 22px);
+  top: 45%;
+  text-align: left;
+}
+.hunter .badge {
+  top: 17%;
+  left: 10%;
+  text-shadow: 0 0 60px color-mix(in srgb, var(--team) 35%, transparent);
+}
+@media (orientation: landscape), (max-height: 620px) {
+  .legend,
+  .hunt-banner {
+    display: none;
+  }
+  .hunter .guide {
+    top: 62%;
+  }
+}
+.window {
+  min-width: 0;
+}
+.windows:not(.n1) .window span {
+  max-width: 58%;
+}
+.scoreboard p {
+  overflow-wrap: anywhere;
+  line-height: 1.13;
+}
+@media (max-height: 500px) {
+  .hunt-clock {
+    font-size: 16px;
+  }
+  .window span {
+    font-size: 13px;
+  }
+}

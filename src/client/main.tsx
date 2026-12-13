@@ -1,0 +1,347 @@
+import { HuntGame } from "./hunt/HuntGame.tsx";
+import { Avatar, Picker } from "./Character.tsx";
+import { QuizScreen, QuizPad } from "./Quiz.tsx";
+import { DuelScreen, DuelPad } from "./Duel.tsx";
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { io, type Socket } from "socket.io-client";
+import { QRCodeSVG } from "qrcode.react";
+import type {
+  Action,
+  ClientEvents,
+  ServerEvents,
+  View,
+} from "../shared/protocol.ts";
+import "./style.css";
+import "./studio.css";
+
+const socket: Socket<ServerEvents, ClientEvents> = io({ autoConnect: false });
+const [, route, initial = ""] = location.pathname.split("/");
+const key = (path: string) => "couch:" + path;
+
+function Sofa() {
+  return (
+    <svg className="sofa" viewBox="0 0 300 180" aria-hidden="true">
+      <g
+        stroke="currentColor"
+        strokeWidth="5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      >
+        <ellipse cx="149" cy="158" rx="110" ry="9" fill="currentColor" />
+        <path
+          fill="#ffc94e"
+          d="M37 18q3 21 21 23-18 2-21 23-3-21-21-23 18-2 21-23ZM256 30q2 15 15 17-13 2-15 17-2-15-15-17 13-2 15-17Z"
+        />
+        <path d="M139 31l-12-17m27 14 5-20m12 26 15-15" fill="none" />
+        <path fill="currentColor" d="M64 130h22v24H64zm150 0h22v24h-22z" />
+        <rect x="57" y="46" width="186" height="86" rx="32" fill="#ae94ff" />
+        <path
+          fill="#8969e8"
+          d="M42 126V98a18 18 0 0 1 36 0v19h144V98a18 18 0 0 1 36 0v28q0 17-18 17H60q-18 0-18-17Z"
+        />
+        <rect x="78" y="105" width="144" height="24" rx="12" fill="#ccbaff" />
+        <path d="M125 71v9m50-9v9m-33 2q8 11 16 0" fill="none" />
+        <path stroke="#ff8978" strokeWidth="7" d="M108 87h8m68 0h8" />
+      </g>
+    </svg>
+  );
+}
+
+function Host({
+  view,
+  available,
+}: {
+  available: boolean;
+  view: Extract<View, { role: "host" }>;
+}) {
+  const [copy, setCopy] = useState("Link kopieren");
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(view.link);
+      setCopy("Kopiert!");
+    } catch {
+      window.prompt("Link zum Kopieren", view.link);
+    }
+    setTimeout(() => setCopy("Link kopieren"), 2000);
+  }
+  return (
+    <div className="lobby">
+      <section className="invite">
+        <small>Raumcode</small>
+        <h1>{view.code}</h1>
+        <QRCodeSVG
+          value={view.link}
+          size={226}
+          marginSize={4}
+          title="Zum Beitreten scannen"
+        />
+        <p>Mit dem Handy scannen</p>
+        <button onClick={copyLink}>{copy}</button>
+        <div className="url">{view.link}</div>
+      </section>
+      <section className="list">
+        <h2>
+          Deine Runde <span>{view.players.length} / 8</span>
+        </h2>
+        {!view.players.length && (
+          <div className="empty">
+            <Sofa />
+            <h3>Noch ist die Couch frei</h3>
+            <p>Scanne den QR-Code für den ersten Platz.</p>
+          </div>
+        )}
+        <ol aria-live="polite">
+          {view.players.map((p) => (
+            <li key={p.seat}>
+              <Avatar id={p.character} />
+              <strong>{p.name}</strong>
+              <em className={p.online ? "on" : ""}>
+                {p.online ? "Online" : "Offline"}
+              </em>
+            </li>
+          ))}
+        </ol>
+        <p>Spiel wählen</p>
+        <div className="games">
+          {(
+            [
+              ["hunt", "Lampionjagd", "3D-Fangspiel · 2–5 Personen"],
+              ["quiz", "Quizduell", "Vier Antworten · 15 Sekunden"],
+              ["estimate", "Schätzspiel", "Wer am nächsten liegt, punktet"],
+              ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
+            ] as const
+          ).map(([kind, title, info]) => (
+            <button
+              key={kind}
+              disabled={
+                !available ||
+                view.players.filter((p) => p.online).length < 2 ||
+                (kind === "hunt" &&
+                  view.players.filter((p) => p.online).length > 5)
+              }
+              onClick={() => socket.emit("start", null, kind)}
+            >
+              <span>{title} starten</span>
+              <span>{info}</span>
+            </button>
+          ))}
+        </div>
+        {view.players.filter((p) => p.online).length < 2 && (
+          <p>Mindestens zwei Spieler müssen online sein.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function App() {
+  const [view, setView] = useState<View>();
+  const [online, setOnline] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [code, setCode] = useState(initial.toUpperCase());
+  const [character, choose] = useState<number>();
+  const [name, setName] = useState("");
+  function enter(action: Action, storagePath = location.pathname) {
+    setBusy(true);
+    setError("");
+    socket.emit("enter", action, (result) => {
+      setBusy(false);
+      if ("error" in result) {
+        if (action.type === "resume") {
+          localStorage.removeItem(key(storagePath));
+          setView(undefined);
+        }
+        setError(result.error);
+        return;
+      }
+      const { view, token } = result;
+      const path =
+        "/" + (view.role === "host" ? "host" : "join") + "/" + view.code;
+      localStorage.setItem(key(path), token);
+      history.replaceState(null, "", path);
+      setView(view);
+    });
+  }
+  useEffect(() => {
+    socket.on("view", setView);
+    socket.on("connect", () => {
+      setOnline(true);
+      const token = localStorage.getItem(key(location.pathname));
+      if (token) enter({ type: "resume", token });
+      else if (route === "host")
+        setError("Öffne den Raum im ursprünglichen Gastgeber-Browser.");
+    });
+    socket.on("disconnect", (reason) => {
+      setOnline(false);
+      setBusy(false);
+      if (reason === "io server disconnect")
+        setError("Diese Sitzung ist in einem anderen Tab aktiv.");
+    });
+    socket.connect();
+    return () => {
+      socket.removeAllListeners();
+      socket.disconnect();
+    };
+  }, []);
+  const match = view?.quiz ?? view?.duel;
+  const available = online && !busy;
+  if (view?.hunt)
+    return (
+      <HuntGame
+        key={view.hunt.id}
+        game={view.hunt}
+        view={view}
+        socket={socket}
+        online={available}
+      />
+    );
+  return (
+    <>
+      <header>
+        <a href="/">
+          {view?.role === "player" ? (
+            <Avatar id={view.player.character} />
+          ) : (
+            <i>✦</i>
+          )}{" "}
+          Couch Console
+        </a>
+        <em className={available ? "on" : ""} role="status">
+          {available ? "Verbunden" : busy ? "Verbinde …" : "Offline"}
+        </em>
+      </header>
+      <main>
+        {error && <p role="alert">{error}</p>}
+        {view?.quiz ? (
+          view.role === "host" ? (
+            <QuizScreen
+              game={view.quiz}
+              players={view.players}
+              rematch={() => {
+                if (available)
+                  socket.emit("start", view.quiz!.id, view.quiz!.mode);
+              }}
+            />
+          ) : (
+            <QuizPad
+              game={view.quiz}
+              seat={view.player.seat}
+              available={available}
+              answer={(i) =>
+                socket.emit("answer", view.quiz!.id, view.quiz!.round, i)
+              }
+            />
+          )
+        ) : view?.duel ? (
+          view.role === "host" ? (
+            <DuelScreen
+              game={view.duel}
+              players={view.players}
+              start={() => {
+                if (available) socket.emit("start", view.duel!.id);
+              }}
+            />
+          ) : (
+            <DuelPad
+              game={view.duel}
+              player={view.player}
+              available={available}
+              press={() =>
+                socket.volatile.emit("press", view.duel!.id, view.duel!.round)
+              }
+            />
+          )
+        ) : view?.role === "host" ? (
+          <Host view={view} available={available} />
+        ) : view ? (
+          <section className="card">
+            <small>
+              Raum {view.code} · Platz {view.player.seat}
+            </small>
+            <div className="portrait">
+              <Avatar id={view.player.character} />
+            </div>
+            <h1>Hi, {view.player.name}!</h1>
+            <p>{available ? "Du bist dabei!" : "Verbindung unterbrochen"}</p>
+            <p>{view.count} von 8 Plätzen belegt</p>
+            <Picker
+              id={view.player.character}
+              choose={(id) => {
+                if (available) socket.emit("character", id);
+              }}
+            />
+            <a href="/">Zur Startseite</a>
+          </section>
+        ) : (
+          <section className="card">
+            {route !== "join" && (
+              <>
+                <Sofa />
+                <h1>Alle auf die Couch!</h1>
+                <button
+                  disabled={!available}
+                  onClick={() => enter({ type: "create" })}
+                >
+                  Raum erstellen <span>→</span>
+                </button>
+                <hr />
+              </>
+            )}
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const normalized = code.trim().toUpperCase();
+                const token = localStorage.getItem(key("/join/" + normalized));
+                enter(
+                  token
+                    ? { type: "resume", token }
+                    : { type: "join", code: normalized, name, character },
+                  "/join/" + normalized,
+                );
+              }}
+            >
+              <h2>Mitspielen</h2>
+              <label>
+                Raumcode
+                <input
+                  required
+                  placeholder="ABCDE"
+                  autoCapitalize="characters"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                />
+              </label>
+              <label>
+                Dein Name
+                <input
+                  required
+                  maxLength={20}
+                  autoComplete="nickname"
+                  placeholder="z. B. Alex"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                />
+              </label>
+              <Picker id={character} choose={choose} />
+              <button disabled={!available}>
+                Beitreten <span>→</span>
+              </button>
+            </form>
+          </section>
+        )}
+        {view?.role === "host" && match?.phase === "finished" && (
+          <button
+            className="back"
+            disabled={!available}
+            onClick={() => socket.emit("start", match.id, "lobby")}
+          >
+            Zur Spielauswahl
+          </button>
+        )}
+      </main>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

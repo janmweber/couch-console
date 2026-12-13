@@ -1,0 +1,256 @@
+import { Hunt } from "./hunt.ts";
+import { isCharacter } from "../shared/protocol.ts";
+import { Quiz } from "./quiz.ts";
+import { Duel } from "./duel.ts";
+import { randomBytes, randomInt } from "node:crypto";
+import { networkInterfaces } from "node:os";
+import type { Server as HttpServer } from "node:http";
+import { Server, type Socket } from "socket.io";
+import type { ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
+
+type Connection = Socket<ClientEvents, ServerEvents>;
+type Session = {
+  character: number;
+  room: Room;
+  seat: number;
+  name: string;
+  connection?: Connection;
+};
+type Room = {
+  hunt?: Hunt;
+  quiz?: Quiz;
+  duel?: Duel;
+  code: string;
+  members: Session[];
+};
+
+export function publicBase(port: number, override?: string) {
+  if (override) {
+    const url = new URL(override);
+    if (
+      !["https:", "http:"].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    )
+      throw Error("PUBLIC_BASE_URL muss eine HTTP(S)-Adresse ohne Pfad sein.");
+    return url.origin;
+  }
+  const addresses = Object.entries(networkInterfaces()).flatMap(
+    ([name, list]) =>
+      (list ?? [])
+        .filter((i) => i.family === "IPv4" && !i.internal)
+        .map((i) => ({ name, address: i.address })),
+  );
+  function rank({ name, address }: (typeof addresses)[number]) {
+    if (/^(wl|wi-fi|wlan|en0$)/i.test(name)) return 0;
+    if (/^(docker|br-|veth|tun|tap|wg|tailscale|utun|vmnet)/i.test(name))
+      return 3;
+    return /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address) ? 1 : 2;
+  }
+  const ip = addresses.sort((a, b) => rank(a) - rank(b))[0]?.address;
+  if (!ip)
+    console.warn(
+      "Keine LAN-Adresse gefunden. Für Handys PUBLIC_BASE_URL setzen.",
+    );
+  return "http://" + (ip ?? "localhost") + ":" + port;
+}
+
+export function attachLobby(server: HttpServer, base: string) {
+  const io = new Server<ClientEvents, ServerEvents>(server);
+  const rooms = new Map<string, Room>();
+  const sessions = new Map<string, Session>();
+  function create() {
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    let code = "";
+    do {
+      code = Array.from(
+        { length: 5 },
+        () => letters[randomInt(letters.length)],
+      ).join("");
+    } while (rooms.has(code));
+    const room: Room = { code, members: [] };
+    rooms.set(code, room);
+    return room;
+  }
+  function view({ room, seat }: Session): View {
+    const players = room.members
+      .slice(1)
+      .map(({ name, seat, connection, character }) => ({
+        character,
+        name,
+        seat,
+        online: !!connection,
+      }));
+    const code = room.code;
+    return seat === 0
+      ? {
+          role: "host",
+          hunt: room.hunt?.view(seat),
+          duel: room.duel?.state,
+          quiz: room.quiz?.view(seat),
+          code,
+          link: base + "/join/" + code,
+          players,
+        }
+      : {
+          role: "player",
+          hunt: room.hunt?.view(seat),
+          duel: room.duel?.state,
+          quiz: room.quiz?.view(seat),
+          code,
+          player: players[seat - 1],
+          count: players.length,
+        };
+  }
+  function update(room: Room) {
+    for (const member of room.members)
+      member.connection?.emit("view", view(member));
+  }
+  io.on("connection", (socket) => {
+    let active: Session | undefined;
+    socket.on("enter", (action, reply) => {
+      if (typeof reply !== "function") return;
+      if (active) return reply({ error: "Bereits verbunden." });
+      let token: string;
+      let session: Session;
+      if (action?.type === "resume") {
+        const existing = sessions.get(action.token);
+        if (!existing)
+          return reply({
+            error: "Sitzung abgelaufen. Bitte erneut beitreten.",
+          });
+        token = action.token;
+        session = existing;
+      } else {
+        let room: Room;
+        let name = "";
+        if (action?.type === "create") room = create();
+        else if (action?.type === "join") {
+          const found =
+            typeof action.code === "string" &&
+            rooms.get(action.code.trim().toUpperCase());
+          if (!found)
+            return reply({ error: "Raum nicht gefunden. Prüfe den Raumcode." });
+          if (found.members.length >= 9)
+            return reply({
+              error: "Dieser Raum ist voll. Alle acht Plätze sind belegt.",
+            });
+          name = typeof action.name === "string" ? action.name.trim() : "";
+          if (!name || name.length > 20)
+            return reply({
+              error: "Gib einen Namen mit 1 bis 20 Zeichen ein.",
+            });
+          room = found;
+        } else return reply({ error: "Ungültige Anfrage." });
+        token = randomBytes(32).toString("hex");
+        session = {
+          room,
+          name,
+          seat: room.members.length,
+          character:
+            action.type === "join" && isCharacter(action.character)
+              ? action.character
+              : Math.max(0, room.members.length - 1),
+        };
+        room.members.push(session);
+        sessions.set(token, session);
+      }
+      active = session;
+      const previous = session.connection;
+      session.connection = socket;
+      previous?.disconnect(true);
+      reply({ token, view: view(session) });
+      update(session.room);
+    });
+    socket.on("character", (value) => {
+      if (active?.connection !== socket || !active.seat || !isCharacter(value))
+        return;
+      const room = active.room;
+      if (room.quiz || room.duel || room.hunt) return;
+      active.character = value;
+      update(room);
+    });
+    socket.on("start", (previousId, kind = "duel") => {
+      if (active?.connection !== socket || active.seat !== 0) return;
+      const room = active.room;
+      const previous = room.duel?.state ?? room.quiz ?? room.hunt;
+      if (
+        (previous?.id ?? null) !== previousId ||
+        (previous && previous.phase !== "finished")
+      )
+        return;
+      if (kind === "lobby") {
+        delete room.hunt;
+        delete room.quiz;
+        delete room.duel;
+        update(room);
+        return;
+      }
+      if (
+        kind !== "hunt" &&
+        kind !== "quiz" &&
+        kind !== "estimate" &&
+        kind !== "duel"
+      )
+        return;
+      const players = room.members.slice(1).filter((p) => p.connection);
+      if (players.length < 2) return;
+      if (kind === "hunt") {
+        if (players.length > 5) return;
+        const prev = room.hunt?.members;
+        const next =
+          prev?.slice(1).find((m) => players.some((p) => p.seat === m.seat)) ??
+          players.find((p) => p.seat !== prev?.[0].seat);
+        delete room.duel;
+        delete room.quiz;
+        room.hunt = new Hunt(players, () => update(room), next?.seat);
+        update(room);
+        return;
+      }
+      delete room.hunt;
+      delete room.duel;
+      delete room.quiz;
+      if (kind !== "duel")
+        room.quiz = new Quiz(players, () => update(room), kind);
+      else room.duel = new Duel(players, () => update(room));
+      update(room);
+    });
+    socket.on("hunt", (id, cmd, seat) => {
+      if (active?.connection !== socket || active.seat !== 0) return;
+      const room = active.room,
+        game = room.hunt;
+      if (!game || game.id !== id || game.phase !== "brief") return;
+      if (cmd === "back") delete room.hunt;
+      if (cmd === "select" && seat !== undefined) game.select(seat);
+      if (
+        cmd === "begin" &&
+        game.members.every((p) => room.members[p.seat].connection)
+      )
+        return game.begin();
+      update(room);
+    });
+    socket.on("steer", (id, x, z, jump) => {
+      if (active?.connection !== socket || !active.seat) return;
+      const game = active.room.hunt;
+      if (game && game.id === id) game.input(active.seat, x, z, jump);
+    });
+    socket.on("answer", (id, round, choice) => {
+      if (active?.connection === socket)
+        active.room.quiz?.answer(active.seat, id, round, choice);
+    });
+    socket.on("press", (id, round) => {
+      if (active?.connection === socket)
+        active.room.duel?.press(active.seat, id, round);
+    });
+    socket.on("disconnect", () => {
+      if (active?.connection !== socket) return;
+      active.room.hunt?.input(active.seat, 0, 0, false);
+      active.connection = undefined;
+      update(active.room);
+    });
+  });
+  return io;
+}

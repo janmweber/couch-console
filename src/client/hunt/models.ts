@@ -1,0 +1,224 @@
+import * as T from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+
+// Build from reusable solids. Collapse each rigid group to a single draw call.
+export function kit() {
+  const cache = new Map<string, T.BufferGeometry>();
+  function shape(key: string, build: () => T.BufferGeometry) {
+    if (!cache.has(key)) cache.set(key, build());
+    return cache.get(key)!;
+  }
+  const lit = new T.MeshLambertMaterial({ vertexColors: true });
+  const glow = new T.MeshBasicMaterial({ vertexColors: true });
+  const dummy = new T.MeshBasicMaterial();
+  function put(
+    g: T.Object3D,
+    geom: T.BufferGeometry,
+    c: string,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+  ) {
+    const m = new T.Mesh(geom, dummy);
+    m.userData.tint = new T.Color(c);
+    m.position.set(x, y, z);
+    m.scale.set(w, h, d);
+    g.add(m);
+    return m;
+  }
+  function ball(
+    g: T.Object3D,
+    c: string,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h = w,
+    d = w,
+  ) {
+    return put(
+      g,
+      w < 0.095
+        ? shape("bead", () => new T.IcosahedronGeometry(1, 0))
+        : w < 0.165
+          ? shape("tiny", () => new T.SphereGeometry(1, 6, 4))
+          : shape("sphere", () => new T.SphereGeometry(1, 10, 7)),
+      c,
+      x,
+      y,
+      z,
+      w,
+      h,
+      d,
+    );
+  }
+  function box(
+    g: T.Object3D,
+    c: string,
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    soft = false,
+  ) {
+    return put(
+      g,
+      shape(soft ? "round" : "box", () =>
+        soft ? new RoundedBoxGeometry(1, 1, 1, 1, 0.13) : new T.BoxGeometry(),
+      ),
+      c,
+      x,
+      y,
+      z,
+      w,
+      h,
+      d,
+    );
+  }
+  function tube(
+    g: T.Object3D,
+    c: string,
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    h: number,
+    top = r,
+    n = 12,
+  ) {
+    return put(
+      g,
+      shape(
+        "cone" + top / r + ":" + n,
+        () => new T.CylinderGeometry(top / r, 1, 1, n),
+      ),
+      c,
+      x,
+      y,
+      z,
+      r,
+      h,
+      r,
+    );
+  }
+  const upper = new T.Color("#fff0ed").multiplyScalar(1.74 / Math.PI);
+  const lower = new T.Color("#db8f9b").multiplyScalar(1.74 / Math.PI);
+  const sun = new T.Vector3(-6, 10, 5).normalize(),
+    rim = new T.Vector3(3, 5, -7).normalize();
+  const sunColor = new T.Color("#ffe3b2").multiplyScalar(2.05 / Math.PI);
+  const rimColor = new T.Color("#a3b8ff").multiplyScalar(1.38 / Math.PI);
+  function batch(
+    group: T.Group,
+    bright = false,
+    bake = false,
+    distant = false,
+  ) {
+    const light = new T.Color();
+    group.updateWorldMatrix(true, true);
+    const inverse = group.matrixWorld.clone().invert();
+    const indices: number[] = [];
+    const verts: number[] = [],
+      norms: number[] = [],
+      colors: number[] = [];
+    const v = new T.Vector3(),
+      normal = new T.Matrix3(),
+      mat = new T.Matrix4();
+    group.traverse((o) => {
+      if (!(o instanceof T.Mesh) || !o.userData.tint) return;
+      let geometry = o.geometry;
+      if (distant) {
+        const size = Math.max(o.scale.x, o.scale.y, o.scale.z);
+        if (size < 0.21 && !bright) return;
+        if (
+          geometry instanceof T.CylinderGeometry &&
+          geometry.parameters.radialSegments >= 10 &&
+          o.scale.x < 0.42
+        ) {
+          const top = geometry.parameters.radiusTop;
+          geometry = shape(
+            "lowCone" + top,
+            () => new T.CylinderGeometry(top, 1, 1, 5),
+          );
+        }
+        if (geometry instanceof T.SphereGeometry) {
+          geometry = shape(
+            "distantSphere",
+            () => new T.IcosahedronGeometry(1, 0),
+          );
+        } else if (geometry instanceof RoundedBoxGeometry) {
+          geometry = shape("box", () => new T.BoxGeometry());
+        }
+      }
+      const { position, normal: n } = geometry.attributes;
+      mat.multiplyMatrices(inverse, o.matrixWorld);
+      normal.getNormalMatrix(mat);
+      const c: T.Color = o.userData.tint;
+      const base = verts.length / 3;
+      const ix = geometry.index;
+      for (let i = 0; i < (ix?.count ?? position.count); i++)
+        indices.push(base + (ix ? ix.getX(i) : i));
+      for (let j = 0; j < position.count; j++) {
+        v.fromBufferAttribute(position, j).applyMatrix4(mat);
+        verts.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(n, j).applyNormalMatrix(normal);
+        if (bake && !bright) {
+          light.copy(lower).lerp(upper, v.y * 0.5 + 0.5);
+          const a = Math.max(0, v.dot(sun)),
+            b = Math.max(0, v.dot(rim));
+          colors.push(
+            c.r * (light.r + a * sunColor.r + b * rimColor.r),
+            c.g * (light.g + a * sunColor.g + b * rimColor.g),
+            c.b * (light.b + a * sunColor.b + b * rimColor.b),
+          );
+        } else {
+          if (!bright) norms.push(v.x, v.y, v.z);
+          colors.push(c.r, c.g, c.b);
+        }
+      }
+    });
+    group.traverse((o) => {
+      if (o instanceof T.Mesh && o.material !== dummy) {
+        o.geometry.dispose();
+        o.material.dispose();
+      }
+    });
+    group.clear();
+    const geo = new T.BufferGeometry();
+    geo.setIndex(indices);
+    geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
+    if (norms.length)
+      geo.setAttribute("normal", new T.Float32BufferAttribute(norms, 3));
+    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    group.add(new T.Mesh(geo, bright || bake ? glow : lit));
+    return group;
+  }
+  return {
+    box,
+    ball,
+    tube,
+    batch,
+    dispose() {
+      cache.forEach((g) => g.dispose());
+      lit.dispose();
+      glow.dispose();
+      dummy.dispose();
+    },
+  };
+}
+export type Kit = ReturnType<typeof kit>;
+export function texture(
+  size: number,
+  draw: (c: CanvasRenderingContext2D) => void,
+) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  draw(canvas.getContext("2d")!);
+  const t = new T.CanvasTexture(canvas);
+  t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
