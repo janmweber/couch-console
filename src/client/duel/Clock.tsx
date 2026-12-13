@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { DuelState } from "../../shared/protocol.ts";
 
-const lit = [
+export const lit = [
   "abcdef",
   "bc",
   "abged",
@@ -13,7 +13,7 @@ const lit = [
   "abcdefg",
   "abcdfg",
 ];
-const bars = {
+export const bars = {
   a: "4,0 28,0 31,3 27,7 5,7 1,3",
   b: "32,4 32,29 29,32 25,28 25,9",
   c: "32,35 32,60 25,55 25,36 29,33",

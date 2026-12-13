@@ -3,6 +3,8 @@ import { HuntGame } from "./hunt/HuntGame.tsx";
 import { Avatar, Picker } from "./Character.tsx";
 import { QuizScreen, QuizPad } from "./Quiz.tsx";
 import { DuelScreen, DuelPad } from "./Duel.tsx";
+import { BombGame } from "./Bomb.tsx";
+import { unlock } from "./bomb/sound.ts";
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
@@ -58,6 +60,8 @@ function Host({
   view: Extract<View, { role: "host" }>;
 }) {
   const picker = useRef<HTMLDialogElement>(null);
+  const bombPicker = useRef<HTMLDialogElement>(null);
+  const [hard, setHard] = useState(false);
   const [topics, setTopics] = useState<Category[]>([]);
   const [copy, setCopy] = useState("Link kopieren");
   const [picked, pick] = useState("");
@@ -167,6 +171,48 @@ function Host({
             Zurück
           </button>
         </dialog>
+        <dialog
+          className="topics"
+          ref={bombPicker}
+          aria-labelledby="bomb-title"
+        >
+          <h2 id="bomb-title">Bombenentschärfung</h2>
+          <p>
+            Die Regeln stehen am Fernseher, Module und Plaketten auf den
+            Handys. Nur wer redet, entschärft.
+          </p>
+          <div>
+            <button aria-pressed={!hard} onClick={() => setHard(false)}>
+              Mit Namen
+            </button>
+            <button aria-pressed={hard} onClick={() => setHard(true)}>
+              Mit Merkmalen
+            </button>
+          </div>
+          <p>
+            {hard
+              ? "Ab Zünder 2 heißt es „vom Herz“ statt „von Ben“. Wer hat das Herz?"
+              : "Jede Regel nennt, wessen Plakette ihr braucht."}
+          </p>
+          <p>3 Zünder · 45, 35 und 30 Sekunden · 3 Fehler erlaubt</p>
+          <button
+            disabled={
+              !available || view.players.filter((p) => p.online).length < 2
+            }
+            onClick={() => {
+              unlock();
+              socket.emit("start", null, "bomb", undefined, hard);
+            }}
+          >
+            Bombe scharf machen
+          </button>
+          <button
+            className="cancel"
+            onClick={() => bombPicker.current?.close()}
+          >
+            Zurück
+          </button>
+        </dialog>
         <p>Spiel wählen</p>
         <div className="games">
           {(
@@ -175,6 +221,7 @@ function Host({
               ["quiz", "Quizduell", "Kategorien wählen · 15 Sekunden"],
               ["estimate", "Schätzspiel", "Wer am nächsten liegt, punktet"],
               ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
+              ["bomb", "Bombenentschärfung", "Koop · Regeln am TV, Module am Handy"],
             ] as const
           ).map(([kind, title, info]) => (
             <button
@@ -188,7 +235,9 @@ function Host({
               onClick={() =>
                 kind === "quiz"
                   ? picker.current?.showModal()
-                  : socket.emit("start", null, kind)
+                  : kind === "bomb"
+                    ? bombPicker.current?.showModal()
+                    : socket.emit("start", null, kind)
               }
             >
               <span>{title} starten</span>
@@ -256,6 +305,16 @@ function App() {
   }, []);
   const match = view?.quiz ?? view?.duel;
   const available = online && !busy;
+  if (view?.bomb)
+    return (
+      <BombGame
+        key={view.bomb.id}
+        game={view.bomb}
+        view={view}
+        socket={socket}
+        online={available}
+      />
+    );
   if (view?.hunt)
     return (
       <HuntGame

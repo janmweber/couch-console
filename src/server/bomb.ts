@@ -1,0 +1,337 @@
+import { randomInt, randomUUID } from "node:crypto";
+import {
+  clearedMs,
+  cooldownMs,
+  graceMs,
+  holdMs,
+  introMs,
+  maxStrikes,
+  penaltyMs,
+  stageCount,
+  stageSeconds,
+  type BombMove,
+  type BombView,
+  type Module,
+} from "../shared/bomb.ts";
+import { accepts, answer, generate, type Stage, type Task } from "./bombGen.ts";
+
+type Member = {
+  seat: number;
+  name: string;
+  solved: boolean;
+  bypassed: boolean;
+  holding: boolean;
+  offlineSince?: number;
+  cooldown: number;
+};
+
+// Prüft eine untrusted Eingabe gegen das eigene Modul und liefert eine saubere Kopie.
+function parse(move: unknown, module: Module): BombMove | undefined {
+  if (!move || typeof move !== "object") return;
+  const m = move as Record<string, unknown>;
+  if (m.kind === "cut" && module.kind === "wires") {
+    const wire = m.wire;
+    if (
+      typeof wire === "number" &&
+      Number.isInteger(wire) &&
+      module.wires[wire] &&
+      !module.wires[wire].cut
+    )
+      return { kind: "cut", wire };
+  }
+  if (m.kind === "switches" && module.kind === "switches") {
+    const up = m.up;
+    if (
+      Array.isArray(up) &&
+      up.length === module.switches.length &&
+      up.every((u) => typeof u === "boolean")
+    )
+      return { kind: "switches", up: [...up] };
+  }
+  if (m.kind === "code" && module.kind === "code") {
+    const digits = m.digits;
+    if (
+      Array.isArray(digits) &&
+      digits.length === module.digits.length &&
+      digits.every((d) => Number.isInteger(d) && d >= 1 && d <= 9)
+    )
+      return { kind: "code", digits: [...digits] };
+  }
+}
+
+export class Bomb {
+  readonly id = randomUUID();
+  readonly hard: boolean;
+  phase: BombView["phase"] = "intro";
+  outcome?: BombView["outcome"];
+  stage = 1;
+  strikes = 0;
+  private readonly seed: number;
+  private readonly members: Member[];
+  private readonly notify: () => void;
+  private readonly online: (seat: number) => boolean;
+  private current!: Stage;
+  private timer: NodeJS.Timeout;
+  private deadline = 0;
+  private phaseEnd = 0;
+  private left = 0;
+  private pausedAt?: number;
+  private holdSince?: number;
+  private flash?: BombView["flash"];
+  private flashes = 0;
+  private shown = "";
+
+  constructor(
+    players: { seat: number; name: string }[],
+    notify: () => void,
+    online: (seat: number) => boolean,
+    hard = false,
+    seed = randomInt(2 ** 32),
+  ) {
+    this.hard = hard;
+    this.seed = seed;
+    this.notify = notify;
+    this.online = online;
+    this.members = players.map(({ seat, name }) => ({
+      seat,
+      name,
+      solved: false,
+      bypassed: false,
+      holding: false,
+      cooldown: 0,
+    }));
+    this.prepare(performance.now());
+    this.timer = setInterval(() => this.tick(), 100);
+    this.timer.unref();
+  }
+
+  private prepare(now: number) {
+    const seats = this.members.map((m) => m.seat);
+    this.current = generate(this.seed, seats, this.stage, this.hard);
+    for (const m of this.members) {
+      m.solved = m.bypassed = m.holding = false;
+      m.cooldown = 0;
+    }
+    this.phase = "intro";
+    this.phaseEnd = now + introMs;
+    this.left = stageSeconds[this.stage - 1] * 1000;
+  }
+
+  private task(seat: number): Task | undefined {
+    return this.current.tasks.find((t) => t.seat === seat);
+  }
+
+  private remaining(now: number) {
+    if (this.phase === "armed" || this.phase === "finale")
+      return Math.max(0, this.deadline - (this.pausedAt ?? now));
+    return this.left;
+  }
+
+  private holdProgress(now: number) {
+    if (this.phase !== "finale" || this.holdSince === undefined) return 0;
+    return Math.min(1, ((this.pausedAt ?? now) - this.holdSince) / holdMs);
+  }
+
+  private tick() {
+    if (this.phase === "finished") return;
+    const now = performance.now();
+    let changed = false;
+    // Ohne Fernseher sind die Regeln unsichtbar: dann pausiert die Bombe.
+    if (!this.online(0)) {
+      if (this.pausedAt === undefined) {
+        this.pausedAt = now;
+        this.holdSince = undefined;
+        this.notify();
+      }
+      return;
+    }
+    if (this.pausedAt !== undefined) {
+      const pause = now - this.pausedAt;
+      this.deadline += pause;
+      this.phaseEnd += pause;
+      for (const m of this.members)
+        if (m.offlineSince !== undefined) m.offlineSince += pause;
+      this.pausedAt = undefined;
+      changed = true;
+    }
+    for (const m of this.members) {
+      if (this.online(m.seat)) {
+        m.offlineSince = undefined;
+        continue;
+      }
+      if (m.holding) {
+        m.holding = false;
+        this.holdSince = undefined;
+        changed = true;
+      }
+      m.offlineSince ??= now;
+      if (
+        this.phase === "armed" &&
+        !m.solved &&
+        !m.bypassed &&
+        now - m.offlineSince >= graceMs
+      ) {
+        m.bypassed = true;
+        changed = true;
+      }
+    }
+    if (this.phase === "intro" && now >= this.phaseEnd) {
+      this.phase = "armed";
+      this.deadline = now + stageSeconds[this.stage - 1] * 1000;
+      changed = true;
+    } else if (this.phase === "cleared" && now >= this.phaseEnd) {
+      this.stage++;
+      this.prepare(now);
+      changed = true;
+    } else if (this.phase === "armed" || this.phase === "finale") {
+      if (now >= this.deadline) return this.finish("exploded", now);
+      if (this.phase === "armed") changed = this.advance(now) || changed;
+      else {
+        const needed = this.members.filter((m) => this.online(m.seat));
+        if (needed.length && needed.every((m) => m.holding)) {
+          this.holdSince ??= now;
+          if (now - this.holdSince >= holdMs)
+            return this.finish("defused", now);
+        } else this.holdSince = undefined;
+      }
+    }
+    const shown =
+      this.phase +
+      Math.ceil(this.remaining(now) / 1000) +
+      Math.floor(this.holdProgress(now) * 10);
+    if (changed || shown !== this.shown) {
+      this.shown = shown;
+      this.notify();
+    }
+  }
+
+  // Sind alle Module gelöst oder überbrückt, geht es zum nächsten Zünder oder ins Finale.
+  private advance(now: number) {
+    if (
+      this.phase !== "armed" ||
+      !this.members.every((m) => m.solved || m.bypassed)
+    )
+      return false;
+    if (this.stage < stageCount) {
+      this.phase = "cleared";
+      this.left = Math.max(0, this.deadline - now);
+      this.phaseEnd = now + clearedMs;
+    } else this.phase = "finale";
+    return true;
+  }
+
+  private finish(outcome: NonNullable<BombView["outcome"]>, now: number) {
+    this.phase = "finished";
+    this.outcome = outcome;
+    this.left = outcome === "defused" ? Math.max(0, this.deadline - now) : 0;
+    this.holdSince = undefined;
+    for (const m of this.members) m.holding = false;
+    clearInterval(this.timer);
+    this.notify();
+  }
+
+  move(seat: number, id: unknown, stage: unknown, move: unknown) {
+    if (id !== this.id || stage !== this.stage || this.pausedAt !== undefined)
+      return;
+    const member = this.members.find((m) => m.seat === seat);
+    if (!member || !move || typeof move !== "object") return;
+    const now = performance.now();
+    if (
+      (this.phase === "armed" || this.phase === "finale") &&
+      now >= this.deadline
+    )
+      return this.finish("exploded", now);
+    if ((move as { kind?: unknown }).kind === "hold") {
+      if (this.phase !== "finale") return;
+      const down = (move as { down?: unknown }).down === true;
+      if (member.holding === down) return;
+      member.holding = down;
+      if (!down) this.holdSince = undefined;
+      this.notify();
+      return;
+    }
+    if (
+      this.phase !== "armed" ||
+      member.solved ||
+      member.bypassed ||
+      now < member.cooldown
+    )
+      return;
+    const task = this.task(seat)!;
+    const parsed = parse(move, task.module);
+    if (!parsed) return;
+    const module = task.module;
+    if (parsed.kind === "cut" && module.kind === "wires")
+      module.wires[parsed.wire].cut = true;
+    if (parsed.kind === "switches" && module.kind === "switches")
+      module.switches.forEach((s, i) => (s.up = parsed.up[i]));
+    if (parsed.kind === "code" && module.kind === "code")
+      module.digits = parsed.digits;
+    if (accepts(task, this.current.badges, parsed)) {
+      member.solved = true;
+      this.flash = { kind: "solved", seat, n: ++this.flashes };
+      this.advance(now);
+    } else {
+      this.strikes++;
+      this.deadline -= penaltyMs;
+      member.cooldown = now + cooldownMs;
+      this.flash = { kind: "strike", seat, n: ++this.flashes };
+      if (this.strikes >= maxStrikes || this.deadline <= now)
+        return this.finish("exploded", now);
+    }
+    this.notify();
+  }
+
+  solution(seat: number) {
+    const task = this.task(seat);
+    return task && answer(task, this.current.badges);
+  }
+
+  view(seat: number): BombView {
+    const now = performance.now();
+    const base: BombView = {
+      id: this.id,
+      hard: this.hard,
+      stage: this.stage,
+      phase: this.phase,
+      outcome: this.outcome,
+      seconds: Math.ceil(this.remaining(now) / 1000),
+      paused: this.pausedAt !== undefined,
+      strikes: this.strikes,
+      hold: this.holdProgress(now),
+      flash: this.flash,
+      team: this.members.map((m) => ({
+        seat: m.seat,
+        name: m.name,
+        kind: this.task(m.seat)!.module.kind,
+        solved: m.solved,
+        bypassed: m.bypassed,
+        holding: m.holding,
+      })),
+    };
+    if (seat === 0)
+      return {
+        ...base,
+        rules: this.current.tasks.map(({ seat, rule }) => ({ seat, rule })),
+        open: this.members
+          .filter((m) => m.bypassed)
+          .map((m) => ({
+            seat: m.seat,
+            badge: { ...this.current.badges.get(m.seat)! },
+          })),
+        solutions:
+          this.outcome === "exploded"
+            ? this.members
+                .filter((m) => !m.solved && !m.bypassed)
+                .map((m) => ({ seat: m.seat, move: this.solution(m.seat)! }))
+            : undefined,
+      };
+    const task = this.task(seat);
+    if (!task) return base;
+    return {
+      ...base,
+      module: structuredClone(task.module),
+      badge: { ...this.current.badges.get(seat)! },
+    };
+  }
+}
