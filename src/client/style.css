@@ -263,25 +263,6 @@ li:nth-child(3n) b {
     font-size: 24px;
   }
 }
-.arena {
-  grid-template-columns: 55fr 45fr;
-  overflow-wrap: anywhere;
-}
-.signal {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 52vh;
-}
-.signal,
-.pad {
-  background: #ffcb54;
-}
-.signal h1 {
-  font-size: clamp(42px, 6vw, 80px);
-  margin: 38px 0;
-}
 .pad {
   min-height: 38svh;
   font-size: clamp(32px, 9vw, 54px);
@@ -292,23 +273,6 @@ li:nth-child(3n) b {
 }
 .pad:disabled {
   opacity: 1;
-}
-.go {
-  background: var(--mint);
-}
-.result {
-  background: #c9b8ff;
-}
-.finished {
-  background: #ffae91;
-}
-@media (max-width: 800px) {
-  .arena {
-    grid-template-columns: 100%;
-  }
-  .signal {
-    min-height: 0;
-  }
 }
 .quiz-layout {
   grid-template-columns: 3fr 2fr;

@@ -90,7 +90,7 @@ export function attachLobby(server: HttpServer, base: string) {
       ? {
           role: "host",
           hunt: room.hunt?.view(seat),
-          duel: room.duel?.state,
+          duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
           code,
           link: base + "/join/" + code,
@@ -99,7 +99,7 @@ export function attachLobby(server: HttpServer, base: string) {
       : {
           role: "player",
           hunt: room.hunt?.view(seat),
-          duel: room.duel?.state,
+          duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
           code,
           player: players[seat - 1],
@@ -207,7 +207,12 @@ export function attachLobby(server: HttpServer, base: string) {
           players.find((p) => p.seat !== prev?.[0].seat);
         delete room.duel;
         delete room.quiz;
-        room.hunt = new Hunt(players, () => update(room), next?.seat);
+        room.hunt = new Hunt(
+          players,
+          () => update(room),
+          next?.seat,
+          room.hunt?.arena,
+        );
         update(room);
         return;
       }
@@ -234,13 +239,15 @@ export function attachLobby(server: HttpServer, base: string) {
       else room.duel = new Duel(players, () => update(room));
       update(room);
     });
-    socket.on("hunt", (id, cmd, seat) => {
+    socket.on("hunt", (id, cmd, value) => {
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room,
         game = room.hunt;
       if (!game || game.id !== id || game.phase !== "brief") return;
       if (cmd === "back") delete room.hunt;
-      if (cmd === "select" && seat !== undefined) game.select(seat);
+      if (cmd === "select" && typeof value === "number") game.select(value);
+      if (cmd === "arena" && (value === "market" || value === "harbor"))
+        game.arena = value;
       if (
         cmd === "begin" &&
         game.members.every((p) => room.members[p.seat].connection)

@@ -1,4 +1,6 @@
-import { Avatar } from "./Character.tsx";
+import type { CSSProperties } from "react";
+import { Booths, colors } from "./duel/Booths.tsx";
+import { Clock, Wheel } from "./duel/Clock.tsx";
 import { rounds, type DuelState, type Player } from "../shared/protocol.ts";
 
 function message(game: DuelState) {
@@ -29,51 +31,59 @@ export function DuelScreen({
     (p) => !game.scores.some((s) => s.seat === p.seat),
   );
   return (
-    <div className="lobby arena">
-      <section className={"signal " + game.phase}>
-        <small>
-          Reaktionsduell ·{" "}
-          {done ? "Endstand" : "Runde " + game.round + " / " + rounds}
-        </small>
-        <h1 aria-live="polite">{message(game)}</h1>
+    <div className={"reaction-tv " + game.phase}>
+      <div className="game-sky" aria-hidden="true">
+        {Array.from({ length: 34 }, (_, i) => (
+          <span
+            key={i}
+            style={{
+              left: ((i * 37) % 100) + "%",
+              top: ((i * 23) % 81) + "%",
+              color: ["#fff8dd", "#fff", "#ffd559"][i % 3],
+              transform: "rotate(" + i * 25 + "deg)",
+            }}
+          >
+            {i % 3 ? "✦" : "★"}
+          </span>
+        ))}
+      </div>
+      <div className="reaction-set">
+        <Wheel />
+        <div className={"signal " + game.phase}>
+          <small>
+            {done ? "Endstand" : "Runde " + game.round + " / " + rounds}
+          </small>
+          {done ? (
+            <div className="trophy">★</div>
+          ) : (
+            <Clock key={game.round} game={game} />
+          )}
+          <h1 aria-live="polite">{message(game)}</h1>
+        </div>
+        <Booths key={game.id} game={game} players={players} />
         {done ? (
-          <button onClick={start} disabled={ready < 2}>
+          <button className="again" onClick={start} disabled={ready < 2}>
             {ready < 2
               ? "Zwei Spieler benötigt"
               : "Revanche · " + ready + " Spieler"}
           </button>
         ) : (
-          <p>
+          <p className="cue">
             {game.phase === "result"
               ? game.round === rounds
                 ? "Gleich kommt der Endstand"
                 : "Gleich geht’s weiter …"
-              : "Erst bei „JETZT“ drücken!"}
+              : game.phase === "go"
+                ? "Drück den Buzzer!"
+                : "Erst bei „JETZT“ drücken!"}
           </p>
         )}
-      </section>
-      <section className="list">
-        <h2>Punktestand</h2>
-        <ol>
-          {[...game.scores]
-            .sort((a, b) => b.points - a.points)
-            .map((p) => (
-              <li key={p.seat}>
-                <Avatar id={players[p.seat - 1].character} />
-                <strong>{p.name}</strong>
-                {!players.find((x) => x.seat === p.seat)?.online ? (
-                  <em>Offline</em>
-                ) : p.early && !done ? (
-                  <em>Frühstart</em>
-                ) : null}
-                <b>{p.points}</b>
-              </li>
-            ))}
-        </ol>
-        {waiting.length > 0 && (
-          <p>Nächste Partie · {waiting.map((p) => p.name).join(", ")}</p>
-        )}
-      </section>
+      </div>
+      {waiting.length > 0 && (
+        <div className="spectators">
+          Nächste Partie · {waiting.map((p) => p.name).join(", ")}
+        </div>
+      )}
     </div>
   );
 }
@@ -89,10 +99,14 @@ export function DuelPad({
   press: () => void;
   available: boolean;
 }) {
-  const me = game.scores.find((s) => s.seat === player.seat);
+  const index = game.scores.findIndex((s) => s.seat === player.seat);
+  const me = game.scores[index];
   const live = game.phase === "waiting" || game.phase === "go";
   return (
-    <section className="card">
+    <section
+      className="card buzzer-pad"
+      style={{ "--hue": colors[index] } as CSSProperties}
+    >
       <small>
         {player.name} · Platz {player.seat}
       </small>
@@ -126,7 +140,9 @@ export function DuelPad({
               ? "Warte auf die Revanche."
               : me.early
                 ? "Zu früh! Diese Runde setzt du aus."
-                : "Drücke erst, wenn der Laptop „JETZT“ zeigt."}
+                : game.phase === "result" && game.elapsedMs !== undefined
+                  ? "Siegerzeit · " + game.elapsedMs + " ms"
+                  : "Drücke erst, wenn der Laptop „JETZT“ zeigt."}
           </p>
         </>
       )}

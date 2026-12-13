@@ -13,10 +13,28 @@ import type {
   ServerEvents,
   ClientEvents,
 } from "../../shared/protocol.ts";
-import { teams, recovery, type HuntView } from "../../shared/fair.ts";
+import {
+  arenaNames,
+  type Arena,
+  teams,
+  recovery,
+  type HuntView,
+} from "../../shared/fair.ts";
 import { Plan } from "./Map.tsx";
 import { Avatar } from "../Character.tsx";
 import "./hunt.css";
+const legends = {
+  market: [
+    ["Festzelt", "#db354c"],
+    ["Fischbrunnen", "#18b6bf"],
+    ["Sternentor", "#f9ba32"],
+  ],
+  harbor: [
+    ["Leuchtturm", "#e34450"],
+    ["Schneemann", "#549de3"],
+    ["Tannen", "#147963"],
+  ],
+};
 const loadTV = () => import("./TV.tsx");
 const TV = lazy(loadTV);
 type Props = {
@@ -76,7 +94,7 @@ export function HuntGame({ game, view, socket, online }: Props) {
     const count = host ? view.players.filter((p) => p.online).length : 0;
     content = (
       <div className="hunt-card">
-        <small>✦ Mondscheinmarkt ✦</small>
+        <small>✦ {arenaNames[game.arena]} ✦</small>
         <h1>{done ? (caught ? "Gefangen!" : "Entwischt!") : "Lampionjagd"}</h1>
         {done ? (
           <p>
@@ -102,6 +120,21 @@ export function HuntGame({ game, view, socket, online }: Props) {
               ? "Du bist der Fuchs! Ziehe auf deiner geheimen Karte. Oben bleibt Norden. Nutze 8 Sekunden Vorsprung und entkomme 90 Sekunden lang."
               : "Du jagst als Dachs. Schau auf dein Symbol am TV. Schiebe hoch zum Laufen, seitwärts zum Lenken. Nur ein Hechtsprung fängt den Fuchs."}
           </p>
+        )}
+        {host && !done && (
+          <div className="arena-picker" role="group" aria-label="Karte wählen">
+            {(Object.keys(arenaNames) as Arena[]).map((key) => (
+              <button
+                key={key}
+                disabled={!online}
+                aria-pressed={game.arena === key}
+                onClick={() => socket.emit("hunt", id, "arena", key)}
+              >
+                <span aria-hidden>{key === "market" ? "★" : "❄"}</span>
+                {arenaNames[key]}
+              </button>
+            ))}
+          </div>
         )}
         <div className="role-list">
           {members.map((m, i) => (
@@ -304,16 +337,16 @@ function Pad({
         <>
           <div className="hunt-banner">
             <small>✦ GEHEIMER PLAN ✦</small>
-            <h2>Mondscheinmarkt</h2>
+            <h2>{arenaNames[game.arena]}</h2>
           </div>
           <Plan game={game} />
           <div className="legend">
-            {["Festzelt", "Fischbrunnen", "Sternentor"].map((n, i) => (
+            {legends[game.arena].map(([n, color]) => (
               <span
                 key={n}
                 style={
                   {
-                    "--swatch": ["#ff5269", "#20bec5", "#ffbd4e"][i],
+                    "--swatch": color,
                   } as CSSProperties
                 }
               >

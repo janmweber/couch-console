@@ -49,12 +49,17 @@ test(
     host.socket.emit("start", null, "hunt");
     await t.waitFor(() => assert.equal(first.view().hunt?.phase, "brief"));
     const id = first.view().hunt!.id;
+    first.socket.emit("hunt", id, "arena", "harbor");
     first.socket.emit("hunt", id, "begin");
     // Same ordered transport fences the unauthorized start.
     await first.socket.timeout(1000).emitWithAck("enter", { type: "create" });
     host.socket.emit("hunt", id, "select", 2);
     await t.waitFor(() => assert.equal(first.view().hunt?.members[0].seat, 2));
+    assert.equal(first.view().hunt?.arena, "market");
+    host.socket.emit("hunt", id, "arena", "harbor");
+    await t.waitFor(() => assert.equal(second.view().hunt?.arena, "harbor"));
     host.socket.emit("hunt", id, "begin");
+    host.socket.emit("hunt", id, "arena", "market");
     await t.waitFor(() => assert.equal(second.view().hunt?.phase, "lead"));
     assert.deepEqual(
       first.view().hunt?.bodies.map((b) => b.seat),
@@ -71,6 +76,7 @@ test(
       resumed.view().hunt?.bodies.map((b) => b.seat),
       [2, 1],
     );
+    assert.equal(resumed.view().hunt?.arena, "harbor");
     resumed.socket.emit("steer", id, 1, 0, false);
     await t.waitFor(() => assert(resumed.view().hunt!.bodies[0].x > 0));
   },

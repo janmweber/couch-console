@@ -51,3 +51,39 @@ test("Fünf Runden mit Frühstart, konkurrierenden Eingaben und Zeitlimit", (t) 
   duel.press(2, s.id, 5);
   assert.deepEqual(scores(), [2, 1]);
 });
+
+test("Reaktionszeit läuft ab dem Signal und friert beim ersten gültigen Druck ein", (t) => {
+  const clock = t.mock.timers;
+  clock.enable({ apis: ["setTimeout"] });
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
+  const duel = new Duel(
+    [
+      { name: "Ada", seat: 1 },
+      { name: "Ben", seat: 2 },
+    ],
+    () => {},
+  );
+  const id = duel.state.id;
+  assert.equal(duel.view().elapsedMs, undefined);
+  clock.tick(5000);
+  now += 159;
+  assert.equal(duel.view().elapsedMs, 159);
+  now += 86.4;
+  duel.press(1, id, 1);
+  now += 23;
+  duel.press(2, id, 1);
+  assert.equal(duel.view().elapsedMs, 245);
+  assert.equal(duel.view().winner, 1);
+  clock.tick(2400);
+  assert.equal(duel.view().elapsedMs, undefined);
+  duel.press(1, id, 2);
+  duel.press(2, id, 2);
+  assert.equal(duel.view().elapsedMs, undefined);
+  clock.tick(2400);
+  clock.tick(5000);
+  now += 5000;
+  duel.press(1, id, 3);
+  assert.equal(duel.view().winner, undefined);
+  assert.equal(duel.view().elapsedMs, undefined);
+});

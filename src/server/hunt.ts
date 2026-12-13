@@ -7,6 +7,7 @@ import {
   move,
   recovery,
   sees,
+  type Arena,
   type Body,
   type HuntView,
 } from "../shared/fair.ts";
@@ -15,6 +16,7 @@ type Stick = { x: number; z: number; expires: number };
 export class Hunt {
   readonly id = randomUUID();
   phase: HuntView["phase"] = "brief";
+  arena: Arena;
   members: HuntView["members"];
   bodies: Body[] = [];
   private controls = new Map<number, Stick>();
@@ -25,7 +27,9 @@ export class Hunt {
     players: HuntView["members"],
     notify: () => void,
     runner = players[0].seat,
+    arena: Arena = "market",
   ) {
+    this.arena = arena;
     this.notify = notify;
     this.members = players.map(({ seat, name }) => ({ seat, name }));
     this.select(runner);
@@ -98,11 +102,11 @@ export class Hunt {
           if (p.dive > recovery) {
             const dir = direction(p.yaw);
             const distance = 10 * Math.min(dt, p.dive - recovery);
-            move(p, dir.x * distance, dir.z * distance);
+            move(p, dir.x * distance, dir.z * distance, this.arena);
             const fox = this.bodies[0];
             if (
               Math.hypot(fox.x - p.x, fox.z - p.z) < 0.98 &&
-              clear(p, fox, 0.1)
+              clear(p, fox, 0.1, this.arena)
             ) {
               this.caught = p.seat;
               this.time = end;
@@ -117,7 +121,7 @@ export class Hunt {
         if (runner) {
           if (x || z)
             p.yaw += delta(Math.atan2(x, -z), p.yaw) * (1 - Math.exp(-22 * dt));
-          move(p, x * 4.45 * dt, z * 4.45 * dt);
+          move(p, x * 4.45 * dt, z * 4.45 * dt, this.arena);
           p.speed = Math.hypot(x, z) * 4.45;
         } else {
           p.yaw += x * dt * 3.35;
@@ -128,6 +132,7 @@ export class Hunt {
             p,
             (forward.x * speed - forward.z * side) * dt,
             (forward.z * speed + forward.x * side) * dt,
+            this.arena,
           );
           p.speed = Math.hypot(speed, side);
         }
@@ -141,7 +146,7 @@ export class Hunt {
     const [fox, ...hunters] = this.bodies;
     const show =
       (this.phase === "lead" || this.phase === "chase") &&
-      hunters.some((h) => sees(h, fox));
+      hunters.some((h) => sees(h, fox, this.arena));
     const bodies =
       seat === fox.seat
         ? this.bodies
@@ -152,6 +157,7 @@ export class Hunt {
           : hunters.filter((h) => h.seat === seat);
     return {
       id: this.id,
+      arena: this.arena,
       members: this.members,
       phase: this.phase,
       tick: this.time,

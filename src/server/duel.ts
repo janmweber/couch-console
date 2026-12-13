@@ -4,7 +4,7 @@ import { rounds, type DuelState } from "../shared/protocol.ts";
 export class Duel {
   readonly state: DuelState;
   private timer?: NodeJS.Timeout;
-  private deadline = 0;
+  private signalAt = 0;
   private readonly notify: () => void;
 
   constructor(players: { name: string; seat: number }[], notify: () => void) {
@@ -27,16 +27,29 @@ export class Duel {
     const state = this.state;
     state.phase = "waiting";
     delete state.winner;
+    delete state.elapsedMs;
     for (const player of state.scores) player.early = false;
     this.timer = setTimeout(
       () => {
         state.phase = "go";
-        this.deadline = performance.now() + 5000;
+        this.signalAt = performance.now();
         this.timer = setTimeout(() => this.finishRound(), 5000).unref();
         this.notify();
       },
       randomInt(2000, 5001),
     ).unref();
+  }
+
+  view(): DuelState {
+    return this.state.phase === "go"
+      ? {
+          ...this.state,
+          elapsedMs: Math.min(
+            5000,
+            Math.floor(performance.now() - this.signalAt),
+          ),
+        }
+      : this.state;
   }
 
   press(seat: number, id: string, round: number) {
@@ -49,7 +62,9 @@ export class Duel {
       if (state.scores.every((p) => p.early)) this.finishRound();
       else this.notify();
     } else if (state.phase === "go") {
-      if (performance.now() < this.deadline) {
+      const elapsed = performance.now() - this.signalAt;
+      if (elapsed < 5000) {
+        state.elapsedMs = Math.round(elapsed);
         player.points++;
         state.winner = seat;
       }

@@ -7,7 +7,7 @@ export const categories = [
   "Küche",
 ] as const;
 export type Category = (typeof categories)[number];
-import type { HuntView, Command } from "./fair.ts";
+import type { HuntView, Command, Arena } from "./fair.ts";
 export const characters = [
   "Fuchs",
   "Panda",
@@ -47,7 +47,7 @@ export type View = {
 );
 export type Reply = { error: string } | { token: string; view: View };
 export interface ClientEvents {
-  hunt: (id: string, cmd: Command, seat?: number) => void;
+  hunt: (id: string, cmd: Command, value?: number | Arena) => void;
   steer: (id: string, x: number, z: number, jump: boolean) => void;
 
   character: (value: number) => void;
@@ -71,6 +71,7 @@ export type DuelState = {
   phase: "waiting" | "go" | "result" | "finished";
   scores: { seat: number; name: string; points: number; early: boolean }[];
   winner?: number;
+  elapsedMs?: number;
 };
 
 export type QuizState = {
