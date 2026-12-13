@@ -1,2 +1,125 @@
-# couch-console
-Browser-Partyspiele für einen gemeinsamen Bildschirm und Smartphones als Controller.
+# Couch Console
+
+Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem Beitritt könnt ihr zwischen Lampionjagd, Quizduell, Schätzspiel und Reaktionsduell wählen.
+
+![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
+
+[Studio mit acht Spielern](docs/studio8.png) · [Figurenauswahl auf dem Handy](docs/pick.png)
+
+Beim Beitritt auf dem Handy eine der acht Tierfiguren antippen oder automatisch nach Platz zuweisen lassen. In der Lobby könnt ihr eure Wahl bis zum Spielstart ändern. Mehrere Spieler dürfen dasselbe Tier wählen. Die Figur bleibt beim Neuladen und beim Spielwechsel erhalten.
+
+Im Quizstudio sitzt die Eule am Pult. Ein Häkchen am Sitz zeigt eine abgegebene Antwort. Nach der Auflösung jubeln die Figuren mit richtiger Antwort. Die Sitzordnung bleibt während der Partie gleich.
+
+## Installieren und starten
+
+Node.js 24 mit npm installieren. Im Projektordner ausführen:
+
+```sh
+npm ci
+npm start
+```
+
+Der Start baut die Oberfläche mit Vite und startet einen Node-Prozess für die App und Socket.IO auf Port 3000. Nach Codeänderungen mit Strg+C beenden und erneut starten. Bei Bedarf den Port über `PORT` ändern. In der Codex-Cloud bei fehlenden Schreibrechten für den npm-Cache `npm ci --cache /workspace/.npm-cache` verwenden.
+
+## Mit zwei Handys im WLAN testen
+
+1. Laptop und beide Handys mit demselben privaten WLAN verbinden. Den Server **auf dem Laptop** starten und bei einer Firewall-Abfrage Zugriff im privaten Netzwerk erlauben.
+2. Am Laptop `http://localhost:3000` öffnen und **Raum erstellen** wählen. Fünf Buchstaben, ein QR-Code und der Beitrittslink erscheinen. Die im Terminal unter „Beitritt“ angezeigte Basisadresse sollte die WLAN-IP des Laptops enthalten.
+3. Mit Handy A den QR-Code scannen, „Ada“ eingeben und **Beitreten** antippen. Der Laptop sollte Ada sofort als online anzeigen.
+4. Auf Handy B die Basisadresse aus dem Terminal öffnen, etwa `http://192.168.1.42:3000`. Raumcode und „Ben“ eingeben und beitreten. Alternativ den kopierten Link öffnen. Beide Namen sollten genau einmal erscheinen.
+5. Beide Handyseiten und anschließend die Laptopseite neu laden. Raumcode, Gastgeberrolle, Plätze und Namen müssen erhalten bleiben. WLAN auf einem Handy kurz ausschalten und nach der Offline-Anzeige wieder einschalten. Der bisherige Platz sollte wieder online gehen.
+
+Jede Sitzung verwendet einen zufälligen Schlüssel im lokalen Browserspeicher. Zum Wiederverbinden denselben Browser und dieselbe Adresse verwenden. Die neueste Verbindung derselben Sitzung übernimmt den Platz. Offline-Plätze bleiben reserviert. Räume liegen nur im Arbeitsspeicher und verfallen beim Serverneustart. Über das Logo gelangt man zurück zur Startseite.
+
+### Falls der QR-Code nicht funktioniert
+
+Auf den Handys verweist localhost auf das jeweilige Handy. Der Server wählt automatisch eine externe IPv4-Adresse und bevorzugt erkennbare WLAN-Schnittstellen. Bei mehreren Adaptern oder VPN die WLAN-IP des Laptops in den Netzwerkeinstellungen nachsehen und die Basisadresse beim Start vorgeben.
+
+**macOS / Linux**
+```sh
+PUBLIC_BASE_URL=http://192.168.1.42:3000 npm start
+```
+
+**Windows PowerShell**
+```powershell
+$env:PUBLIC_BASE_URL = "http://192.168.1.42:3000"
+npm start
+```
+
+Beispiel-IP ersetzen. Bei Verbindungsproblemen die Basisadresse direkt auf dem Handy testen, Gastnetz oder Geräteisolation ausschließen und TCP-Port 3000 im privaten Netzwerk prüfen.
+
+Für eine Cloud-Vorschau `PUBLIC_BASE_URL` auf die von allen Geräten erreichbare HTTPS-Adresse ohne Pfad setzen. Der Vorschau-Dienst muss HTTP und Socket.IO auf denselben Server weiterleiten. Die Variable bestimmt nur den Link und den QR-Code und veröffentlicht den Server nicht.
+
+## Lampionjagd
+
+![Der Fuchs vor dem Karussell, aus Sicht eines Dachses](docs/lampionjagd/tv.png)
+
+[Vier TV-Kameras](docs/lampionjagd/split.png) · [Privater Jahrmarktplan](docs/lampionjagd/plan.png) · [Dachs-Controller](docs/lampionjagd/dachs.png)
+
+Für zwei bis fünf Personen. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Die Handys brauchen keine 3D-Unterstützung.
+
+1. Alle treten wie oben beschrieben bei. Am Laptop **Lampionjagd starten** wählen. Über die Figurenliste bestimmt ihr, wer den Fuchs spielt. Die anderen spielen Dachse. Die Lobbyfiguren bleiben für die nächsten Spiele erhalten.
+2. **Jagd beginnen** gibt dem Fuchs acht Sekunden Vorsprung. Nur er sieht die vollständige Karte auf seinem Handy. Ziehe auf der Karte oder im freien Bereich darunter, damit der Daumen den Plan frei lässt. Oben bleibt Norden. Die Pfeile markieren die Blickrichtungen.
+3. Die Dachse schauen auf das TV-Feld mit ihrer Farbe und ihrem Symbol. Ein Finger startet den Stick dort, wo er aufsetzt. Nach oben laufen, nach links oder rechts lenken, nach unten zurücksetzen. Diagonal läuft der Dachs eine Kurve. Beim Loslassen bleibt die Blickrichtung stehen.
+4. Zum Fangen mit dem zweiten Daumen **Spring!** drücken. Der Dachs springt in Blickrichtung und kann in der Luft nicht nachlenken. Ein Fehlsprung kostet 0,82 Sekunden Erholungszeit. Bloßes Berühren zählt nicht. Nutzt den Außenweg und die beiden Querwege am Karussell, um euch zwischen Festzelt, Fischbrunnen und Sternentor aufzuteilen.
+5. Die letzten zehn Sekunden werden rot und mit Tonsignalen angekündigt. Nach 90 Jagdsekunden gewinnt der Fuchs, bei einem Treffer sofort das Dachs-Team. **Revanche mit Rollenwechsel** schlägt den nächsten Fuchs vor. Ihr könnt vor dem Start nochmals wechseln oder zur Spielauswahl zurückkehren.
+
+Der Node-Host simuliert die Welt in Schritten bis 10 ms und sendet 25-mal pro Sekunde rollenabhängige Ansichten. Die drei Darstellungen von Marktständen und Wegen stammen aus `src/shared/fair.ts`. Die Jäger-Handys empfangen nur den eigenen Bewegungszustand. Für jedes TV-Feld prüfen wir die Sichtlinie vom Dachs und von der Kamera. Während des Vorsprungs erhält der TV keine Fuchsposition. Die Uhr läuft bei einer kurzen Trennung weiter. Bei ausbleibenden Eingaben stoppt die Figur automatisch.
+
+## Quizduell
+
+Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind. Der Server zieht fünf verschiedene Fragen aus 20 und mischt die vier Antwortmöglichkeiten pro Frage.
+
+- Auf dem Handy innerhalb von 15 Sekunden eine Antwort antippen. Die erste Auswahl zählt und bleibt beim Neuladen erhalten. Die anderen sehen währenddessen nur, wer schon geantwortet hat.
+- Sobald alle geantwortet haben oder die Zeit abläuft, erscheint die richtige Lösung für 3,5 Sekunden. Jede richtige Antwort bringt einen Punkt. Falsche oder fehlende Antworten bringen null Punkte.
+- Wer später beitritt, spielt ab der nächsten Partie mit. Bei gleicher Höchstpunktzahl gibt es einen Gleichstand.
+- Am Ende kann der Gastgeber **Revanche starten** oder über **Zur Spielauswahl** im selben Raum das Spiel wechseln. Alle Spiele beginnen mit frischen Punkten.
+
+## Schätzspiel
+
+Am Laptop **Schätzspiel starten** wählen. Fünf verschiedene Fragen aus einem Pool von 20 erscheinen auf Laptop und Handys.
+
+1. Pro Frage innerhalb von 15 Sekunden eine ganze Zahl von 0 bis 999999999 ohne Trennzeichen eingeben und **Tipp abgeben** antippen. Der erste gültige Tipp bleibt auch beim Neuladen gespeichert.
+2. Sobald alle geantwortet haben oder die Zeit abläuft, zeigt der Laptop für fünf Sekunden die Lösung und alle abgegebenen Tipps. Zuvor sieht jeder nur den eigenen Tipp.
+3. Der kleinste absolute Abstand zur Lösung bringt einen Punkt. Bei gleichem Mindestabstand erhalten alle gleich guten Tipps je einen Punkt. Ohne Tipp gibt es keinen Punkt.
+4. Nach dem Endstand kann der Gastgeber eine Revanche starten oder zur Spielauswahl zurückkehren.
+
+## Reaktionsduell
+
+1. Sobald mindestens zwei Handys online sind, am Laptop **Reaktionsduell starten** wählen. Alle zu diesem Zeitpunkt verbundenen Spieler nehmen teil.
+2. Finger über die große Taste halten und auf den Laptop schauen. Nach 2 bis 5 Sekunden erscheint **JETZT**. Der erste gültige Druck am Server bringt einen Punkt. Die Netzwerkverbindung kann die Reihenfolge beeinflussen.
+3. Ein Frühstart sperrt den Platz für diese Runde. Wenn alle zu früh drücken oder fünf Sekunden nach dem Signal niemand trifft, gibt es keinen Punkt. Nach dem kurzen Rundenergebnis geht es automatisch weiter.
+4. Wer während der Partie neu beitritt, wartet bis zur Revanche. Dafür den bisherigen Link oder die Startseite mit dem Raumcode verwenden. Beim Neuladen bleibt der eigene Punktestand erhalten. Die Uhr läuft weiter.
+5. Nach fünf Runden zeigt der Laptop den Endstand. Bei gleicher Höchstpunktzahl gibt es einen Gleichstand. **Revanche** startet mit den aktuell verbundenen Spielern im selben Raum und setzt die Punkte zurück.
+
+## Prüfungen
+
+```sh
+npm run typecheck
+npm run build
+npm test
+```
+
+In der Cloud mit Node.js 24 bestanden:
+
+- TypeScript-Prüfung und Vite-Produktionsbuild.
+- Socket.IO-Integrationstest mit Host, zwei unabhängigen Controllern, Live-Liste, Offline-Status, Wiederverbindung, Übernahme einer aktiven Sitzung, zweitem isolierten Raum, ungültigem Code und Token sowie maximal acht Plätzen.
+- Separater Chromium-Test mit drei Browserprofilen und zwei mobilen Ansichten. Der Test dekodierte den gerenderten QR-Code, öffnete den Link mit konfigurierter lokaler Basisadresse, prüfte die manuelle Codeeingabe und lud alle drei Seiten neu. Beide Namen erschienen danach genau einmal und waren online.
+
+- Regeltests mit simulierter Zeit für alle fünf Runden, ungültige Partie- und Rundennummern, Frühstarts, konkurrierende Eingaben und Zeitüberschreitung. Der Integrationstest prüft außerdem Gastgeberrechte, späteren Beitritt und das Wiederverbinden nach einem Frühstart.
+- Separater Chromium-Durchlauf mit zwei simulierten Handys über fünf Runden inklusive Frühstart, Neuladen während der Partie, Endstand und Revanche mit zurückgesetzten Punkten.
+
+- Quiztests für Antwortschutz, Zeitlimit, Punktevergabe, fünf verschiedene Fragen und neue Partie. Im separaten Chromium-Test spielten zwei simulierte Handys fünf Fragen, einschließlich Neuladen nach der Abgabe und Wechsel zum Reaktionsduell im selben Raum.
+
+- Schätzspieltests für Gleichstand, leere Runden, ungültige und doppelte Eingaben, verdeckte Tipps und Wertung. Zwei simulierte Handys spielten in Chromium alle fünf Runden mit Neuladen nach der Abgabe, Endstand und Start einer Revanche.
+
+- In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
+
+### Abnahme der Lampionjagd
+
+- Regel- und Socket.IO-Tests decken Vorsprung, Ablauf, Fang, Erholung, Ausweichen, Kollisionen, freie Wege, Sichtschutz am Stand und an der Ecke, Rollenwahl, späten Beitritt und Wiederverbinden ab.
+- In Chromium über Raum erstellen und Handy-Beitritt mit simulierten Controllern durchgespielt. Nach 8 + 90 Sekunden gewann der Fuchs. Eine Revanche mit getauschten Rollen endete durch Fang. Die letzte Warnphase löste die rote Anzeige und Web-Audio-Töne aus. Der Fuchs hinter dem blauen Stand blieb auf dem Plan sichtbar und auf dem TV verborgen.
+- Gerenderte Ansichten für einen bis vier Dachse bei 1280 × 720 und den privaten Plan bei 390 × 844 geprüft. Die 3D-Ansicht lädt nur am TV. Sie nutzt einen WebGL-Kontext, räumlich gebündelte Modelle, vorberechnete Beleuchtung, vereinfachte Fernmodelle und adaptive Auflösung.
+- In einer 6,5-sekündigen Stichprobe mit vier bewegten Kameras erreichte Chromium in der Cloud mit SwiftShader rund 16 Bilder pro Sekunde bei reduzierter interner Auflösung. Das ist noch nicht flüssig. Die Leistung auf einem Laptop mit Grafikbeschleunigung und die Steuerung im echten WLAN sind offen.
+
+Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.
