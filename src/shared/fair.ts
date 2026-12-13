@@ -91,12 +91,10 @@ export function clear(a: Point, b: Point, pad = 0) {
   }
   return true;
 }
-export function sees(hunter: Body, fox: Point) {
-  const { x, z } = direction(hunter.yaw);
-  return (
-    (fox.x - hunter.x) * x + (fox.z - hunter.z) * z > 0 &&
-    clear(hunter, fox, 0.1)
-  );
+// The chase camera sits behind the hunter. Only obstacles can rule out
+// visibility here. Three.js clips the model to each actual camera frustum.
+export function sees(hunter: Point, fox: Point) {
+  return clear(hunter, fox);
 }
 
 // Slide along faces, push out radially at corners.

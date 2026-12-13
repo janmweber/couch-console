@@ -1,7 +1,7 @@
 import { characters } from "../shared/protocol.ts";
 const ink = "#201835";
 const cream = "#fff5db";
-const coats = [
+export const coats = [
   "#ff843d",
   "#fff8e4",
   "#f3bfd8",

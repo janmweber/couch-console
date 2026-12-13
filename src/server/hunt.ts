@@ -139,7 +139,9 @@ export class Hunt {
   }
   view(seat: number): HuntView {
     const [fox, ...hunters] = this.bodies;
-    const show = this.phase === "chase" && hunters.some((h) => sees(h, fox));
+    const show =
+      (this.phase === "lead" || this.phase === "chase") &&
+      hunters.some((h) => sees(h, fox));
     const bodies =
       seat === fox.seat
         ? this.bodies

@@ -62,7 +62,7 @@ test(
     );
     assert.deepEqual(
       host.view().hunt?.bodies.map((b) => b.seat),
-      [1],
+      [2, 1],
     );
     const later = await enter({ type: "join", code, name: "C" });
     assert.deepEqual(later.view().hunt?.bodies, []);

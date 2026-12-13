@@ -74,6 +74,19 @@ test("Quiz: nach 15 Sekunden endet die Frage auch ohne Eingaben", (t) => {
   );
 });
 
+test("Der Fragenpool enthält je 20 eindeutige Fragen mit vier Antworten", () => {
+  const seen = new Set<string>();
+  for (const topic of categories) {
+    assert.equal(questions[topic].length, 20, topic);
+    for (const [question, ...answers] of questions[topic]) {
+      assert(question.trim() && !seen.has(question), question);
+      seen.add(question);
+      assert(answers.every((answer) => answer.trim()), question);
+      assert.equal(new Set(answers).size, 4, question);
+    }
+  }
+});
+
 test("Alle Kategorien liefern zwei vollständige Partien ohne Wiederholung", (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
   const all = new Set<string>();
