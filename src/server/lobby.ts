@@ -25,7 +25,7 @@ type Room = {
   members: Session[];
 };
 
-export function publicBase(port: number, override?: string) {
+export function publicBases(port: number, override?: string) {
   if (override) {
     const url = new URL(override);
     if (
@@ -37,12 +37,17 @@ export function publicBase(port: number, override?: string) {
       url.hash
     )
       throw Error("PUBLIC_BASE_URL muss eine HTTP(S)-Adresse ohne Pfad sein.");
-    return url.origin;
+    return [url.origin];
   }
   const addresses = Object.entries(networkInterfaces()).flatMap(
     ([name, list]) =>
       (list ?? [])
-        .filter((i) => i.family === "IPv4" && !i.internal)
+        .filter(
+          (i) =>
+            i.family === "IPv4" &&
+            !i.internal &&
+            !i.address.startsWith("169.254."),
+        )
         .map((i) => ({ name, address: i.address })),
   );
   function rank({ name, address }: (typeof addresses)[number]) {
@@ -51,18 +56,38 @@ export function publicBase(port: number, override?: string) {
       return 3;
     return /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address) ? 1 : 2;
   }
-  const ip = addresses.sort((a, b) => rank(a) - rank(b))[0]?.address;
-  if (!ip)
-    console.warn(
-      "Keine LAN-Adresse gefunden. Für Handys PUBLIC_BASE_URL setzen.",
-    );
-  return "http://" + (ip ?? "localhost") + ":" + port;
+  const urls = addresses
+    .sort((a, b) => rank(a) - rank(b))
+    .map(({ address }) => "http://" + address + ":" + port);
+  return urls.length ? [...new Set(urls)] : ["http://localhost:" + port];
 }
 
-export function attachLobby(server: HttpServer, base: string) {
+export function publicBase(port: number, override?: string) {
+  return publicBases(port, override)[0];
+}
+
+export function attachLobby(
+  server: HttpServer,
+  source: string | (() => string[]),
+) {
+  let bases = typeof source === "string" ? [source] : source();
   const io = new Server<ClientEvents, ServerEvents>(server);
   const rooms = new Map<string, Room>();
   const sessions = new Map<string, Session>();
+  if (typeof source === "function") {
+    const refresh = setInterval(() => {
+      const next = source();
+      if (next.join() === bases.join()) return;
+      bases = next;
+      console.log("Beitritt", bases[0]);
+      for (const room of rooms.values()) {
+        const host = room.members[0];
+        host?.connection?.emit("view", view(host));
+      }
+    }, 3000);
+    refresh.unref();
+    server.once("close", () => clearInterval(refresh));
+  }
   function create() {
     const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
     let code = "";
@@ -93,7 +118,8 @@ export function attachLobby(server: HttpServer, base: string) {
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
           code,
-          link: base + "/join/" + code,
+          link: bases[0] + "/join/" + code,
+          alternatives: bases.slice(1).map((base) => base + "/join/" + code),
           players,
         }
       : {
