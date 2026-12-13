@@ -134,3 +134,35 @@ test(
     assert.equal((await resume(ada.token)).view.role, "player");
   },
 );
+
+test("WLAN-Wechsel aktualisiert den Beitrittslink im offenen Raum", async (t) => {
+  const server = createServer();
+  let bases = ["http://192.168.1.3:3000"];
+  const lobby = attachLobby(server, () => bases);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  assert(address && typeof address !== "string");
+  const host = io("http://127.0.0.1:" + address.port);
+  t.after(async () => {
+    host.disconnect();
+    await lobby.close();
+  });
+  const { view } = await host
+    .timeout(2000)
+    .emitWithAck("enter", { type: "create" });
+  assert.equal(view.link, bases[0] + "/join/" + view.code);
+  bases = ["http://10.0.0.8:3000", "http://192.168.5.2:3000"];
+  await new Promise<void>((resolve, reject) => {
+    const timeout = setTimeout(() => reject(Error("Link unverändert")), 5000);
+    host.on("view", (v: View) => {
+      if (v.role !== "host" || v.link === view.link) return;
+      clearTimeout(timeout);
+      assert.deepEqual(
+        [v.link, ...(v.alternatives ?? [])],
+        bases.map((b) => b + "/join/" + view.code),
+      );
+      resolve();
+    });
+  });
+});

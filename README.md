@@ -33,6 +33,8 @@ Jede Sitzung verwendet einen zufälligen Schlüssel im lokalen Browserspeicher. 
 
 ### Falls der QR-Code nicht funktioniert
 
+Nach einem WLAN-Wechsel die Lobby auf dem Laptop unter `http://localhost:3000` offen lassen. Die automatische Erkennung prüft alle drei Sekunden die Adressen. Bei mehreren Adressen die aktuelle WLAN-IP des Laptops auswählen und den QR-Code neu scannen. Eine gesetzte `PUBLIC_BASE_URL` bleibt fest. Bei geänderter IP gelten auf dem Handy neue Browser-Speicherbereiche, daher kann ein neuer Raum nötig sein.
+
 Auf den Handys verweist localhost auf das jeweilige Handy. Der Server wählt automatisch eine externe IPv4-Adresse und bevorzugt erkennbare WLAN-Schnittstellen. Bei mehreren Adaptern oder VPN die WLAN-IP des Laptops in den Netzwerkeinstellungen nachsehen und die Basisadresse beim Start vorgeben.
 
 **macOS / Linux**

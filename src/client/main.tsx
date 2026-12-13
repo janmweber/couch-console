@@ -60,12 +60,16 @@ function Host({
   const picker = useRef<HTMLDialogElement>(null);
   const [topics, setTopics] = useState<Category[]>([]);
   const [copy, setCopy] = useState("Link kopieren");
+  const [picked, pick] = useState("");
+  const links = [view.link, ...(view.alternatives ?? [])];
+  const link = links.includes(picked) ? picked : view.link;
+  const local = new URL(link).hostname === "localhost";
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(view.link);
+      await navigator.clipboard.writeText(link);
       setCopy("Kopiert!");
     } catch {
-      window.prompt("Link zum Kopieren", view.link);
+      window.prompt("Link zum Kopieren", link);
     }
     setTimeout(() => setCopy("Link kopieren"), 2000);
   }
@@ -74,15 +78,36 @@ function Host({
       <section className="invite">
         <small>Raumcode</small>
         <h1>{view.code}</h1>
-        <QRCodeSVG
-          value={view.link}
-          size={226}
-          marginSize={4}
-          title="Zum Beitreten scannen"
-        />
-        <p>Mit dem Handy scannen</p>
-        <button onClick={copyLink}>{copy}</button>
-        <div className="url">{view.link}</div>
+        {links.length > 1 && (
+          <label>
+            WLAN-Adresse des Laptops
+            <select value={link} onChange={(event) => pick(event.target.value)}>
+              {links.map((url) => (
+                <option key={url} value={url}>
+                  {new URL(url).host}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {local ? (
+          <p>
+            Keine WLAN-Adresse gefunden. Verbinde den Laptop mit dem WLAN und
+            prüfe PUBLIC_BASE_URL.
+          </p>
+        ) : (
+          <>
+            <QRCodeSVG
+              value={link}
+              size={226}
+              marginSize={4}
+              title="Zum Beitreten scannen"
+            />
+            <p>Mit dem Handy scannen</p>
+            <button onClick={copyLink}>{copy}</button>
+            <div className="url">{link}</div>
+          </>
+        )}
       </section>
       <section className="list">
         <h2>
