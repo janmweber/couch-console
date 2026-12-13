@@ -1,3 +1,4 @@
+import { categories } from "../shared/protocol.ts";
 import { Hunt } from "./hunt.ts";
 import { isCharacter } from "../shared/protocol.ts";
 import { Quiz } from "./quiz.ts";
@@ -173,7 +174,7 @@ export function attachLobby(server: HttpServer, base: string) {
       active.character = value;
       update(room);
     });
-    socket.on("start", (previousId, kind = "duel") => {
+    socket.on("start", (previousId, kind = "duel", topics) => {
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous = room.duel?.state ?? room.quiz ?? room.hunt;
@@ -210,11 +211,26 @@ export function attachLobby(server: HttpServer, base: string) {
         update(room);
         return;
       }
+      if (
+        topics !== undefined &&
+        (!Array.isArray(topics) ||
+          topics.length > categories.length ||
+          new Set(topics).size !== topics.length ||
+          !topics.every((t) => categories.includes(t)))
+      )
+        return;
+      const previousQuiz = room.quiz;
       delete room.hunt;
       delete room.duel;
       delete room.quiz;
       if (kind !== "duel")
-        room.quiz = new Quiz(players, () => update(room), kind);
+        room.quiz = new Quiz(
+          players,
+          () => update(room),
+          kind,
+          topics,
+          previousQuiz,
+        );
       else room.duel = new Duel(players, () => update(room));
       update(room);
     });

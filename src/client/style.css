@@ -431,3 +431,59 @@ li:nth-child(3n) b {
   font-size: clamp(34px, 5vw, 64px);
   letter-spacing: -0.04em;
 }
+.topics {
+  width: min(94vw, 560px);
+  background: var(--cream);
+  border: 3px solid;
+  border-radius: 22px;
+  padding: clamp(16px, 4vw, 32px);
+  color: var(--ink);
+  box-shadow: 6px 6px var(--ink);
+  text-align: center;
+}
+.topics::backdrop {
+  background: #16112bc9;
+}
+.topics h2 {
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.topics div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.topics button[aria-pressed] {
+  background: white;
+  padding: 13px 3px;
+  font-size: clamp(14px, 3.8vw, 18px);
+}
+.topics button[aria-pressed="true"] {
+  background: #c9b8ff;
+}
+.topics button[aria-pressed="true"]::before {
+  content: "✓";
+}
+.topics .cancel {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 16px;
+  margin-top: 8px;
+}
+.quiz-topic {
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 800;
+  margin-top: 8px;
+}
+.show .quiz-topic {
+  color: #69f8dc;
+}
+@media (max-width: 420px) {
+  .topics div {
+    grid-template-columns: 1fr;
+  }
+}

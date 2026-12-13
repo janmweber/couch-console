@@ -1,3 +1,12 @@
+export const categories = [
+  "Geografie",
+  "Tierwelt",
+  "Wissenschaft",
+  "Kultur",
+  "Sport",
+  "Küche",
+] as const;
+export type Category = (typeof categories)[number];
 import type { HuntView, Command } from "./fair.ts";
 export const characters = [
   "Fuchs",
@@ -45,6 +54,7 @@ export interface ClientEvents {
   start: (
     previousId: string | null,
     kind?: "hunt" | "estimate" | "quiz" | "duel" | "lobby",
+    topics?: Category[],
   ) => void;
   answer: (id: string, round: number, choice: number) => void;
   press: (id: string, round: number) => void;
@@ -64,6 +74,7 @@ export type DuelState = {
 };
 
 export type QuizState = {
+  category?: Category;
   mode: "quiz" | "estimate";
   id: string;
   round: number;

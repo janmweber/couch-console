@@ -1,8 +1,9 @@
+import { categories, type Category } from "../shared/protocol.ts";
 import { HuntGame } from "./hunt/HuntGame.tsx";
 import { Avatar, Picker } from "./Character.tsx";
 import { QuizScreen, QuizPad } from "./Quiz.tsx";
 import { DuelScreen, DuelPad } from "./Duel.tsx";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
 import { QRCodeSVG } from "qrcode.react";
@@ -55,6 +56,8 @@ function Host({
   available: boolean;
   view: Extract<View, { role: "host" }>;
 }) {
+  const picker = useRef<HTMLDialogElement>(null);
+  const [topics, setTopics] = useState<Category[]>([]);
   const [copy, setCopy] = useState("Link kopieren");
   async function copyLink() {
     try {
@@ -102,12 +105,48 @@ function Host({
             </li>
           ))}
         </ol>
+        <dialog className="topics" ref={picker} aria-labelledby="topics-title">
+          <h2 id="topics-title">Quizduell</h2>
+          <p>Wähle eine oder mehrere Kategorien.</p>
+          <button aria-pressed={!topics.length} onClick={() => setTopics([])}>
+            Alles gemischt
+          </button>
+          <div>
+            {categories.map((topic) => (
+              <button
+                key={topic}
+                aria-pressed={topics.includes(topic)}
+                onClick={() =>
+                  setTopics(
+                    topics.includes(topic)
+                      ? topics.filter((t) => t !== topic)
+                      : [...topics, topic],
+                  )
+                }
+              >
+                {topic}
+              </button>
+            ))}
+          </div>
+          <p>5 Fragen · je 15 Sekunden</p>
+          <button
+            disabled={
+              !available || view.players.filter((p) => p.online).length < 2
+            }
+            onClick={() => socket.emit("start", null, "quiz", topics)}
+          >
+            Quiz starten
+          </button>
+          <button className="cancel" onClick={() => picker.current?.close()}>
+            Zurück
+          </button>
+        </dialog>
         <p>Spiel wählen</p>
         <div className="games">
           {(
             [
               ["hunt", "Lampionjagd", "3D-Fangspiel · 2–5 Personen"],
-              ["quiz", "Quizduell", "Vier Antworten · 15 Sekunden"],
+              ["quiz", "Quizduell", "Kategorien wählen · 15 Sekunden"],
               ["estimate", "Schätzspiel", "Wer am nächsten liegt, punktet"],
               ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
             ] as const
@@ -120,7 +159,11 @@ function Host({
                 (kind === "hunt" &&
                   view.players.filter((p) => p.online).length > 5)
               }
-              onClick={() => socket.emit("start", null, kind)}
+              onClick={() =>
+                kind === "quiz"
+                  ? picker.current?.showModal()
+                  : socket.emit("start", null, kind)
+              }
             >
               <span>{title} starten</span>
               <span>{info}</span>

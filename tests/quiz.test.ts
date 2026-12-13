@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Quiz } from "../src/server/quiz.ts";
+import { categories } from "../src/shared/protocol.ts";
+import { questions } from "../src/server/questions.ts";
 
 const players = [
   { seat: 1, name: "Ada" },
@@ -70,4 +72,42 @@ test("Quiz: nach 15 Sekunden endet die Frage auch ohne Eingaben", (t) => {
     quiz.view(0).scores.map((s) => s.points),
     [0, 0],
   );
+});
+
+test("Alle Kategorien liefern zwei vollständige Partien ohne Wiederholung", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const all = new Set<string>();
+  for (const topic of categories) {
+    const first = new Quiz(players, () => {}, "quiz", [topic]);
+    const next = new Quiz(players, () => {}, "quiz", undefined, first);
+    for (const quiz of [first, next]) {
+      for (let round = 1; round <= 5; round++) {
+        const state = quiz.view(1);
+        assert.equal(state.category, topic);
+        assert(!all.has(state.question));
+        all.add(state.question);
+        const card = questions[topic].find((row) => row[0] === state.question)!;
+        assert.equal(new Set(state.options).size, 4);
+        assert.deepEqual(new Set(state.options), new Set(card.slice(1)));
+        quiz.answer(1, quiz.id, round, 0);
+        quiz.answer(2, quiz.id, round, 1);
+        assert.equal(state.options[quiz.view(1).correct!], card[1]);
+        t.mock.timers.tick(3500);
+      }
+    }
+  }
+  assert.equal(all.size, 60);
+});
+test("Mehrfachauswahl verteilt fünf Fragen gleichmäßig", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  const quiz = new Quiz(players, () => {}, "quiz", ["Geografie", "Sport"]);
+  const seen = [];
+  for (let i = 1; i <= 5; i++) {
+    seen.push(quiz.view(0).category);
+    quiz.answer(1, quiz.id, i, 0);
+    quiz.answer(2, quiz.id, i, 0);
+    t.mock.timers.tick(3500);
+  }
+  assert.deepEqual(new Set(seen), new Set(["Geografie", "Sport"]));
+  assert([2, 3].includes(seen.filter((topic) => topic === "Sport").length));
 });
