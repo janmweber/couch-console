@@ -15,6 +15,7 @@ import type {
 } from "../shared/protocol.ts";
 import "./style.css";
 import "./studio.css";
+import "./duel/duel.css";
 
 const socket: Socket<ServerEvents, ClientEvents> = io({ autoConnect: false });
 const [, route, initial = ""] = location.pathname.split("/");

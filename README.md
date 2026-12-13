@@ -54,17 +54,17 @@ Für eine Cloud-Vorschau `PUBLIC_BASE_URL` auf die von allen Geräten erreichbar
 
 ![Der Fuchs vor dem Karussell, aus Sicht eines Dachses](docs/lampionjagd/tv.png)
 
-[Vier TV-Kameras](docs/lampionjagd/split.png) · [Privater Jahrmarktplan](docs/lampionjagd/plan.png) · [Dachs-Controller](docs/lampionjagd/dachs.png)
+[Polarlichthafen](docs/lampionjagd/hafen.png) · [Hafenplan](docs/lampionjagd/hafenplan.png) · [Vier TV-Kameras](docs/lampionjagd/split.png) · [Privater Jahrmarktplan](docs/lampionjagd/plan.png) · [Dachs-Controller](docs/lampionjagd/dachs.png)
 
 Für zwei bis fünf Personen. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Die Handys brauchen keine 3D-Unterstützung.
 
-1. Alle treten wie oben beschrieben bei. Am Laptop **Lampionjagd starten** wählen. Über die Figurenliste bestimmt ihr, wer den Fuchs spielt. Die anderen spielen Dachse. Die Lobbyfiguren bleiben für die nächsten Spiele erhalten.
+1. Alle treten wie oben beschrieben bei. Am Laptop **Lampionjagd starten** wählen und vor dem Start zwischen **Mondscheinmarkt** und **Polarlichthafen** wechseln. Über die Figurenliste bestimmt ihr, wer den Fuchs spielt. Die anderen spielen Dachse. Die Lobbyfiguren bleiben für die nächsten Spiele erhalten.
 2. **Jagd beginnen** gibt dem Fuchs acht Sekunden Vorsprung. Nur er sieht die vollständige Karte auf seinem Handy. Ziehe auf der Karte oder im freien Bereich darunter, damit der Daumen den Plan frei lässt. Oben bleibt Norden. Die Pfeile markieren die Blickrichtungen.
 3. Die Dachse schauen auf das TV-Feld mit ihrer Farbe und ihrem Symbol. Ein Finger startet den Stick dort, wo er aufsetzt. Nach oben laufen, nach links oder rechts lenken, nach unten zurücksetzen. Diagonal läuft der Dachs eine Kurve. Beim Loslassen bleibt die Blickrichtung stehen.
-4. Zum Fangen mit dem zweiten Daumen **Spring!** drücken. Der Dachs springt in Blickrichtung und kann in der Luft nicht nachlenken. Ein Fehlsprung kostet 0,82 Sekunden Erholungszeit. Bloßes Berühren zählt nicht. Nutzt den Außenweg und die beiden Querwege am Karussell, um euch zwischen Festzelt, Fischbrunnen und Sternentor aufzuteilen.
-5. Die letzten zehn Sekunden werden rot und mit Tonsignalen angekündigt. Nach 90 Jagdsekunden gewinnt der Fuchs, bei einem Treffer sofort das Dachs-Team. **Revanche mit Rollenwechsel** schlägt den nächsten Fuchs vor. Ihr könnt vor dem Start nochmals wechseln oder zur Spielauswahl zurückkehren.
+4. Zum Fangen mit dem zweiten Daumen **Spring!** drücken. Der Dachs springt in Blickrichtung und kann in der Luft nicht nachlenken. Ein Fehlsprung kostet 0,82 Sekunden Erholungszeit. Bloßes Berühren zählt nicht. Auf dem Mondscheinmarkt könnt ihr euch über die Querwege am Karussell aufteilen. Im Polarlichthafen führt die breite Mittelgasse zum Leuchtturm. Weicht zwischen Tannen und Buden aus oder lauft am Schneemann entlang zum äußeren Rundweg.
+5. Die letzten zehn Sekunden werden rot und mit Tonsignalen angekündigt. Nach 90 Jagdsekunden gewinnt der Fuchs, bei einem Treffer sofort das Dachs-Team. **Revanche mit Rollenwechsel** schlägt den nächsten Fuchs vor. Die Karte bleibt vorausgewählt. Ihr könnt vor dem Start die Karte und die Rollen wechseln oder zur Spielauswahl zurückkehren.
 
-Der Node-Host simuliert die Welt in Schritten bis 10 ms und sendet 25-mal pro Sekunde rollenabhängige Ansichten. Die drei Darstellungen von Marktständen und Wegen stammen aus `src/shared/fair.ts`. Die Jäger-Handys empfangen nur den eigenen Bewegungszustand. Für jedes TV-Feld prüfen wir die Sichtlinie vom Dachs und von der Kamera. Auch während des Vorsprungs bleibt der Fuchs im Kamerabild sichtbar, solange kein Hindernis die Sicht versperrt. Das gilt auch direkt neben dem Dachs und zwischen Dachs und Kamera. Die Uhr läuft bei einer kurzen Trennung weiter. Bei ausbleibenden Eingaben stoppt die Figur automatisch.
+Der Node-Host simuliert die Welt in Schritten bis 10 ms und sendet 25-mal pro Sekunde rollenabhängige Ansichten. Kollisionen, TV und Handyplan verwenden dieselben Hindernispositionen aus `src/shared/fair.ts`. Die Jäger-Handys empfangen nur den eigenen Bewegungszustand. Jede TV-Ansicht zeigt bei teilweiser Deckung nur den sichtbaren Teil der Figur. Der Tiefentest der Kamera und eine zusätzliche Sichtprüfung vom Dachs aus verhindern Einblicke hinter Wände. Bei wenig Platz hinter dem Dachs hebt sich die Kamera über seine Schulter. Auch während des Vorsprungs bleibt der Fuchs im Kamerabild sichtbar, solange kein Hindernis die Sicht versperrt. Das gilt auch direkt neben dem Dachs und zwischen Dachs und Kamera. Die Uhr läuft bei einer kurzen Trennung weiter. Bei ausbleibenden Eingaben stoppt die Figur automatisch.
 
 ## Quizduell
 
@@ -86,8 +86,12 @@ Am Laptop **Schätzspiel starten** wählen. Fünf verschiedene Fragen aus einem 
 
 ## Reaktionsduell
 
+![Vier Stofftiere an den Buzzerpulten](docs/reaktionsduell.png)
+
+Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe am oberen Rand der Handykarte entspricht dem eigenen Pult. Ohne WebGL erscheinen die gezeichneten Figuren. Die Spielregeln bleiben gleich.
+
 1. Sobald mindestens zwei Handys online sind, am Laptop **Reaktionsduell starten** wählen. Alle zu diesem Zeitpunkt verbundenen Spieler nehmen teil.
-2. Finger über die große Taste halten und auf den Laptop schauen. Nach 2 bis 5 Sekunden erscheint **JETZT**. Der erste gültige Druck am Server bringt einen Punkt. Die Netzwerkverbindung kann die Reihenfolge beeinflussen.
+2. Finger über die große Taste halten und auf den Laptop schauen. Nach 2 bis 5 Sekunden erscheint **JETZT**. Die Uhr läuft ab dem grünen Signal. Der erste gültige Druck am Server bringt einen Punkt. Die Anzeige hält bei der vom Server gemessenen Zeit an. Die Zeit enthält auch die Übertragungsdauer im Netzwerk.
 3. Ein Frühstart sperrt den Platz für diese Runde. Wenn alle zu früh drücken oder fünf Sekunden nach dem Signal niemand trifft, gibt es keinen Punkt. Nach dem kurzen Rundenergebnis geht es automatisch weiter.
 4. Wer während der Partie neu beitritt, wartet bis zur Revanche. Dafür den bisherigen Link oder die Startseite mit dem Raumcode verwenden. Beim Neuladen bleibt der eigene Punktestand erhalten. Die Uhr läuft weiter.
 5. Nach fünf Runden zeigt der Laptop den Endstand. Bei gleicher Höchstpunktzahl gibt es einen Gleichstand. **Revanche** startet mit den aktuell verbundenen Spielern im selben Raum und setzt die Punkte zurück.
@@ -116,6 +120,8 @@ In der Cloud mit Node.js 24 bestanden:
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
 
 ### Abnahme der Lampionjagd
+
+- In Chromium am blauen Stand teilweise und vollständige Deckung geprüft. Im Polarlichthafen mit zwei simulierten Handys über die Kartenauswahl bis zum Fang und zur Revanche mit Rollenwechsel gespielt.
 
 - Regel- und Socket.IO-Tests decken Vorsprung, Ablauf, Fang, Erholung, Ausweichen, Kollisionen, freie Wege, Sichtschutz am Stand und an der Ecke, Rollenwahl, späten Beitritt und Wiederverbinden ab.
 - In Chromium über Raum erstellen und Handy-Beitritt mit simulierten Controllern durchgespielt. Nach 8 + 90 Sekunden gewann der Fuchs. Eine Revanche mit getauschten Rollen endete durch Fang. Die letzte Warnphase löste die rote Anzeige und Web-Audio-Töne aus. Der Fuchs hinter dem blauen Stand blieb auf dem Plan sichtbar und auf dem TV verborgen.

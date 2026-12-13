@@ -1,18 +1,25 @@
 import { memo } from "react";
 import {
-  blocks,
+  arenas,
+  type Arena,
   teams,
   width,
   depth,
   type HuntView,
 } from "../../shared/fair.ts";
 
-const Paper = memo(function Paper() {
+const Paper = memo(function Paper({ arena }: { arena: Arena }) {
+  const winter = arena === "harbor";
   return (
     <>
       <defs>
         <pattern id="dots" width="1" height="1" patternUnits="userSpaceOnUse">
-          <circle cx=".5" cy=".5" r=".055" fill="#cd976c" />
+          <circle
+            cx=".5"
+            cy=".5"
+            r=".055"
+            fill={winter ? "#78aecf" : "#cd976c"}
+          />
         </pattern>
       </defs>
       <rect
@@ -20,7 +27,7 @@ const Paper = memo(function Paper() {
         y={-depth}
         width={2 * width}
         height={2 * depth}
-        fill="#ffdfaa"
+        fill={winter ? "#c1e1f3" : "#ffdfaa"}
       />
       <rect
         x={-width}
@@ -32,13 +39,17 @@ const Paper = memo(function Paper() {
         strokeWidth=".35"
       />
       <path
-        d="M-15.5 -13.5h31v27h-31z M-15.5 5.7h31 M-15.5 -4h31 M-4 -4v10 M4 -13v26"
+        d={
+          winter
+            ? "M-15.5 -13.6h31v27.2h-31z M0 13.6V-1.4 M-15.5 5H1.5L3 6H9V1.6H15.5 M-3.4 -13.6V-1.4H3.4V-8.9H7.4V-11H15.5 M-15.5 -7H-8.5V-1.4H-3.4"
+            : "M-15.5 -13.5h31v27h-31z M-15.5 5.7h31 M-15.5 -4h31 M-4 -4v10 M4 -13v26"
+        }
         fill="none"
-        stroke="#fff3cd"
+        stroke={winter ? "#faffff" : "#fff3cd"}
         strokeWidth="1.7"
         strokeLinejoin="round"
       />
-      {blocks.map(({ x, z, w, d, kind, color }, i) => (
+      {arenas[arena].map(({ x, z, w, d, kind, color }, i) => (
         <g key={i} transform={"translate(" + x + " " + z + ")"}>
           <rect
             x={-w / 2}
@@ -57,7 +68,24 @@ const Paper = memo(function Paper() {
             stroke="#602d33"
             strokeWidth=".14"
           />
-          {kind === "shop" ? (
+          {kind === "beacon" ? (
+            <g fill="#fff6c4">
+              <path d="M-.96 1.6L-.59 -.75H.59L.96 1.6Z M-1 -.8V-1.2L0 -1.85L1 -1.2V-.8Z" />
+              <path stroke="#de3548" strokeWidth=".42" d="M-.74 .42H.74" />
+            </g>
+          ) : kind === "pine" ? (
+            <path
+              fill="white"
+              d="M0 -1.31L-1 .26H-.6L-1.16 .92H-.18V1.25H.18V.92H1.16L.6 .26H1Z"
+            />
+          ) : kind === "snowman" ? (
+            <g>
+              <circle fill="white" r="1.26" />
+              <circle cx="-.48" cy="-.18" r=".17" />
+              <circle cx=".48" cy="-.18" r=".17" />
+              <path fill="#ed7527" d="M-.13 .1V.58L.83 .37Z" />
+            </g>
+          ) : kind === "shop" ? (
             <g transform={w < d ? "rotate(90)" : ""}>
               {[-1, 0, 1].map((n) => (
                 <rect
@@ -101,15 +129,20 @@ const Paper = memo(function Paper() {
           ) : null}
         </g>
       ))}
-      <path
-        d="M-2 -11H2"
-        stroke="#ad7622"
-        strokeDasharray=".22 .28"
-        strokeWidth=".18"
-      />
-      <text y="-11.7" textAnchor="middle" fill="#ac601c" fontSize="2.4">
-        ★
-      </text>
+      {!winter && (
+        <>
+          {" "}
+          <path
+            d="M-2 -11H2"
+            stroke="#ad7622"
+            strokeDasharray=".22 .28"
+            strokeWidth=".18"
+          />
+          <text y="-11.7" textAnchor="middle" fill="#ac601c" fontSize="2.4">
+            ★
+          </text>
+        </>
+      )}
       <text
         x="16.5"
         y="-13.7"
@@ -129,7 +162,7 @@ export function Plan({ game }: { game: HuntView }) {
       aria-label="Private Karte"
       viewBox="-18.9 -16.9 37.8 33.8"
     >
-      <Paper />
+      <Paper arena={game.arena} />
       {[...game.bodies].reverse().map((p) => {
         const i = game.members.findIndex((m) => m.seat === p.seat);
         return (

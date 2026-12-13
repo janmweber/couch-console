@@ -19,7 +19,7 @@ function eyes(k: Kit, width: number, y: number, z: number, r = 0.073) {
 }
 
 // Local +Z points towards the front of the toy. The head can turn independently of the chair.
-export function candidate(k: Kit, id: number, turn: number) {
+export function candidate(k: Kit, id: number, turn: number, booth = false) {
   const { ball, box, tube, batch } = k,
     coat = coats[id],
     shirt = shirts[id];
@@ -28,27 +28,32 @@ export function candidate(k: Kit, id: number, turn: number) {
     body = new T.Group(),
     head = new T.Group();
   root.rotation.y = turn;
-  root.add(chair, body);
-  tube(chair, "#262451", 0, 0.055, 0, 0.54, 0.11, 0.44, 36);
-  tube(chair, "#97b6ff", 0, 0.14, 0, 0.32, 0.11, 0.12, 32);
-  tube(chair, "#8cb0ff", 0, 0.47, 0, 0.1, 0.64, 0.1, 24);
-  tube(chair, gold, 0, 0.64, 0, 0.13, 0.055);
-  box(chair, "#342568", 0, 0.84, 0, 1.14, 0.24, 0.99, true);
-  box(chair, "#8660ef", 0, 0.95, 0, 1.1, 0.17, 0.97, true);
-  box(chair, "#372677", 0, 1.33, -0.43, 1.14, 1.06, 0.27, true);
-  box(chair, "#845aff", 0, 1.35, -0.405, 1.16, 0.95, 0.27, true);
+  root.add(body);
+  if (!booth) {
+    root.add(chair);
+    tube(chair, "#262451", 0, 0.055, 0, 0.54, 0.11, 0.44, 36);
+    tube(chair, "#97b6ff", 0, 0.14, 0, 0.32, 0.11, 0.12, 32);
+    tube(chair, "#8cb0ff", 0, 0.47, 0, 0.1, 0.64, 0.1, 24);
+    tube(chair, gold, 0, 0.64, 0, 0.13, 0.055);
+    box(chair, "#342568", 0, 0.84, 0, 1.14, 0.24, 0.99, true);
+    box(chair, "#8660ef", 0, 0.95, 0, 1.1, 0.17, 0.97, true);
+    box(chair, "#372677", 0, 1.33, -0.43, 1.14, 1.06, 0.27, true);
+    box(chair, "#845aff", 0, 1.35, -0.405, 1.16, 0.95, 0.27, true);
+  }
   ball(body, shirt, 0, 1.36, 0, 0.437, 0.509, 0.39);
   tube(body, cream, 0, 1.69, 0, 0.325, 0.095, 0.34, 24);
   ball(body, gold, 0, 1.42, 0.385, 0.074, 0.074, 0.027);
   ball(head, coat, 0, 0, 0, 0.68, 0.57, 0.566);
   const arms: T.Group[] = [];
   for (const s of sides) {
-    box(chair, "#5430a4", s * 0.535, 1.11, 0, 0.16, 0.34, 0.8, true);
-    box(chair, "#a994ff", s * 0.535, 1.26, 0, 0.19, 0.09, 0.8, true);
-    ball(body, ink, s * 0.21, 1.05, 0.37, 0.183, 0.16, 0.373);
-    ball(body, ink, s * 0.21, 0.9, 0.615, 0.153, 0.239, 0.146);
-    box(body, cream, s * 0.21, 0.716, 0.703, 0.344, 0.229, 0.406, true);
-    box(body, shirt, s * 0.21, 0.65, 0.705, 0.353, 0.068, 0.42, true);
+    if (!booth) {
+      box(chair, "#5430a4", s * 0.535, 1.11, 0, 0.16, 0.34, 0.8, true);
+      box(chair, "#a994ff", s * 0.535, 1.26, 0, 0.19, 0.09, 0.8, true);
+      ball(body, ink, s * 0.21, 1.05, 0.37, 0.183, 0.16, 0.373);
+      ball(body, ink, s * 0.21, 0.9, 0.615, 0.153, 0.239, 0.146);
+      box(body, cream, s * 0.21, 0.716, 0.703, 0.344, 0.229, 0.406, true);
+      box(body, shirt, s * 0.21, 0.65, 0.705, 0.353, 0.068, 0.42, true);
+    }
     const arm = new T.Group();
     arm.position.set(0.387 * s, 1.53, 0.023);
     ball(arm, shirt, 0, -0.119, 0, 0.143, 0.228, 0.15);
@@ -208,9 +213,25 @@ export function candidate(k: Kit, id: number, turn: number) {
   head.add(gaze);
   batch(body);
   body.add(head, ...arms);
-  batch(chair);
+  if (!booth) batch(chair);
   return {
     root,
+    buzz(t: number, press: number, early: boolean, win: boolean) {
+      const cheer = win ? 1 - press : 0;
+      body.position.y = cheer * 0.075 * (1 - Math.cos(t * 10)) - press * 0.085;
+      head.position.y = 2.112 + 0.018 * Math.sin(t * 2);
+      head.rotation.set(
+        early ? 0.4 : 0.035 + press * 0.16,
+        0.05 * Math.sin(t),
+        early ? -0.16 : cheer * 0.09 * Math.sin(t * 6),
+      );
+      gaze.scale.y = early || t % 4.5 > 4.36 ? 0.12 : 1;
+      arms.forEach((a, i) => {
+        a.rotation.x = (i === 0 ? -1.98 + 0.91 * press : -1) * (1 - cheer);
+        a.rotation.z = sides[i] * (0.15 + cheer * 1.98);
+        a.position.z = i === 0 ? 0.285 : 0.13;
+      });
+    },
     pose(t: number, cheer: boolean, answered: boolean) {
       const lift = cheer ? 0.085 * (1 - Math.cos(t * 10)) : 0;
       body.position.y = lift;
