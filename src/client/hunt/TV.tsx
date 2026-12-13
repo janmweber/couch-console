@@ -114,7 +114,7 @@ function stage(canvas: HTMLCanvasElement, get: () => HuntView) {
         !!fox.pose &&
         sees(live, foxLive) &&
         sees(p, fox.pose) &&
-        clear(eye, fox.pose, 0.05);
+        clear(eye, fox.pose);
       const x = (i % columns) * w,
         y = (rows - 1 - Math.floor(i / columns)) * h;
       renderer.setScissor(x, y, w, h);

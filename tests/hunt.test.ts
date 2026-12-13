@@ -14,7 +14,7 @@ function match() {
   g.phase = "lead";
   return g;
 }
-test("Vorsprung sperrt Jagd, externe Eingaben und Ortung. Ende bei 98 s", () => {
+test("Vorsprung sperrt die Jagd bei freier Sicht. Ende bei 98 s", () => {
   const g = match();
   g.advance(7.9);
   g.input(2, 0, -1, true);
@@ -23,7 +23,7 @@ test("Vorsprung sperrt Jagd, externe Eingaben und Ortung. Ende bei 98 s", () => 
   g.advance(7.99);
   assert.equal(g.bodies[1].z, 11.7);
   assert.equal(g.bodies[1].dive, 0);
-  assert.equal(g.view(0).bodies.length, 2);
+  assert.equal(g.view(0).bodies.length, 3);
   assert.equal(g.view(1).bodies.length, 3);
   g.advance(8);
   assert.equal(g.phase, "chase");
@@ -94,4 +94,25 @@ test("Alle Hindernisse blockieren Bewegung und Sicht. Außenweg und Querwege ble
   for (const z of [-14, -3.9, 5, 14])
     assert(clear({ x: -16, z }, { x: 16, z }, radius));
   for (const x of [-16, 16]) assert(clear({ x, z: -14 }, { x, z: 14 }, radius));
+});
+
+test("Fuchs bleibt neben dem Dachs und zwischen Dachs und Kamera sichtbar", () => {
+  const g = match();
+  g.advance(8);
+  const [fox, hunter, other] = g.bodies;
+  Object.assign(other, { x: 6, z: 3 });
+  for (const z of [11.6, 11.7, 11.8, 12.7]) {
+    Object.assign(fox, { x: 1.4, z });
+    assert(!sees(other, fox));
+    assert(sees(hunter, fox));
+    assert(g.view(0).bodies.includes(fox));
+    assert(!g.view(hunter.seat).bodies.includes(fox));
+  }
+});
+
+test("Kein unsichtbarer Rand neben einem Marktstand", () => {
+  const front = { x: 4.62, z: 12 };
+  const back = { x: 4.62, z: 4 };
+  assert(sees(front, back));
+  assert(!sees({ ...front, x: 4.7 }, { ...back, x: 4.7 }));
 });

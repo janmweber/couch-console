@@ -8,7 +8,7 @@ Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem
 
 Beim Beitritt auf dem Handy eine der acht Tierfiguren antippen oder automatisch nach Platz zuweisen lassen. In der Lobby könnt ihr eure Wahl bis zum Spielstart ändern. Mehrere Spieler dürfen dasselbe Tier wählen. Die Figur bleibt beim Neuladen und beim Spielwechsel erhalten.
 
-Im Quizstudio sitzt die Eule am Pult. Ein Häkchen am Sitz zeigt eine abgegebene Antwort. Nach der Auflösung jubeln die Figuren mit richtiger Antwort. Die Sitzordnung bleibt während der Partie gleich.
+Auf dem Fernseher sitzen die gewählten Tiere im 3D-Studio vor der Eule am Pult. Die Bühne nutzt Three.js und WebGL 2. Ohne WebGL zeigt der Browser automatisch das gezeichnete Studio. Die Handys laden die 3D-Szene nicht. Ein Häkchen am Sitz zeigt eine abgegebene Antwort. Nach der Auflösung jubeln die Figuren mit richtiger Antwort. Die Sitzordnung bleibt während der Partie gleich.
 
 ## Installieren und starten
 
@@ -64,11 +64,11 @@ Für zwei bis fünf Personen. Verbindet den Laptop mit dem Fernseher und aktivie
 4. Zum Fangen mit dem zweiten Daumen **Spring!** drücken. Der Dachs springt in Blickrichtung und kann in der Luft nicht nachlenken. Ein Fehlsprung kostet 0,82 Sekunden Erholungszeit. Bloßes Berühren zählt nicht. Nutzt den Außenweg und die beiden Querwege am Karussell, um euch zwischen Festzelt, Fischbrunnen und Sternentor aufzuteilen.
 5. Die letzten zehn Sekunden werden rot und mit Tonsignalen angekündigt. Nach 90 Jagdsekunden gewinnt der Fuchs, bei einem Treffer sofort das Dachs-Team. **Revanche mit Rollenwechsel** schlägt den nächsten Fuchs vor. Ihr könnt vor dem Start nochmals wechseln oder zur Spielauswahl zurückkehren.
 
-Der Node-Host simuliert die Welt in Schritten bis 10 ms und sendet 25-mal pro Sekunde rollenabhängige Ansichten. Die drei Darstellungen von Marktständen und Wegen stammen aus `src/shared/fair.ts`. Die Jäger-Handys empfangen nur den eigenen Bewegungszustand. Für jedes TV-Feld prüfen wir die Sichtlinie vom Dachs und von der Kamera. Während des Vorsprungs erhält der TV keine Fuchsposition. Die Uhr läuft bei einer kurzen Trennung weiter. Bei ausbleibenden Eingaben stoppt die Figur automatisch.
+Der Node-Host simuliert die Welt in Schritten bis 10 ms und sendet 25-mal pro Sekunde rollenabhängige Ansichten. Die drei Darstellungen von Marktständen und Wegen stammen aus `src/shared/fair.ts`. Die Jäger-Handys empfangen nur den eigenen Bewegungszustand. Für jedes TV-Feld prüfen wir die Sichtlinie vom Dachs und von der Kamera. Auch während des Vorsprungs bleibt der Fuchs im Kamerabild sichtbar, solange kein Hindernis die Sicht versperrt. Das gilt auch direkt neben dem Dachs und zwischen Dachs und Kamera. Die Uhr läuft bei einer kurzen Trennung weiter. Bei ausbleibenden Eingaben stoppt die Figur automatisch.
 
 ## Quizduell
 
-Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind. Eine oder mehrere Kategorien auswählen und **Quiz starten** drücken. **Alles gemischt** nutzt alle 60 Fragen aus Geografie, Tierwelt, Wissenschaft, Kultur, Sport und Küche. Der Server verteilt fünf Fragen möglichst gleichmäßig über die ausgewählten Themen und mischt die vier Antworten pro Frage. Eine direkte Revanche behält die Auswahl und vermeidet Fragen der letzten Partie.
+Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind. Eine oder mehrere Kategorien auswählen und **Quiz starten** drücken. **Alles gemischt** schöpft aus 120 Fragen, je 20 aus Geografie, Tierwelt, Wissenschaft, Kultur, Sport und Küche. Der Server verteilt fünf Fragen möglichst gleichmäßig über die ausgewählten Themen und mischt die vier Antworten pro Frage. Eine direkte Revanche behält die Auswahl und vermeidet Fragen der letzten Partie.
 
 - Auf dem Handy innerhalb von 15 Sekunden eine Antwort antippen. Die erste Auswahl zählt und bleibt beim Neuladen erhalten. Die anderen sehen währenddessen nur, wer schon geantwortet hat.
 - Sobald alle geantwortet haben oder die Zeit abläuft, erscheint die richtige Lösung für 3,5 Sekunden. Jede richtige Antwort bringt einen Punkt. Falsche oder fehlende Antworten bringen null Punkte.

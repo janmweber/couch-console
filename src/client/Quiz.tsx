@@ -1,4 +1,4 @@
-import { Studio } from "./Studio.tsx";
+import { QuizStudio } from "./studio/QuizStudio.tsx";
 import { Estimate } from "./Estimate.tsx";
 import { rounds, type QuizState, type Player } from "../shared/protocol.ts";
 
@@ -107,7 +107,9 @@ export function QuizScreen({
   const ready = players.filter((p) => p.online).length;
   return (
     <div className={game.mode === "quiz" ? "show" : "lobby quiz-layout"}>
-      {game.mode === "quiz" && <Studio game={game} players={players} />}
+      {game.mode === "quiz" && (
+        <QuizStudio key={game.id} game={game} players={players} />
+      )}
       <section className="quiz">
         {done ? (
           <>

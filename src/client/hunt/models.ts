@@ -2,7 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 // Build from reusable solids. Collapse each rigid group to a single draw call.
-export function kit() {
+export function kit(smooth = false) {
   const cache = new Map<string, T.BufferGeometry>();
   function shape(key: string, build: () => T.BufferGeometry) {
     if (!cache.has(key)) cache.set(key, build());
@@ -41,11 +41,13 @@ export function kit() {
   ) {
     return put(
       g,
-      w < 0.095
-        ? shape("bead", () => new T.IcosahedronGeometry(1, 0))
-        : w < 0.165
-          ? shape("tiny", () => new T.SphereGeometry(1, 6, 4))
-          : shape("sphere", () => new T.SphereGeometry(1, 10, 7)),
+      smooth && w >= 0.04
+        ? shape("plush", () => new T.SphereGeometry(1, 18, 12))
+        : w < 0.095
+          ? shape("bead", () => new T.IcosahedronGeometry(1, 0))
+          : w < 0.165
+            ? shape("tiny", () => new T.SphereGeometry(1, 6, 4))
+            : shape("sphere", () => new T.SphereGeometry(1, 10, 7)),
       c,
       x,
       y,
