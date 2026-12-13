@@ -68,7 +68,7 @@ Der Node-Host simuliert die Welt in Schritten bis 10 ms und sendet 25-mal pro Se
 
 ## Quizduell
 
-Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind. Der Server zieht fünf verschiedene Fragen aus 20 und mischt die vier Antwortmöglichkeiten pro Frage.
+Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind. Eine oder mehrere Kategorien auswählen und **Quiz starten** drücken. **Alles gemischt** nutzt alle 60 Fragen aus Geografie, Tierwelt, Wissenschaft, Kultur, Sport und Küche. Der Server verteilt fünf Fragen möglichst gleichmäßig über die ausgewählten Themen und mischt die vier Antworten pro Frage. Eine direkte Revanche behält die Auswahl und vermeidet Fragen der letzten Partie.
 
 - Auf dem Handy innerhalb von 15 Sekunden eine Antwort antippen. Die erste Auswahl zählt und bleibt beim Neuladen erhalten. Die anderen sehen währenddessen nur, wer schon geantwortet hat.
 - Sobald alle geantwortet haben oder die Zeit abläuft, erscheint die richtige Lösung für 3,5 Sekunden. Jede richtige Antwort bringt einen Punkt. Falsche oder fehlende Antworten bringen null Punkte.

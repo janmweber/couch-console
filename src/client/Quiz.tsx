@@ -22,6 +22,7 @@ function Question({
         <strong>{open ? game.seconds + " s" : "Auflösung"}</strong>
       </div>
       <progress max={15} value={game.seconds} aria-label="Verbleibende Zeit" />
+      <div className="quiz-topic">{game.category}</div>
       <h1>{game.question}</h1>
       <div className="answers">
         {game.options.map((text, i) => {
