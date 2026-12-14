@@ -322,6 +322,115 @@
   }
 }
 
+/* Fernseher mit 3D-Bunker: Canvas hinten, links freie Fläche für den Koffer, rechts die Regeln. */
+.bomb-tv canvas.bunker {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bomb-tv canvas.bunker[hidden] {
+  display: none;
+}
+.bomb-tv.three {
+  grid-template-columns: 56fr 44fr;
+}
+.bomb-tv.three > section.hud {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  color: #fff6dc;
+  align-items: stretch;
+}
+.hud-top {
+  display: flex;
+  align-items: center;
+  gap: 1.6vw;
+  padding: 1.2vh 1.4vw;
+  border-radius: 2vh;
+  background: #0b0d12cc;
+  border: 0.3vh solid #ffffff22;
+}
+.hud-top .display {
+  padding: 0.6vh 1vw;
+}
+.hud-top .display .digits {
+  height: 6.5vh;
+}
+.hud-top .pips span {
+  border-color: #0d0a1a;
+}
+.hud-top h1 {
+  margin: 0;
+  font-size: 3.6vh;
+  line-height: 1.1;
+  text-shadow: 0 0.3vh 0 #000;
+}
+.stage-area {
+  flex: 1;
+  min-height: 0;
+}
+.bomb-tv.three .rules {
+  box-shadow: 0.7vh 0.7vh #000a;
+}
+.bomb-tv.three .rule-list li {
+  grid-template-columns: 5vh 1fr auto;
+  font-size: 2.5vh;
+}
+.bomb-tv.three .rule-list.few li {
+  font-size: 3vh;
+}
+.bomb-tv.three .rule-list.many li {
+  font-size: 2.15vh;
+}
+.bomb-tv.three .rule-list .avatar {
+  width: 5vh;
+}
+/* Namensschilder folgen der Vorderkante ihres Schachts (CSS-Variablen aus der Renderschleife). */
+.plates {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(var(--x, -999px), var(--y, -999px)) translate(-50%, 0.6vh);
+  display: flex;
+  align-items: center;
+  gap: 0.5vh;
+  max-width: 17vh;
+  padding: 0.25vh 1vh 0.25vh 0.3vh;
+  border-radius: 2vh;
+  background: #0b0d12e6;
+  border: 0.3vh solid var(--hue);
+  font-size: 1.9vh;
+  font-weight: 850;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+.plate span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plate .avatar {
+  width: 3vh;
+  flex: none;
+}
+.plate.ok {
+  background: #0f5a38e6;
+}
+.plate.off {
+  opacity: 0.6;
+}
+
 /* Handy */
 .bomb-pad {
   position: absolute;
@@ -582,6 +691,73 @@
   font-size: 60px;
   font-weight: 950;
   font-variant-numeric: tabular-nums;
+}
+.keypad {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 10px;
+}
+.key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px;
+  background: white;
+  font-size: 16px;
+}
+.key .glyph {
+  width: min(64px, 9svh);
+  height: min(64px, 9svh);
+  flex: none;
+}
+.key.on {
+  background: #fff0c8;
+  outline: 4px solid #ff6b5e;
+  outline-offset: -1px;
+}
+.key:disabled {
+  opacity: 1;
+}
+.key-at {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #7dffb5;
+  font-size: 20px;
+  font-weight: 950;
+}
+.key-line {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+  font-weight: 800;
+  font-size: 15px;
+}
+.key-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+}
+.key-actions .confirm {
+  margin-top: 0;
+}
+.key-actions .reset {
+  min-height: 64px;
+  font-size: 18px;
+  background: #d9d2ec;
 }
 .module.finale {
   align-items: center;

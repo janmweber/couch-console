@@ -216,6 +216,8 @@ export function candidate(k: Kit, id: number, turn: number, booth = false) {
   if (!booth) batch(chair);
   return {
     root,
+    // Für eigene Posen anderer Szenen (z. B. Kneipe); das Quizstudio nutzt buzz/pose.
+    parts: { body, head, arms, gaze },
     buzz(t: number, press: number, early: boolean, win: boolean) {
       const cheer = win ? 1 - press : 0;
       body.position.y = cheer * 0.075 * (1 - Math.cos(t * 10)) - press * 0.085;

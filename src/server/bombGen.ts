@@ -1,4 +1,7 @@
 import {
+  maxRuleText,
+  ruleText,
+  sampleName,
   symbols,
   tones,
   type Badge,
@@ -108,6 +111,19 @@ export function accepts(
           : refs.some((b) => b!.symbol === s.symbol)),
     );
   }
+  if (rule.module === "keypad") {
+    if (module.kind !== "keypad" || move.kind !== "keys") return false;
+    const values = rule.refs.map(get);
+    if (!values.length || values.some((b) => !b)) return false;
+    const wanted = values as Badge[];
+    if (rule.order === "number") wanted.sort((x, y) => x.number - y.number);
+    const keys = wanted.map((b) => module.keys.indexOf(b.symbol));
+    return (
+      !keys.includes(-1) &&
+      move.order.length === keys.length &&
+      keys.every((k, i) => move.order[i] === k)
+    );
+  }
   if (
     module.kind !== "code" ||
     move.kind !== "code" ||
@@ -121,8 +137,25 @@ export function accepts(
   return numbers.every((n, i) => move.digits[i] === n);
 }
 
+// Alle Folgen verschiedener Tasten mit Länge 1 bis n (bei 4 Tasten: 4 + 12 + 24 + 24 = 64).
+function sequences(n: number): number[][] {
+  const all: number[][] = [];
+  const grow = (prefix: number[]) => {
+    for (let k = 0; k < n; k++)
+      if (!prefix.includes(k)) {
+        const next = [...prefix, k];
+        all.push(next);
+        grow(next);
+      }
+  };
+  grow([]);
+  return all;
+}
+
 // Alle möglichen Bestätigungen eines Moduls (höchstens 9³ = 729).
 export function moves(module: Module): BombMove[] {
+  if (module.kind === "keypad")
+    return sequences(module.keys.length).map((order) => ({ kind: "keys", order }));
   if (module.kind === "wires")
     return module.wires.map((_, wire) => ({ kind: "cut", wire }));
   if (module.kind === "switches")
@@ -149,6 +182,15 @@ function refsOf(rule: Rule): [Ref, Attribute][] {
         ]
       : [[rule.ref, rule.match]];
   if (rule.module === "switches") return rule.refs.map((r) => [r, rule.match]);
+  if (rule.module === "keypad")
+    return rule.refs.flatMap((r): [Ref, Attribute][] =>
+      rule.order === "number"
+        ? [
+            [r, "symbol"],
+            [r, "number"],
+          ]
+        : [[r, "symbol"]],
+    );
   return rule.refs.map((r) => [r, "number"]);
 }
 
@@ -199,7 +241,11 @@ export function check({ badges, tasks }: Stage, seats: number[]): string[] {
       if (up === 0 || up === module.switches.length)
         errors.push(name + "Schalterziel ist trivial");
     }
+    if (module.kind === "keypad" && new Set(module.keys).size !== module.keys.length)
+      errors.push(name + "Symbole doppelt auf dem Tastenfeld");
     if (rule.module !== module.kind) errors.push(name + "Regel passt nicht");
+    if (ruleText(rule, () => sampleName).length > maxRuleText)
+      errors.push(name + "Regeltext zu lang");
   }
   if (seats.length > 1)
     for (const s of seats)
@@ -225,7 +271,7 @@ function build(r: Rand, seats: number[], stage: number, hard: boolean): Stage {
     r,
     stage === 1
       ? (["wires", "switches"] as const)
-      : (["wires", "switches", "code"] as const),
+      : (["wires", "switches", "code", "keypad"] as const),
   );
   const pool = shuffle(
     r,
@@ -347,6 +393,32 @@ function build(r: Rand, seats: number[], stage: number, hard: boolean): Stage {
       }
       return { seat, rule, module: { kind: "switches", switches } };
     }
+    if (kind === "keypad") {
+      const len = stage === 3 && n >= 3 ? 3 : 2;
+      const targets = [p];
+      while (targets.length < len) targets.push(extra(seat, targets));
+      const need = targets.map((t) => badges.get(t)!.symbol);
+      // Attrappen dürfen auch auf fremden Plaketten stehen, nur nicht gesucht sein.
+      const decoys = shuffle(
+        r,
+        range(symbols.length).filter((s) => !need.includes(s)),
+      ).slice(0, 4 - len);
+      // Merkmal-Verweise per Zahl würden die Reihenfolge nach Zahl verraten.
+      const order = hard || r() < 0.5 ? "listed" : "number";
+      return {
+        seat,
+        rule: {
+          module: "keypad",
+          order,
+          refs: shuffle(r, targets).map((t) => refer(t, seat, "symbol")),
+        },
+        module: {
+          kind: "keypad",
+          keys: shuffle(r, [...need, ...decoys]),
+          pressed: [],
+        },
+      };
+    }
     const len = stage === 3 && n >= 3 ? 3 : 2;
     const targets = [p];
     while (targets.length < len) targets.push(extra(seat, targets));
@@ -366,20 +438,31 @@ function build(r: Rand, seats: number[], stage: number, hard: boolean): Stage {
   return { badges, tasks };
 }
 
+export const regularAttempts = 50;
+
+// Rückfall: Zünder-1-Regeln mit Namen. Schon durch die Konstruktion gültig (Spec 4.3).
+export function fallback(seed: number, seats: number[], stage: number, attempt = regularAttempts) {
+  return build(rng(mix(seed, stage, attempt)), seats, 1, false);
+}
+
+// Liefert die Bombe und den Versuch, der sie ergeben hat (ab regularAttempts = Rückfall).
+export function plan(seed: number, seats: number[], stage: number, hard = false) {
+  for (let attempt = 0; attempt < regularAttempts; attempt++) {
+    const result = build(rng(mix(seed, stage, attempt)), seats, stage, hard && stage > 1);
+    if (!check(result, seats).length) return { result, attempt };
+  }
+  for (let attempt = regularAttempts; attempt < 1000; attempt++) {
+    const result = fallback(seed, seats, stage, attempt);
+    if (!check(result, seats).length) return { result, attempt };
+  }
+  throw Error("Keine lösbare Bombe gefunden");
+}
+
 export function generate(
   seed: number,
   seats: number[],
   stage: number,
   hard = false,
 ): Stage {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    const result = build(rng(mix(seed, stage, attempt)), seats, stage, hard && stage > 1);
-    if (!check(result, seats).length) return result;
-  }
-  // Rückfall auf die einfachsten Regeln (Stufe 1, Namen).
-  for (let attempt = 50; attempt < 1000; attempt++) {
-    const result = build(rng(mix(seed, stage, attempt)), seats, 1, false);
-    if (!check(result, seats).length) return result;
-  }
-  throw Error("Keine lösbare Bombe gefunden");
+  return plan(seed, seats, stage, hard).result;
 }
