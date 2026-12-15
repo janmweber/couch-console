@@ -4,6 +4,8 @@ import { isCharacter } from "../shared/protocol.ts";
 import { Quiz } from "./quiz.ts";
 import { Duel } from "./duel.ts";
 import { Bomb } from "./bomb.ts";
+import { Heist } from "./heist.ts";
+import { maxPlayers } from "../shared/heist.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -20,6 +22,7 @@ type Session = {
 };
 type Room = {
   bomb?: Bomb;
+  heist?: Heist;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -117,6 +120,7 @@ export function attachLobby(
       ? {
           role: "host",
           bomb: room.bomb?.view(seat),
+          heist: room.heist?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -128,6 +132,7 @@ export function attachLobby(
       : {
           role: "player",
           bomb: room.bomb?.view(seat),
+          heist: room.heist?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -200,7 +205,7 @@ export function attachLobby(
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.quiz || room.duel || room.hunt || room.bomb) return;
+      if (room.quiz || room.duel || room.hunt || room.bomb || room.heist) return;
       active.character = value;
       update(room);
     });
@@ -208,13 +213,15 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous =
-        room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb;
+        room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.heist;
       if (
         (previous?.id ?? null) !== previousId ||
         (previous && previous.phase !== "finished")
       )
         return;
       if (kind === "lobby") {
+        room.heist?.dispose();
+        delete room.heist;
         delete room.bomb;
         delete room.hunt;
         delete room.quiz;
@@ -227,11 +234,34 @@ export function attachLobby(
         kind !== "quiz" &&
         kind !== "estimate" &&
         kind !== "duel" &&
-        kind !== "bomb"
+        kind !== "bomb" &&
+        kind !== "heist"
       )
         return;
       const players = room.members.slice(1).filter((p) => p.connection);
       if (players.length < 2) return;
+      const previousHeist = room.heist;
+      previousHeist?.dispose();
+      delete room.heist;
+      if (kind === "heist") {
+        delete room.bomb;
+        delete room.hunt;
+        delete room.quiz;
+        delete room.duel;
+        // Höchstens sechs spielen mit, die übrigen schauen zu. Revanche: nächster Dieb nach Sitz.
+        const cast = players.slice(0, maxPlayers);
+        const last = previousHeist?.thief ?? 0;
+        const next = cast.find((p) => p.seat > last) ?? cast[0];
+        room.heist = new Heist(
+          cast,
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+          { thief: next.seat },
+          players.slice(maxPlayers).map((p) => p.seat),
+        );
+        update(room);
+        return;
+      }
       if (kind === "bomb") {
         delete room.hunt;
         delete room.quiz;
@@ -310,6 +340,23 @@ export function attachLobby(
     socket.on("answer", (id, round, choice) => {
       if (active?.connection === socket)
         active.room.quiz?.answer(active.seat, id, round, choice);
+    });
+    socket.on("heist", (id, round, cmd) => {
+      if (active?.connection !== socket) return;
+      const room = active.room,
+        game = room.heist;
+      if (!game) return;
+      if (
+        active.seat === 0 &&
+        game.id === id &&
+        game.phase === "setup" &&
+        (cmd as { type?: unknown } | undefined)?.type === "back"
+      ) {
+        delete room.heist;
+        update(room);
+        return;
+      }
+      game.command(active.seat, id, round, cmd);
     });
     socket.on("defuse", (id, stage, move) => {
       if (active?.connection === socket && active.seat)

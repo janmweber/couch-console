@@ -1,0 +1,203 @@
+// Prozedurales Museums-Diorama: Boden, geschnittene Wände, Vitrinen, Exponate, Schächte, Figuren.
+import * as T from "three";
+import { candidate } from "../studio/Cast.ts";
+import { texture, type Kit } from "../hunt/models.ts";
+import { depth, tile, width, type Grid } from "../../shared/heist.ts";
+import type { Exhibit } from "../../shared/heistMaps.ts";
+
+const gold = "#e8b84a";
+
+// Wandhöhe: Rückwand hoch, Innenwände halbhoch, Vorderkante fast flach (Puppenhaus-Schnitt).
+function wallHeight(row: number) {
+  return row === 0 ? 2.2 : row === depth - 1 ? 0.22 : 0.9;
+}
+
+export function marble() {
+  const t = texture(512, (c) => {
+    c.fillStyle = "#1c2030";
+    c.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++) {
+        c.fillStyle = (i + j) % 2 ? "#262b3e" : "#20253a";
+        c.fillRect(i * 128 + 2, j * 128 + 2, 124, 124);
+      }
+    // Adern: deterministische Zufallswege.
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    c.lineWidth = 1.3;
+    for (let k = 0; k < 26; k++) {
+      c.strokeStyle = `rgba(200,210,240,${0.05 + rnd() * 0.09})`;
+      let x = rnd() * 512,
+        y = rnd() * 512;
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let s = 0; s < 14; s++) {
+        x += (rnd() - 0.35) * 40;
+        y += (rnd() - 0.5) * 40;
+        c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+  });
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.repeat.set(width / 4, depth / 4);
+  return t;
+}
+
+export function glowTexture(inner: string) {
+  return texture(128, (c) => {
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, inner);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+  });
+}
+
+export function building(k: Kit, g: Grid) {
+  const world = new T.Group();
+  const walls = new T.Group();
+  for (let row = 0; row < depth; row++)
+    for (let col = 0; col < width; col++) {
+      const t = tile(g, col, row);
+      const x = col + 0.5,
+        z = row + 0.5;
+      if (t === "#") {
+        const h = wallHeight(row);
+        k.box(walls, "#b9b2a6", x, h / 2, z, 1, h, 1);
+        k.box(walls, "#efe6d4", x, h + 0.02, z, 1.001, 0.04, 1.001);
+      } else if (t === "~") k.box(walls, "#2e3a55", x, 0.012, z, 0.86, 0.02, 0.86);
+      else if (t === "A")
+        k.box(walls, "#3a3446", x, 0.008, z, 1, 0.012, 1);
+      if (t === "E" || t === "X") {
+        k.box(walls, "#0d0f16", x, 0.02, z, 0.82, 0.04, 0.82);
+        for (let s = -2; s <= 2; s++)
+          k.box(walls, "#4b5266", x + s * 0.15, 0.05, z, 0.05, 0.03, 0.74);
+      }
+      if (t === "D")
+        for (const s of [-1, 1]) {
+          const vertical = tile(g, col - 1, row) !== "#";
+          k.box(
+            walls,
+            "#5a5f6e",
+            x + (vertical ? 0 : s * 0.47),
+            0.6,
+            z + (vertical ? s * 0.47 : 0),
+            0.08,
+            1.2,
+            0.08,
+          );
+        }
+    }
+  // Sockel der Vitrinen.
+  for (const v of g.vitrines) {
+    k.box(walls, "#2a2333", v.col + 0.5, 0.25, v.row + 0.5, 0.78, 0.5, 0.78, true);
+    k.box(walls, "#c99a3d", v.col + 0.5, 0.51, v.row + 0.5, 0.8, 0.03, 0.8);
+  }
+  world.add(k.batch(walls));
+  return world;
+}
+
+export function exhibit(k: Kit, kind: Exhibit, owned: T.Object3D[]) {
+  const g = new T.Group();
+  if (kind === "krone") {
+    k.tube(g, gold, 0, 0.1, 0, 0.17, 0.1, 0.17, 18);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      k.tube(g, gold, Math.cos(a) * 0.15, 0.22, Math.sin(a) * 0.15, 0.04, 0.14, 0.001, 6);
+      k.ball(g, i % 2 ? "#ff3d5a" : "#4fd2ff", Math.cos(a) * 0.17, 0.1, Math.sin(a) * 0.17, 0.035);
+    }
+  } else if (kind === "statue") {
+    k.tube(g, gold, 0, 0.05, 0, 0.12, 0.1, 0.12, 12);
+    k.ball(g, gold, 0, 0.22, 0, 0.09, 0.16, 0.08);
+    k.ball(g, gold, 0, 0.42, 0, 0.07);
+    k.ball(g, gold, 0.09, 0.3, 0, 0.03, 0.1, 0.03).rotation.z = -0.6;
+  } else if (kind === "vase") {
+    const pts = [
+      [0.05, 0],
+      [0.12, 0.05],
+      [0.15, 0.17],
+      [0.1, 0.3],
+      [0.07, 0.36],
+      [0.09, 0.4],
+    ].map(([x, y]) => new T.Vector2(x, y));
+    const m = new T.Mesh(
+      new T.LatheGeometry(pts, 18),
+      new T.MeshLambertMaterial({ color: "#c8673a" }),
+    );
+    owned.push(m);
+    g.add(m);
+  } else if (kind === "diamant") {
+    const m = new T.Mesh(
+      new T.OctahedronGeometry(0.16, 0),
+      new T.MeshBasicMaterial({ color: "#c8f6ff" }),
+    );
+    m.scale.y = 1.3;
+    m.position.y = 0.22;
+    m.userData.spin = true;
+    owned.push(m);
+    g.add(m);
+  } else {
+    k.box(g, gold, 0, 0.25, 0, 0.5, 0.4, 0.04);
+    const art = texture(128, (c) => {
+      c.fillStyle = "#1d3b5e";
+      c.fillRect(0, 0, 128, 128);
+      const colors = ["#f2c14e", "#f78154", "#4d9078", "#b4436c", "#5fad56"];
+      let seed = 3;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 9; i++) {
+        c.fillStyle = colors[i % colors.length];
+        c.beginPath();
+        c.arc(rnd() * 128, rnd() * 128, 10 + rnd() * 30, 0, Math.PI * 2);
+        c.fill();
+      }
+    });
+    const m = new T.Mesh(
+      new T.PlaneGeometry(0.42, 0.32),
+      new T.MeshBasicMaterial({ map: art }),
+    );
+    m.position.set(0, 0.25, 0.025);
+    owned.push(m);
+    g.add(m);
+  }
+  // Nur Kit-Teile zusammenfassen, eigene Meshes bleiben erhalten.
+  const kit = new T.Group();
+  for (const child of [...g.children])
+    if ((child as T.Mesh).userData.tint) kit.add(child);
+  if (kit.children.length) g.add(k.batch(kit));
+  return g;
+}
+
+// Silhouette und Live-Figur des Diebs: vorhandene Figur ohne Stuhl plus Maske und Mütze.
+export function burglar(k: Kit, character: number) {
+  const fig = candidate(k, character, 0, true);
+  const root = new T.Group();
+  const extra = new T.Group();
+  k.box(extra, "#0b0b12", 0, 2.17, 0.27, 0.74, 0.15, 0.16, true);
+  k.ball(extra, "#20222d", 0, 2.38, -0.02, 0.62, 0.34, 0.58);
+  k.ball(extra, "#d8434f", 0, 2.7, -0.02, 0.12);
+  for (const s of [-1, 1]) k.tube(extra, "#151824", s * 0.17, 0.45, 0, 0.12, 0.9, 0.12, 8);
+  fig.root.add(k.batch(extra));
+  fig.root.scale.setScalar(0.5);
+  fig.root.position.y = -0.05;
+  root.add(fig.root);
+  return root;
+}
+
+export function ghostOf(live: T.Object3D) {
+  const ghost = live.clone(true);
+  const dark = new T.MeshBasicMaterial({ color: "#0a0d1c", transparent: true, opacity: 0.9 });
+  const rim = new T.MeshBasicMaterial({ color: "#7de8ff", transparent: true, opacity: 0.7, side: T.BackSide });
+  ghost.traverse((o) => {
+    if (o instanceof T.Mesh) o.material = dark;
+  });
+  const outline = live.clone(true);
+  outline.traverse((o) => {
+    if (o instanceof T.Mesh) o.material = rim;
+  });
+  outline.scale.multiplyScalar(1.07);
+  outline.position.y -= 0.03;
+  const g = new T.Group();
+  g.add(outline, ghost);
+  return { group: g, dark, rim };
+}

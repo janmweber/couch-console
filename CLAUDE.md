@@ -21,7 +21,7 @@ Commit-Messages auf Deutsch.
 - `src/server/lobby.ts`: gesamte Raum-/Sitzungsverwaltung und Dispatch aller Socket-Events.
   `Room.members[0]` ist der Host (seat 0), Spieler sind `members.slice(1)`, `seat` = Index, Plätze werden nie frei.
   `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
-- Single Source of Truth ist die Spielinstanz am Server (`room.duel | room.quiz | room.hunt | room.bomb`). Höchstens eine aktiv.
+- Single Source of Truth ist die Spielinstanz am Server (`room.duel | room.quiz | room.hunt | room.bomb | room.heist`). Höchstens eine aktiv.
   Kein Spiel im Raum = Lobby/Spielauswahl.
 - Nach jeder Änderung ruft das Spiel `notify()` → `update(room)` → jede Verbindung erhält `view` mit der
   vollständigen, rollenspezifischen `View` (`role: "host" | "player"`). Clients halten keinen eigenen Spielzustand.
@@ -31,6 +31,9 @@ Commit-Messages auf Deutsch.
 - Bombenentschärfung: `src/server/bombGen.ts` (Seed-PRNG, `generate`, `accepts` als einzige Wertung, `check`
   zählt alle Bestätigungen durch), `src/server/bomb.ts` (Zustandsautomat mit 100-ms-Takt, `online(seat)`-Callback
   für Überbrücken und Host-Pause). Neue Regelvorlagen immer über `check` absichern, siehe `tests/bomb-gen.test.ts`.
+- Museums-Einbruch (Spec `docs/museum-heist-3d-spec.md`): `src/shared/heist.ts` (Typen, Sichtlinien, Stationen),
+  `src/server/heist.ts` (100-ms-Takt, geheimer Dieb-Zustand nur in `#secret`), `src/server/heistView.ts` (einzige
+  Stelle für Projektionen). Der Dieb löst nie `notify()` aus; `tests/heist.test.ts` prüft Nichtinterferenz.
 - `src/client/main.tsx`: ein globaler Socket, `App` routet anhand von `view.role` und dem aktiven Spielfeld
   auf Bildschirm- oder Controllerkomponente; enthält auch Host-Lobby und Spielauswahl.
 

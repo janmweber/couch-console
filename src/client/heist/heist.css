@@ -1,0 +1,642 @@
+/* Museums-Einbruch – alles unter .heist gescoped, globale Element-Styles bewusst überschrieben. */
+.heist {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 15%, #1b2346, #070a16 75%);
+  color: #e9ecff;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-size: 17px;
+}
+.heist button {
+  width: auto;
+  border: 2px solid #8fa2ff55;
+  border-radius: 14px;
+  background: #1d2547;
+  color: #e9ecff;
+  box-shadow: none;
+  font-size: 17px;
+  font-weight: 800;
+  padding: 12px 16px;
+  min-height: 52px;
+  transform: none;
+}
+.heist button:hover {
+  transform: none;
+}
+.heist button[aria-pressed="true"],
+.heist button[aria-selected="true"] {
+  background: #ffcf6b;
+  border-color: #ffcf6b;
+  color: #1b1630;
+}
+.heist button:disabled {
+  opacity: 0.45;
+}
+.heist h1,
+.heist h2 {
+  margin: 6px 0 12px;
+}
+.heist em {
+  border: none;
+  background: none;
+  padding: 0;
+}
+.heist .avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+/* Setup-Karte am TV */
+.heist-card {
+  width: min(94vw, 860px);
+  max-height: 100dvh;
+  overflow: auto;
+  margin: auto;
+  padding: 24px 16px 32px;
+  text-align: center;
+}
+.heist:has(.heist-card) {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+}
+.heist-card small {
+  color: #ffcf6b;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+.heist-card h1 {
+  font-size: clamp(36px, 6vw, 64px);
+}
+.heist-card p {
+  color: #c4cbef;
+}
+.heist-cast {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 12px 0 18px;
+}
+.heist-cast button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 8px;
+}
+.heist-cast button span {
+  font-size: 14px;
+  opacity: 0.8;
+}
+.heist-cast .dice {
+  font-size: 30px;
+  opacity: 1;
+  height: 44px;
+  line-height: 44px;
+}
+.heist-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+.heist-options div {
+  display: flex;
+  gap: 8px;
+}
+.heist-card .go {
+  width: min(100%, 420px);
+  margin: 10px auto 0;
+  display: flex;
+  background: #ffcf6b;
+  color: #1b1630;
+  font-size: 22px;
+}
+.heist .return {
+  display: block;
+  margin: 10px auto 0;
+  background: transparent;
+  border-color: transparent;
+}
+
+/* TV mit 3D und HUD */
+.heist-tv {
+  position: absolute;
+  inset: 0;
+}
+.heist-canvas,
+.heist-tv .fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.heist-tv .fallback {
+  padding: 90px 260px 70px 20px;
+}
+.hud {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+.hud.top {
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 16px 24px;
+  background: linear-gradient(#05070fcc, transparent);
+}
+.hud-clock {
+  font-size: clamp(44px, 6vw, 76px);
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.hud-clock.urgent,
+.heist-status .urgent {
+  color: #ff5a6a;
+  animation: heist-pulse 1s infinite;
+}
+.hud-loot {
+  text-align: center;
+}
+.hud-loot .ex {
+  font-size: 34px;
+  margin: 0 6px;
+  color: #ffd27a;
+  text-shadow: 0 0 12px #ffb54a99;
+}
+.hud-loot .ex.gone {
+  color: #ff5a6a;
+  opacity: 0.5;
+  text-shadow: none;
+}
+.hud-loot strong {
+  display: block;
+  font-size: clamp(22px, 2.6vw, 34px);
+}
+.hud-charges {
+  font-size: clamp(28px, 3vw, 40px);
+  color: #7de8ff;
+  text-align: right;
+  letter-spacing: 4px;
+}
+.hud-charges small {
+  display: block;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  color: #c4cbef;
+}
+.hud-charges span {
+  color: #3a4466;
+}
+.hud-exit {
+  position: absolute;
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 28px;
+  border-radius: 16px;
+  background: #13a85acc;
+  color: white;
+  font-size: clamp(26px, 3.4vw, 44px);
+  font-weight: 950;
+  animation: heist-pulse 1.2s infinite;
+  pointer-events: none;
+}
+.hud-ticker {
+  position: absolute;
+  left: 24px;
+  right: 300px;
+  bottom: 22px;
+  min-height: 1.2em;
+  font-size: clamp(24px, 3vw, 40px);
+  font-weight: 950;
+  color: #ff6b78;
+  text-shadow: 0 2px 12px #000;
+  pointer-events: none;
+}
+.hud-roles {
+  position: absolute;
+  right: 16px;
+  top: 120px;
+  width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hud-roles > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 2px solid #4a5480;
+  background: #0b1026cc;
+}
+.hud-roles .thief {
+  border-color: #ff5a6a;
+}
+.hud-roles span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.hud-roles strong {
+  font-size: 19px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-roles small {
+  font-size: 14px;
+  color: #c4cbef;
+}
+.hud-roles em:before {
+  width: 12px;
+  height: 12px;
+}
+.hud-brief,
+.hud-pause,
+.hud-result {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(86vw, 640px);
+  padding: 24px 28px;
+  border-radius: 24px;
+  background: #0b1026e6;
+  border: 2px solid #8fa2ff66;
+  text-align: center;
+}
+.hud-brief {
+  top: auto;
+  bottom: 70px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hud-brief p,
+.hud-pause p {
+  color: #c4cbef;
+  font-size: 20px;
+}
+.hud-result h2 {
+  font-size: clamp(32px, 4vw, 52px);
+}
+.hud-result ol {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+}
+.hud-result li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  text-align: left;
+  font-size: 20px;
+}
+.hud-result li span {
+  color: #c4cbef;
+}
+.hud-result .pts {
+  color: #ffcf6b;
+  font-size: 28px;
+  font-weight: 950;
+  text-align: right;
+}
+.hud-result button,
+.hud-pause button {
+  display: flex;
+  width: 100%;
+  background: #ffcf6b;
+  color: #1b1630;
+}
+
+/* Grundriss */
+.plan {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.plan .floor {
+  fill: #1a2140;
+  stroke: #2a335c;
+  stroke-width: 0.02;
+}
+.plan .floor.sensor {
+  fill: #1f2a4f;
+}
+.plan .wall {
+  fill: #8d8aa3;
+}
+.plan .beam polygon {
+  fill: #ffe7b0;
+  opacity: 0.32;
+}
+.plan .beam circle {
+  fill: #ffe7b0;
+}
+.plan text {
+  font-size: 0.42px;
+  font-weight: 900;
+  text-anchor: middle;
+  fill: #1b1630;
+}
+.plan .vitrine rect {
+  fill: #ffcf6b;
+  stroke: #fff2cc;
+  stroke-width: 0.05;
+}
+.plan .vitrine text {
+  font-size: 0.6px;
+}
+.plan .vitrine.looted rect {
+  fill: #6b2430;
+  stroke: #ff5a6a;
+}
+.plan .vitrine.looted text {
+  fill: #ff9aa4;
+}
+.plan .vent rect {
+  fill: #0d0f16;
+  stroke: #5b6380;
+  stroke-width: 0.05;
+}
+.plan .vent path {
+  stroke: #5b6380;
+  stroke-width: 0.05;
+}
+.plan .vent.open rect {
+  stroke: #3dff8a;
+  stroke-width: 0.12;
+}
+.plan .door rect {
+  fill: #3dff8a;
+}
+.plan .door.closing rect,
+.plan .door.locked rect {
+  fill: #ff4e5c;
+}
+.plan .door.cooldown rect {
+  fill: #ffd85a;
+}
+.plan .door circle {
+  fill: none;
+  stroke-width: 0.08;
+}
+.plan .ping circle {
+  fill: none;
+  stroke: #7de8ff;
+  stroke-width: 0.1;
+}
+.plan .ping.glas circle {
+  stroke: #ffd27a;
+}
+.plan .ping.sensor circle {
+  stroke: #ff5a6a;
+}
+.plan .ping .dot {
+  fill: #7de8ff;
+  stroke: none;
+}
+.plan .exposed {
+  fill: #ff5a6a;
+  stroke: white;
+  stroke-width: 0.08;
+}
+.plan .reveal {
+  fill: none;
+  stroke: #ff5a6a;
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+}
+.plan .aim {
+  stroke: #ffcf6b;
+  stroke-width: 0.12;
+  stroke-dasharray: 0.3 0.2;
+}
+.plan .door-hit {
+  fill: #ffffff10;
+  stroke: #ffffff55;
+  stroke-width: 0.06;
+}
+.plan .door-hit.locked,
+.plan .door-hit.closing {
+  stroke: #ff4e5c;
+}
+
+/* Dieb-Blueprint: dunkel und kontrastarm gegen Spicken vom Nachbarplatz */
+.plan.blueprint .floor {
+  fill: #060b14;
+  stroke: #10233a;
+}
+.plan.blueprint .floor.sensor {
+  fill: #0a1626;
+}
+.plan.blueprint .wall {
+  fill: #15304a;
+}
+.plan.blueprint .beam polygon {
+  fill: none;
+  stroke: #6e5a35;
+  stroke-width: 0.06;
+  opacity: 0.9;
+}
+.plan.blueprint .beam circle {
+  fill: #6e5a35;
+}
+.plan.blueprint .vitrine rect {
+  fill: #2b2614;
+  stroke: #5a4c27;
+}
+.plan.blueprint .vitrine text {
+  fill: #8a7444;
+}
+.plan.blueprint .door rect {
+  fill: #23503a;
+}
+.plan.blueprint .door.closing rect,
+.plan.blueprint .door.locked rect {
+  fill: #5a2228;
+}
+.plan.blueprint .vent.mine rect {
+  stroke: #3d7d98;
+  stroke-width: 0.12;
+}
+.plan.blueprint .vent.open rect {
+  stroke: #2d7a4c;
+}
+.plan .route {
+  fill: none;
+  stroke: #2f6f8a;
+  stroke-width: 0.08;
+  stroke-dasharray: 0.15 0.15;
+}
+.plan .waypoint {
+  fill: none;
+  stroke: #2f6f8a;
+  stroke-width: 0.08;
+}
+.plan .self circle {
+  fill: #2c7f9e;
+  opacity: 0.85;
+}
+.plan .self path {
+  fill: none;
+  stroke: #2c7f9e;
+  stroke-width: 0.1;
+}
+
+/* Handys */
+.heist-pad {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  height: 100dvh;
+}
+.heist-pad .plan {
+  flex: 1;
+  min-height: 0;
+}
+.heist-pad.thief {
+  background: #03060c;
+  color: #7f8fa8;
+}
+.heist-pad.thief button {
+  background: #0b1422;
+  border-color: #1c2d44;
+  color: #8fa3bf;
+}
+.heist-pad.thief button[aria-pressed="true"] {
+  background: #33402a;
+  border-color: #4c5c3a;
+  color: #c6d3a8;
+}
+.heist-pad.dim .plan,
+.heist-pad.dim .heist-hint,
+.heist-pad.dim .heist-status {
+  opacity: 0.12;
+  transition: opacity 0.15s;
+}
+.heist-pad.dim.peek .plan {
+  opacity: 0.35;
+}
+.heist-role {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.heist-role > strong {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffcf6b;
+}
+.heist-pad.thief .heist-role > strong {
+  color: #6a7a92;
+}
+.heist-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 800;
+}
+.heist-status strong {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.heist-actions,
+.heist-entries,
+.heist-tabs,
+.heist-chips {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
+}
+.heist-actions button,
+.heist-entries button {
+  min-height: 64px;
+}
+.heist-entries button {
+  display: flex;
+  flex-direction: column;
+}
+.heist-entries small {
+  font-size: 13px;
+  opacity: 0.8;
+}
+.heist-hint {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+}
+.heist-brief,
+.heist-ending {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 16px;
+}
+.heist-toast {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 90px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #ffcf6b;
+  color: #1b1630;
+  font-weight: 850;
+  text-align: center;
+}
+.heist-paused,
+.heist-lost {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  padding: 14px;
+  border-radius: 14px;
+  background: #ff5a6a;
+  color: white;
+  font-weight: 850;
+  text-align: center;
+}
+.heist-lost {
+  top: max(12px, env(safe-area-inset-top));
+  bottom: auto;
+}
+@keyframes heist-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-clock.urgent,
+  .hud-exit,
+  .heist-status .urgent {
+    animation: none;
+  }
+}

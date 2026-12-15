@@ -95,7 +95,7 @@ Ping-Arten im öffentlichen Payload: `schritt`, `glas`, `laser`, `sensor`, `sich
 
 | Station | Werkzeug | Regeln |
 | --- | --- | --- |
-| **S** Scheinwerfer | 2 schwenkbare Suchscheinwerfer pro Karte | Reichweite 8 Kacheln, halber Öffnungswinkel 14°, **max. 45°/s** Drehung (Alarm 67,5°/s). Spieler gibt Zielwinkel vor, Server dreht mit Maximalrate dorthin. |
+| **S** Scheinwerfer | 2 schwenkbare Suchscheinwerfer pro Karte | Reichweite 9 Kacheln, halber Öffnungswinkel 14°, **max. 45°/s** Drehung (Alarm 67,5°/s). Spieler gibt Zielwinkel vor, Server dreht mit Maximalrate dorthin. |
 | **K** Kameras | 2–3 Kameras | Reichweite 6, halber Winkel 22°, schwenken automatisch ±45° in 8 s. *Fokus*: Kamera hält 6 s eine gewählte Richtung (innerhalb ±60° der Grundausrichtung), danach 10 s Abklingzeit. |
 | **T** Türen | 6 Sicherheitstüren | siehe Anti-Camping 1.7 |
 | **L** Laser | Gruppen A und B | Muster `A`, `B` oder `Takt` (A/B wechseln alle 2,5 s). **Nie beide gleichzeitig.** Musterwechsel: neue Gruppe flackert 0,8 s (sichtbar, ungefährlich) und wird dann scharf; 4 s Abklingzeit. |
@@ -174,33 +174,35 @@ jeder nur eine Kernaufgabe hat und das Team sich laut absprechen muss.
 - Ein Test prüft jede Karte: Maße, genau 5 Vitrinen mit ≥ 1 begehbarer Nachbarkachel, ≥ 2 `X`, 2–3 `E`,
   Erreichbarkeit aller Vitrinen und Ausgänge von jedem `E`, jeder Raum mit ≥ 2 Zugängen.
 
-**Klassik-Galerie** (M1, Entwurf):
+**Klassik-Galerie** (M1, umgesetzt in `src/shared/heistMaps.ts`):
 
 ```
    0         1         2
    012345678901234567890123
 00 ########################
-01 #X......#......#......X#
+01 #X......#......#E.....X#
 02 #.......#..v...#.......#
 03 #..v....D......D....v..#
 04 #.......#..~~..#.......#
 05 #.......#......#.......#
-06 #E......#......#.......#
-07 ####D######AA######D####
+06 #.......#......#.......#
+07 #..#D######AA######D#..#
 08 #.......#......#.......#
 09 #.......#......#....v..#
 10 #.......#......#.......#
 11 #.......D..v...D.......#
 12 #..~....#......#..~....#
 13 #.......#......#.......#
-14 #X......#......#......E#
+14 #X.....E#......#.......#
 15 ########################
 ```
 
 Räume: Kronsaal (NW, Krone), Diamantenrotunde (N, Diamant), Gemäldegalerie (NO, Gemälde), Eingangshalle (SW),
-Antikensaal (S, Vase), Skulpturenhof (SO, goldene Statue). Scheinwerfer S1 an der Nordwand der Rotunde (11.5, 0.6),
-S2 an der Südwand des Antikensaals (12.5, 15.4). Laser A: Kronsaal Zeile 5|6 und Skulpturenhof Spalte 18|19;
-Laser B: Gemäldegalerie Zeile 5|6 und Eingangshalle Spalte 4|5. Kameras: Ecken NO (22,6) und SW (1,8).
+Antikensaal (S, Vase), Skulpturenhof (SO, goldene Statue). West- und Ostflügel sind über einen offenen Durchgang
+(Spalten 1–2 bzw. 21–22 in Zeile 7) verbunden; dort stehen die Scheinwerfer S1 (1.2, 7.5) und S2 (22.8, 7.5) und
+leuchten wahlweise in die nördliche oder südliche Hälfte ihres Flügels oder durch offene Türen in die Mitte
+(Reichweite 9). Einstiege: Gemäldegalerie (16,1) und Eingangshalle (7,14). M2 ergänzt Laser (A: Kronsaal Zeile 5|6
+und Skulpturenhof Spalte 18|19; B: Gemäldegalerie Zeile 5|6 und Eingangshalle Spalte 4|5) und Kameras für die Mittelräume.
 
 **Juwelen-Tresor** (M3): kompakter Mittel-Tresor (2 Vitrinen hinter je 2 Türen), Ring-Korridor außen, 3 Fluchtschächte,
 mehr Laser, weniger Kameras. **Skulpturenhof** (optional später): offener Innenhof mit langen Sichtachsen.

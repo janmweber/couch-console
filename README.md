@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem Beitritt könnt ihr zwischen Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell und Bombenentschärfung wählen.
+Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem Beitritt könnt ihr zwischen Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell, Bombenentschärfung und Museums-Einbruch wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -115,6 +115,20 @@ Kooperativ für zwei bis acht Personen. Der Fernseher zeigt die Bombe, den Count
 
 Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes Modul alle möglichen Bestätigungen durch, also bis zu 729 Codes, und verwirft jede Bombe, bei der nicht genau eine Bestätigung stimmt. Verworfen wird auch eine Bombe, bei der eine Plakette ungenutzt bleibt oder eine Regel keine fremde Plakette braucht.
 
+## Museums-Einbruch
+
+Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 1.
+
+1. Am Laptop **Museums-Einbruch starten** wählen. Der Gastgeber bestimmt den Dieb (oder **Zufall**), die Dauer (Standard 3:00) und das Beuteziel (Standard 3 von 5 Exponaten).
+2. Nach dem Start wählt der Dieb in 12 Sekunden geheim einen von zwei Einstiegsschächten. Der Fernseher zeigt die Klassik-Galerie als 3D-Diorama bei Nacht.
+3. **Dieb:** Auf dem dunklen Grundriss tippen, um hinzuschleichen (2 Kacheln/s). Halten hängt einen Wegpunkt an. Ein Tipp auf eine Vitrine läuft hin und knackt sie in 3 Sekunden. Sprinten ist schneller, hinterlässt aber alle drei Kacheln einen Fußabdruck am Fernseher und löst Bodensensoren aus. **Abblenden** dunkelt das Handy ab, damit niemand vom Nachbarplatz mitliest. Ist das Beuteziel erreicht, öffnen sich die Fluchtschächte.
+4. **Sicherheit:** Die Stationen werden automatisch verteilt. Die Suchscheinwerfer werden durch Ziehen auf der Karte geschwenkt, drehen aber nur 45° pro Sekunde. Mit den Sicherheitstüren schließt ihr einzelne Durchgänge für 9 Sekunden. Höchstens zwei Türen dürfen gleichzeitig zu sein, danach kühlt jede Tür 12 Sekunden ab. Eine Tür, die einen Ausgang oder eine Vitrine abschneiden würde, bleibt offen.
+5. Am Fernseher ist der Dieb unsichtbar. Er blitzt nur kurz als Silhouette mit Sonar-Ring auf, wenn Glas bricht, er sprintet oder ein Sensor anschlägt. Live sichtbar ist er nur, solange ein Lichtkegel ihn trifft. Hält ein Scheinwerfer ihn 2 Sekunden lang, verliert er eine Tarnladung (2 bei zwei Personen, 3 bei drei bis vier, 4 bei fünf bis sechs). Ohne Ladung führt der nächste solche Treffer zur Festnahme.
+6. Der Dieb gewinnt mit genug Beute durch einen offenen Schacht. Die Sicherheit gewinnt durch Festnahme oder Zeitablauf. Danach zeigt der Fernseher die komplette Route des Diebs. **Revanche** startet mit dem nächsten Dieb.
+7. Trennt sich der Dieb oder der Fernseher, pausiert das Spiel, und der Gastgeber kann abbrechen (automatisch nach 90 Sekunden). Ist eine Person der Sicherheit länger als 8 Sekunden weg, übernehmen die anderen ihre Stationen.
+
+Geheim bleibt die Position des Diebs auf allen Ebenen. Fernseher, Sicherheit und Zuschauer erhalten eine eigene Projektion ohne Dieb-Koordinaten, Route oder Einstieg. Diese Projektion enthält eine Position nur in dem Takt, in dem ein Kegel den Dieb trifft. Alle Ansichten gehen im festen 100-ms-Takt raus, Eingaben des Diebs lösen keinen zusätzlichen Frame aus.
+
 ## Prüfungen
 
 ```sh
@@ -171,5 +185,21 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 
   `BASE_URL` setzt eine andere Serveradresse, `CHROME` den Pfad zur Chrome-Binary. Ein optionales zweites Argument wählt den Ordner für die Screenshots. Bei Konsolenfehlern, Überlauf oder Abbruch endet das Skript mit Exit-Code 1.
 - Noch offen sind der Test mit echten Handys im WLAN, die Lautstärke der Töne und die Vibration (nur Android).
+
+### Abnahme des Museums-Einbruchs (Meilenstein 1)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (42 Tests) bestanden.
+- Regeltests (`tests/heist.test.ts`) prüfen Kartenvalidierung, deterministisches A* ohne Eckenschnitt und Sichtlinien durch Wand, Glas, Tür und Ecke. Außerdem prüfen sie Ladungen und Stationsverteilung für 2–6 Personen, Setup-Rechte, Schleichtempo, Knacken, Flucht und Punkte. Abgedeckt sind auch Spot-Lock bis zur Festnahme, alle Tür-Regeln samt stillem Zurücksetzen aus der Tür sowie Pause, Abbruch und Umverteilung nach 8 Sekunden.
+- Anti-Cheat: Der Nichtinterferenz-Test lässt zwei Partien mit gleichen Eingaben der Sicherheit, aber verschiedenen verborgenen Routen laufen. Die Ansichten von Host, Sicherheit und Zuschauern sind in jedem Takt bytegleich, und die Anzahl der Frames stimmt überein. Eine Fuzz-Simulation mit sechs Personen findet in keiner öffentlichen Ansicht geheime Felder oder Koordinaten. Ausgenommen sind die Takte, in denen ein Kegel den Dieb trifft.
+- Der Socket.IO-Test (`tests/heist-socket.test.ts`) prüft sieben Online-Spieler: sechs spielen, eine Person schaut zu. Geprüft werden außerdem Setup-Rechte, Rollen, die Wahl des Einstiegs, das Wiederverbinden des Diebs und späte Beitritte. Kein öffentlicher Frame enthält geheime Felder.
+- Mit Chrome headless (SwiftShader) durchgespielt, das TV bei 1280 × 720 und drei Handys bei 390 × 844. Eingaben liefen über Pointer-Events auf dem Grundriss: Einstieg, Knacken mit Glas-Ping, Tür schließen, Verfolgen mit dem Scheinwerfer bis zur Festnahme und Revanche mit neuem Dieb. 1275 öffentliche Frames enthielten kein geheimes Feld. Es gab keine Konsolenfehler und keinen Überlauf.
+
+  ```bash
+  npm start
+  node scripts/heist-browser.mjs
+  ```
+- Noch offen sind der Test mit echten Handys im WLAN, die Bildrate auf einem Laptop mit Grafikbeschleunigung und die Meilensteine 2–4 (Laser, Kameras, Wachen, Gadgets, Audio, zweiter Grundriss, Rotation).
 
 Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.
