@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem Beitritt könnt ihr zwischen Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell und Bombenentschärfung wählen.
+Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem Beitritt könnt ihr zwischen Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell, Bombenentschärfung und Boxkampf wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -115,6 +115,24 @@ Kooperativ für zwei bis acht Personen. Der Fernseher zeigt die Bombe, den Count
 
 Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes Modul alle möglichen Bestätigungen durch, also bis zu 729 Codes, und verwirft jede Bombe, bei der nicht genau eine Bestätigung stimmt. Verworfen wird auch eine Bombe, bei der eine Plakette ungenutzt bleibt oder eine Regel keine fremde Plakette braucht.
 
+## Boxkampf
+
+3D-Boxen im Ring (Meilenstein 1 aus `docs/boxing-3d-spec.md`). Allein boxt ihr im Vollbild gegen die KI (Leicht, Normal, Schwer), zu zweit 1 gegen 1 im Split-Screen. Ab drei Spielern boxen die ersten zwei, die anderen schauen zu; Turnier und King of the Ring folgen später. Der Server führt Uhr, Treffer und Wertung, der Fernseher zeigt die Tierfiguren als schwebende Boxer mit Handschuhen in Spielerfarbe. Die eigene Figur ist in der eigenen Kachel halbtransparent.
+
+1. Am Laptop **Boxkampf starten** wählen, Runden (1–3) und Rundenlänge (60/90/120 s) einstellen, allein zusätzlich die KI-Stufe. Mit **Ring frei!** geht es los. Der Boxkampf startet schon mit einem Handy.
+2. Auf dem Handy **Bereit!** antippen (hält dort, wo möglich, den Bildschirm wach). Sind alle bereit, drückt der Gastgeber **Los geht’s** oder nach 30 Sekunden geht es automatisch los.
+3. Steuerung im Hochformat: obere Flächen für linke und rechte Hand. **Tippen** = Gerade, **seitlich wischen** = Haken, **nach oben wischen** = Uppercut. Das obere Band zielt auf den Kopf, das untere auf den Körper. Unten **Deckung** halten oder links/rechts **ausweichen** (beides gleichzeitig mit Schlägen möglich). Tastatur: A/D Gerade, Q/E Haken, W Uppercut, Umschalt = Körper, Leertaste Deckung, Pfeiltasten Ausweichen.
+4. Haken und Uppercuts brauchen länger, treffen aber härter: Haken umgehen die Deckung teilweise, Uppercuts durchbrechen sie. Ausweichen lässt Kopftreffer ins Leere gehen, Körpertreffer streifen nur. Jeder Schlag kostet Ausdauer; wer leer ist, schlägt langsamer und schwächer oder ist kurz wehrlos. Wildes Dauerdrücken bremst der Server aus.
+5. Wer mehr Schaden macht, gewinnt die Runde. Nach der letzten Runde entscheiden gewonnene Runden, dann Gesamtschaden, dann verbleibendes Leben. Leben 0 ist ein K. o. Zwischen den Runden gibt es +15 Leben und volle Ausdauer.
+6. Verliert ein Boxer oder der Fernseher die Verbindung, pausiert der Kampf und läuft nach der Rückkehr mit 3 Sekunden Vorlauf weiter. Im 1 gegen 1 gilt nach 45 Sekunden offline die Aufgabe. Der Gastgeber kann jederzeit pausieren, eine Aufgabe werten oder den Kampf abbrechen.
+
+### Boxkampf lokal im Browser testen
+
+Nach `npm start` am Laptop `http://localhost:3000` öffnen und einen Raum erstellen.
+
+- **Gegen die KI:** Den Beitrittslink in einem zweiten Fenster oder Tab öffnen (am besten mit Gerätesimulation der Entwicklertools, Hochformat), Namen eingeben, beitreten. Am Laptop **Boxkampf starten** → **Ring frei!**, am „Handy“ **Bereit!**.
+- **1 gegen 1:** Zwei Spieler brauchen getrennte Browserspeicher, sonst übernimmt der zweite Tab die Sitzung des ersten. Spieler 1 über `http://localhost:3000/join/RAUMCODE`, Spieler 2 über `http://127.0.0.1:3000/join/RAUMCODE` (andere Adresse = eigener Speicher) oder in einem privaten Fenster bzw. anderen Browser.
+
 ## Prüfungen
 
 ```sh
@@ -173,3 +191,21 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Noch offen sind der Test mit echten Handys im WLAN, die Lautstärke der Töne und die Vibration (nur Android).
 
 Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.
+
+### Abnahme Boxkampf (Meilenstein 1)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (48 Tests) bestanden.
+- Regeltests mit simulierter Uhr (`tests/boxing.test.ts`): Phasen brief → intro → fight → roundEnd → decision → result → finished, Host-Start und 30-s-Frist, Timing-Tabelle inklusive erschöpfter Schläge, Block-Matrix für alle sechs Schlag-Zonen-Paare, Deckung erst nach 80 ms und nicht während eigener Schläge, Ausweichen (Kopf verfehlt, Körper streift, 90-ms-Grenze, Lean schlägt Deckung), Eingangsreihenfolge bei verspätetem Impact-Timer, Kombo und Eingabepuffer, Ausdauer mit Regeneration, Ausgepumpt und Spam-Bremse, Rundenwertung, Gleichstand, K. o., Validierung von ID, Kampfnummer, Phase, Sitz und Payload, Pause mit verschobenen Fristen und 3-s-Fortsetzung, Aufgabe nach 45 s und KI-Kampf ohne Wertung.
+- KI-Simulation (`tests/boxing-bot.test.ts`, Seed, je 10 Kämpfe à 60 s): Schwer schlägt Leicht 10:0, Normal schlägt Leicht 10:0, Schwer schlägt Normal 10:0, ein Bot, der in jedem Takt eine Gerade drückt, verliert 0:10 gegen Normal.
+- Socket.IO-Test (`tests/boxing-socket.test.ts`): Start mit einem Spieler gegen die KI, nur der Host startet und bricht ab, ungültige Optionen werden ignoriert, 1v1 mit neuer ID als Revanche, späterer Beitritt wartet, falsche ID, Kampfnummer, Payload und fremde Sitze werden ignoriert, die Identität kommt nur aus der Sitzung, View im Kampf unter 1,5 KB, Wiederverbindung ohne doppelten Eintrag mit gelöster Deckung und Fortsetzung.
+- Mit Chrome headless (SwiftShader) und getrennten Browserprofilen durchgespielt, TV bei 1280 × 720, Handys bei 390 × 844, Eingaben als echte Touch-Events: Tipp, Wisch zur Seite und nach oben, unteres Band, Deckung und Ausweichen per Mehrfingereingabe, Taste Q. Beide Modi (KI im Vollbild, 1v1 im Split-Screen) ohne Überlauf und ohne Konsolenfehler. Nach drei Wechseln Lobby ↔ Boxen meldete der Renderer vor `dispose()` 0 Geometrien und 0 Texturen, es blieb kein WebGL-Kontext offen.
+
+  ```bash
+  npm start
+  node scripts/boxing-browser.mjs ai     # ein Handy gegen die KI
+  node scripts/boxing-browser.mjs duel   # zwei Handys, Split-Screen
+  ```
+- Noch offen: die Abnahme mit echten Handys im WLAN (Gefühl und Verzögerung im 1v1) und ob ein Mensch Leicht schlägt und gegen Schwer verlieren kann. Die Kamera sitzt bewusst dichter und höher als in der Spec (2,45 m Höhe, 1,05 m hinter dem eigenen Kopf statt 1,85 m / 2,4 m), weil der eigene Kopf sonst den Gegner verdeckt.
+

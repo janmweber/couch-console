@@ -9,6 +9,12 @@ export const categories = [
 export type Category = (typeof categories)[number];
 import type { HuntView, Command, Arena } from "./fair.ts";
 import type { BombMove, BombView } from "./bomb.ts";
+import type {
+  BoxingCommand,
+  BoxingOptions,
+  BoxingView,
+  BoxMove,
+} from "./boxing.ts";
 export const characters = [
   "Fuchs",
   "Panda",
@@ -39,6 +45,7 @@ export type Player = {
 };
 export type View = {
   bomb?: BombView;
+  boxing?: BoxingView;
   hunt?: HuntView;
   code: string;
   duel?: DuelState;
@@ -55,10 +62,13 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "boxing" | "lobby",
     topics?: Category[],
     hard?: boolean,
+    options?: BoxingOptions,
   ) => void;
+  box: (id: string, bout: number, move: BoxMove) => void;
+  boxing: (id: string, cmd: BoxingCommand) => void;
   defuse: (id: string, stage: number, move: BombMove) => void;
   answer: (id: string, round: number, choice: number) => void;
   press: (id: string, round: number) => void;

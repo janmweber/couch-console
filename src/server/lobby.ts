@@ -4,6 +4,8 @@ import { isCharacter } from "../shared/protocol.ts";
 import { Quiz } from "./quiz.ts";
 import { Duel } from "./duel.ts";
 import { Bomb } from "./bomb.ts";
+import { Boxing } from "./boxing.ts";
+import { defaultOptions, isOptions } from "../shared/boxing.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -20,6 +22,7 @@ type Session = {
 };
 type Room = {
   bomb?: Bomb;
+  boxing?: Boxing;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -117,6 +120,7 @@ export function attachLobby(
       ? {
           role: "host",
           bomb: room.bomb?.view(seat),
+          boxing: room.boxing?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -128,6 +132,7 @@ export function attachLobby(
       : {
           role: "player",
           bomb: room.bomb?.view(seat),
+          boxing: room.boxing?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -200,21 +205,28 @@ export function attachLobby(
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.quiz || room.duel || room.hunt || room.bomb) return;
+      if (room.quiz || room.duel || room.hunt || room.bomb || room.boxing)
+        return;
       active.character = value;
       update(room);
     });
-    socket.on("start", (previousId, kind = "duel", topics, hard) => {
+    socket.on("start", (previousId, kind = "duel", topics, hard, options) => {
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous =
-        room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb;
+        room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.boxing;
       if (
         (previous?.id ?? null) !== previousId ||
         (previous && previous.phase !== "finished")
       )
         return;
+      // Ein neues Spiel ersetzt den beendeten Boxkampf; Timer sauber stoppen.
+      const dropBoxing = () => {
+        room.boxing?.stop();
+        delete room.boxing;
+      };
       if (kind === "lobby") {
+        dropBoxing();
         delete room.bomb;
         delete room.hunt;
         delete room.quiz;
@@ -227,11 +239,31 @@ export function attachLobby(
         kind !== "quiz" &&
         kind !== "estimate" &&
         kind !== "duel" &&
-        kind !== "bomb"
+        kind !== "bomb" &&
+        kind !== "boxing"
       )
         return;
       const players = room.members.slice(1).filter((p) => p.connection);
+      if (kind === "boxing") {
+        // Ausnahme zur Zweierregel: allein geht es gegen die KI.
+        if (!players.length) return;
+        if (options !== undefined && !isOptions(options)) return;
+        dropBoxing();
+        delete room.bomb;
+        delete room.hunt;
+        delete room.quiz;
+        delete room.duel;
+        room.boxing = new Boxing(
+          players,
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+          options ?? defaultOptions,
+        );
+        update(room);
+        return;
+      }
       if (players.length < 2) return;
+      dropBoxing();
       if (kind === "bomb") {
         delete room.hunt;
         delete room.quiz;
@@ -315,6 +347,21 @@ export function attachLobby(
       if (active?.connection === socket && active.seat)
         active.room.bomb?.move(active.seat, id, stage, move);
     });
+    socket.on("box", (id, bout, move) => {
+      if (active?.connection !== socket || !(active.seat > 0)) return;
+      active.room.boxing?.act(active.seat, id, bout, move);
+    });
+    socket.on("boxing", (id, cmd) => {
+      if (active?.connection !== socket || active.seat !== 0) return;
+      const game = active.room.boxing;
+      if (
+        !game ||
+        game.id !== id ||
+        !["begin", "pause", "resume", "skip", "forfeit"].includes(cmd)
+      )
+        return;
+      game.command(cmd);
+    });
     socket.on("press", (id, round) => {
       if (active?.connection === socket)
         active.room.duel?.press(active.seat, id, round);
@@ -322,6 +369,7 @@ export function attachLobby(
     socket.on("disconnect", () => {
       if (active?.connection !== socket) return;
       active.room.hunt?.input(active.seat, 0, 0, false);
+      active.room.boxing?.release(active.seat);
       active.connection = undefined;
       update(active.room);
     });

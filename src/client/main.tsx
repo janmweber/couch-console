@@ -4,7 +4,14 @@ import { Avatar, Picker } from "./Character.tsx";
 import { QuizScreen, QuizPad } from "./Quiz.tsx";
 import { DuelScreen, DuelPad } from "./Duel.tsx";
 import { BombGame } from "./Bomb.tsx";
+import { BoxingGame } from "./Boxing.tsx";
 import { unlock } from "./bomb/sound.ts";
+import { unlock as unlockBoxing } from "./boxing/sound.ts";
+import {
+  aiNames,
+  defaultOptions,
+  type BoxingOptions,
+} from "../shared/boxing.ts";
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
@@ -61,6 +68,8 @@ function Host({
 }) {
   const picker = useRef<HTMLDialogElement>(null);
   const bombPicker = useRef<HTMLDialogElement>(null);
+  const boxPicker = useRef<HTMLDialogElement>(null);
+  const [boxing, setBoxing] = useState<BoxingOptions>(defaultOptions);
   const [hard, setHard] = useState(false);
   const [topics, setTopics] = useState<Category[]>([]);
   const [copy, setCopy] = useState("Link kopieren");
@@ -68,6 +77,7 @@ function Host({
   const links = [view.link, ...(view.alternatives ?? [])];
   const link = links.includes(picked) ? picked : view.link;
   const local = new URL(link).hostname === "localhost";
+  const onlineCount = view.players.filter((p) => p.online).length;
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(link);
@@ -213,6 +223,72 @@ function Host({
             Zurück
           </button>
         </dialog>
+        <dialog
+          className="topics"
+          ref={boxPicker}
+          aria-labelledby="boxing-title"
+        >
+          <h2 id="boxing-title">Boxkampf</h2>
+          <p>
+            {onlineCount <= 1
+              ? "Allein gegen die KI im Vollbild."
+              : onlineCount === 2
+                ? "1 gegen 1 im Split-Screen."
+                : "Die ersten zwei Spieler boxen, die anderen schauen zu. Turniere folgen."}
+          </p>
+          <p>Runden</p>
+          <div>
+            {([1, 2, 3] as const).map((rounds) => (
+              <button
+                key={rounds}
+                aria-pressed={boxing.rounds === rounds}
+                onClick={() => setBoxing({ ...boxing, rounds })}
+              >
+                {rounds}
+              </button>
+            ))}
+          </div>
+          <p>Rundenlänge</p>
+          <div>
+            {([60, 90, 120] as const).map((seconds) => (
+              <button
+                key={seconds}
+                aria-pressed={boxing.seconds === seconds}
+                onClick={() => setBoxing({ ...boxing, seconds })}
+              >
+                {seconds} s
+              </button>
+            ))}
+          </div>
+          {onlineCount <= 1 && (
+            <>
+              <p>KI-Stufe</p>
+              <div>
+                {(["easy", "normal", "hard"] as const).map((ai) => (
+                  <button
+                    key={ai}
+                    aria-pressed={boxing.ai === ai}
+                    onClick={() => setBoxing({ ...boxing, ai })}
+                  >
+                    {aiNames[ai]}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          <button
+            disabled={!available || onlineCount < 1}
+            onClick={() => {
+              unlockBoxing();
+              socket.emit("start", null, "boxing", undefined, undefined, boxing);
+            }}
+          >
+            Ring frei!
+          </button>
+          <button className="cancel" onClick={() => boxPicker.current?.close()}>
+            Zurück
+          </button>
+        </dialog>
         <p>Spiel wählen</p>
         <div className="games">
           {(
@@ -222,13 +298,14 @@ function Host({
               ["estimate", "Schätzspiel", "Wer am nächsten liegt, punktet"],
               ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
               ["bomb", "Bombenentschärfung", "Koop · Regeln am TV, Module am Handy"],
+              ["boxing", "Boxkampf", "3D-Ring · allein gegen die KI oder 1 gegen 1"],
             ] as const
           ).map(([kind, title, info]) => (
             <button
               key={kind}
               disabled={
                 !available ||
-                view.players.filter((p) => p.online).length < 2 ||
+                onlineCount < (kind === "boxing" ? 1 : 2) ||
                 (kind === "hunt" &&
                   view.players.filter((p) => p.online).length > 5)
               }
@@ -237,7 +314,9 @@ function Host({
                   ? picker.current?.showModal()
                   : kind === "bomb"
                     ? bombPicker.current?.showModal()
-                    : socket.emit("start", null, kind)
+                    : kind === "boxing"
+                      ? boxPicker.current?.showModal()
+                      : socket.emit("start", null, kind)
               }
             >
               <span>{title} starten</span>
@@ -245,8 +324,11 @@ function Host({
             </button>
           ))}
         </div>
-        {view.players.filter((p) => p.online).length < 2 && (
-          <p>Mindestens zwei Spieler müssen online sein.</p>
+        {onlineCount < 2 && (
+          <p>
+            Mindestens zwei Spieler müssen online sein – nur der Boxkampf geht
+            schon allein gegen die KI.
+          </p>
         )}
       </section>
     </div>
@@ -305,6 +387,16 @@ function App() {
   }, []);
   const match = view?.quiz ?? view?.duel;
   const available = online && !busy;
+  // Ohne Schlüssel auf die Spiel-ID: Bei einer Revanche bleibt der WebGL-Renderer bestehen.
+  if (view?.boxing)
+    return (
+      <BoxingGame
+        game={view.boxing}
+        view={view}
+        socket={socket}
+        online={available}
+      />
+    );
   if (view?.bomb)
     return (
       <BombGame
