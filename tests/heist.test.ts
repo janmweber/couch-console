@@ -114,13 +114,15 @@ test("Sichtlinien: Wand blockiert, Glas nicht, geschlossene Tür blockiert, Ecke
 
 test("Ladungen und Stationen skalieren mit der Spielerzahl", () => {
   assert.deepEqual([2, 3, 4, 5, 6].map(chargesFor), [2, 3, 3, 4, 4]);
-  assert.deepEqual(bundles(1), [["S1", "S2", "T"]]);
-  assert.deepEqual(bundles(2), [["S1", "S2"], ["T"]]);
-  assert.deepEqual(bundles(3), [["S1"], ["S2"], ["T"]]);
+  assert.deepEqual(bundles(1), [["S1", "S2", "K", "T", "L", "W"]]);
+  assert.deepEqual(bundles(2), [["S1", "S2", "K"], ["T", "L", "W"]]);
+  assert.deepEqual(bundles(3), [["S1", "S2"], ["K", "L"], ["T", "W"]]);
+  assert.deepEqual(bundles(4), [["S1"], ["S2", "K"], ["T", "L"], ["W"]]);
+  assert.deepEqual(bundles(5), [["S1"], ["S2"], ["K"], ["T", "L"], ["W"]]);
   for (let n = 1; n <= 5; n++) {
     const b = bundles(n);
     assert.equal(b.length, n);
-    assert.deepEqual([...new Set(b.flat())].sort(), ["S1", "S2", "T"]);
+    assert.deepEqual([...b.flat()].sort(), ["K", "L", "S1", "S2", "T", "W"]);
   }
 });
 
@@ -138,7 +140,8 @@ test("Setup: nur der Host stellt ein, Dieb-Ladungen nach Teilnehmerzahl", () => 
   h.command(0, h.id, 1, { type: "begin" });
   assert.equal(h.phase, "brief");
   assert.equal(h.charges, 2);
-  assert.deepEqual(h.assignment.get(1), ["S1", "S2", "T"]);
+  assert.deepEqual(h.assignment.get(2), undefined);
+  assert.deepEqual(h.assignment.get(1), ["S1", "S2", "K", "T", "L", "W"]);
 });
 
 test("Dieb schleicht mit fester Geschwindigkeit, knackt Vitrinen und flieht", () => {
@@ -147,7 +150,7 @@ test("Dieb schleicht mit fester Geschwindigkeit, knackt Vitrinen und flieht", ()
   begin(h, 0); // Einstieg (16,1) in der Gemäldegalerie
   // Scheinwerfer weg vom Dieb drehen.
   h.command(2, h.id, 1, { type: "aim", light: "S1", angle: Math.PI / 2 });
-  h.command(3, h.id, 1, { type: "aim", light: "S2", angle: Math.PI / 2 });
+  h.command(2, h.id, 1, { type: "aim", light: "S2", angle: Math.PI / 2 });
   const start = thief(h).self!;
   h.command(1, h.id, 1, { type: "route", to: [[19, 1]] });
   h.step();
@@ -234,15 +237,15 @@ test("Dieb offline pausiert, Host kann abbrechen; Sicherheit wird nach 8 s umver
   const online = (seat: number) => on.has(seat);
   (h as unknown as { online: typeof online }).online = online;
   begin(h, 0);
-  assert.deepEqual(h.assignment.get(2), ["S1", "S2"]);
+  assert.deepEqual(h.assignment.get(2), ["S1", "S2", "K"]);
   on.delete(3);
   run(h, 7 * tps);
-  assert.deepEqual(h.assignment.get(3), ["T"]);
+  assert.deepEqual(h.assignment.get(3), ["T", "L", "W"]);
   run(h, 2 * tps);
-  assert.deepEqual(h.assignment.get(2), ["S1", "S2", "T"]);
+  assert.deepEqual(h.assignment.get(2), ["S1", "S2", "K", "T", "L", "W"]);
   on.add(3);
   h.step();
-  assert.deepEqual(h.assignment.get(3), ["T"]);
+  assert.deepEqual(h.assignment.get(3), ["T", "L", "W"]);
   const left = h.left;
   on.delete(1);
   h.step();
@@ -255,7 +258,7 @@ test("Dieb offline pausiert, Host kann abbrechen; Sicherheit wird nach 8 s umver
 });
 
 // Anti-Cheat ---------------------------------------------------------------------
-const secretKeys = ['"self"', '"route"', '"waypoints"', '"entry"'];
+const secretKeys = ['"self"', '"route"', '"waypoints"', '"entry"', '"entries"', '"ownDecoys"', '"decoys"', '"jams"'];
 function scrub(v: HeistPublic, id: string) {
   return JSON.stringify(v).replaceAll(id, "ID");
 }
@@ -270,7 +273,7 @@ test("Nichtinterferenz: verschiedene verborgene Routen ergeben bytegleiche öffe
     begin(h, 0);
     // Gleiche öffentliche Eingaben in beiden Welten.
     h.command(2, h.id, 1, { type: "aim", light: "S1", angle: -Math.PI / 2 });
-    h.command(3, h.id, 1, { type: "aim", light: "S2", angle: Math.PI / 2 });
+    h.command(2, h.id, 1, { type: "aim", light: "S2", angle: Math.PI / 2 });
     const f0 = frames();
     h.command(1, h.id, 1, { type: "route", to });
     h.command(1, h.id, 1, { type: "sprint", on: false });
@@ -304,13 +307,13 @@ test("Wertsuche: geheime Felder und Koordinaten erscheinen nie in öffentlichen 
       h.command(thiefSeat, h.id, 1, { type: "route", to: plan[(t / (12 * tps)) % plan.length] });
     if (t % 37 === 0)
       h.command(thiefSeat, h.id, 1, { type: "sprint", on: t % 74 === 0 });
-    const sec = h.members.find((m) => m.seat !== thiefSeat)!.seat;
     if (t % 15 === 0) {
       for (const m of h.members)
         if (m.seat !== thiefSeat)
           for (const light of ["S1", "S2"] as const)
             h.command(m.seat, h.id, 1, { type: "aim", light, angle: (t / 50) % 6.28 });
-      h.command(sec, h.id, 1, { type: "lock", door: (t / 15) % 6 });
+      for (const m of h.members)
+        if (m.seat !== thiefSeat) h.command(m.seat, h.id, 1, { type: "lock", door: (t / 15) % 6 });
     }
     h.step();
     const secret = (h.view(thiefSeat) as HeistThief).self!;
@@ -318,7 +321,9 @@ test("Wertsuche: geheime Felder und Koordinaten erscheinen nie in öffentlichen 
     for (const seat of others) {
       const v = h.view(seat) as HeistPublic;
       assert.notEqual(v.role, "thief");
-      const json = JSON.stringify(v);
+      // Wachen laufen nur öffentlichen Befehlen nach (Nichtinterferenz-Test); ihre Kachelmitten
+      // (x.5) würden zufällig mit Dieb-Koordinaten kollidieren.
+      const json = JSON.stringify({ ...v, guards: undefined });
       for (const key of secretKeys) assert(!json.includes(key), seat + key);
       if (!v.exposed) {
         for (const c of coords)

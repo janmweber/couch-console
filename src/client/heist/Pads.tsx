@@ -5,10 +5,12 @@ import {
   grid,
   roomOf,
   stationNames,
+  tps,
   type HeistCommand,
   type HeistPublic,
   type HeistThief,
   type HeistView,
+  type LaserPattern,
   type Station,
 } from "../../shared/heist.ts";
 import { Plan, type Tap } from "./Plan.tsx";
@@ -21,8 +23,18 @@ function capture(e: { currentTarget: Element; pointerId: number }) {
     // Kein aktiver Zeiger (z. B. Tastatur oder synthetisches Ereignis) – dann ohne Capture.
   }
 }
+// Zeitkritische Taps sofort (onPointerDown), Tastatur über onClick mit detail 0.
+function press(fn: () => void) {
+  return {
+    onPointerDown: () => fn(),
+    onClick: (e: { detail: number }) => {
+      if (e.detail === 0) fn();
+    },
+  };
+}
 export const clock = (s: number) =>
   Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const secs = (ticks: number) => Math.ceil(ticks / tps);
 export const outcomeText = {
   escaped: "Der Dieb ist entkommen!",
   caught: "Festnahme!",
@@ -82,6 +94,8 @@ function Paused({ game }: { game: HeistView }) {
   );
 }
 
+type Mode = "route" | "decoy" | "jam";
+
 export function ThiefPad({
   game,
   seat,
@@ -96,15 +110,32 @@ export function ThiefPad({
   const portrait = usePortrait();
   const [dim, setDim] = useState(() => localStorage.getItem("couch:heist-dim") === "1");
   const [peek, setPeek] = useState(false);
-  const press = useRef<{ at: Tap; timer: number; long: boolean } | undefined>(undefined);
+  const [mode, setMode] = useState<Mode>("route");
+  const press0 = useRef<{ at: Tap; timer: number; long: boolean } | undefined>(undefined);
   const g = grid(game.map);
-  useEffect(() => () => clearTimeout(press.current?.timer), []);
+  useEffect(() => () => clearTimeout(press0.current?.timer), []);
   function toggleDim() {
     localStorage.setItem("couch:heist-dim", dim ? "0" : "1");
     setDim(!dim);
   }
   const live = game.phase === "heist" && !game.paused && available;
+  useEffect(() => {
+    if (!live) setMode("route");
+  }, [live]);
   const self = game.self;
+  // Störsender-Ziele: öffentlich bekannte Kameras und Laser, schon gestörte sind gesperrt.
+  const targets = [
+    ...g.def.cameras.map((c) => ({
+      id: c.id,
+      label: "Kamera " + c.id.slice(1),
+      down: (game.cams.find((x) => x.id === c.id)?.down ?? 0) > 0,
+    })),
+    ...g.def.lasers.map((l, i) => ({
+      id: l.id,
+      label: "Laser " + l.id.slice(1),
+      down: game.lasers.jammed.includes(i),
+    })),
+  ];
   let body;
   if (game.phase === "setup")
     body = (
@@ -121,23 +152,33 @@ export function ThiefPad({
         <Plan
           game={game}
           portrait={portrait}
-          className="blueprint"
+          className={"blueprint" + (mode === "decoy" ? " pick" : "")}
           hideSelf={dim && !peek}
           onDown={(p, e) => {
             if (!live) return;
             capture(e);
             setPeek(true);
+            if (mode !== "route") return;
             const timer = window.setTimeout(() => {
-              if (!press.current) return;
-              press.current.long = true;
+              if (!press0.current) return;
+              press0.current.long = true;
               send({ type: "route", to: [[p.col, p.row]], append: true });
             }, 450);
-            press.current = { at: p, timer, long: false };
+            press0.current = { at: p, timer, long: false };
           }}
           onUp={(p) => {
             setPeek(false);
-            const down = press.current;
-            press.current = undefined;
+            if (mode === "decoy") {
+              // Köder: Raum antippen, in dem es scheppern soll.
+              const room = roomOf(g, p.col, p.row);
+              if (live && room !== "Durchgang") {
+                send({ type: "decoy", room });
+                setMode("route");
+              }
+              return;
+            }
+            const down = press0.current;
+            press0.current = undefined;
             if (!down) return;
             clearTimeout(down.timer);
             if (down.long || !live) return;
@@ -162,30 +203,50 @@ export function ThiefPad({
               </button>
             ))}
           </div>
+        ) : mode === "jam" ? (
+          <div className="heist-jam" role="group" aria-label="Störsender-Ziel">
+            {targets.map((t) => (
+              <button
+                key={t.id}
+                disabled={!live || t.down}
+                {...press(() => {
+                  send({ type: "jam", target: t.id });
+                  setMode("route");
+                })}
+              >
+                {t.label}
+                {t.down && <small>gestört</small>}
+              </button>
+            ))}
+            <button className="cancel" {...press(() => setMode("route"))}>
+              Abbrechen
+            </button>
+          </div>
         ) : (
-          <div className="heist-actions">
-            <button
-              aria-pressed={!!self?.sprint}
-              disabled={!live}
-              onPointerDown={() => send({ type: "sprint", on: !self?.sprint })}
-              onClick={(e) => {
-                if (e.detail === 0) send({ type: "sprint", on: !self?.sprint });
-              }}
-            >
+          <div className="heist-actions grid6">
+            <button aria-pressed={!!self?.sprint} disabled={!live} {...press(() => send({ type: "sprint", on: !self?.sprint }))}>
               {self?.sprint ? "Sprint" : "Schleichen"}
             </button>
-            <button
-              disabled={!live}
-              onPointerDown={() => send({ type: "stop" })}
-              onClick={(e) => {
-                if (e.detail === 0) send({ type: "stop" });
-              }}
-            >
+            <button disabled={!live} {...press(() => send({ type: "stop" }))}>
               Stopp
+            </button>
+            <button
+              aria-pressed={mode === "decoy"}
+              disabled={!live || game.decoys <= 0}
+              {...press(() => setMode(mode === "decoy" ? "route" : "decoy"))}
+            >
+              Köder ({game.decoys})
+            </button>
+            <button disabled={!live || game.jams <= 0} {...press(() => setMode("jam"))}>
+              Störsender ({game.jams})
             </button>
             <button aria-pressed={dim} onClick={toggleDim}>
               {dim ? "Aufhellen" : "Abblenden"}
             </button>
+            <div className="crack" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={self ? Math.round((self.crack / crackTicks) * 100) : 0}>
+              <span style={{ width: (self ? (self.crack / crackTicks) * 100 : 0) + "%" }} />
+              <small>{self && self.crack > 0 ? "Knacken " + Math.round((self.crack / crackTicks) * 100) + " %" : "Knacken"}</small>
+            </div>
           </div>
         )}
         <p className="heist-hint" aria-live="polite">
@@ -193,13 +254,17 @@ export function ThiefPad({
             ? game.entry === undefined
               ? "Wähle geheim deinen Einstieg."
               : "Einstieg gewählt. Gleich geht es los."
-            : self?.blocked
-              ? "Weg versperrt – warte oder wähle ein anderes Ziel."
-              : self && self.crack > 0
-                ? "Knacken … " + Math.round((self.crack / crackTicks) * 100) + " %"
-                : game.exitOpen
-                  ? "Fluchtweg offen! Zu einem beleuchteten Schacht."
-                  : "Tippen: hinlaufen · Halten: Wegpunkt anhängen · Vitrine: knacken"}
+            : mode === "decoy"
+              ? "Tippe den Raum, in dem der Köder Lärm machen soll."
+              : mode === "jam"
+                ? "Welche Kamera oder welchen Laser stören? 6 s, einmal pro Runde."
+                : self?.blocked
+                  ? "Weg versperrt – warte oder wähle ein anderes Ziel."
+                  : self && self.crack > 0
+                    ? "Knacken … " + Math.round((self.crack / crackTicks) * 100) + " %"
+                    : game.exitOpen
+                      ? "Fluchtweg offen! Zu einem beleuchteten Schacht."
+                      : "Tippen: hinlaufen · Halten: Wegpunkt anhängen · Vitrine: knacken"}
         </p>
       </>
     );
@@ -215,10 +280,15 @@ export function ThiefPad({
   );
 }
 
-const tabs: { key: "spot" | "door"; label: string; has: (s: Station[]) => boolean }[] = [
+type Tab = "spot" | "cam" | "door" | "laser" | "guard";
+const tabs: { key: Tab; label: string; has: (s: Station[]) => boolean }[] = [
   { key: "spot", label: "Scheinwerfer", has: (s) => s.includes("S1") || s.includes("S2") },
+  { key: "cam", label: "Kameras", has: (s) => s.includes("K") },
   { key: "door", label: "Türen", has: (s) => s.includes("T") },
+  { key: "laser", label: "Laser", has: (s) => s.includes("L") },
+  { key: "guard", label: "Wachen", has: (s) => s.includes("W") },
 ];
+const patterns: LaserPattern[] = ["A", "B", "Takt"];
 
 export function SecurityPad({
   game,
@@ -235,11 +305,13 @@ export function SecurityPad({
   const me = game.members.find((m) => m.seat === seat);
   const owned = me?.stations ?? [];
   const mine = tabs.filter((t) => t.has(owned));
-  const [tab, setTab] = useState<"spot" | "door">("spot");
+  const [tab, setTab] = useState<Tab>("spot");
   const current = mine.find((t) => t.key === tab) ?? mine[0];
   const lights = owned.filter((s): s is "S1" | "S2" => s === "S1" || s === "S2");
   const [light, setLight] = useState<"S1" | "S2">("S1");
   const active = lights.includes(light) ? light : lights[0];
+  const [camId, setCamId] = useState("K1");
+  const [guardId, setGuardId] = useState(0);
   const last = useRef(0);
   const known = useRef(owned.join());
   const [toast, setToast] = useState("");
@@ -254,6 +326,7 @@ export function SecurityPad({
     return () => clearTimeout(t);
   }, [owned.join(), toast]);
   const live = (game.phase === "heist" || game.phase === "brief") && !game.paused && available;
+  const heist = game.phase === "heist" && live;
   function aim(p: Tap, force = false) {
     if (!live || current?.key !== "spot" || !active) return;
     const now = performance.now();
@@ -275,7 +348,24 @@ export function SecurityPad({
     });
     if (best >= 0) send({ type: "lock", door: best });
   }
+  const cam = game.cams.find((c) => c.id === camId) ?? game.cams[0];
+  const camDef = g.def.cameras.find((c) => c.id === cam?.id);
+  function focus(p: Tap) {
+    if (!heist || current?.key !== "cam" || !cam || !camDef) return;
+    send({ type: "focus", camera: cam.id, angle: Math.atan2(p.z - camDef.z, p.x - camDef.x) });
+  }
+  function guard(p: Tap) {
+    if (!heist || current?.key !== "guard") return;
+    send({ type: "send", guard: guardId, to: [p.col, p.row] });
+  }
   const shut = game.doors.filter((d) => d.state === "closing" || d.state === "locked").length;
+  const camState = (c: (typeof game.cams)[number]) =>
+    c.down > 0 ? "gestört " + secs(c.down) + " s" : c.focus > 0 ? "Fokus " + secs(c.focus) + " s" : c.cool > 0 ? "Abkühlen " + secs(c.cool) + " s" : "bereit";
+  const lasers = game.lasers;
+  const laserText =
+    lasers.live === "warm"
+      ? "Gruppe " + lasers.next + " flackert – gleich scharf"
+      : "Gruppe " + lasers.live + " scharf" + (lasers.pattern === "Takt" ? " (Takt)" : "");
   let body;
   if (game.phase === "result" || game.phase === "finished") body = <Ending game={game} seat={seat} />;
   else if (game.phase === "setup")
@@ -306,6 +396,40 @@ export function SecurityPad({
             ))}
           </div>
         )}
+        {current?.key === "cam" && (
+          <div className="heist-chips">
+            {game.cams.map((c) => (
+              <button key={c.id} aria-pressed={cam?.id === c.id} onClick={() => setCamId(c.id)}>
+                {c.id}
+                <small>{camState(c)}</small>
+              </button>
+            ))}
+          </div>
+        )}
+        {current?.key === "guard" && game.guards.length > 1 && (
+          <div className="heist-chips">
+            {game.guards.map((w) => (
+              <button key={w.id} aria-pressed={guardId === w.id} onClick={() => setGuardId(w.id)}>
+                Wache {w.id + 1}
+                {w.stunned && <small>betäubt</small>}
+              </button>
+            ))}
+          </div>
+        )}
+        {current?.key === "laser" && (
+          <div className="heist-laser" role="group" aria-label="Lasermuster">
+            {patterns.map((pt) => (
+              <button
+                key={pt}
+                aria-pressed={lasers.pattern === pt}
+                disabled={!heist || (lasers.cool > 0 && lasers.pattern !== pt)}
+                {...press(() => send({ type: "laser", pattern: pt }))}
+              >
+                {pt}
+              </button>
+            ))}
+          </div>
+        )}
         <Plan
           game={game}
           portrait={portrait}
@@ -313,12 +437,16 @@ export function SecurityPad({
           onDown={(p, e) => {
             capture(e);
             if (current?.key === "door") door(p);
-            else aim(p, true);
+            else if (current?.key === "cam") focus(p);
+            else if (current?.key === "spot") aim(p, true);
           }}
           onMove={(p, e) => {
             if (e.buttons) aim(p);
           }}
-          onUp={(p) => aim(p, true)}
+          onUp={(p) => {
+            if (current?.key === "spot") aim(p, true);
+            else if (current?.key === "guard") guard(p);
+          }}
         >
           {current?.key === "spot" &&
             active &&
@@ -335,17 +463,40 @@ export function SecurityPad({
                 />
               );
             })()}
+          {current?.key === "cam" &&
+            cam &&
+            camDef &&
+            cam.focus > 0 && (
+              <line
+                className="aim"
+                x1={camDef.x}
+                y1={camDef.z}
+                x2={camDef.x + Math.cos(cam.target) * 3}
+                y2={camDef.z + Math.sin(cam.target) * 3}
+              />
+            )}
           {current?.key === "door" &&
             g.doors.map((d, i) => (
               <circle key={i} className={"door-hit " + game.doors[i].state} cx={d.col + 0.5} cy={d.row + 0.5} r={0.95} />
             ))}
         </Plan>
+        {game.alarm && (
+          <div className="heist-alert" role="alert">
+            {game.alarm.text}
+          </div>
+        )}
         <p className="heist-hint" aria-live="polite">
           {!current
             ? "Keine Station – feuert die anderen an!"
             : current.key === "spot"
               ? "Ziehen: " + (active ? stationNames[active] : "") + " schwenken. Er dreht nur langsam – plant voraus."
-              : "Tür antippen: 9 s zu. Max. 2 gleichzeitig (" + shut + "/2), danach 12 s Abkühlen. Wege zu Ausgängen bleiben immer offen."}
+              : current.key === "cam"
+                ? "Kamera wählen, dann Richtung tippen: 6 s Fokus (±60°), danach 10 s Abkühlen. " + (cam ? cam.id + ": " + camState(cam) : "")
+                : current.key === "laser"
+                  ? laserText + (lasers.cool > 0 ? " · Abkühlen " + secs(lasers.cool) + " s" : "") + (lasers.jammed.length ? " · Störung!" : "")
+                  : current.key === "guard"
+                    ? "Wache wählen, dann Zielkachel tippen. Sie patrouilliert danach rund ums Ziel und umgeht gesperrte Türen."
+                    : "Tür antippen: 9 s zu. Max. 2 gleichzeitig (" + shut + "/2), danach 12 s Abkühlen. Wege zu Ausgängen bleiben immer offen."}
         </p>
       </>
     );

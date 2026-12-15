@@ -3,18 +3,34 @@ import * as T from "three";
 import { useEffect, useRef, useState } from "react";
 import {
   angleDiff,
+  camera as camRules,
   depth,
   fan,
   grid,
+  guardRules,
   inCone,
+  laserLive,
   opaque,
   spot as spotRules,
   tile,
   width,
   type HeistView,
+  type Solid,
 } from "../../shared/heist.ts";
 import { kit } from "../hunt/models.ts";
-import { building, burglar, exhibit, ghostOf, glowTexture, marble } from "./Museum.ts";
+import { colors } from "../duel/Booths.tsx";
+import {
+  building,
+  burglar,
+  cameraRig,
+  exhibit,
+  ghostOf,
+  glowTexture,
+  guardFigure,
+  laserRig,
+  marble,
+  sirenRig,
+} from "./Museum.ts";
 import { closedDoors, Plan } from "./Plan.tsx";
 
 // Blickpunkt rechts/unten versetzt: Das Museum rückt links neben die Rollen-Leiste.
@@ -42,6 +58,47 @@ function disposeScene(scene: T.Scene) {
       m.dispose();
     }
   });
+}
+
+// Fächer-Mesh (Boden-Fußabdruck plus Volumenkegel), über fan() an Wänden abgeschnitten.
+function makeCone(scene: T.Scene, color: string, footOpacity: number, coneOpacity: number, n: number) {
+  const count = n + 1;
+  const idx: number[] = [];
+  for (let i = 1; i < count; i++) idx.push(0, i, i + 1);
+  const make = (opacity: number) => {
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(new Float32Array((count + 1) * 3), 3));
+    geo.setIndex(idx);
+    const mesh = new T.Mesh(
+      geo,
+      new T.MeshBasicMaterial({ color, transparent: true, opacity, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide }),
+    );
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  return { foot: make(footOpacity), vol: make(coneOpacity), n, color };
+}
+function setCone(
+  c: ReturnType<typeof makeCone>,
+  x: number,
+  z: number,
+  angle: number,
+  solid: Solid,
+  range: number,
+  half: number,
+  top: number,
+) {
+  const pts = fan({ x, z, angle }, solid, c.n, range, half);
+  const foot = c.foot.geometry.attributes.position as T.BufferAttribute;
+  const vol = c.vol.geometry.attributes.position as T.BufferAttribute;
+  foot.setXYZ(0, x, 0.03, z);
+  vol.setXYZ(0, x + Math.cos(angle) * 0.25, top, z + Math.sin(angle) * 0.25);
+  pts.forEach((p, i) => {
+    foot.setXYZ(i + 1, p.x, 0.03, p.z);
+    vol.setXYZ(i + 1, p.x, 0.03, p.z);
+  });
+  foot.needsUpdate = vol.needsUpdate = true;
 }
 
 function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void) {
@@ -161,6 +218,36 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
     return { def, head, spot, foot, cone, angle: first.lights.find((l) => l.id === def.id)?.angle ?? def.angle };
   });
 
+  // Laser-Schranken, Kameras, Wachen und Warnleuchten (M2).
+  const lasers = g.def.lasers.map((l) => {
+    const rig = laserRig(l);
+    scene.add(rig.root);
+    return rig;
+  });
+  const cams = g.def.cameras.map((def) => {
+    const rig = cameraRig();
+    rig.root.position.set(def.x, 0, def.z);
+    scene.add(rig.root);
+    const cone = makeCone(scene, "#6fe6ff", 0.24, 0.07, 14);
+    return { def, rig, cone, angle: first.cams.find((c) => c.id === def.id)?.angle ?? def.base };
+  });
+  type GuardLook = {
+    fig: ReturnType<typeof guardFigure>;
+    cone: ReturnType<typeof makeCone>;
+    x: number;
+    z: number;
+    yaw: number;
+  };
+  const guards = new Map<number, GuardLook>();
+  const sirens = [4.5, 12, 19.5].map((x) => {
+    const rig = sirenRig();
+    rig.root.position.set(x, 2.26, 0.5);
+    scene.add(rig.root);
+    return rig;
+  });
+  const leadColor = (s: HeistView) =>
+    colors[((s.members.find((m) => m.stations.includes("W"))?.seat ?? 1) - 1) % colors.length];
+
   // Dieb: Live-Figur im Kegel, Silhouette bei Pings.
   const thiefMember = () => get().members.find((m) => m.thief);
   const live = burglar(k, thiefMember()?.character ?? 0);
@@ -258,6 +345,53 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
       (l.foot.material as T.MeshBasicMaterial).color.set(holds ? "#ff8a7a" : "#ffe7b0");
     }
 
+    // Laser: scharf, vorgewarnt, aus oder gestört.
+    g.def.lasers.forEach((l, i) => {
+      const jam = s.lasers.jammed.includes(i);
+      lasers[i].update(
+        jam ? "jam" : laserLive(l, i, s.lasers) ? "on" : s.lasers.live === "warm" && s.lasers.next === l.group ? "warm" : "off",
+        t,
+      );
+    });
+    // Kameras: Kopf folgt dem Serverwinkel, Kegel nur wenn nicht gestört.
+    for (const c of cams) {
+      const st = s.cams.find((x) => x.id === c.def.id);
+      if (!st) continue;
+      c.angle += angleDiff(st.angle, c.angle) * (1 - Math.exp(-dt * 12));
+      c.rig.head.rotation.y = -c.angle;
+      c.rig.update(st.down > 0, t);
+      const on = st.down === 0;
+      c.cone.foot.visible = c.cone.vol.visible = on;
+      if (!on) continue;
+      setCone(c.cone, c.def.x, c.def.z, c.angle, solid, camRules.range, camRules.half, 2.0);
+      const holds = !!s.exposed && inCone({ x: c.def.x, z: c.def.z, angle: c.angle }, s.exposed.x, s.exposed.z, solid, camRules.range, camRules.half);
+      (c.cone.foot.material as T.MeshBasicMaterial).color.set(holds ? "#ff9a8a" : st.focus > 0 ? "#b8f4ff" : "#6fe6ff");
+    }
+    // Wachen: weich interpolierte Figuren mit Laternenkegel.
+    for (const w of s.guards) {
+      let look = guards.get(w.id);
+      if (!look) {
+        const fig = guardFigure(leadColor(s));
+        scene.add(fig.root);
+        look = { fig, cone: makeCone(scene, "#ffe27a", 0.3, 0.08, 8), x: w.x, z: w.z, yaw: w.yaw };
+        guards.set(w.id, look);
+      }
+      const f = 1 - Math.exp(-dt * 14);
+      const walking = Math.hypot(w.x - look.x, w.z - look.z) > 0.03;
+      look.x += (w.x - look.x) * f;
+      look.z += (w.z - look.z) * f;
+      look.yaw += angleDiff(w.yaw, look.yaw) * f;
+      look.fig.setColor(leadColor(s));
+      look.fig.set(w.stunned, walking, t);
+      look.fig.root.position.x = look.x;
+      look.fig.root.position.z = look.z;
+      look.fig.root.rotation.y = -look.yaw;
+      look.cone.foot.visible = look.cone.vol.visible = !w.stunned;
+      if (!w.stunned)
+        setCone(look.cone, look.x + Math.cos(look.yaw) * 0.34, look.z + Math.sin(look.yaw) * 0.34, look.yaw, solid, guardRules.range, guardRules.half, 0.75);
+    }
+    for (const siren of sirens) siren.update(!!s.alarm, t);
+
     // Neue Pings: Sonar-Ring und Silhouette an der Kachel.
     for (const p of s.pings) {
       if (p.id <= lastPing) continue;
@@ -265,10 +399,12 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
       const slot = sonars.reduce((a, b) => (a.born < b.born ? a : b));
       slot.born = t;
       slot.m.position.set(p.col + 0.5, 0.05, p.row + 0.5);
-      (slot.m.material as T.MeshBasicMaterial).color.set(p.kind === "glas" ? "#ffd27a" : p.kind === "sensor" ? "#ff5a6a" : "#7de8ff");
+      (slot.m.material as T.MeshBasicMaterial).color.set(
+        { glas: "#ffd27a", sensor: "#ff5a6a", laser: "#ff3b4f", kontakt: "#ff9f43" }[p.kind as string] ?? "#7de8ff",
+      );
       ghost.group.position.set(p.col + 0.5, 0, p.row + 0.5);
       ghostBorn = t;
-      if (p.kind === "sensor" && !reduce) shakeUntil = t + 0.25;
+      if ((p.kind === "sensor" || p.kind === "laser" || p.kind === "kontakt") && !reduce) shakeUntil = t + 0.25;
     }
     for (const sonar of sonars) {
       const age = t - sonar.born;
@@ -304,12 +440,14 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
 
     if (s.ticker && s.ticker.id !== lastTicker) {
       lastTicker = s.ticker.id;
-      if (/FESTNAHME|BEWEGUNGSMELDER|TARNUNG/.test(s.ticker.text)) {
+      if (/FESTNAHME|BEWEGUNGSMELDER|TARNUNG|KONTAKT/.test(s.ticker.text)) {
         alarmUntil = t + 2;
         if (!reduce) shakeUntil = Math.max(shakeUntil, t + 0.25);
       }
     }
-    const alarm = t < alarmUntil ? 0.5 + 0.5 * Math.sin(t * 12.6) : 0;
+    // Alarm: Hemisphere-Licht pulsiert mit 2 Hz rot.
+    const siren = s.alarm ? 0.5 + 0.5 * Math.sin(t * Math.PI * 4) : 0;
+    const alarm = Math.max(siren, t < alarmUntil ? 0.5 + 0.5 * Math.sin(t * 12.6) : 0);
     hemi.color.setRGB(0.36 + alarm * 0.6, 0.44 - alarm * 0.2, 0.66 - alarm * 0.4);
 
     // Kamera: ganzes Museum, kurzer Fokus bei Festnahme/Flucht.

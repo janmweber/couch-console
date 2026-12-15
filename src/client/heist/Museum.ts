@@ -2,7 +2,7 @@
 import * as T from "three";
 import { candidate } from "../studio/Cast.ts";
 import { texture, type Kit } from "../hunt/models.ts";
-import { depth, tile, width, type Grid } from "../../shared/heist.ts";
+import { depth, tile, width, type Grid, type LaserDef } from "../../shared/heist.ts";
 import type { Exhibit } from "../../shared/heistMaps.ts";
 
 const gold = "#e8b84a";
@@ -200,4 +200,191 @@ export function ghostOf(live: T.Object3D) {
   const g = new T.Group();
   g.add(outline, ghost);
   return { group: g, dark, rim };
+}
+
+// Laser-Schranke: zwei rote Strahlen übereinander, Emitter-Pfosten, Glühen. Zustand per update().
+// Alles sind Meshes, damit disposeScene sie vollständig freigibt (keine Sprites).
+export type LaserState = "on" | "warm" | "off" | "jam";
+export function laserRig(l: LaserDef) {
+  const root = new T.Group();
+  const len = l.to - l.from;
+  const mid = (l.from + l.to) / 2;
+  const horizontal = l.axis === "h";
+  const beamMat = new T.MeshBasicMaterial({ color: "#ff2a40", transparent: true, opacity: 0.95 });
+  const glowMat = new T.MeshBasicMaterial({
+    color: "#ff2a40",
+    transparent: true,
+    opacity: 0.35,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  });
+  const grey = new T.MeshBasicMaterial({ color: "#8b909e", transparent: true, opacity: 0.6 });
+  const post = new T.MeshLambertMaterial({ color: "#2a2f40" });
+  const led = new T.MeshBasicMaterial({ color: "#ff2a40" });
+  const beam = new T.CylinderGeometry(0.028, 0.028, len, 8);
+  const halo = new T.CylinderGeometry(0.09, 0.09, len, 8);
+  const dash = new T.CylinderGeometry(0.022, 0.022, 0.22, 6);
+  const at = (a: number, y: number, b: number) =>
+    horizontal ? new T.Vector3(b, y, a) : new T.Vector3(a, y, b);
+  const lay = (m: T.Mesh) => {
+    if (horizontal) m.rotation.z = Math.PI / 2;
+    else m.rotation.x = Math.PI / 2;
+  };
+  const live = new T.Group();
+  const jam = new T.Group();
+  for (const y of [0.3, 0.72]) {
+    const b = new T.Mesh(beam, beamMat);
+    const h = new T.Mesh(halo, glowMat);
+    lay(b);
+    lay(h);
+    b.position.copy(at(l.at, y, mid));
+    h.position.copy(b.position);
+    live.add(b, h);
+    for (let d = l.from + 0.15; d < l.to - 0.1; d += 0.5) {
+      const m = new T.Mesh(dash, grey);
+      lay(m);
+      m.position.copy(at(l.at, y, d));
+      jam.add(m);
+    }
+  }
+  for (const end of [l.from, l.to]) {
+    const p = new T.Mesh(new T.BoxGeometry(0.16, 1.0, 0.16), post);
+    p.position.copy(at(l.at, 0.5, end));
+    const e = new T.Mesh(new T.SphereGeometry(0.06, 8, 6), led);
+    e.position.copy(at(l.at, 0.72, end));
+    root.add(p, e);
+  }
+  root.add(live, jam);
+  return {
+    root,
+    update(state: LaserState, t: number) {
+      live.visible = state === "on" || (state === "warm" && Math.floor(t * 14) % 2 === 0);
+      jam.visible = state === "jam";
+      beamMat.opacity = state === "warm" ? 0.55 : 0.95;
+      glowMat.opacity = state === "on" ? 0.28 + 0.08 * Math.sin(t * 40) : 0.15;
+      led.color.set(state === "on" ? "#ff2a40" : state === "warm" ? "#ffb347" : state === "jam" ? "#8b909e" : "#3b1a22");
+    },
+  };
+}
+
+// Überwachungskamera: Mast mit schwenkbarem Kopf (Blickrichtung +x, Drehung um y).
+export function cameraRig() {
+  const root = new T.Group();
+  const head = new T.Group();
+  const body = new T.MeshLambertMaterial({ color: "#dfe3ee" });
+  const led = new T.MeshBasicMaterial({ color: "#46ff9b" });
+  const pole = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 2.0, 8), new T.MeshLambertMaterial({ color: "#30364a" }));
+  pole.position.y = 1.0;
+  const shell = new T.Mesh(new T.BoxGeometry(0.46, 0.22, 0.24), body);
+  shell.position.x = 0.1;
+  const lens = new T.Mesh(new T.CylinderGeometry(0.075, 0.075, 0.1, 12), new T.MeshBasicMaterial({ color: "#0b0f1a" }));
+  lens.rotation.z = Math.PI / 2;
+  lens.position.x = 0.36;
+  const lamp = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), led);
+  lamp.position.set(0.05, 0.14, 0);
+  head.position.y = 2.08;
+  head.add(shell, lens, lamp);
+  root.add(pole, head);
+  return {
+    root,
+    head,
+    // Gestört: Kopf kippt nach unten, rote Diode blinkt.
+    update(down: boolean, t: number) {
+      head.rotation.z = down ? -0.7 : 0;
+      led.color.set(down ? (Math.floor(t * 4) % 2 ? "#ff2a40" : "#3b1a22") : "#46ff9b");
+    },
+  };
+}
+
+// NPC-Wache: kleine Figur mit Mütze und Laterne, Blickrichtung +x. Farbe = Platzfarbe des steuernden Spielers.
+export function guardFigure(color: string) {
+  const root = new T.Group();
+  const body = new T.MeshLambertMaterial({ color });
+  const dark = new T.MeshLambertMaterial({ color: "#1c2236" });
+  const skin = new T.MeshLambertMaterial({ color: "#f0c9a0" });
+  const lamp = new T.MeshBasicMaterial({ color: "#ffe27a" });
+  const star = new T.MeshBasicMaterial({ color: "#ffd84a" });
+  const legGeo = new T.BoxGeometry(0.13, 0.42, 0.15);
+  const legs = [-1, 1].map((s) => {
+    const pivot = new T.Group();
+    pivot.position.set(0, 0.42, s * 0.09);
+    const leg = new T.Mesh(legGeo, dark);
+    leg.position.y = -0.21;
+    pivot.add(leg);
+    root.add(pivot);
+    return pivot;
+  });
+  const torso = new T.Mesh(new T.CapsuleGeometry(0.2, 0.34, 4, 10), body);
+  torso.position.y = 0.72;
+  const head = new T.Mesh(new T.SphereGeometry(0.16, 12, 9), skin);
+  head.position.y = 1.14;
+  const cap = new T.Mesh(new T.CylinderGeometry(0.17, 0.19, 0.1, 12), dark);
+  cap.position.y = 1.29;
+  const brim = new T.Mesh(new T.BoxGeometry(0.2, 0.03, 0.3), dark);
+  brim.position.set(0.12, 1.24, 0);
+  const arm = new T.Mesh(new T.BoxGeometry(0.28, 0.08, 0.08), body);
+  arm.position.set(0.18, 0.78, 0.2);
+  const lantern = new T.Mesh(new T.SphereGeometry(0.075, 10, 8), lamp);
+  lantern.position.set(0.34, 0.74, 0.2);
+  const stars = new T.Group();
+  for (let i = 0; i < 3; i++) {
+    const m = new T.Mesh(new T.OctahedronGeometry(0.06, 0), star);
+    m.position.set(Math.cos((i / 3) * Math.PI * 2) * 0.25, 0, Math.sin((i / 3) * Math.PI * 2) * 0.25);
+    stars.add(m);
+  }
+  stars.position.y = 1.55;
+  stars.visible = false;
+  root.add(torso, head, cap, brim, arm, lantern, stars);
+  return {
+    root,
+    set(stunned: boolean, walking: boolean, t: number) {
+      stars.visible = stunned;
+      stars.rotation.y = t * 4;
+      lamp.color.set(stunned ? "#4b4f5e" : "#ffe27a");
+      body.color.set(stunned ? "#6d7385" : color);
+      const swing = walking && !stunned ? Math.sin(t * 10) * 0.6 : 0;
+      legs[0].rotation.z = swing;
+      legs[1].rotation.z = -swing;
+      root.position.y = walking && !stunned ? Math.abs(Math.sin(t * 10)) * 0.04 : 0;
+      root.rotation.z = stunned ? 0.12 : 0;
+    },
+    setColor(c: string) {
+      color = c;
+    },
+  };
+}
+
+// Rotierende Warnleuchte für die Rückwand: rote Lampe plus drehender additiver Lichtkegel.
+export function sirenRig() {
+  const root = new T.Group();
+  const lampMat = new T.MeshBasicMaterial({ color: "#ff2a40" });
+  const baseMesh = new T.Mesh(new T.CylinderGeometry(0.16, 0.2, 0.12, 12), new T.MeshLambertMaterial({ color: "#2a2f40" }));
+  const lamp = new T.Mesh(new T.SphereGeometry(0.15, 12, 8), lampMat);
+  lamp.position.y = 0.17;
+  const geo = new T.ConeGeometry(0.9, 3.6, 14, 1, true);
+  geo.translate(0, -1.8, 0);
+  geo.rotateZ(Math.PI / 2);
+  const ray = new T.Mesh(
+    geo,
+    new T.MeshBasicMaterial({
+      color: "#ff2a40",
+      transparent: true,
+      opacity: 0.22,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      side: T.DoubleSide,
+    }),
+  );
+  const spin = new T.Group();
+  spin.position.y = 0.17;
+  spin.add(ray);
+  root.add(baseMesh, lamp, spin);
+  root.visible = false;
+  return {
+    root,
+    update(on: boolean, t: number) {
+      root.visible = on;
+      spin.rotation.y = t * 6;
+    },
+  };
 }

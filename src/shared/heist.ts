@@ -26,6 +26,40 @@ export const door = {
   cooldown: 12 * tps,
   max: 2,
 };
+// M2: Laser, Kameras, Wachen, Gadgets (Spec 1.4–1.6).
+export const laserRules = {
+  takt: 25, // Takt: jede Gruppe 2,5 s scharf
+  warm: 8, // Vorwarnung: neue Gruppe flackert 0,8 s, ungefährlich
+  cool: 40, // 4 s Abklingzeit nach jedem Musterwechsel
+  alarm: 50, // 5 s Alarm nach Laserkontakt
+};
+export const alarmTurn = 1.5; // Scheinwerfer drehen im Alarm 1,5× schneller
+export const camera = {
+  range: 6,
+  half: (22 * Math.PI) / 180,
+  sweep: (45 * Math.PI) / 180, // Schwenk ±45° um die Grundausrichtung
+  sweepTicks: 80, // von einem Anschlag zum anderen: 8 s
+  rate: (40 * Math.PI) / 180 / tps, // harte Drehratenbegrenzung (40°/s)
+  focusReach: (60 * Math.PI) / 180, // Fokus bis ±60° um die Grundausrichtung
+  focusTicks: 6 * tps,
+  focusCool: 10 * tps,
+};
+export const guardRules = {
+  speed: 2.2,
+  range: 3,
+  half: (25 * Math.PI) / 180,
+  stun: 3 * tps,
+  contact: 1.0,
+  dwell: 6,
+};
+export const gadgets = {
+  decoys: 2,
+  jams: 1,
+  jamTicks: 6 * tps,
+  decoyPings: 3,
+};
+export const guardCount = (participants: number) => (participants >= 5 ? 2 : 1);
+
 export const durations = [150, 180, 240] as const;
 export const targets = [2, 3, 4] as const;
 export const maxPlayers = 6;
@@ -36,13 +70,16 @@ export function chargesFor(participants: number) {
   return participants <= 2 ? 2 : participants <= 4 ? 3 : 4;
 }
 
-export type Station = "S1" | "S2" | "T";
+export type Station = "S1" | "S2" | "K" | "T" | "L" | "W";
 export const stationNames: Record<Station, string> = {
   S1: "Scheinwerfer West",
   S2: "Scheinwerfer Ost",
+  K: "Kameras",
   T: "Türen",
+  L: "Laser",
+  W: "Wachen",
 };
-// Bündel laut Spec-Tabelle 1.8, auf die in M1 vorhandenen Stationen gefiltert.
+// Bündel laut Spec-Tabelle 1.8.
 const table: string[][] = [
   ["S1 S2 K T L W"],
   ["S1 S2 K", "T L W"],
@@ -50,7 +87,7 @@ const table: string[][] = [
   ["S1", "S2 K", "T L", "W"],
   ["S1", "S2", "K", "T L", "W"],
 ];
-export const stations: Station[] = ["S1", "S2", "T"];
+export const stations: Station[] = ["S1", "S2", "K", "T", "L", "W"];
 export function bundles(n: number): Station[][] {
   if (n <= 0) return [];
   if (n >= stations.length)
@@ -163,6 +200,32 @@ export function clearLine(
   return true;
 }
 
+// Laser ---------------------------------------------------------------------
+export type LaserDef = Grid["def"]["lasers"][number];
+// Mittelpunkt der Laserkante, auf die Kachel gerundet (Ping-Ort: verrät nicht, wo entlang des Strahls).
+export function laserMid(l: LaserDef): Cell {
+  const mid = Math.floor((l.from + l.to) / 2);
+  return l.axis === "h" ? { col: mid, row: l.at - 1 } : { col: l.at - 1, row: mid };
+}
+// Hat die Strecke (x0,z0)→(x1,z1) die Laserkante überquert? Halboffene Seiten: ein Wechsel zählt genau einmal.
+export function laserCrossed(
+  l: LaserDef,
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+) {
+  const [a0, a1, b0, b1] = l.axis === "h" ? [z0, z1, x0, x1] : [x0, x1, z0, z1];
+  if (a0 >= l.at === a1 >= l.at) return false;
+  const k = (l.at - a0) / (a1 - a0);
+  const along = b0 + (b1 - b0) * k;
+  return along >= l.from && along <= l.to;
+}
+// Welche Gruppe ist gerade scharf? "warm" und gestörte Laser sind ungefährlich.
+export function laserLive(l: LaserDef, index: number, lasers: { live: "A" | "B" | "warm"; jammed: number[] }) {
+  return lasers.live === l.group && !lasers.jammed.includes(index);
+}
+
 export function angleDiff(a: number, b: number) {
   let d = (a - b) % (2 * Math.PI);
   if (d > Math.PI) d -= 2 * Math.PI;
@@ -218,7 +281,7 @@ export function fan(
 }
 
 // Protokoll ----------------------------------------------------------------
-export type PingKind = "schritt" | "glas" | "sensor" | "sicht";
+export type PingKind = "schritt" | "glas" | "laser" | "sensor" | "sicht" | "kontakt";
 export type Ping = {
   id: number;
   tick: number;
@@ -228,6 +291,32 @@ export type Ping = {
   room: string;
 };
 export type DoorState = "open" | "closing" | "locked" | "cooldown";
+export type LaserPattern = "A" | "B" | "Takt";
+export type CameraState = {
+  id: string;
+  angle: number;
+  target: number;
+  down: number; // Ticks, die die Kamera noch gestört ist
+  focus: number; // Ticks, die der Fokus noch hält
+  cool: number; // Ticks Abklingzeit des Fokus
+};
+export type LaserState = {
+  pattern: LaserPattern;
+  live: "A" | "B" | "warm";
+  next?: "A" | "B"; // nur bei "warm": die flackernde Gruppe
+  cool: number;
+  jammed: number[]; // Indizes in def.lasers
+};
+export type GuardState = {
+  id: number;
+  x: number;
+  z: number;
+  col: number;
+  row: number;
+  yaw: number;
+  stunned: boolean;
+  goal?: Cell;
+};
 export type Outcome = "escaped" | "caught" | "timeout" | "aborted";
 export type HeistMember = {
   seat: number;
@@ -257,6 +346,10 @@ export type HeistPublic = {
   duck: boolean;
   doors: { state: DoorState; ticks: number }[];
   lights: { id: Station; angle: number; target: number }[];
+  cams: CameraState[];
+  lasers: LaserState;
+  guards: GuardState[];
+  alarm?: { text: string; ticks: number };
   pings: Ping[];
   exposed?: { x: number; z: number; yaw: number };
   ticker?: { text: string; id: number };
@@ -279,6 +372,9 @@ export type HeistThief = Omit<HeistPublic, "role"> & {
   route: Cell[];
   waypoints: Cell[];
   entry?: number;
+  decoys: number; // verbleibende Köder
+  jams: number; // verbleibende Störsender
+  ownDecoys: number[]; // Ping-IDs eigener Köder
 };
 export type HeistView = HeistPublic | HeistThief;
 
@@ -295,4 +391,9 @@ export type HeistCommand =
   | { type: "stop" }
   | { type: "sprint"; on: boolean }
   | { type: "aim"; light: Station; angle: number }
-  | { type: "lock"; door: number };
+  | { type: "lock"; door: number }
+  | { type: "decoy"; room: string }
+  | { type: "jam"; target: string }
+  | { type: "focus"; camera: string; angle: number }
+  | { type: "laser"; pattern: LaserPattern }
+  | { type: "send"; guard: number; to: [number, number] };

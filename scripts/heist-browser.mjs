@@ -181,6 +181,44 @@ try {
   await tap(doors, 15, 3);
   await sleep(300);
   await doors.shot("08-tueren");
+  // Meilenstein 2: Laser, Wachen, Kamera-Fokus, Köder und Störsender – alles über die Oberfläche.
+  const check = (label, ok) => {
+    console.log((ok ? "ok    " : "FEHLER") + " M2 " + label);
+    if (!ok) process.exitCode = 1;
+  };
+  await doors.click("Laser");
+  await doors.click("Takt").catch(() => {});
+  await doors.ev(`[...document.querySelectorAll(".heist-laser button")].find(b => b.textContent === "A").click()`);
+  await sleep(400);
+  check("Lasermuster A über Handy", host.view().heist.lasers.pattern === "A");
+  await doors.shot("08b-laser");
+  await doors.click("Wachen");
+  await tap(doors, 12, 12);
+  await sleep(400);
+  check("Wache losgeschickt", !!host.view().heist.guards[0].goal || host.view().heist.guards[0].row >= 9);
+  await doors.shot("08c-wachen");
+  await spots.click("Kameras");
+  await spots.ev(`[...document.querySelectorAll(".heist-chips button")].find(b => b.textContent.includes("K1")).click()`);
+  await tap(spots, 12, 5);
+  await sleep(400);
+  check("Kamera K1 fokussiert", host.view().heist.cams[0].focus > 0);
+  await spots.shot("08d-kamera");
+  await thief.click("Köder");
+  await tap(thief, 12, 12);
+  await sleep(300);
+  await thief.shot("08e-dieb-koeder");
+
+  const decoyEnd = Date.now() + 5000;
+  while (Date.now() < decoyEnd && !host.view().heist.pings.some((p) => p.kind === "schritt" && p.room === "Antikensaal")) await sleep(100);
+  check("Köder-Ping am TV in Antikensaal", host.view().heist.pings.some((p) => p.kind === "schritt" && p.room === "Antikensaal"));
+  check("Köder verbraucht (nur Dieb sieht es)", thief.view().heist.decoys === 1 && !("decoys" in host.view().heist));
+  await thief.click("Störsender");
+  await thief.shot("08f-dieb-stoersender");
+  await thief.click("Kamera 2");
+  await sleep(300);
+  check("Störsender legt Kamera 2 lahm", host.view().heist.cams[1].down > 0 && /KAMERA 2 GESTÖRT/.test(host.view().heist.ticker?.text ?? ""));
+  await host.shot("08g-tv-emp");
+  await spots.click("Scheinwerfer");
   // Dieb läuft zur Statue (20,9); S2 verfolgt ihn per Ziehen (der Harness liest dafür die Dieb-Sicht).
   await tap(thief, 20, 9);
   const s2 = { x: 22.8, z: 7.5 };
@@ -225,7 +263,7 @@ try {
     if (!f.view.heist || f.view.heist.role === "thief") continue;
     checked++;
     const json = JSON.stringify(f.view.heist);
-    for (const key of ['"self"', '"route"', '"waypoints"', '"entry"'])
+    for (const key of ['"self"', '"route"', '"waypoints"', '"entry"', '"entries"', '"ownDecoys"', '"decoys"', '"jams"'])
       if (json.includes(key)) {
         console.log("LECK", key, f.sessionId === thiefSession ? "Dieb" : "andere Sicht");
         process.exitCode = 1;

@@ -1,15 +1,19 @@
 // 2D-Grundriss als SVG: Dieb-Blueprint, Leitstand der Sicherheit, Zuschauer und TV-Fallback.
 import { useRef, type PointerEvent, type ReactNode } from "react";
 import {
+  camera,
   depth,
   fan,
   grid,
+  guardRules,
+  laserLive,
   opaque,
   tile,
   tps,
   width,
   type HeistView,
 } from "../../shared/heist.ts";
+import { colors } from "../duel/Booths.tsx";
 
 export type Tap = { col: number; row: number; x: number; z: number };
 type Props = {
@@ -73,7 +77,7 @@ export function Plan({
     }
   return (
     <svg
-      className={"plan " + className}
+      className={"plan " + className + (game.alarm ? " alarm" : "")}
       viewBox={portrait ? "-0.3 -0.3 16.6 24.6" : "-0.3 -0.3 24.6 16.6"}
       onPointerDown={handler(onDown)}
       onPointerMove={handler(onMove)}
@@ -92,6 +96,67 @@ export function Plan({
               <circle cx={def.x} cy={def.z} r={0.42} />
               <text x={def.x} y={def.z + 0.14} transform={portrait ? `rotate(-90 ${def.x} ${def.z})` : undefined}>
                 {l.id}
+              </text>
+            </g>
+          );
+        })}
+        {game.cams.map((c) => {
+          const def = g.def.cameras.find((x) => x.id === c.id)!;
+          const label = portrait ? `rotate(-90 ${def.x} ${def.z})` : undefined;
+          return (
+            <g key={c.id} className={"cam" + (c.down > 0 ? " down" : "") + (c.focus > 0 ? " focus" : "")}>
+              {c.down === 0 && (
+                <polygon
+                  className="cone"
+                  points={
+                    def.x + "," + def.z + " " +
+                    fan({ x: def.x, z: def.z, angle: c.angle }, solid, 12, camera.range, camera.half)
+                      .map((p) => p.x + "," + p.z)
+                      .join(" ")
+                  }
+                />
+              )}
+              <rect x={def.x - 0.3} y={def.z - 0.3} width={0.6} height={0.6} rx={0.12} />
+              <text x={def.x} y={def.z + 0.13} transform={label}>
+                {c.id}
+              </text>
+            </g>
+          );
+        })}
+        {g.def.lasers.map((l, i) => {
+          const on = laserLive(l, i, game.lasers);
+          const jam = game.lasers.jammed.includes(i);
+          const warm = game.lasers.live === "warm" && game.lasers.next === l.group && !jam;
+          const state = jam ? "jam" : on ? "on" : warm ? "warm" : "off";
+          const [x1, y1, x2, y2] = l.axis === "h" ? [l.from, l.at, l.to, l.at] : [l.at, l.from, l.at, l.to];
+          return (
+            <g key={"l" + i} className={"laser " + state}>
+              <line x1={x1} y1={y1} x2={x2} y2={y2} />
+              <circle cx={x1} cy={y1} r={0.14} />
+              <circle cx={x2} cy={y2} r={0.14} />
+            </g>
+          );
+        })}
+        {game.guards.map((w) => {
+          const lead = game.members.find((m) => m.stations.includes("W"));
+          const color = colors[((lead?.seat ?? 1) - 1) % colors.length];
+          return (
+            <g key={"w" + w.id} className={"guard" + (w.stunned ? " stunned" : "")} style={{ color }}>
+              {!w.stunned && (
+                <polygon
+                  className="lamp"
+                  points={
+                    w.x + "," + w.z + " " +
+                    fan({ x: w.x, z: w.z, angle: w.yaw }, solid, 8, guardRules.range, guardRules.half)
+                      .map((p) => p.x + "," + p.z)
+                      .join(" ")
+                  }
+                />
+              )}
+              {w.goal && <circle className="goal" cx={w.goal.col + 0.5} cy={w.goal.row + 0.5} r={0.4} />}
+              <circle className="body" cx={w.x} cy={w.z} r={0.36} />
+              <text x={w.x} y={w.z + 0.13} transform={portrait ? `rotate(-90 ${w.x} ${w.z})` : undefined}>
+                {w.stunned ? "✕" : "W" + (w.id + 1)}
               </text>
             </g>
           );

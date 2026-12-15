@@ -117,13 +117,19 @@ Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes 
 
 ## Museums-Einbruch
 
-Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 1.
+Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 2 (Laser, Kameras, Wachen, Gadgets, Ton).
 
 1. Am Laptop **Museums-Einbruch starten** wählen. Der Gastgeber bestimmt den Dieb (oder **Zufall**), die Dauer (Standard 3:00) und das Beuteziel (Standard 3 von 5 Exponaten).
 2. Nach dem Start wählt der Dieb in 12 Sekunden geheim einen von zwei Einstiegsschächten. Der Fernseher zeigt die Klassik-Galerie als 3D-Diorama bei Nacht.
 3. **Dieb:** Auf dem dunklen Grundriss tippen, um hinzuschleichen (2 Kacheln/s). Halten hängt einen Wegpunkt an. Ein Tipp auf eine Vitrine läuft hin und knackt sie in 3 Sekunden. Sprinten ist schneller, hinterlässt aber alle drei Kacheln einen Fußabdruck am Fernseher und löst Bodensensoren aus. **Abblenden** dunkelt das Handy ab, damit niemand vom Nachbarplatz mitliest. Ist das Beuteziel erreicht, öffnen sich die Fluchtschächte.
 4. **Sicherheit:** Die Stationen werden automatisch verteilt. Die Suchscheinwerfer werden durch Ziehen auf der Karte geschwenkt, drehen aber nur 45° pro Sekunde. Mit den Sicherheitstüren schließt ihr einzelne Durchgänge für 9 Sekunden. Höchstens zwei Türen dürfen gleichzeitig zu sein, danach kühlt jede Tür 12 Sekunden ab. Eine Tür, die einen Ausgang oder eine Vitrine abschneiden würde, bleibt offen.
 5. Am Fernseher ist der Dieb unsichtbar. Er blitzt nur kurz als Silhouette mit Sonar-Ring auf, wenn Glas bricht, er sprintet oder ein Sensor anschlägt. Live sichtbar ist er nur, solange ein Lichtkegel ihn trifft. Hält ein Scheinwerfer ihn 2 Sekunden lang, verliert er eine Tarnladung (2 bei zwei Personen, 3 bei drei bis vier, 4 bei fünf bis sechs). Ohne Ladung führt der nächste solche Treffer zur Festnahme.
+   - **Laser-Schranken** (Station *Laser*): Zwei Gruppen A und B sichern Kronsaal und Skulpturenhof (A) beziehungsweise Gemäldegalerie und Eingangshalle (B). Sie sind nie gleichzeitig scharf. Das Muster `A`, `B` oder `Takt` (A und B wechseln alle 2,5 Sekunden) wählt das Team. Eine neue Gruppe flackert erst 0,8 Sekunden ungefährlich, danach kühlt die Umschaltung 4 Sekunden ab. Streift der Dieb einen scharfen Laser, gibt es einen Ping auf der Kantenmitte, 5 Sekunden Alarm mit Sirene, rotem Blinklicht und Ticker, und die Scheinwerfer drehen 1,5-mal so schnell.
+   - **Kameras** (Station *Kameras*): Zwei Kameras in den Mittelräumen schwenken automatisch ±45° (Reichweite 6, halber Winkel 22°, höchstens 40°/s). Ein Tipp auf die Karte richtet eine Kamera für 6 Sekunden aus (bis ±60° um ihre Grundrichtung), danach kühlt sie 10 Sekunden ab. Wände und geschlossene Türen blockieren die Sicht. Eine Kamera macht den Dieb sichtbar, baut aber keinen Lock auf.
+   - **Wachen** (Station *Wachen*): Eine Wache bei zwei bis vier Personen, zwei ab fünf. Ein Tipp auf die Karte schickt sie über A* zur Kachel (2,2 Kacheln/s, gesperrte Türen sind Wand), danach patrouilliert sie auf den Nachbarkacheln. Ihre Laterne (Reichweite 3, 25°) macht den Dieb sichtbar. Steht sie höchstens eine Kachel entfernt und hat freie Sicht, gilt: Ist der Dieb erfasst oder hat keine Ladung mehr, ist es eine **Festnahme**. Sonst kostet es eine Ladung, es gibt einen Ping, und die Wache ist 3 Sekunden betäubt. Wachen reagieren nie von selbst auf den verborgenen Dieb.
+   - **Köder** (Dieb, 2× pro Runde): Auf einen Raum tippen, und es entstehen drei Schritt-Pings im Sprint-Takt. Für Fernseher und Sicherheit sind sie von echten Sprint-Schritten nicht zu unterscheiden.
+   - **Störsender** (Dieb, 1× pro Runde): Eine Kamera oder ein Laser fällt 6 Sekunden aus. Der Ticker meldet nur „KAMERA 2 GESTÖRT“, ohne Positionshinweis.
+   - **Ton** (nur am Fernseher, aus öffentlichen Daten): Herzschlag (schneller bei knapper Zeit und im Alarm, kräftiger bei wenig Ladungen), Laser-Brummen, Tür-Hydraulik, Glas-Klicken, Sonar, EMP-Zischen, Sirene und Fanfare. Der Ton startet nach einem Klick des Gastgebers, der Knopf unten rechts schaltet ihn stumm, und beim Verlassen in die Spielauswahl wird der Audio-Kontext geschlossen.
 6. Der Dieb gewinnt mit genug Beute durch einen offenen Schacht. Die Sicherheit gewinnt durch Festnahme oder Zeitablauf. Danach zeigt der Fernseher die komplette Route des Diebs. **Revanche** startet mit dem nächsten Dieb.
 7. Trennt sich der Dieb oder der Fernseher, pausiert das Spiel, und der Gastgeber kann abbrechen (automatisch nach 90 Sekunden). Ist eine Person der Sicherheit länger als 8 Sekunden weg, übernehmen die anderen ihre Stationen.
 
@@ -186,6 +192,20 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   `BASE_URL` setzt eine andere Serveradresse, `CHROME` den Pfad zur Chrome-Binary. Ein optionales zweites Argument wählt den Ordner für die Screenshots. Bei Konsolenfehlern, Überlauf oder Abbruch endet das Skript mit Exit-Code 1.
 - Noch offen sind der Test mit echten Handys im WLAN, die Lautstärke der Töne und die Vibration (nur Android).
 
+### Abnahme des Museums-Einbruchs (Meilenstein 2)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (60 Tests) bestanden.
+- Neue Regeltests (`tests/heist-m2.test.ts`, 18 Tests):
+  - **Laser:** Kantenüberquerung in beide Richtungen und diagonal, Spanne, Kantenmitte, Takt (25 Ticks scharf, 8 Ticks Vorwarnung, nie A und B zugleich), Musterwechsel mit Abklingzeit und Besitzprüfung, Alarm samt Ticker, 1,5-fache Scheinwerfer-Drehrate, Wirkungslosigkeit der falschen oder gestörten Gruppe.
+  - **Kameras:** Schwenk ±45°, harte Drehratenbegrenzung, Fokus-Klemmung auf ±60°, 6 s Halt und 10 s Abklingzeit, Live-Sicht ohne Lock, Wand- und Türverdeckung.
+  - **Wachen:** Anzahl nach Teamgröße, Tempo, Patrouille auf den vier Nachbarkacheln, Umgehen gesperrter Türen auch bei Schließen während des Marsches, Kontakt ohne Erfassung (Ladung, Ping, Betäubung, danach Festnahme), Kontakt bei Erfassung, Laterne.
+  - **Gadgets:** Köder (drei Pings im Sprint-Takt, gleiche Schlüssel und Typen wie echte Sprint-Schritte, fortlaufende IDs, nur der Dieb sieht `ownDecoys`) und Störsender (6 s, einmal, Kamera und Laser).
+- Anti-Cheat mit den neuen Werkzeugen: Der Nichtinterferenz-Test (fünf Personen, zwei Wachen) lässt Laser, Kamera-Fokus und Wachen auf beiden Seiten gleich laufen, aber verschiedene verborgene Routen. Alle Ansichten sind in jedem Takt bytegleich, und die Frame-Zahl stimmt überein. Eine Fuzz-Simulation mit Köder, Störsender und zufälligen Sicherheits-Befehlen findet in keiner öffentlichen Ansicht geheime Felder (`self`, `route`, `entry`, `entries`, `ownDecoys`, `decoys`, `jams`), Dieb-Koordinaten oder nicht gerundete Pings. Die Kachelmitten der Wachen sind davon ausgenommen, weil sie unabhängig vom Dieb laufen.
+- `scripts/heist-browser.mjs` bedient jetzt zusätzlich über die Oberfläche das Lasermuster, die Wache, den Kamera-Fokus, den Köder und den Störsender (Chrome headless, TV 1280 × 720, Handys 390 × 844). Alle Prüfungen bestanden, 1680 öffentliche Frames enthielten kein geheimes Feld, und es gab keine Konsolenfehler.
+- Noch offen sind die Beurteilung der Töne beim Hören (Lautstärke, Mischung), die Bildrate des 3D-Dioramas auf einem Laptop mit Grafikbeschleunigung und der Test mit echten Handys im WLAN.
+
 ### Abnahme des Museums-Einbruchs (Meilenstein 1)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
@@ -200,6 +220,6 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   npm start
   node scripts/heist-browser.mjs
   ```
-- Noch offen sind der Test mit echten Handys im WLAN, die Bildrate auf einem Laptop mit Grafikbeschleunigung und die Meilensteine 2–4 (Laser, Kameras, Wachen, Gadgets, Audio, zweiter Grundriss, Rotation).
+- Noch offen sind der Test mit echten Handys im WLAN, die Bildrate auf einem Laptop mit Grafikbeschleunigung und die Meilensteine 3–4 (zweiter Grundriss, Rotation, Zuschauer-Einrotation, Anti-Camping-Eigenschaftstests).
 
 Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.

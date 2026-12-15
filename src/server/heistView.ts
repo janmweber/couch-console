@@ -18,6 +18,9 @@ export type Secret = {
   entry?: number;
   path: Cell[];
   wp: { cell: Cell; vitrine?: number }[];
+  decoys: number;
+  jams: number;
+  ownDecoys: number[];
 };
 
 const round3 = (n: number) => Math.round(n * 1000) / 1000;
@@ -47,6 +50,32 @@ function facts(game: Heist): Public {
       angle: round3(l.angle),
       target: round3(l.target),
     })),
+    cams: game.cams.map((c) => ({
+      id: c.id,
+      angle: round3(c.angle),
+      target: round3(c.target),
+      down: c.down,
+      focus: c.focus,
+      cool: c.cool,
+    })),
+    lasers: {
+      pattern: game.laser.pattern,
+      live: game.laser.live,
+      next: game.laser.next,
+      cool: game.laser.cool,
+      jammed: [...game.laser.jammed],
+    },
+    guards: game.guards.map((w) => ({
+      id: w.id,
+      x: round3(w.x),
+      z: round3(w.z),
+      col: w.cell.col,
+      row: w.cell.row,
+      yaw: round3(w.yaw),
+      stunned: w.stun > 0,
+      goal: w.mode === "go" ? { ...w.goal } : undefined,
+    })),
+    alarm: game.alarm > 0 ? { text: game.alarmText(), ticks: game.alarm } : undefined,
     pings: game.pings.map((p) => ({ ...p })),
     exposed: game.exposed && {
       x: round3(game.exposed.x),
@@ -78,7 +107,8 @@ export function projectPublic(
 
 export function projectThief(game: Heist, secret?: Secret): HeistThief {
   const base = facts(game);
-  if (!secret) return { ...base, role: "thief", route: [], waypoints: [] };
+  if (!secret)
+    return { ...base, role: "thief", route: [], waypoints: [], decoys: 0, jams: 0, ownDecoys: [] };
   const live = game.phase === "heist" || game.phase === "result" || game.phase === "finished";
   return {
     ...base,
@@ -96,5 +126,8 @@ export function projectThief(game: Heist, secret?: Secret): HeistThief {
     route: secret.path.map((c) => ({ ...c })),
     waypoints: secret.wp.map((w) => ({ ...w.cell })),
     entry: secret.entry,
+    decoys: secret.decoys,
+    jams: secret.jams,
+    ownDecoys: [...secret.ownDecoys],
   };
 }

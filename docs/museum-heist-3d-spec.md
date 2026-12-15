@@ -528,3 +528,18 @@ Kontextmenü unterdrückt, `100dvh`, `env(safe-area-inset-*)`, kein Zoom/Scroll.
    besten lesbar und machen den Köder wirksam; der Dieb behält durch Weiterlaufen Spielraum.
 3. **Mehr als 6 Spieler:** Überzählige **schauen zu**, erhalten nur die öffentliche Projektion und rotieren mit Rotation
    in der Folgerunde hinein (1.9). Die Zuschauer-Payloads sind Teil der Anti-Cheat-Tests.
+
+---
+
+## 6. Umsetzungsnotizen Meilenstein 2 (15.12.2026)
+
+Wo die Spec offen ließ, gilt für M2:
+
+1. **Stationen:** Alle sechs (`S1 S2 K T L W`) sind aktiv, die Verteilungstabelle aus 1.8 gilt ohne M1-Filter.
+2. **Laser-Takt:** Jede Gruppe ist 2,5 s scharf, dazwischen flackert die nächste 0,8 s ungefährlich (`live: "warm"`). Beim Wechsel auf ein festes Muster verlöscht die alte Gruppe sofort. Startmuster ist `Takt`.
+3. **Laser-Ping:** Auf der Kachel der Kantenmitte (`laserMid`), nicht am Kreuzungspunkt. Das verrät den Laser, aber nicht die Stelle entlang des Strahls. Alarm: `alarm: { text, ticks }` (5 s), zusätzlich der Ticker. Laser kosten keine Tarnladung.
+4. **Kamera-Schwenk:** Dreieckswelle über 16 s (8 s je Richtung), Drehrate hart auf 40°/s begrenzt, auch beim Fokus und bei der Rückkehr. Gestörte Kameras stehen still und verlieren den Fokus.
+5. **Wachen:** `guards` enthält Kachel und stetige Position (`x`, `z`), Blickwinkel, `stunned` und, solange sie läuft, das Ziel. Eine Wache in einer schließenden Tür wird wie der Dieb auf die Vorgängerkachel zurückgesetzt.
+6. **Köder:** Der Server läuft einen zufälligen A*-Weg im gewählten Raum ab und pingt jede 3. Kachel (Ticks +10, +19, +29 nach dem Befehl, das entspricht 3,2 Kacheln/s). Ping-IDs kommen aus demselben Zähler wie echte Pings. Nur der Dieb erhält `decoys`, `jams` und `ownDecoys`.
+7. **Störsender-Ziele:** `K1`, `K2`, `L1`–`L4` (Laser-IDs der Karte). Ein bereits gestörtes Ziel wird ignoriert, ohne den Störsender zu verbrauchen.
+8. **Audio:** `bomb/sound.ts` exportiert zusätzlich `context()` und `release()`. Die Tarnladungen steuern die Herzschlag-Stärke, die Nähe zum Licht fließt bewusst nicht ein (2.6.6).

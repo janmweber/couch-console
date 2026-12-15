@@ -89,7 +89,7 @@ test(
       if (!f.view.heist || f.view.heist.role === "thief") continue;
       assert(f.who !== "p2" && f.who !== "thief2" || f.view.heist.phase === "setup");
       const json = JSON.stringify(f.view.heist);
-      for (const key of ['"self"', '"route"', '"waypoints"', '"entry"'])
+      for (const key of ['"self"', '"route"', '"waypoints"', '"entry"', '"entries"', '"ownDecoys"', '"decoys"', '"jams"'])
         assert(!json.includes(key), f.who + " erhielt " + key);
     }
   },

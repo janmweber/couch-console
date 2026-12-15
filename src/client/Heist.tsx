@@ -17,6 +17,8 @@ import { Avatar } from "./Character.tsx";
 import { colors } from "./duel/Booths.tsx";
 import { Plan } from "./heist/Plan.tsx";
 import { clock, outcomeText, SecurityPad, ThiefPad, WatchPad } from "./heist/Pads.tsx";
+import { useHeistAudio } from "./heist/sound.ts";
+import { unlock } from "./bomb/sound.ts";
 import "./heist/heist.css";
 
 const loadTV = () => import("./heist/TV.tsx");
@@ -71,6 +73,8 @@ function HeistScreen({
   const g = grid(game.map);
   const player = (seat: number) => view.players[seat - 1];
   const thief = game.members.find((m) => m.thief);
+  // Ton nur am TV, nur aus öffentlichen Daten; wird beim Verlassen des Spiels wieder geschlossen.
+  const audio = useHeistAudio(game);
   useEffect(() => {
     if (game.phase === "setup") void loadTV();
   }, [game.phase]);
@@ -91,8 +95,8 @@ function HeistScreen({
         <h1>Museums-Einbruch</h1>
         <p>
           Eine Person bricht unsichtbar ins Museum ein und stiehlt {game.setup.target} von 5 Exponaten. Alle anderen
-          bewachen es mit Suchscheinwerfern und Sicherheitstüren – der Dieb blitzt am Fernseher nur auf, wenn er Lärm
-          macht oder im Licht steht.
+          bewachen es mit Scheinwerfern, Kameras, Laser-Schranken, Wachen und Sicherheitstüren – der Dieb blitzt am
+          Fernseher nur auf, wenn er Lärm macht oder im Licht steht. Mit Köder und Störsender legt er falsche Spuren.
         </p>
         <h2>Wer ist der Dieb?</h2>
         <div className="heist-cast">
@@ -134,7 +138,14 @@ function HeistScreen({
           {game.members.length} Spieler · Tarnung {chargesFor(game.members.length)} Ladungen
           {game.watchers.length > 0 && " · " + game.watchers.length + " schauen zu"}
         </p>
-        <button className="go" disabled={!online || !ready} onClick={() => send({ type: "begin" })}>
+        <button
+          className="go"
+          disabled={!online || !ready}
+          onClick={() => {
+            unlock();
+            send({ type: "begin" });
+          }}
+        >
           {ready ? "Einbruch starten" : "Warte auf Verbindung …"}
         </button>
         <button className="return" disabled={!online} onClick={() => send({ type: "back" })}>
@@ -172,10 +183,20 @@ function HeistScreen({
           <span>{"○".repeat(Math.max(0, game.maxCharges - game.charges))}</span>
         </div>
       </div>
-      {game.exitOpen && !done && <div className="hud-exit">FLUCHTWEG OFFEN!</div>}
+      {game.alarm && !done && <div className="hud-alarm" aria-hidden />}
+      {game.alarm && !done && <div className="hud-alarm-text">{game.alarm.text}</div>}
+      {game.exitOpen && !done && !game.alarm && <div className="hud-exit">FLUCHTWEG OFFEN!</div>}
       <div className="hud-ticker" aria-live="assertive">
         {ticker?.text}
       </div>
+      <button
+        className="hud-sound"
+        aria-label={audio.muted ? "Ton einschalten" : "Ton ausschalten"}
+        aria-pressed={audio.muted}
+        onClick={audio.toggle}
+      >
+        {audio.muted ? "🔇" : "🔊"}
+      </button>
       <aside className="hud-roles">
         {thief && (
           <div className="thief">
@@ -204,8 +225,9 @@ function HeistScreen({
         <div className="hud-brief">
           <h2>Das Museum schließt …</h2>
           <p>
-            {thief?.name} wählt geheim einen Einstiegsschacht. Sicherheit: Scheinwerfer ausrichten, Türen im Blick
-            behalten. Der Dieb blitzt nur auf, wenn er sprintet, Glas bricht oder ins Licht gerät.
+            {thief?.name} wählt geheim einen Einstiegsschacht. Sicherheit: Scheinwerfer ausrichten, Kameras und Laser
+            takten, Wachen losschicken. Der Dieb blitzt nur auf, wenn er sprintet, Glas bricht, einen Laser streift
+            oder ins Licht gerät – aber nicht jeder Ping ist echt.
           </p>
         </div>
       )}

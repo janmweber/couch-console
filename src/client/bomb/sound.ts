@@ -4,7 +4,19 @@ let ctx: AudioContext | undefined;
 export function unlock() {
   if (!window.AudioContext) return;
   ctx ??= new AudioContext();
-  void ctx.resume();
+  void ctx.resume().catch(() => undefined);
+}
+
+// Gemeinsamer AudioContext (z. B. für das Heist-Audio); nur nach unlock() vorhanden.
+export function context() {
+  return ctx;
+}
+
+// Context schließen und vergessen. Das nächste unlock() erzeugt einen frischen.
+export function release() {
+  const audio = ctx;
+  ctx = undefined;
+  void audio?.close().catch(() => undefined);
 }
 
 export function tone(
