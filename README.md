@@ -117,20 +117,42 @@ Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes 
 
 ## Boxkampf
 
-3D-Boxen im Ring (Meilenstein 1 aus `docs/boxing-3d-spec.md`). Allein boxt ihr im Vollbild gegen die KI (Leicht, Normal, Schwer), zu zweit 1 gegen 1 im Split-Screen. Ab drei Spielern boxen die ersten zwei, die anderen schauen zu; Turnier und King of the Ring folgen später. Der Server führt Uhr, Treffer und Wertung, der Fernseher zeigt die Tierfiguren als schwebende Boxer mit Handschuhen in Spielerfarbe. Die eigene Figur ist in der eigenen Kachel halbtransparent.
+3D-Boxen im Ring (Meilensteine 1 und 2 aus `docs/boxing-3d-spec.md`). Allein boxt ihr im Vollbild gegen die KI (Leicht, Normal, Schwer), zu zweit 1 gegen 1 im Split-Screen. Ab drei Spielern boxen die ersten zwei, die anderen schauen zu; Turnier und King of the Ring folgen später. Der Server führt Uhr, Treffer und Wertung, der Fernseher zeigt die Tierfiguren als schwebende Boxer mit Handschuhen in Spielerfarbe. Die eigene Figur ist in der eigenen Kachel halbtransparent.
 
 1. Am Laptop **Boxkampf starten** wählen, Runden (1–3) und Rundenlänge (60/90/120 s) einstellen, allein zusätzlich die KI-Stufe. Mit **Ring frei!** geht es los. Der Boxkampf startet schon mit einem Handy.
-2. Auf dem Handy **Bereit!** antippen (hält dort, wo möglich, den Bildschirm wach). Sind alle bereit, drückt der Gastgeber **Los geht’s** oder nach 30 Sekunden geht es automatisch los.
-3. Steuerung im Hochformat: obere Flächen für linke und rechte Hand. **Tippen** = Gerade, **seitlich wischen** = Haken, **nach oben wischen** = Uppercut. Das obere Band zielt auf den Kopf, das untere auf den Körper. Unten **Deckung** halten oder links/rechts **ausweichen** (beides gleichzeitig mit Schlägen möglich). Tastatur: A/D Gerade, Q/E Haken, W Uppercut, Umschalt = Körper, Leertaste Deckung, Pfeiltasten Ausweichen.
+2. Auf dem Handy **Touch** oder **Bewegung** wählen und **Bereit!** antippen. Das hält den Bildschirm nach Möglichkeit wach. Bei Bewegung zuerst die Kalibrierung unten durchlaufen. Der Kampf beginnt, wenn alle bereit sind, der Gastgeber **Los geht’s** drückt oder 30 Sekunden verstrichen sind.
+3. Bei **Touch** im Hochformat dienen die oberen Flächen für linke und rechte Hand. **Tippen** = Gerade, **seitlich wischen** = Haken, **nach oben wischen** = Uppercut. Das obere Band zielt auf den Kopf, das untere auf den Körper. Unten **Deckung** halten oder links/rechts **ausweichen** (beides gleichzeitig mit Schlägen möglich). Tastatur: A/D Gerade, Q/E Haken, W Uppercut, Umschalt = Körper, Leertaste Deckung, Pfeiltasten Ausweichen.
 4. Haken und Uppercuts brauchen länger, treffen aber härter: Haken umgehen die Deckung teilweise, Uppercuts durchbrechen sie. Ausweichen lässt Kopftreffer ins Leere gehen, Körpertreffer streifen nur. Jeder Schlag kostet Ausdauer; wer leer ist, schlägt langsamer und schwächer oder ist kurz wehrlos. Wildes Dauerdrücken bremst der Server aus.
 5. Wer mehr Schaden macht, gewinnt die Runde. Nach der letzten Runde entscheiden gewonnene Runden, dann Gesamtschaden, dann verbleibendes Leben. Leben 0 ist ein K. o. Zwischen den Runden gibt es +15 Leben und volle Ausdauer.
 6. Verliert ein Boxer oder der Fernseher die Verbindung, pausiert der Kampf und läuft nach der Rückkehr mit 3 Sekunden Vorlauf weiter. Im 1 gegen 1 gilt nach 45 Sekunden offline die Aufgabe. Der Gastgeber kann jederzeit pausieren, eine Aufgabe werten oder den Kampf abbrechen.
+
+### Bewegungssteuerung über HTTPS-Tunnel
+
+1. `npm start` ausführen und einen HTTPS-Tunnel mit WebSocket-Unterstützung auf `http://localhost:3000` starten. Mit installiertem Cloudflared geht das in einem zweiten Terminal über `cloudflared tunnel --url http://localhost:3000`. Die öffentliche Adresse nur mit den Mitspielern teilen und den Tunnel nach dem Spielen beenden.
+2. Die ausgegebene HTTPS-Adresse **am Laptop** öffnen und dort einen Raum erstellen. Link und QR-Code übernehmen diese Adresse. Weitere WLAN-Adressen bleiben auswählbar. Alternativ vor dem Serverstart `PUBLIC_BASE_URL` auf die HTTPS-Adresse ohne Pfad setzen. Sie hat auch dann Vorrang, wenn der Gastgeber über localhost spielt.
+3. Den QR-Code mit dem Handy öffnen. Über HTTPS ist **Bewegung** bei vorhandenen Sensoren vorausgewählt. **Bereit! · Bewegung aktivieren** antippen und gegebenenfalls den Sensorzugriff erlauben. Im HTTP-WLAN startet **Touch** direkt. Bei fehlenden Sensoren, abgelehnter Freigabe oder einer Sekunde ohne verwertbare Messwerte zeigt das Pad den Grund für den Touch-Modus an.
+4. Das Handy hochkant und locker vor der Brust halten, Display zu dir. Für die Kalibrierung 1,5 Sekunden ruhig bleiben. Drei Probeschläge ausführen und **Bereit!** antippen. Die Probeschläge bleiben lokal. Kurze Handgelenk-Bewegungen reichen. Handy festhalten und Abstand zu anderen halten.
+5. Vorwärts bewegen für eine Gerade, seitlich für einen Haken, nach oben für einen Uppercut. Für den Körper das Handy nach vorn kippen. Seitlich neigen zum Ausweichen und die untere Fläche zum Blocken halten. Bei Haken bestimmt die Schwungrichtung die Hand. Für Gerade und Uppercut wechseln die Hände automatisch. Mit **Rand halten** kannst du die Hand über die linke oder rechte Randzone vorgeben.
+6. Über das Zahnrad lassen sich außerhalb des Schlagabtauschs Empfindlichkeit und Handwahl ändern und die Kalibrierung wiederholen. **Touch** bleibt jederzeit wählbar. Das Handy sendet nur diskrete Spielaktionen an den Server.
+
+#### Sensordaten für den Replay-Test aufnehmen
+
+Auf dem Handy `?motionDebug=1` an den Beitrittslink anhängen, etwa `https://<tunnel>/join/ABCDE?motionDebug=1`. Für die Aufnahme am besten ein 1-gegen-1 starten. Der zweite Spieler hält in Touch durchgehend **Ausweichen** und greift nicht an. So gehen die Kopfschläge ins Leere und der Kampf endet nicht vorzeitig durch K. o. **Normal** und **Abwechselnd** wählen. Nach der Kalibrierung und den drei Probeschlägen im laufenden Kampf **Aufnahme starten** antippen. Die Kurven zeigen X, Y und Z. Für jede Datei dieselbe Folge ausführen.
+
+1. Zwei Sekunden ruhig halten.
+2. Fünf gerade Schläge, dann fünf Haken, dann fünf Uppercuts. Alle auf Kopfhöhe, etwa ein Schlag pro Sekunde, dazwischen wieder in die Ruhelage. Die Haken abwechselnd nach links und rechts schwingen, beginnend nach links.
+3. Einmal nach links neigen, zurück zur Mitte, einmal nach rechts neigen, zurück zur Mitte. Jeweils etwa 25° neigen und jede Position eine halbe Sekunde halten.
+4. Einmal die Deckung eine Sekunde halten, loslassen und zwei Sekunden ruhig bleiben. **Aufnahme stoppen** antippen.
+
+Die Datei `boxing-motion-*.json` enthält lokale Zeitstempel in ms, Plattform, Browser, Kalibrierung, Empfindlichkeit, Beschleunigung, Drehgeschwindigkeit (sofern verfügbar), Orientierung und lokal erkannte Aktionen. Es erfolgt kein Upload. Mit `?motion=debug` wird beim Stoppen die Zwischenablage genutzt, sofern verfügbar.
+
+Die JSON-Dateien direkt unter `tests/fixtures/boxing-motion/` ablegen und `node --test tests/boxing-gesture.test.ts` ausführen. Für die Geräteabnahme mindestens drei Aufnahmen mit iOS Safari und Android Chrome sammeln. Der Test klassifiziert die Messwerte erneut. Jede Verwechslung, Auslassung oder zusätzliche Erkennung zählt als Fehler gegenüber den 15 vorgegebenen Schlägen. Pro Datei müssen mindestens 90 % erreicht werden. Ausweichen und Deckung werden separat geprüft.
 
 ### Boxkampf lokal im Browser testen
 
 Nach `npm start` am Laptop `http://localhost:3000` öffnen und einen Raum erstellen.
 
-- **Gegen die KI:** Den Beitrittslink in einem zweiten Fenster oder Tab öffnen (am besten mit Gerätesimulation der Entwicklertools, Hochformat), Namen eingeben, beitreten. Am Laptop **Boxkampf starten** → **Ring frei!**, am „Handy“ **Bereit!**.
+- **Gegen die KI:** Den Beitrittslink in einem zweiten Fenster oder Tab öffnen (am besten mit Gerätesimulation der Entwicklertools, Hochformat), Namen eingeben, beitreten. Am Laptop **Boxkampf starten** → **Ring frei!**, am „Handy“ **Touch** und **Bereit!**.
 - **1 gegen 1:** Zwei Spieler brauchen getrennte Browserspeicher, sonst übernimmt der zweite Tab die Sitzung des ersten. Spieler 1 über `http://localhost:3000/join/RAUMCODE`, Spieler 2 über `http://127.0.0.1:3000/join/RAUMCODE` (andere Adresse = eigener Speicher) oder in einem privaten Fenster bzw. anderen Browser.
 
 ## Prüfungen
@@ -209,3 +231,12 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   ```
 - Noch offen: die Abnahme mit echten Handys im WLAN (Gefühl und Verzögerung im 1v1) und ob ein Mensch Leicht schlägt und gegen Schwer verlieren kann. Die Kamera sitzt bewusst dichter und höher als in der Spec (2,45 m Höhe, 1,05 m hinter dem eigenen Kopf statt 1,85 m / 2,4 m), weil der eigene Kopf sonst den Gegner verdeckt.
 
+### Prüfungen Boxkampf (Meilenstein 2)
+
+Unter Windows mit Node.js 26 bestanden `npm run typecheck`, `npm run build` und `npm test` (62 Tests). Vite meldete den Größenhinweis für den Three.js-Chunk.
+
+- Die drei synthetischen Profile in `tests/fixtures/boxing-motion/synthetic.ts` erkannten je 15 von 15 Schlägen. Sie simulieren 60, 50 und 30 Hz mit schwankenden Intervallen, invertierten Beschleunigungswerten oder fehlender linearer Beschleunigung. Die Tests prüfen außerdem Kalibrierung, Neigungsgrenzen, Hysterese, Sperrzeiten, Bremspeaks, Rauschen und Gehen.
+- Unit-Tests für die Auswahl der HTTPS-Adresse, Vorrang von `PUBLIC_BASE_URL`, HTTP-Fallback, fehlende Sensoren, Freigabe und Zeitüberschreitung.
+- `node scripts/boxing-browser.mjs motion` mit Chrome headless auf localhost, TV 1280 × 720, zwei simulierte Handys 390 × 844. Geprüft wurden Freigabe und Ablehnung, Kalibrierung, drei lokale Probeschläge, Bewegung, Deckung, Wechsel zu Touch, automatischer Fallback ohne Messwerte und ausschließlich diskrete Box-Aktionen im Socket. Der JSON-Download ließ sich mit identischen Gesten und Zeitstempeln abspielen. Keine Überläufe oder Konsolenfehler.
+
+Noch offen sind der Test mit echten Handys über einen HTTPS-Tunnel und die Trefferquote auf mindestens drei echten Aufnahmen aus iOS Safari und Android Chrome.

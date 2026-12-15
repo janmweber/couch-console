@@ -4,17 +4,21 @@
 // alles freigibt (renderer.info.memory = 0) und keine WebGL-Kontexte liegen bleiben.
 //
 // Voraussetzung: laufender Server (`npm start`), Chrome bzw. Chromium installiert.
-//   node scripts/boxing-browser.mjs [ai|duel] [Ausgabeordner]
+//   node scripts/boxing-browser.mjs [ai|duel|motion] [Ausgabeordner]
 // Umgebung: BASE_URL (Standard http://localhost:3000), CHROME (Pfad zur Chrome-Binary).
 import { spawn } from "node:child_process";
+import { createClassifier } from "../src/client/boxing/gesture.ts";
+import { isMove } from "../src/shared/boxing.ts";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-const [, , mode = "ai", outDir = path.join(os.tmpdir(), "couch-boxing-browser")] = process.argv;
+const [, , scenario = "ai", outDir = path.join(os.tmpdir(), "couch-boxing-browser")] = process.argv;
+const motion = scenario === "motion";
+const mode = motion ? "duel" : scenario;
 if (mode !== "ai" && mode !== "duel") {
-  console.error("Modus muss ai oder duel sein.");
+  console.error("Modus muss ai, duel oder motion sein.");
   process.exit(2);
 }
 const base = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
@@ -57,12 +61,16 @@ await new Promise((r) => (ws.onopen = r));
 let next = 0;
 const pending = new Map();
 const views = new Map();
+const moves = [];
 const logs = [];
 ws.onmessage = (e) => {
   const m = JSON.parse(e.data);
   if (m.id && pending.has(m.id)) {
     pending.get(m.id)(m);
     pending.delete(m.id);
+  } else if (motion && m.method === "Network.webSocketFrameSent") {
+    const p = m.params.response.payloadData;
+    if (p.startsWith('42["box",')) moves.push(JSON.parse(p.slice(2))[3]);
   } else if (m.method === "Network.webSocketFrameReceived") {
     const p = m.params.response.payloadData;
     if (p.startsWith("42")) {
@@ -84,6 +92,8 @@ function send(method, params = {}, sessionId) {
 }
 async function page(name, width, height, mobile) {
   const { browserContextId } = await send("Target.createBrowserContext");
+  if (motion && mobile)
+    await send("Browser.setDownloadBehavior", { browserContextId, behavior: "allow", downloadPath: path.resolve(outDir) });
   const { targetId } = await send("Target.createTarget", { url: "about:blank", browserContextId });
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile }, sessionId);
@@ -158,7 +168,7 @@ try {
   const players = [];
   for (const name of names) {
     const p = await page(name, 390, 844, true);
-    await p.go(base + "/join/" + code);
+    await p.go(base + "/join/" + code + (motion && name === "Ada" ? "?motionDebug=1" : ""));
     await p.until(`!!document.querySelector("input[autocomplete=nickname]") && [...document.querySelectorAll("button")].some(b => b.textContent.includes("Beitreten") && !b.disabled)`);
     await p.ev(setInput("input[autocomplete=nickname]", name));
     await p.click("Beitreten");
@@ -177,10 +187,48 @@ try {
     await host.until(`!!document.querySelector(".box-tv")`);
     for (const p of players) await p.until(`!!document.querySelector(".box-pad")`);
   }
+  if (motion) {
+    // Freigabe und Messreihen lokal simulieren. Ben lehnt die Freigabe ab.
+    for (const p of players)
+      await p.ev(`(() => {
+        window.prompts = 0;
+        for (const sensor of [DeviceMotionEvent, DeviceOrientationEvent])
+          sensor.requestPermission = async () => { prompts++; return "${p === ada ? "granted" : "denied"}"; };
+      })()`);
+    await ada.ev(`(() => {
+      window.tilt = 0;
+      window.strike = axis => { window.axis = axis; window.remaining = 5; };
+      setInterval(() => {
+        const a = {x: 0, y: 0, z: 0};
+        if (window.remaining > 0) { a[axis] = axis === "z" ? -33 : 33; window.remaining--; }
+        dispatchEvent(new DeviceOrientationEvent("deviceorientation", {beta: 75, gamma: tilt}));
+        dispatchEvent(new DeviceMotionEvent("devicemotion", {interval: 16, acceleration: a,
+          accelerationIncludingGravity: {...a, y: a.y + 9.81}}));
+      }, 16);
+    })()`);
+  }
   await open(0);
   await sleep(1200);
   await host.shot("02-tv-brief");
   await ada.shot("03-pad-brief");
+  if (motion) {
+    check(await ada.ev("prompts === 0"), "Freigabe erst beim Klick");
+    await ben.click("Bereit!");
+    await ben.until('document.body.textContent.includes("nicht erlaubt")');
+    await ben.shot("03-pad-denied");
+    await ada.click("Bereit!");
+    await ada.until('document.body.textContent.includes("Probeschläge 0/3")');
+    check(await ada.ev("prompts === 2"), "Beide Freigaben");
+    for (const [i, axis] of ["z", "x", "y"].entries()) {
+      await ada.ev("strike('" + axis + "')");
+      await ada.until('document.body.textContent.includes("Probeschläge ' + (i + 1) + '/3")');
+      await sleep(350);
+    }
+    await ada.shot("03-pad-practice");
+    check(!moves.length, "Keine Aktionen bei Probeschlägen");
+  } else {
+    for (const p of players) await p.click("Touch");
+  }
   for (const p of players) await p.click("Bereit!");
   await host.until(`document.querySelector(".box-tv")?.classList.contains("intro")`);
   await sleep(500);
@@ -193,6 +241,40 @@ try {
   check(!(await host.overflow()), "TV ohne Überlauf");
   const tiles = await host.ev(`document.querySelectorAll(".box-tile").length`);
   check(tiles === (mode === "duel" ? 2 : 1), (mode === "duel" ? "Split-Screen" : "Vollbild") + " mit " + tiles + " Kachel(n)");
+
+  if (motion) {
+    const before = new Set(fs.readdirSync(outDir));
+    await ada.click("Aufnahme starten");
+    await ada.until('document.body.textContent.includes("Aufnahme stoppen")');
+    await ada.ev("strike('z')");
+    await sleep(400);
+    check(fighter(host, 0).stats.thrown === 1, "Bewegung ergibt genau einen Schlag");
+    await ada.ev("tilt = -25");
+    await sleep(250);
+    check(fighter(host, 0).lean === -1, "Neigung nach links");
+    await ada.ev("tilt = 0");
+    await sleep(250);
+    await ada.press(".box-hold.guard");
+    await sleep(250);
+    check(fighter(host, 0).guard && !fighter(host, 0).lean, "Deckung nach Ausweichen");
+    await ada.release();
+    await sleep(250);
+    await ada.click("Aufnahme stoppen");
+    await sleep(400);
+    const file = fs.readdirSync(outDir).find(f => !before.has(f) && /^boxing-motion-.*\.json$/.test(f));
+    const trace = JSON.parse(fs.readFileSync(path.join(outDir, file), "utf8"));
+    check(trace.motion.length > 10 && trace.orientation.length > 10 && trace.calibration.g0.length === 3 &&
+      trace.events.map(e => e.move.t).join() === "punch,lean,lean,guard,guard", "Lokaler JSON-Download");
+    const classifier = createClassifier(trace);
+    const replay = trace.motion.flatMap(sample => classifier.push(sample).map(move => ({ t: sample.t, move })));
+    check(JSON.stringify(replay) === JSON.stringify(trace.events.filter(e => e.move.t !== "guard")),
+      "Replay entspricht lokalen Gesten mit Zeitstempeln");
+    check(moves.map(m => m.t).join() === "ready,ready,punch,lean,lean,guard,guard" && moves.every(isMove),
+      "Nur diskrete Socket-Aktionen");
+    await ada.click("Touch");
+    await ada.until('!!document.querySelector(".box-strike")');
+    await ada.shot("06-pad-touch");
+  }
 
   // Touch: Gerade (Tipp), Haken (seitlich), Uppercut (nach oben), Körper (unteres Band).
   // Gegen die KI kann Ada gerade benommen sein (dann verfällt ein Schlag): bis zu dreimal tippen.
@@ -272,6 +354,13 @@ try {
     check(d.contexts === 0, "keine WebGL-Kontexte übrig (Wechsel " + round + ")");
     if (round === 3) break;
     await open(round);
+    if (motion && round === 1) {
+      await ben.ev("DeviceMotionEvent.requestPermission = DeviceOrientationEvent.requestPermission = undefined");
+      await ben.click("Bereit!");
+      await ben.until('document.body.textContent.includes("keine Bewegungsdaten")');
+      check(await ben.ev('document.querySelector(".box-modes button:last-child").ariaPressed === "true"'),
+        "Ohne Messwerte automatisch Touch");
+    }
     await sleep(1500);
     await host.click("Pause");
     await host.until(`!!document.querySelector(".box-pause")`);

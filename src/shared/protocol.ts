@@ -51,7 +51,7 @@ export type View = {
   duel?: DuelState;
   quiz?: QuizState;
 } & (
-  | { role: "host"; link: string; alternatives?: string[]; players: Player[] }
+  | { role: "host"; link: string; alternatives?: string[]; fixedBase: boolean; players: Player[] }
   | { role: "player"; player: Player; count: number }
 );
 export type Reply = { error: string } | { token: string; view: View };

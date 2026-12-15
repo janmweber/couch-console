@@ -126,6 +126,7 @@ export function attachLobby(
           quiz: room.quiz?.view(seat),
           code,
           link: bases[0] + "/join/" + code,
+          fixedBase: typeof source === "string",
           alternatives: bases.slice(1).map((base) => base + "/join/" + code),
           players,
         }

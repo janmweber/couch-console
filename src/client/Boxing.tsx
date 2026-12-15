@@ -1,4 +1,4 @@
-// Boxkampf: TV-Ansicht (3D-Ring mit HUD oder 2D-Fallback) und Handy-Controller (Touch).
+// Boxkampf: TV-Ansicht (3D-Ring mit HUD oder 2D-Fallback) und Handy-Controller (Touch und Bewegung).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Socket } from "socket.io-client";
 import {
@@ -14,7 +14,7 @@ import { Avatar } from "./Character.tsx";
 import type { Frame } from "./boxing/Arena.ts";
 import { clock, color, FighterBar, RoundClock } from "./boxing/Hud.tsx";
 import { silence, sounds, unlock } from "./boxing/sound.ts";
-import { TouchPad } from "./boxing/Touch.tsx";
+import { BoxingControls } from "./boxing/Motion.tsx";
 import "./boxing/boxing.css";
 
 type Props = {
@@ -42,6 +42,7 @@ export function BoxingGame({ game, view, socket, online }: Props) {
         />
       ) : (
         <BoxingPad
+          key={game.id}
           game={game}
           player={view.player}
           online={online}
@@ -255,7 +256,7 @@ function BoxingScreen({
         </div>
         <p>
           {game.options.rounds} {game.options.rounds === 1 ? "Runde" : "Runden"} à {game.options.seconds} s · Handy hochkant:
-          oben tippen = Gerade, seitlich wischen = Haken, nach oben = Uppercut. Unten halten = Deckung und Ausweichen.
+          Touch oder Bewegung wählen. Für Bewegung das Handy festhalten und nur das Handgelenk bewegen.
         </p>
         <button disabled={!online} onClick={() => command("begin")}>
           Los geht’s · startet automatisch in {left(game.until)} s
@@ -424,7 +425,7 @@ function useWakeLock() {
     wanted.current = true;
     if (!supported) return;
     try {
-      lock.current = await navigator.wakeLock.request("screen");
+      if (!lock.current || lock.current.released) lock.current = await navigator.wakeLock.request("screen");
     } catch {
       // z. B. Energiesparmodus: nicht kritisch
     }
@@ -490,52 +491,7 @@ function BoxingPad({
   const fighting = game.phase === "fight" && !game.paused;
   const left = game.endsAt !== undefined ? game.endsAt - game.now : game.options.seconds * 1000;
   let overlay: ReactNode = null;
-  if (game.phase === "brief")
-    overlay = (
-      <div className="box-note">
-        <small>Steuerung · Touch</small>
-        <h2>{me.ready ? "Warte auf den Gegner …" : "Bereit machen"}</h2>
-        <ul className="box-help">
-          <li>
-            <strong>Oben tippen</strong> – Gerade (links/rechte Hand)
-          </li>
-          <li>
-            <strong>Seitlich wischen</strong> – Haken · <strong>nach oben</strong> – Uppercut
-          </li>
-          <li>
-            <strong>Oberes Band</strong> Kopf, <strong>unteres Band</strong> Körper
-          </li>
-          <li>
-            <strong>Unten halten</strong> – Deckung, links/rechts ausweichen
-          </li>
-        </ul>
-        {!me.ready && (
-          <button
-            className="box-ready"
-            disabled={!online}
-            onClick={() => {
-              void wake.request();
-              send({ t: "ready" });
-            }}
-          >
-            Bereit!
-          </button>
-        )}
-        {!wake.supported && <small className="box-hint">Tipp: Bildschirmsperre ggf. verlängern.</small>}
-      </div>
-    );
-  else if (game.phase === "intro")
-    overlay = <div className="box-note slim"><h2>Runde {game.round} – gleich geht’s los!</h2></div>;
-  else if (game.phase === "roundEnd")
-    overlay = (
-      <div className="box-note slim">
-        <h2>Rundenpause</h2>
-        <p>
-          Treffer {me.stats.landed} · Schaden {me.stats.damage} · Runden {me.rounds}:{foe.rounds}
-        </p>
-      </div>
-    );
-  else if (game.phase === "decision")
+  if (game.phase === "decision")
     overlay = <div className="box-note slim"><h2>Die Punktrichter entscheiden …</h2></div>;
   else if (game.phase === "result" || game.phase === "finished") {
     const w = game.outcome?.winner;
@@ -590,7 +546,17 @@ function BoxingPad({
             <span className="box-vs">gegen {foe.name} · Leben {foe.hp}</span>
           ))}
       </div>
-      <TouchPad send={send} enabled={online && fighting} guard={me.guard} lean={me.lean} />
+      {!overlay && (
+        <BoxingControls
+          me={me}
+          foe={foe}
+          phase={game.phase}
+          round={game.round}
+          available={online && !game.paused}
+          wake={wake}
+          send={send}
+        />
+      )}
       {overlay && <div className="box-overlay">{overlay}</div>}
       {game.paused && (
         <div className="box-overlay">

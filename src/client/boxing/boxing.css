@@ -842,3 +842,147 @@
     animation: none;
   }
 }
+
+/* Moduswahl und Kalibrierung */
+.boxing .box-controls {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.boxing .box-modes,
+.boxing .box-practice,
+.boxing .box-debug {
+  display: flex;
+  gap: 8px;
+}
+.boxing .box-modes button,
+.boxing .box-options button,
+.boxing .box-debug button {
+  min-height: 44px;
+  padding: 6px 12px;
+  margin: 0;
+  font-size: 15px;
+  background: #fff6dc;
+  color: #221c34;
+  border-color: #120d26;
+  box-shadow: 0 3px #0d0a1a;
+}
+.boxing .box-modes button[aria-pressed] {
+  flex: 1;
+}
+.boxing .box-modes button[aria-pressed="true"] {
+  background: #ffd36b;
+  box-shadow: inset 0 0 0 3px #fff6dc;
+}
+.boxing .box-reason {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 650;
+  color: #ffd9a8;
+}
+.boxing .box-setup {
+  overflow-y: auto;
+  touch-action: pan-y;
+  margin: auto;
+  font-size: 15px;
+}
+.boxing .box-setup h2 {
+  font-size: 26px;
+}
+.boxing .box-setup progress {
+  width: 90%;
+  height: 22px;
+  accent-color: #7136b5;
+}
+.boxing .box-setup .box-hint {
+  font-size: 13px;
+  color: #664090;
+  letter-spacing: normal;
+}
+.boxing .box-options {
+  margin: 12px 0;
+  display: grid;
+  gap: 6px;
+}
+.boxing .box-options label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 0;
+  gap: 4px;
+}
+.boxing .box-options select {
+  width: 48%;
+  min-width: 135px;
+  min-height: 44px;
+  padding: 4px;
+  margin: 0;
+  font: inherit;
+  font-size: 16px;
+  background: white;
+  color: #221c34;
+  border: 2px solid;
+  border-radius: 12px;
+}
+.boxing .box-setup .box-ready {
+  margin: 12px 0 4px;
+  font-size: 19px;
+  padding: 10px;
+}
+.boxing .box-controls .box-touch,
+.boxing .box-motion {
+  flex: 1;
+}
+.boxing .box-motion {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 45fr 55fr;
+  gap: 8px;
+}
+.boxing .box-steer {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+  min-height: 0;
+}
+.boxing .box-steer > div {
+  align-self: center;
+  max-width: 260px;
+  font-size: clamp(13px, 2dvh, 17px);
+}
+.boxing .box-steer strong {
+  color: #ffd36b;
+  font-size: 1.15em;
+}
+.boxing .box-hand {
+  touch-action: none;
+  flex: 1;
+  min-width: 20%;
+  background: #c9b8ff;
+  color: #221c34;
+  padding: 4px;
+  min-height: 52px;
+  font-size: 16px;
+}
+.boxing .box-hand:active {
+  background: #ffd36b;
+}
+.boxing .box-debug svg {
+  flex: 1;
+  min-width: 0;
+  height: 54px;
+  background: #120d26;
+}
+.boxing .box-rotate.rotated {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+  background: #120d26;
+  font-size: 24px;
+  font-weight: 900;
+  z-index: 30;
+}

@@ -51,6 +51,7 @@ test(
     const { code } = room.view;
     assert(room.view.role === "host");
     assert.equal(room.view.link, base + "/join/" + code);
+    assert.equal(room.view.fixedBase, true);
     const other = await enter({ type: "create" });
     assert.notEqual(other.view.code, code);
     const first = client();
@@ -152,6 +153,7 @@ test("WLAN-Wechsel aktualisiert den Beitrittslink im offenen Raum", async (t) =>
     .timeout(2000)
     .emitWithAck("enter", { type: "create" });
   assert.equal(view.link, bases[0] + "/join/" + view.code);
+  assert.equal(view.fixedBase, false);
   bases = ["http://10.0.0.8:3000", "http://192.168.5.2:3000"];
   await new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => reject(Error("Link unverändert")), 5000);

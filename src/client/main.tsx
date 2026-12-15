@@ -5,6 +5,7 @@ import { QuizScreen, QuizPad } from "./Quiz.tsx";
 import { DuelScreen, DuelPad } from "./Duel.tsx";
 import { BombGame } from "./Bomb.tsx";
 import { BoxingGame } from "./Boxing.tsx";
+import { joinLinks } from "./joinLinks.ts";
 import { unlock } from "./bomb/sound.ts";
 import { unlock as unlockBoxing } from "./boxing/sound.ts";
 import {
@@ -74,8 +75,8 @@ function Host({
   const [topics, setTopics] = useState<Category[]>([]);
   const [copy, setCopy] = useState("Link kopieren");
   const [picked, pick] = useState("");
-  const links = [view.link, ...(view.alternatives ?? [])];
-  const link = links.includes(picked) ? picked : view.link;
+  const links = joinLinks(view, window.location);
+  const link = links.includes(picked) ? picked : links[0];
   const local = new URL(link).hostname === "localhost";
   const onlineCount = view.players.filter((p) => p.online).length;
   async function copyLink() {
@@ -94,7 +95,7 @@ function Host({
         <h1>{view.code}</h1>
         {links.length > 1 && (
           <label>
-            WLAN-Adresse des Laptops
+            Adresse für den Beitritt
             <select value={link} onChange={(event) => pick(event.target.value)}>
               {links.map((url) => (
                 <option key={url} value={url}>
@@ -360,7 +361,10 @@ function App() {
       const path =
         "/" + (view.role === "host" ? "host" : "join") + "/" + view.code;
       localStorage.setItem(key(path), token);
-      history.replaceState(null, "", path);
+      const params = new URLSearchParams(location.search);
+      const debug = params.get("motionDebug") === "1" ? "?motionDebug=1"
+        : params.get("motion") === "debug" ? "?motion=debug" : "";
+      history.replaceState(null, "", path + (view.role === "player" ? debug : ""));
       setView(view);
     });
   }
