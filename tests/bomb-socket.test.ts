@@ -93,3 +93,76 @@ test(
     assert.equal(host.view().bomb?.strikes, 0);
   },
 );
+
+test(
+  "Bombenentschärfung mit acht Handys: jeder ein Modul, TV ohne Geheimnisse",
+  { timeout: 15000 },
+  async (t) => {
+    const server = createServer();
+    const lobby = attachLobby(server, "http://localhost");
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    assert(address && typeof address !== "string");
+    const port = address.port;
+    const clients: Socket<ServerEvents, ClientEvents>[] = [];
+    t.after(async () => {
+      for (const socket of clients) socket.disconnect();
+      await lobby.close();
+    });
+    async function enter(action: Action) {
+      const socket: Socket<ServerEvents, ClientEvents> = io(
+        "http://127.0.0.1:" + port,
+        { forceNew: true, reconnection: false },
+      );
+      clients.push(socket);
+      let latest: View | undefined;
+      socket.on("view", (v) => (latest = v));
+      const result: Reply = await socket.timeout(1500).emitWithAck("enter", action);
+      if ("error" in result) throw Error(result.error);
+      return { socket, token: result.token, view: () => latest ?? result.view };
+    }
+    const host = await enter({ type: "create" });
+    const code = host.view().code;
+    const pads: Awaited<ReturnType<typeof enter>>[] = [];
+    for (const name of ["Ada", "Ben", "Cem", "Dana", "Eli", "Finn", "Gül", "Hannelore-Sophie"])
+      pads.push(await enter({ type: "join", code, name }));
+    host.socket.emit("start", null, "bomb", undefined, true);
+    await t.waitFor(() => assert(pads.every((p) => p.view().bomb?.module)));
+    const tv = host.view().bomb!;
+    assert.equal(tv.team.length, 8);
+    assert.equal(tv.rules?.length, 8);
+    assert.equal(tv.module, undefined);
+    assert.equal(tv.badge, undefined);
+    assert.deepEqual(tv.open, []);
+    const json = JSON.stringify(tv.team);
+    for (const secret of ['"tag"', '"symbol"', '"number"', '"digits"', '"keys"', '"badge"'])
+      assert(!json.includes(secret), secret);
+    for (const m of tv.team) if (m.kind === "wires" || m.kind === "switches") assert(m.shape.tones?.length);
+    const badges = pads.map((p) => p.view().bomb!.badge!);
+    assert.equal(new Set(badges.map((b) => b.symbol)).size, 8);
+    assert.equal(new Set(badges.map((b) => b.number)).size, 8);
+    for (const p of pads) {
+      const v = p.view().bomb!;
+      assert.equal(v.rules, undefined);
+      assert.equal(v.open, undefined);
+    }
+    // Der Host kann nicht entschärfen, nur Teilnehmer.
+    await t.waitFor(() => assert.equal(host.view().bomb?.phase, "armed"), { timeout: 5000 });
+    const ada = pads[0].view().bomb!;
+    const rule = host.view().bomb!.rules!.find((r) => r.seat === 1)!.rule;
+    const all = new Map<number, Badge>(pads.map((p, i) => [i + 1, badges[i]]));
+    const move = answer({ seat: 1, rule, module: ada.module! }, all)!;
+    host.socket.emit("defuse", ada.id, ada.stage, move);
+    await host.socket.timeout(1000).emitWithAck("enter", { type: "resume", token: host.token });
+    assert.equal(host.view().bomb!.team[0].solved, false);
+    // Ein getrenntes Handy: seine Plakette erscheint sofort am TV.
+    pads[7].socket.disconnect();
+    await t.waitFor(() =>
+      assert.deepEqual(host.view().bomb?.open, [{ seat: 8, badge: badges[7] }]),
+    );
+    pads[0].socket.emit("defuse", ada.id, ada.stage, move);
+    await t.waitFor(() => assert.equal(host.view().bomb?.team[0].solved, true));
+    assert.equal(host.view().bomb?.flash?.move, move.kind);
+  },
+);

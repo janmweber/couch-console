@@ -1,0 +1,1166 @@
+/* Zur letzten Kugel – alles unter .tavern, globale Element-Styles werden bewusst überschrieben. */
+.tavern {
+  --amber: #f0b45a;
+  --amber-dim: #8a6431;
+  --blood: #d8383b;
+  --paper: #f4ead2;
+  --wood: #2a1a10;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  color: #f3e6cc;
+  font-family: system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 22%, #3b2414 0%, #1a0f09 55%, #0b0604 100%),
+    #0b0604;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Globale Element-Styles (style.css) zurücksetzen – mit niedriger Spezifität, damit eigene Klassen gewinnen. */
+.tavern :where(b, small, i, em) {
+  all: unset;
+}
+.tavern section {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+  text-align: left;
+}
+/* Spezifität 0,1,0: schlägt das globale `button`, eigene Klassen weiter unten gewinnen. */
+.tavern :where(button) {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  text-align: center;
+  touch-action: manipulation;
+}
+.tavern button:not(.fan-card):hover,
+.tavern button:not(.fan-card):active {
+  transform: none;
+  filter: none;
+}
+.tavern button:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+}
+.tavern button:disabled {
+  cursor: default;
+  opacity: 0.42;
+}
+.tavern h1,
+.tavern h2,
+.tavern p {
+  margin: 0;
+}
+.tavern .card-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 3px 6px #0008);
+}
+.tavern .drum {
+  width: 1.5em;
+  height: 1.5em;
+  flex: none;
+}
+.tavern-lost {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  white-space: nowrap;
+  background: var(--blood);
+  color: white;
+  padding: 0.35em 0.9em;
+  border-radius: 1em;
+  font-weight: 850;
+}
+.go,
+.back-btn,
+.tavern .chip-btn {
+  border-radius: 14px;
+  padding: 0.7em 1.4em;
+  font-weight: 900;
+  font-size: 1.15em;
+}
+.go {
+  background: linear-gradient(#f6c46c, #c98a36);
+  color: #2a1608;
+  box-shadow: 0 4px 0 #6b4317, 0 0 24px #f0b45a55;
+}
+.back-btn {
+  border: 2px solid var(--amber-dim);
+  color: #e7d3ae;
+}
+
+/* ---------- TV: Vorphase ---------- */
+.setup {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 1.2vh;
+  padding: 3vh 4vw;
+  font-size: clamp(14px, 1.45vw, 26px);
+}
+.setup h1 {
+  font: 900 3.2em/1 Georgia, serif;
+  color: var(--amber);
+  text-shadow: 0 0 30px #f0b45a66;
+  letter-spacing: 0.02em;
+}
+.setup-sub {
+  color: #c9b08a;
+  font-style: italic;
+}
+.setup-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 2.5vw;
+  min-height: 0;
+}
+.setup-cols section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+.setup h2 {
+  font-size: 0.95em;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #b9976a;
+  margin-top: 0.4em;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15em;
+  padding: 0.7em 1em;
+  border-radius: 12px;
+  background: #ffffff0a;
+  border: 2px solid #ffffff14;
+  text-align: left;
+}
+.tile b {
+  font-size: 1.15em;
+}
+.tile small {
+  color: #bba58a;
+}
+.tile[aria-pressed="true"] {
+  border-color: var(--amber);
+  background: #f0b45a1f;
+  box-shadow: 0 0 18px #f0b45a33;
+}
+.clock-row {
+  display: flex;
+  gap: 0.5em;
+}
+.tavern .chip-btn {
+  border: 2px solid #ffffff22;
+  font-size: 1em;
+  padding: 0.45em 0.9em;
+}
+.tavern .chip-btn[aria-pressed="true"] {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.guests {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5em, 1fr));
+  gap: 0.6em;
+}
+.guest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0.6em;
+  border-radius: 14px;
+  border: 3px solid #ffffff12;
+  background: #ffffff08;
+}
+.guest .avatar {
+  width: 4.2em;
+  filter: grayscale(0.7) brightness(0.6);
+}
+.guest[aria-pressed="true"] {
+  border-color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 18%, transparent);
+}
+.guest[aria-pressed="true"] .avatar {
+  filter: none;
+}
+.guest small {
+  color: #bba58a;
+}
+.guest.off small {
+  color: #ff8c7a;
+}
+.setup-note {
+  color: #a8916f;
+  font-size: 0.85em;
+}
+.setup-actions {
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---------- TV: Bühne und HUD ---------- */
+.tv-stage {
+  position: absolute;
+  inset: 0;
+}
+.bar-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.loading {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+  color: var(--amber);
+  font-size: 2vw;
+}
+.bar-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: clamp(13px, 1.35vw, 26px);
+}
+.bar-hud button {
+  pointer-events: auto;
+}
+.bar-top {
+  position: absolute;
+  top: 2vh;
+  left: 2vw;
+  right: 2vw;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: start;
+  gap: 0.6em;
+}
+/* Tischkarte frei positioniert: mit 3D-Szene wählt die Szene die Ecke, die keine Figur verdeckt. */
+.bar-hud > .table-card {
+  position: absolute;
+  top: calc(2vh + 3.1em);
+  left: 2vw;
+}
+.bar-hud:not(.hud-flat) .table-card[data-corner="tr"] {
+  left: auto;
+  right: 2vw;
+}
+.bar-hud:not(.hud-flat) .table-card[data-corner="bl"],
+.bar-hud:not(.hud-flat) .table-card[data-corner="br"] {
+  top: auto;
+  bottom: 4vh;
+}
+.bar-hud:not(.hud-flat) .table-card[data-corner="br"] {
+  left: auto;
+  right: 2vw;
+}
+.bar-top .mute {
+  grid-column: 3;
+  grid-row: 1;
+}
+.hud-title {
+  font: 900 1.3em Georgia, serif;
+  color: var(--amber);
+  opacity: 0.8;
+}
+.table-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.5em 1.2em 0.5em 0.6em;
+  border-radius: 16px;
+  background: #0a0503cc;
+  border: 2px solid #f0b45a55;
+  box-shadow: 0 0 30px #000;
+}
+.table-card-svg {
+  width: 3.6em;
+}
+.table-card small {
+  display: block;
+  color: #c6a77a;
+  font-size: 0.8em;
+}
+.table-card b {
+  display: block;
+  font: 900 2.6em/1 Georgia, serif;
+  color: var(--amber);
+  letter-spacing: 0.04em;
+}
+.mute {
+  font-size: 1.4em;
+  padding: 0.2em 0.4em;
+  border-radius: 10px;
+  background: #0008;
+}
+.bar-plates {
+  position: absolute;
+  inset: 0;
+}
+.bar-plate {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(calc(var(--x, -999px) - 50%), calc(var(--y, -999px) - 100%));
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.35em 0.8em;
+  border-radius: 12px;
+  background: #0a0503d9;
+  border: 3px solid var(--hue);
+  box-shadow: 0 6px 20px #000c;
+  white-space: nowrap;
+  transition: opacity 0.3s;
+}
+/* Erst nach der ersten Platzierung gleiten, sonst fliegen die Schilder aus der Ecke herein. */
+.bar-plate[data-placed] {
+  transition:
+    opacity 0.3s,
+    transform 0.25s ease-out;
+}
+.plate-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+}
+.bar-plate b {
+  font-size: 1.2em;
+  color: var(--hue);
+}
+.plate-info {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.85em;
+  color: #e6d2b0;
+}
+.plate-cards {
+  display: flex;
+  gap: 3px;
+}
+.plate-cards i {
+  display: block;
+  width: 0.7em;
+  height: 1em;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #7a1d22, #3a0c0f);
+  border: 1px solid #c8963f;
+}
+.plate-off {
+  color: #ff8c7a;
+  font-weight: 800;
+}
+.bar-plate.active {
+  box-shadow: 0 0 0 4px #0008, 0 0 30px var(--hue);
+  transform: translate(calc(var(--x, -999px) - 50%), calc(var(--y, -999px) - 100%)) scale(1.12);
+}
+.bar-plate.out {
+  opacity: 0.55;
+  border-style: dashed;
+}
+.plate-clock {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -9px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--hue);
+  transform-origin: left;
+  animation: tavern-clock var(--ms) linear forwards;
+}
+@keyframes tavern-clock {
+  from {
+    transform: scaleX(var(--start, 1));
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.bar-hud.hud-flat .bar-plates {
+  inset: auto 3vw 16vh;
+  display: flex;
+  justify-content: center;
+  gap: 2vw;
+}
+.bar-hud.hud-flat .bar-plate {
+  position: relative;
+  transform: none;
+  padding: 0.6em 1em;
+}
+.bar-hud.hud-flat .bar-plate .avatar {
+  width: 4em;
+}
+.bar-hud.hud-flat .bar-plate.active {
+  transform: scale(1.08);
+}
+.banner {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font: 900 6em/1 Georgia, serif;
+  letter-spacing: 0.04em;
+  color: #fff3dc;
+  padding: 0.15em 0.6em;
+  background: radial-gradient(ellipse, #000a 30%, transparent 72%);
+  text-shadow: 0 0 30px #000, 0 6px 0 #0009;
+  animation: tavern-banner 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+  white-space: nowrap;
+}
+/* Lange Ansagen („Alle an die Waffen“, „Ada → Ben“) kleiner, damit sie nicht den halben Tisch verdecken. */
+.banner.long {
+  font-size: 3.8em;
+}
+.banner.red {
+  color: #ff5547;
+}
+.banner.gold {
+  color: var(--amber);
+}
+@keyframes tavern-banner {
+  from {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0;
+  }
+}
+.reveal-strip {
+  position: absolute;
+  left: 50%;
+  bottom: 13vh;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.6em;
+}
+.reveal-strip .card-svg {
+  width: 6em;
+}
+.reveal-strip.small .card-svg {
+  width: 3em;
+}
+/* Mit 3D-Szene in die linke untere Ecke: in Nahaufnahmen steht die Figur in der Bildmitte. */
+.bar-hud:not(.hud-flat) .reveal-strip {
+  left: 2vw;
+  bottom: 4vh;
+  transform: none;
+}
+.bar-hud:not(.hud-flat) .reveal-strip[data-corner="br"],
+.bar-hud:not(.hud-flat) .reveal-strip[data-corner="tr"] {
+  left: auto;
+  right: 2vw;
+}
+.bar-hud:not(.hud-flat) .reveal-strip[data-corner="tl"],
+.bar-hud:not(.hud-flat) .reveal-strip[data-corner="tr"] {
+  bottom: auto;
+  top: calc(2vh + 3.1em);
+}
+.hud-line {
+  position: absolute;
+  left: 50%;
+  bottom: 4vh;
+  transform: translateX(-50%);
+  font-size: 1.6em;
+  font-weight: 800;
+  padding: 0.3em 1em;
+  border-radius: 14px;
+  background: #0a0503cc;
+  white-space: nowrap;
+}
+.autopilot {
+  position: absolute;
+  top: 13vh;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.3em 0.9em;
+  border-radius: 10px;
+  background: #3a2b14e6;
+  color: var(--amber);
+  font-weight: 800;
+}
+.host-menu {
+  position: absolute;
+  right: 2vw;
+  top: 12vh;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.host-menu button {
+  padding: 0.4em 0.8em;
+  border-radius: 10px;
+  background: #5a1b1bdd;
+  font-weight: 800;
+}
+.finale-box {
+  position: absolute;
+  left: 50%;
+  bottom: 12vh;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1em;
+  padding: 1.2em 2em;
+  border-radius: 20px;
+  background: #0a0503e6;
+  border: 2px solid #f0b45a66;
+}
+.winner-face .avatar {
+  width: 5em;
+}
+.finale-title {
+  font: 900 2.4em Georgia, serif;
+  color: var(--amber);
+}
+.finale-actions {
+  display: flex;
+  gap: 1em;
+}
+/* Mit 3D-Szene steht die Figur in Nahaufnahmen in der Bildmitte: Banner unter das Gesicht,
+   Endstand an den rechten Rand. */
+.bar-hud:not(.hud-flat) .banner {
+  top: 74%;
+}
+.bar-hud:not(.hud-flat) .finale-box {
+  left: auto;
+  right: 3vw;
+  bottom: auto;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.bar-hud:not(.hud-flat) .finale-actions {
+  flex-direction: column;
+  align-items: stretch;
+}
+.pause {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #000b;
+  font-size: 2.4em;
+  font-weight: 900;
+  color: var(--amber);
+}
+
+/* ---------- Handy ---------- */
+.bar-pad {
+  height: 100dvh;
+  font-size: clamp(16px, 4.6vw, 22px);
+  display: flex;
+  flex-direction: column;
+  gap: 1.4dvh;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  border: 4px solid transparent;
+  touch-action: none;
+  background:
+    radial-gradient(ellipse at 50% 62%, #5a3a1c55, transparent 62%),
+    repeating-linear-gradient(92deg, #ffffff05 0 2px, transparent 2px 11px),
+    linear-gradient(#20140c, #0d0805);
+}
+.bar-pad.my-turn {
+  border-color: var(--hue);
+  animation: tavern-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tavern-pulse {
+  50% {
+    border-color: color-mix(in srgb, var(--hue) 35%, transparent);
+  }
+}
+.bar-pad h1 {
+  font: 900 1.6em Georgia, serif;
+  color: var(--amber);
+  text-align: center;
+}
+.bar-pad.spectator {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 1.4em;
+}
+.pad-portrait .avatar {
+  width: 120px;
+}
+.pad-big {
+  font: 900 1.9em/1.1 Georgia, serif;
+  color: var(--amber);
+  text-align: center;
+}
+.chip {
+  padding: 0.3em 0.9em;
+  border-radius: 1em;
+  border: 2px solid var(--amber-dim);
+}
+.pad-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 10px;
+}
+.pad-me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: #0006;
+  border: 2px solid var(--hue);
+}
+.pad-me .avatar {
+  width: 46px;
+}
+.pad-me b {
+  display: block;
+  color: var(--hue);
+  font-size: 1.05em;
+}
+.pad-me small {
+  color: #c9b08a;
+}
+.pad-me .drum {
+  width: 34px;
+  height: 34px;
+}
+.pad-table {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 14px;
+  border-radius: 14px;
+  background: #0006;
+  border: 2px solid var(--amber-dim);
+}
+.pad-table small {
+  color: #c9b08a;
+}
+.pad-table b {
+  font: 900 1.25em Georgia, serif;
+  white-space: nowrap;
+  color: var(--amber);
+}
+.pad-status {
+  min-height: 2.6em;
+  font-size: 1.15em;
+  text-align: center;
+  font-weight: 700;
+  color: #ead7b4;
+}
+.pad-clock {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--hue);
+  transform-origin: left;
+  animation: tavern-clock var(--ms) linear forwards;
+}
+.fan {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2dvh;
+  touch-action: none;
+}
+.fan-row {
+  display: flex;
+  justify-content: center;
+}
+.tavern .fan-card {
+  width: min(21vw, 24dvh * 0.714);
+  margin: 0 -2.6vw;
+  transform: translateY(calc(abs(var(--i)) * 1.2dvh)) rotate(calc(var(--i) * 4.5deg));
+  transition: transform 0.15s;
+  transform-origin: 50% 120%;
+}
+.tavern .fan-card.chosen {
+  transform: translateY(calc(abs(var(--i)) * 1.2dvh - 3.5dvh)) rotate(calc(var(--i) * 4.5deg));
+}
+.tavern .fan-card.chosen .card-svg {
+  outline: 4px solid var(--hue);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.fan-hint {
+  pointer-events: none;
+  text-align: center;
+  font-size: 0.85em;
+  color: #a8916f;
+}
+.pad-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pad-actions button {
+  min-height: 64px;
+  border-radius: 16px;
+  font-weight: 900;
+  font-size: 1.15em;
+  padding: 0 12px;
+}
+.pad-actions .liar {
+  background: linear-gradient(#e8473f, #a5201f);
+  color: white;
+  font: 900 1.6em Georgia, serif;
+  letter-spacing: 0.05em;
+  box-shadow: 0 4px 0 #5a0d0d;
+}
+.pad-actions .play {
+  background: linear-gradient(#f6c46c, #c98a36);
+  color: #2a1608;
+  box-shadow: 0 4px 0 #6b4317;
+}
+.pad-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.revealed {
+  display: flex;
+  gap: 8px;
+}
+.revealed .card-svg {
+  width: 22vw;
+}
+.trigger-pad {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+.trigger-pad .drum {
+  width: 34vw;
+  height: 34vw;
+  max-width: 170px;
+  max-height: 170px;
+}
+.trigger {
+  width: 100%;
+  min-height: 96px;
+  border-radius: 20px;
+  font-weight: 900;
+  font-size: 1.2em;
+  color: white;
+  background:
+    linear-gradient(90deg, #ff5547 calc(var(--p, 0) * 100%), transparent 0),
+    linear-gradient(#6b1717, #3d0a0a);
+  border: 3px solid #ff5547;
+}
+/* Chaos: Ziel wählen, dann halten */
+.aim-pad {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.aim-hint {
+  text-align: center;
+  color: #e6d2b0;
+}
+.aim-targets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(28%, 1fr));
+  gap: 10px;
+}
+.tavern .aim-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 8px 4px;
+  border-radius: 16px;
+  background: #1c0f08;
+  border: 3px solid #4a3424;
+  color: #f4e4c8;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.tavern .aim-target .avatar {
+  width: 52px;
+}
+.tavern .aim-target[aria-checked="true"] {
+  border-color: var(--hue);
+  background: #3a1410;
+  box-shadow: 0 0 0 3px #0008, 0 0 18px var(--hue);
+}
+.tavern .aim-target:disabled {
+  opacity: 0.5;
+}
+.aim-pad .trigger-pad {
+  gap: 8px;
+}
+.aim-pad .trigger-pad .drum {
+  width: 22vw;
+  height: 22vw;
+  max-width: 110px;
+  max-height: 110px;
+}
+.pad-warn {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #5a1b1b;
+  color: #ffd9d2;
+  font-weight: 900;
+  text-align: center;
+}
+.pad-center.targeted .pad-warn {
+  animation: tavern-warn 0.9s ease-in-out infinite alternate;
+}
+@keyframes tavern-warn {
+  to {
+    background: #a3262f;
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pad-center.targeted .pad-warn {
+    animation: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-pad.my-turn,
+  .banner {
+    animation: none;
+  }
+  .tavern .fan-card {
+    transition: none;
+  }
+}
+/* ---------- Würfelbluff ---------- */
+.tavern .die {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+}
+.tavern .die.dim {
+  opacity: 0.35;
+}
+.tavern .die.hit {
+  filter: drop-shadow(0 0 6px #ffcf5a);
+}
+.tavern .die.joker rect {
+  fill: #ffe9b0;
+}
+.tavern .bottles {
+  display: inline-flex;
+  gap: 2px;
+}
+.tavern .bottle {
+  width: 0.8em;
+  height: 1.4em;
+}
+.tavern .bottle.empty {
+  opacity: 0.45;
+}
+.pad-me .bottles {
+  font-size: 1.4em;
+}
+.pad-bid {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+}
+.pad-bid .die {
+  width: 1.3em;
+  height: 1.3em;
+}
+.cup-peek {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1dvh;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  outline: none;
+}
+.cup-peek:focus-visible .cup {
+  outline: 3px solid var(--hue);
+  border-radius: 12px;
+}
+.cup-dice {
+  min-height: 15vw;
+  display: flex;
+  gap: 2vw;
+  font-size: min(15vw, 9dvh);
+}
+.tavern .cup {
+  width: min(34vw, 18dvh);
+  height: min(34vw, 18dvh);
+  transition: transform 0.18s ease-out;
+}
+.tavern .cup.lifted {
+  transform: translateY(-1.2dvh) rotate(-14deg) scale(0.8);
+  opacity: 0.85;
+}
+.bid-box {
+  display: flex;
+  flex-direction: column;
+  gap: 1dvh;
+}
+.bid-count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.bid-count b {
+  min-width: 3.2em;
+  text-align: center;
+  font: 900 1.9em Georgia, serif;
+  color: var(--amber);
+}
+.tavern .bid-count button {
+  width: 64px;
+  height: 56px;
+  border-radius: 14px;
+  font: 900 1.8em system-ui, sans-serif;
+  background: #2b1b10;
+  color: var(--amber);
+  border: 2px solid var(--amber-dim);
+}
+.bid-faces {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.tavern .bid-face {
+  min-height: 52px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #1a100a;
+  border: 3px solid #4a3523;
+  font-size: 2em;
+}
+.tavern .bid-face[aria-pressed="true"] {
+  border-color: var(--hue);
+  background: #3a2414;
+}
+.tavern .bid-face:disabled {
+  opacity: 0.3;
+}
+.call-row {
+  display: flex;
+  gap: 10px;
+}
+.call-row button {
+  flex: 1;
+  min-height: 64px;
+}
+.pad-actions .call-row .liar {
+  font-size: 1.3em;
+}
+.pad-actions .spot {
+  background: linear-gradient(#5fb0e8, #2a6aa5);
+  color: white;
+  font: 900 1.05em Georgia, serif;
+  box-shadow: 0 4px 0 #123a5c;
+}
+.pad-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+.pad-reveal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border-left: 5px solid var(--hue);
+  background: #0006;
+}
+.pad-reveal-row b {
+  color: var(--hue);
+  font-size: 0.9em;
+}
+.pad-reveal-row span {
+  font-size: 1.6em;
+  display: flex;
+  gap: 4px;
+}
+/* Würfelbluff am TV */
+.bid-card .bid-big {
+  display: flex;
+  align-items: center;
+  gap: 0.12em;
+  font: 900 3.4em/1 Georgia, serif;
+  color: var(--amber);
+}
+.bid-card .bid-big small {
+  font-size: 0.5em;
+  color: #c9b08a;
+}
+.bid-card .bid-big .die {
+  width: 0.95em;
+  height: 0.95em;
+}
+.bid-card > div:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bid-history {
+  display: flex;
+  gap: 0.7em;
+  min-height: 1.3em;
+  color: #c9b08a;
+  font-weight: 700;
+}
+.bid-history .die {
+  margin-left: 2px;
+}
+.bid-card .table-card-svg .cup {
+  width: 100%;
+  height: 100%;
+}
+.bar-plate .bottles {
+  font-size: 0.95em;
+}
+.plate-dice {
+  display: flex;
+  gap: 3px;
+  font-size: 1.25em;
+  margin-top: 2px;
+}
+/* Großer Tisch (5–6) in der flachen Ansicht: zwei Reihen à drei Schilder. */
+.bar-hud.hud-flat .bar-plates.many {
+  flex-wrap: wrap;
+  gap: 1.4vh 1.5vw;
+  bottom: 13vh;
+}
+.bar-hud.hud-flat .bar-plates.many .bar-plate {
+  flex: 0 0 29%;
+  padding: 0.45em 0.8em;
+}
+.bar-hud.hud-flat .bar-plates.many .bar-plate .avatar {
+  width: 3em;
+}
+.pad-me small,
+.pad-table small {
+  white-space: nowrap;
+}
+/* ---------- Kartenbluff mit echtem Deck (52) ---------- */
+.deck-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5em;
+}
+.deck-choice .tile {
+  padding: 0.5em 0.7em;
+}
+.deck-choice .tile b {
+  font-size: 0.92em;
+  line-height: 1.2;
+}
+.deck-choice .tile small {
+  font-size: 0.8em;
+}
+/* Kartenbluff: Varianten etwas flacher, damit Deck und Joker-Schalter in die Spalte passen. */
+.setup-cols.with-deck .tile {
+  padding: 0.5em 0.9em;
+}
+.deck-jokers {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.deck-jokers .chip-btn {
+  white-space: nowrap;
+}
+.setup-actions {
+  align-items: center;
+  gap: 1em;
+}
+.setup-actions .clock-label {
+  align-self: center;
+  margin-right: 0.3em;
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #b9976a;
+}
+/* Sieben oder acht Gäste: kleinere Kacheln, damit alle ohne Scrollen sichtbar bleiben. */
+.guests.many {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45em;
+}
+.guests.many .guest {
+  padding: 0.35em;
+}
+.guests.many .guest .avatar {
+  width: 2.9em;
+}
+.table-card small.full-hits {
+  margin-top: 0.25em;
+  color: #f0d49a;
+}
+.plate-count {
+  font-size: 0.85em;
+  font-weight: 800;
+  color: #f0d49a;
+}
+/* Große Hand: Raster ohne Überlappung, Kachelgröße passt sich Breite und Höhe an. */
+.fan.compact {
+  gap: 1dvh;
+}
+.fan.compact .fan-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), auto);
+  gap: 6px 5px;
+  justify-content: center;
+}
+.tavern .fan.compact .fan-card {
+  width: min(calc((100vw - 32px - (var(--cols) - 1) * 5px) / var(--cols)), calc(44dvh / var(--rows) * 0.69));
+  margin: 0;
+  transform: none;
+  transform-origin: 50% 50%;
+}
+.tavern .fan.compact .fan-card.chosen {
+  transform: translateY(-4px);
+}
+.tavern .fan.compact .fan-card.hit .card-svg {
+  outline: 3px solid #e9b949;
+  outline-offset: 1px;
+  border-radius: 7px;
+}
+.tavern .fan.compact .fan-card.chosen .card-svg {
+  outline: 4px solid var(--hue);
+  outline-offset: 1px;
+}
+.tavern .fan.compact .fan-card.chosen.hit .card-svg {
+  box-shadow: 0 0 0 7px #e9b949;
+}

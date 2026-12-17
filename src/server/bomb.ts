@@ -7,11 +7,12 @@ import {
   introMs,
   maxStrikes,
   penaltyMs,
+  secondsFor,
   stageCount,
-  stageSeconds,
   type BombMove,
   type BombView,
   type Module,
+  type Shape,
 } from "../shared/bomb.ts";
 import { accepts, answer, generate, type Stage, type Task } from "./bombGen.ts";
 
@@ -23,10 +24,40 @@ type Member = {
   holding: boolean;
   offlineSince?: number;
   cooldown: number;
+  // Hat in diesem Zünder schon bestätigt (Code und Tasten erscheinen erst dann am TV).
+  touched: boolean;
 };
 
+// Öffentlicher Zustand eines Moduls: Farben und bestätigte Stellungen, keine Nummern oder Symbole.
+function shapeOf(module: Module, touched: boolean): Shape {
+  if (module.kind === "wires")
+    return {
+      size: module.wires.length,
+      tones: module.wires.map((w) => w.tone),
+      cut: module.wires.flatMap((w, i) => (w.cut ? [i] : [])),
+    };
+  if (module.kind === "switches")
+    return {
+      size: module.switches.length,
+      tones: module.switches.map((s) => s.tone),
+      up: module.switches.map((s) => s.up),
+    };
+  if (module.kind === "code")
+    return {
+      size: module.digits.length,
+      ...(touched ? { code: [...module.digits] } : {}),
+    };
+  return {
+    size: module.keys.length,
+    ...(touched ? { keys: [...module.pressed] } : {}),
+  };
+}
+
 // Prüft eine untrusted Eingabe gegen das eigene Modul und liefert eine saubere Kopie.
-function parse(move: unknown, module: Module): BombMove | undefined {
+function parse(
+  move: unknown,
+  module: Module,
+): Exclude<BombMove, { kind: "hold" }> | undefined {
   if (!move || typeof move !== "object") return;
   const m = move as Record<string, unknown>;
   if (m.kind === "cut" && module.kind === "wires") {
@@ -47,6 +78,17 @@ function parse(move: unknown, module: Module): BombMove | undefined {
       up.every((u) => typeof u === "boolean")
     )
       return { kind: "switches", up: [...up] };
+  }
+  if (m.kind === "keys" && module.kind === "keypad") {
+    const order = m.order;
+    if (
+      Array.isArray(order) &&
+      order.length >= 1 &&
+      order.length <= module.keys.length &&
+      order.every((k) => Number.isInteger(k) && k >= 0 && k < module.keys.length) &&
+      new Set(order).size === order.length
+    )
+      return { kind: "keys", order: [...order] };
   }
   if (m.kind === "code" && module.kind === "code") {
     const digits = m.digits;
@@ -76,6 +118,7 @@ export class Bomb {
   private phaseEnd = 0;
   private left = 0;
   private pausedAt?: number;
+  private pauseReason: BombView["paused"] = false;
   private holdSince?: number;
   private flash?: BombView["flash"];
   private flashes = 0;
@@ -99,6 +142,7 @@ export class Bomb {
       bypassed: false,
       holding: false,
       cooldown: 0,
+      touched: false,
     }));
     this.prepare(performance.now());
     this.timer = setInterval(() => this.tick(), 100);
@@ -109,12 +153,16 @@ export class Bomb {
     const seats = this.members.map((m) => m.seat);
     this.current = generate(this.seed, seats, this.stage, this.hard);
     for (const m of this.members) {
-      m.solved = m.bypassed = m.holding = false;
+      m.solved = m.bypassed = m.holding = m.touched = false;
       m.cooldown = 0;
     }
     this.phase = "intro";
     this.phaseEnd = now + introMs;
-    this.left = stageSeconds[this.stage - 1] * 1000;
+    this.left = this.stageMs();
+  }
+
+  private stageMs() {
+    return secondsFor(this.hard, this.stage) * 1000;
   }
 
   private task(seat: number): Task | undefined {
@@ -136,11 +184,20 @@ export class Bomb {
     if (this.phase === "finished") return;
     const now = performance.now();
     let changed = false;
-    // Ohne Fernseher sind die Regeln unsichtbar: dann pausiert die Bombe.
-    if (!this.online(0)) {
+    // Ohne Fernseher sind die Regeln unsichtbar, ohne Team würde alles überbrückt:
+    // in beiden Fällen pausiert die Bombe.
+    const reason: BombView["paused"] = !this.online(0)
+      ? "host"
+      : this.members.every((m) => !this.online(m.seat))
+        ? "team"
+        : false;
+    if (reason) {
       if (this.pausedAt === undefined) {
         this.pausedAt = now;
         this.holdSince = undefined;
+      }
+      if (this.pauseReason !== reason) {
+        this.pauseReason = reason;
         this.notify();
       }
       return;
@@ -152,11 +209,15 @@ export class Bomb {
       for (const m of this.members)
         if (m.offlineSince !== undefined) m.offlineSince += pause;
       this.pausedAt = undefined;
+      this.pauseReason = false;
       changed = true;
     }
     for (const m of this.members) {
       if (this.online(m.seat)) {
-        m.offlineSince = undefined;
+        if (m.offlineSince !== undefined) {
+          m.offlineSince = undefined;
+          changed = true;
+        }
         continue;
       }
       if (m.holding) {
@@ -164,7 +225,10 @@ export class Bomb {
         this.holdSince = undefined;
         changed = true;
       }
-      m.offlineSince ??= now;
+      if (m.offlineSince === undefined) {
+        m.offlineSince = now;
+        changed = true;
+      }
       if (
         this.phase === "armed" &&
         !m.solved &&
@@ -177,7 +241,7 @@ export class Bomb {
     }
     if (this.phase === "intro" && now >= this.phaseEnd) {
       this.phase = "armed";
-      this.deadline = now + stageSeconds[this.stage - 1] * 1000;
+      this.deadline = now + this.stageMs();
       changed = true;
     } else if (this.phase === "cleared" && now >= this.phaseEnd) {
       this.stage++;
@@ -267,15 +331,18 @@ export class Bomb {
       module.switches.forEach((s, i) => (s.up = parsed.up[i]));
     if (parsed.kind === "code" && module.kind === "code")
       module.digits = parsed.digits;
+    if (parsed.kind === "keys" && module.kind === "keypad")
+      module.pressed = parsed.order;
+    member.touched = true;
     if (accepts(task, this.current.badges, parsed)) {
       member.solved = true;
-      this.flash = { kind: "solved", seat, n: ++this.flashes };
+      this.flash = { kind: "solved", seat, n: ++this.flashes, move: parsed.kind };
       this.advance(now);
     } else {
       this.strikes++;
       this.deadline -= penaltyMs;
       member.cooldown = now + cooldownMs;
-      this.flash = { kind: "strike", seat, n: ++this.flashes };
+      this.flash = { kind: "strike", seat, n: ++this.flashes, move: parsed.kind };
       if (this.strikes >= maxStrikes || this.deadline <= now)
         return this.finish("exploded", now);
     }
@@ -296,7 +363,7 @@ export class Bomb {
       phase: this.phase,
       outcome: this.outcome,
       seconds: Math.ceil(this.remaining(now) / 1000),
-      paused: this.pausedAt !== undefined,
+      paused: this.pauseReason,
       strikes: this.strikes,
       hold: this.holdProgress(now),
       flash: this.flash,
@@ -307,14 +374,17 @@ export class Bomb {
         solved: m.solved,
         bypassed: m.bypassed,
         holding: m.holding,
+        online: this.online(m.seat),
+        shape: shapeOf(this.task(m.seat)!.module, m.touched),
       })),
     };
     if (seat === 0)
       return {
         ...base,
         rules: this.current.tasks.map(({ seat, rule }) => ({ seat, rule })),
+        // Plaketten Abwesender sofort zeigen, damit jede Regel lösbar bleibt (Invariante I1).
         open: this.members
-          .filter((m) => m.bypassed)
+          .filter((m) => m.bypassed || !this.online(m.seat))
           .map((m) => ({
             seat: m.seat,
             badge: { ...this.current.badges.get(m.seat)! },

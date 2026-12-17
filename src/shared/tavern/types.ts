@@ -1,0 +1,201 @@
+// Zur letzten Kugel: gemeinsame Typen für Server, TV und Handy.
+import { fullSeats, type DeckCards, type DeckRank, type Suit, type TableRank } from "./deck.ts";
+import type { Bid } from "./dice.ts";
+
+export type TavernMode = "deck" | "dice" | "poker" | "slots";
+export type DeckVariant = "basic" | "devil" | "chaos";
+export type DiceVariant = "basic" | "traditional";
+export type ClockSetting = 0 | 20 | 30 | 45; // Sekunden pro Zug, 0 = ohne Uhr
+export const clockSettings: readonly ClockSetting[] = [20, 30, 45, 0];
+
+export type TavernSetup = {
+  mode: TavernMode;
+  variant: DeckVariant | DiceVariant;
+  seats: number[];
+  clock: ClockSetting;
+  // Kartenbluff Klassisch: optional echtes 52er-Deck (Standard „classic“), dazu optional zwei Joker.
+  cards?: DeckCards;
+  jokers?: boolean;
+};
+
+// Gilt das echte Deck? Nur im klassischen Kartenbluff.
+export function fullDeckOn(setup: Pick<TavernSetup, "mode" | "variant" | "cards">) {
+  return setup.mode === "deck" && setup.variant === "basic" && setup.cards === "full";
+}
+
+// Was in diesem Stand spielbar ist. Alles andere zeigt die Auswahl als „Bald“.
+export const playable: readonly { mode: TavernMode; variant: string }[] = [
+  { mode: "deck", variant: "basic" },
+  { mode: "deck", variant: "devil" },
+  { mode: "deck", variant: "chaos" },
+  { mode: "dice", variant: "basic" },
+  { mode: "dice", variant: "traditional" },
+];
+export function isPlayable(mode: unknown, variant: unknown) {
+  return playable.some((p) => p.mode === mode && p.variant === variant);
+}
+
+// Tischgrößen je Modus (Spec 2.4). Würfelbluff skaliert bis sechs.
+export const seatLimits: Record<TavernMode, { min: number; max: number }> = {
+  deck: { min: 2, max: 4 },
+  dice: { min: 2, max: 6 },
+  poker: { min: 2, max: 6 },
+  slots: { min: 2, max: 4 },
+};
+// Tischgröße für eine konkrete Einstellung: Das echte Deck reicht für sechs.
+export function tableLimit(setup: Pick<TavernSetup, "mode" | "variant" | "cards">) {
+  return fullDeckOn(setup) ? fullSeats : seatLimits[setup.mode];
+}
+
+export type TavernAction =
+  | { type: "setup"; setup: TavernSetup }
+  | { type: "begin" }
+  | { type: "back" }
+  | { type: "forfeit"; seat: number }
+  | { type: "play"; cards: string[] }
+  | { type: "liar" }
+  | { type: "trigger" }
+  | { type: "aim"; target: number } // Chaos: Ziel wählen und zugleich abdrücken
+  | { type: "bid"; count: number; face: number } // Würfelbluff
+  | { type: "spotOn" }; // Würfelbluff Traditionell: PUNKTGENAU!
+
+export type TavernPhase =
+  | "setup"
+  | "deal"
+  | "turn"
+  | "reveal"
+  | "trigger"
+  | "aim"
+  | "resolve"
+  | "roundEnd"
+  | "finished";
+
+export type BeatKind =
+  | "deal"
+  | "play"
+  | "accuse"
+  | "flip"
+  | "verdict"
+  | "devil"
+  | "chaos"
+  | "aim"
+  | "roll"
+  | "bid"
+  | "lift"
+  | "count"
+  | "drink"
+  | "survive"
+  | "poisoned"
+  | "spin"
+  | "suspense"
+  | "click"
+  | "bang"
+  | "roundEnd"
+  | "victory";
+
+export type Beat = {
+  n: number; // fortlaufend; neues n = neue Animation
+  kind: BeatKind;
+  seat?: number; // Hauptperson, Kameraziel
+  ms: number;
+  elapsed: number; // beim Senden bereits vergangen
+};
+
+export type TavernSeat = {
+  seat: number;
+  name: string;
+  character: number;
+  online: boolean;
+  alive: boolean;
+  out?: "shot" | "poison" | "forfeit";
+  pulls: number; // bisherige Abzüge am eigenen Revolver (Würfelbluff: 0)
+  cards: number; // Handkartenanzahl (Würfelbluff: 0)
+  lives?: number; // Würfelbluff: verbleibende Flaschen bis zum Ausscheiden (2 → 0)
+  dice?: number; // Würfelbluff: Würfel unter dem Becher
+};
+
+export type Card = { id: string; rank: DeckRank; suit?: Suit }; // suit nur im echten Deck
+
+export type DeckEffect = "devil" | "master" | "chaos";
+
+export type Shot = {
+  shooter: number;
+  // Ziel: beim Selbstschuss sofort öffentlich, beim Schuss auf Gegner erst ab Beat „aim“ der Auflösung.
+  target?: number;
+  result?: "click" | "bang";
+  chamber?: number; // 1–6, nur bei „bang“
+};
+
+export type DeckTable = {
+  tableRank: TableRank;
+  pile: number; // verdeckt liegende Karten dieser Runde, inklusive letztem Zug
+  full?: { hits: number; jokers: number }; // nur im echten Deck: echte Treffer und Joker im Spiel
+  last?: { seat: number; count: number };
+  reveal?: {
+    seat: number;
+    accuser: number;
+    forced: boolean;
+    count: number;
+    cards?: DeckRank[]; // ab Beat „flip“
+    suits?: (Suit | null)[]; // echtes Deck: Farben passend zu `cards` (Joker: null)
+    truthful?: boolean; // ab Beat „verdict“ (nicht bei Sonderkarten)
+    effect?: DeckEffect; // ab Beat „flip“: aufgedeckte Sonderkarte
+  };
+  shots?: Shot[];
+};
+
+export type DiceTable = {
+  total: number; // Würfel im Spiel
+  bid?: Bid & { seat: number };
+  history: (Bid & { seat: number })[]; // Gebote dieser Runde
+  reveal?: {
+    call: "liar" | "spotOn";
+    caller: number;
+    bid: Bid & { seat: number };
+    dice?: { seat: number; faces: number[] }[]; // erst ab Beat „lift“
+    counted?: number; // läuft mit den Beats „count“ hoch
+    result?: number; // Endzählung, ab Beat „verdict“
+    drinkers?: number[]; // ab Beat „verdict“
+  };
+};
+
+export type Legal = {
+  play?: { min: number; max: number; devilAlone?: boolean };
+  liar?: boolean;
+  forcedLiar?: boolean;
+  trigger?: boolean;
+  aim?: number[]; // Chaos: erlaubte Ziele
+  bid?: { min: Bid; maxCount: number }; // Würfelbluff: kleinstes gültiges Gebot
+  spotOn?: boolean;
+};
+
+export type TavernView = {
+  id: string;
+  mode: TavernMode;
+  variant: DeckVariant | DiceVariant;
+  phase: TavernPhase;
+  round: number;
+  turn: number;
+  paused: boolean;
+  seats: TavernSeat[];
+  actors: number[];
+  clock?: { left: number; total: number };
+  autopilot?: number;
+  beat?: Beat;
+  deck?: DeckTable;
+  dice?: DiceTable;
+  winner?: number | null;
+  forfeitable?: number[]; // nur Host: dürfen aufgeben gelassen werden
+  setup?: TavernSetup & {
+    candidates: { seat: number; name: string; character: number; online: boolean }[];
+  };
+  // Nur am Handy, nur die eigenen Daten:
+  me?: {
+    seat: number;
+    spectator: boolean;
+    hand?: Card[];
+    legal: Legal;
+    aim?: number; // eigenes gewähltes Ziel (nur für den Schützen sichtbar)
+    dice?: number[]; // Würfelbluff: eigene Augen unter dem Becher
+  };
+};

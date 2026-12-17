@@ -121,6 +121,64 @@ export function Code({ module, locked, commit }: Props<"code">) {
   );
 }
 
+// Lage der vier Tasten (2 × 2), für Lösungstexte am TV.
+export const keyPlaces = ["oben links", "oben rechts", "unten links", "unten rechts"];
+
+// Antippen hängt die Taste an die Folge an, nochmals Antippen nimmt sie heraus.
+export function Keypad({ module, locked, commit }: Props<"keypad">) {
+  const [order, setOrder] = useState<number[]>([]);
+  return (
+    <div className="module">
+      <div className="keypad">
+        {module.keys.map((symbol, i) => {
+          const at = order.indexOf(i);
+          return (
+            <button
+              key={i}
+              className={"key" + (at >= 0 ? " on" : "")}
+              disabled={locked}
+              aria-pressed={at >= 0}
+              aria-label={symbols[symbol] + (at >= 0 ? ", Platz " + (at + 1) : "")}
+              onClick={() =>
+                setOrder(at >= 0 ? order.filter((k) => k !== i) : [...order, i])
+              }
+            >
+              <Glyph id={symbol} />
+              <strong>{symbols[symbol]}</strong>
+              {at >= 0 && (
+                <span className="key-at" aria-hidden="true">
+                  {at + 1}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <p className="key-line" aria-live="polite">
+        {order.length
+          ? order.map((k) => symbols[module.keys[k]]).join(" → ")
+          : "Tippe die Symbole in der richtigen Reihenfolge."}
+      </p>
+      <div className="key-actions">
+        <button
+          className="reset"
+          disabled={locked || !order.length}
+          onClick={() => setOrder([])}
+        >
+          Löschen
+        </button>
+        <button
+          className="confirm"
+          disabled={locked || !order.length}
+          onClick={() => commit({ kind: "keys", order })}
+        >
+          Eingeben
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Hold({
   holding,
   locked,

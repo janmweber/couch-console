@@ -1,9 +1,11 @@
 import { categories } from "../shared/protocol.ts";
+import { Platformer } from "./platformer.ts";
 import { Hunt } from "./hunt.ts";
 import { isCharacter } from "../shared/protocol.ts";
 import { Quiz } from "./quiz.ts";
 import { Duel } from "./duel.ts";
 import { Bomb } from "./bomb.ts";
+import { Tavern } from "./tavern/tavern.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -19,7 +21,9 @@ type Session = {
   connection?: Connection;
 };
 type Room = {
+  platformer?: Platformer;
   bomb?: Bomb;
+  tavern?: Tavern;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -116,7 +120,9 @@ export function attachLobby(
     return seat === 0
       ? {
           role: "host",
+          platformer: room.platformer?.view(seat),
           bomb: room.bomb?.view(seat),
+          tavern: room.tavern?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -127,7 +133,9 @@ export function attachLobby(
         }
       : {
           role: "player",
+          platformer: room.platformer?.view(seat),
           bomb: room.bomb?.view(seat),
+          tavern: room.tavern?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -193,6 +201,7 @@ export function attachLobby(
       const previous = session.connection;
       session.connection = socket;
       previous?.disconnect(true);
+      session.room.platformer?.connectionChanged(session.seat);
       reply({ token, view: view(session) });
       update(session.room);
     });
@@ -200,7 +209,7 @@ export function attachLobby(
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.quiz || room.duel || room.hunt || room.bomb) return;
+      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern) return;
       active.character = value;
       update(room);
     });
@@ -208,13 +217,15 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous =
-        room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb;
+        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern;
       if (
         (previous?.id ?? null) !== previousId ||
         (previous && previous.phase !== "finished")
       )
         return;
       if (kind === "lobby") {
+        delete room.platformer;
+        delete room.tavern;
         delete room.bomb;
         delete room.hunt;
         delete room.quiz;
@@ -223,15 +234,59 @@ export function attachLobby(
         return;
       }
       if (
+        kind !== "platformer" &&
         kind !== "hunt" &&
         kind !== "quiz" &&
         kind !== "estimate" &&
         kind !== "duel" &&
-        kind !== "bomb"
+        kind !== "bomb" &&
+        kind !== "tavern"
       )
         return;
       const players = room.members.slice(1).filter((p) => p.connection);
+      if (kind === "platformer") {
+        if (players.length !== 1) return;
+        delete room.tavern;
+        delete room.bomb;
+        delete room.hunt;
+        delete room.quiz;
+        delete room.duel;
+        room.platformer = new Platformer(
+          players[0].seat,
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+        );
+        update(room);
+        return;
+      }
       if (players.length < 2) return;
+      if (kind === "hunt" && players.length > 5) return;
+      if (
+        (kind === "quiz" || kind === "estimate" || kind === "duel") &&
+        topics !== undefined &&
+        (!Array.isArray(topics) ||
+          topics.length > categories.length ||
+          new Set(topics).size !== topics.length ||
+          !topics.every((t) => categories.includes(t)))
+      )
+        return;
+      delete room.platformer;
+      if (kind === "tavern") {
+        const previousSetup = room.tavern?.setup;
+        delete room.bomb;
+        delete room.hunt;
+        delete room.quiz;
+        delete room.duel;
+        room.tavern = new Tavern(
+          players,
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+          previousSetup,
+        );
+        update(room);
+        return;
+      }
+      delete room.tavern;
       if (kind === "bomb") {
         delete room.hunt;
         delete room.quiz;
@@ -247,7 +302,6 @@ export function attachLobby(
       }
       delete room.bomb;
       if (kind === "hunt") {
-        if (players.length > 5) return;
         const prev = room.hunt?.members;
         const next =
           prev?.slice(1).find((m) => players.some((p) => p.seat === m.seat)) ??
@@ -263,14 +317,6 @@ export function attachLobby(
         update(room);
         return;
       }
-      if (
-        topics !== undefined &&
-        (!Array.isArray(topics) ||
-          topics.length > categories.length ||
-          new Set(topics).size !== topics.length ||
-          !topics.every((t) => categories.includes(t)))
-      )
-        return;
       const previousQuiz = room.quiz;
       delete room.hunt;
       delete room.duel;
@@ -285,6 +331,21 @@ export function attachLobby(
         );
       else room.duel = new Duel(players, () => update(room));
       update(room);
+    });
+    socket.on("platformer", (id, command) => {
+      if (active?.connection !== socket || active.seat !== 0) return;
+      const room = active.room;
+      const game = room.platformer;
+      if (!game || game.id !== id || game.phase !== "brief") return;
+      if (command === "begin") game.begin();
+      if (command === "back") {
+        delete room.platformer;
+        update(room);
+      }
+    });
+    socket.on("platformerInput", (id, attempt, mask) => {
+      if (active?.connection !== socket) return;
+      active.room.platformer?.input(active.seat, id, attempt, mask);
     });
     socket.on("hunt", (id, cmd, value) => {
       if (active?.connection !== socket || active.seat !== 0) return;
@@ -315,6 +376,22 @@ export function attachLobby(
       if (active?.connection === socket && active.seat)
         active.room.bomb?.move(active.seat, id, stage, move);
     });
+    socket.on("tavern", (id, turn, action) => {
+      if (active?.connection !== socket) return;
+      const room = active.room,
+        game = room.tavern;
+      if (!game || game.id !== id) return;
+      if (
+        active.seat === 0 &&
+        game.phase === "setup" &&
+        (action as { type?: unknown } | null)?.type === "back"
+      ) {
+        delete room.tavern;
+        update(room);
+        return;
+      }
+      game.act(active.seat, turn, action);
+    });
     socket.on("press", (id, round) => {
       if (active?.connection === socket)
         active.room.duel?.press(active.seat, id, round);
@@ -323,6 +400,7 @@ export function attachLobby(
       if (active?.connection !== socket) return;
       active.room.hunt?.input(active.seat, 0, 0, false);
       active.connection = undefined;
+      active.room.platformer?.connectionChanged(active.seat);
       update(active.room);
     });
   });

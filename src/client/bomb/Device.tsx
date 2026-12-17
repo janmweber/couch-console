@@ -1,5 +1,5 @@
 import { bars, lit } from "../duel/Clock.tsx";
-import { stageSeconds, type BombView } from "../../shared/bomb.ts";
+import { secondsFor, type BombView } from "../../shared/bomb.ts";
 
 const ink = "#221c34";
 // Zündschnur als quadratische Bézierkurve: der Funke wandert zur Bombe.
@@ -39,7 +39,7 @@ export function Digits({ text, label }: { text: string; label: string }) {
 }
 
 export function Device({ game }: { game: BombView }) {
-  const total = stageSeconds[game.stage - 1];
+  const total = secondsFor(game.hard, game.stage);
   const share = Math.max(0, Math.min(1, game.seconds / total));
   const done = game.phase === "finished";
   const safe = game.outcome === "defused" || game.phase === "cleared";
