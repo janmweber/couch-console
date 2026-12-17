@@ -13,10 +13,11 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const [, , outDir = path.join(os.tmpdir(), "couch-tavern-browser"), variant = "basic"] = process.argv;
-if (!["basic", "devil", "chaos", "dice", "dice-trad"].includes(variant))
-  throw Error("Variante: basic | devil | chaos | dice | dice-trad");
+if (!["basic", "devil", "chaos", "dice", "dice-trad", "full"].includes(variant))
+  throw Error("Variante: basic | devil | chaos | dice | dice-trad | full");
 // Würfelbluff: großer Tisch mit sechs Gästen, eine siebte Person schaut zu.
 const dice = variant.startsWith("dice");
+const full = variant === "full"; // Kartenbluff mit echtem 52er-Deck, sechs am Tisch, zwei Joker
 const base = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const chromePath =
   process.env.CHROME ??
@@ -148,7 +149,7 @@ try {
   await host.click("Raum erstellen");
   await host.until(`/^[A-Z]{5}$/.test(document.querySelector(".invite h1")?.textContent ?? "")`);
   const code = await host.ev(`document.querySelector(".invite h1").textContent`);
-  const names = dice ? ["Ada", "Ben", "Cem", "Dana", "Eli", "Fynn", "Gül"] : ["Ada", "Ben", "Cem", "Dana"];
+  const names = dice || full ? ["Ada", "Ben", "Cem", "Dana", "Eli", "Fynn", "Gül"] : ["Ada", "Ben", "Cem", "Dana"];
   const players = [];
   for (const [i, name] of names.entries()) {
     const p = await page(name, 390, 844, true);
@@ -176,12 +177,37 @@ try {
       await sleep(250);
     }
     await host.until(`document.body.textContent.includes("Am Tisch 6/6")`);
+  } else if (full) {
+    const chip = async (label) => {
+      await host.ev(`[...document.querySelectorAll(".deck-choice .tile, .deck-jokers .chip-btn")].find(b => b.textContent.includes(${JSON.stringify(label)})).click(), true`);
+      await sleep(250);
+    };
+    await chip("Echtes Deck");
+    await host.until(`document.body.textContent.includes("Am Tisch 4/6")`);
+    for (const name of ["Eli", "Fynn"]) {
+      await guest(name);
+      await sleep(250);
+    }
+    await host.until(`document.body.textContent.includes("Am Tisch 6/6")`);
+    // Zurück auf Klassisch: Eli und Fynn gehen an den Tresen.
+    await chip("Klassisch");
+    await host.until(`document.body.textContent.includes("Am Tisch 4/4")`);
+    await host.shot("01-tv-setup-classic");
+    await chip("Echtes Deck");
+    await host.until(`document.body.textContent.includes("Am Tisch 4/6")`);
+    for (const name of ["Eli", "Fynn"]) {
+      await guest(name);
+      await sleep(250);
+    }
+    await host.until(`document.body.textContent.includes("Am Tisch 6/6")`);
+    await chip("+2 Joker");
+    await host.until(`document.body.textContent.includes("Am Tisch 6/6") && document.body.textContent.includes("+2 Joker: an")`);
   } else {
     // Dana an den Tresen: schaut zu.
     await guest("Dana");
     await host.until(`document.body.textContent.includes("Am Tisch 3/4")`);
   }
-  if (!dice && variant !== "basic") {
+  if (!dice && !full && variant !== "basic") {
     const label = { devil: "Teufelskarte", chaos: "Chaos" }[variant];
     await host.ev(`[...document.querySelectorAll(".tile")].find(b => b.textContent.includes(${JSON.stringify(label)})).click(), true`);
     await host.until(`[...document.querySelectorAll(".tile[aria-pressed=true]")].some(b => b.textContent.includes(${JSON.stringify(label)}))`);
@@ -190,7 +216,7 @@ try {
   await players[0].shot("02-pad-setup");
   await host.click("Runde geben");
   await host.until(`!!document.querySelector(".tv-stage")`);
-  const live = await host.until(`!!document.querySelector(".tv-stage.live")`, dice ? 45000 : 15000).then(
+  const live = await host.until(`!!document.querySelector(".tv-stage.live")`, dice || full ? 45000 : 15000).then(
     () => true,
     () => false,
   );
@@ -208,7 +234,7 @@ try {
   };
   let plays = 0;
   let specialLast = false;
-  const deadline = Date.now() + 6 * 60_000;
+  const deadline = Date.now() + (full ? 12 : 6) * 60_000;
   while (tv().phase !== "finished") {
     if (Date.now() > deadline) throw Error("Partie endet nicht");
     const g = tv();
@@ -251,7 +277,7 @@ try {
       const me = pad.view().tavern.me;
       // Varianten: Sonderkarten bevorzugt legen und sofort anzweifeln, damit ihre Wirkung sicher vorkommt.
       const special = (me.hand ?? []).findIndex((c) => ["devil", "master", "chaos"].includes(c.rank));
-      if (me.legal.forcedLiar || (me.legal.liar && g.deck.last && (plays % 3 === 2 || specialLast))) {
+      if (me.legal.forcedLiar || (me.legal.liar && g.deck.last && (plays % (full ? 2 : 3) === (full ? 1 : 2) || specialLast))) {
         await once("pad-liar", () => pad.shot("04-pad-before-liar"));
         await pad.click("LÜGNER");
         specialLast = false;
@@ -339,6 +365,7 @@ try {
     dice ? "· Flaschen voll" : "· Abzüge zurückgesetzt",
     tv().seats.every((s) => (dice ? s.lives === 2 : s.pulls === 0)),
   );
+  if (full) console.log("Revanche: echtes Deck", JSON.stringify(tv().deck?.full), "· Plätze", tv().seats.length);
   // Im Fallback-Teil ist WebGL absichtlich abgeschaltet; diese Meldung von Three.js ist erwartet.
   const real = logs.filter((l) => !l.includes("Error creating WebGL context"));
   console.log("Fehler im Browser:", real.length ? real : "keine");

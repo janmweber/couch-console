@@ -7,7 +7,7 @@ import { Drum } from "./Drum.tsx";
 import { AimPad } from "./AimPad.tsx";
 import { Fan } from "./Peek.tsx";
 import { TriggerPad } from "./TriggerPad.tsx";
-import { headline, seatColor, seatName, tableWord, useFresh } from "./util.ts";
+import { fullTableLine, headline, seatColor, seatName, tableWord, useFresh } from "./util.ts";
 
 export function DeckPad({
   game,
@@ -52,7 +52,7 @@ export function DeckPad({
         <h1>{title}</h1>
         <p className="pad-big">Du schaust zu</p>
         <p>Bei der nächsten Partie bist du dabei.</p>
-        {game.deck && <p className="chip">Tisch: {tableWord(game)}</p>}
+        {game.deck && <p className="chip">{game.deck.full ? fullTableLine(game) : "Tisch: " + tableWord(game)}</p>}
         <p aria-live="polite">{news.big ? news.big + " · " : ""}{news.line}</p>
       </div>
     );
@@ -113,7 +113,7 @@ export function DeckPad({
         {reveal?.cards && (
           <div className="revealed">
             {reveal.cards.map((r, i) => (
-              <CardFace key={i} rank={r} />
+              <CardFace key={i} rank={r} suit={reveal.suits?.[i]} />
             ))}
           </div>
         )}
@@ -132,6 +132,7 @@ export function DeckPad({
           hand={hand}
           selected={selected}
           enabled={myTurn && !!legal.play && enabled}
+          table={game.deck?.full ? game.deck.tableRank : undefined}
           toggle={(id) =>
             setSelected((s) => {
               if (s.includes(id)) return s.filter((x) => x !== id);

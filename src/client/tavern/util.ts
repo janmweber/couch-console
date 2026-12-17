@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { TavernView } from "../../shared/tavern/types.ts";
 import { bidText, faceWords } from "../../shared/tavern/dice.ts";
-import { rankNames } from "../../shared/tavern/text.ts";
+import { rankNames, rankPlurals, suitNames } from "../../shared/tavern/text.ts";
 import { colors } from "../duel/Booths.tsx";
 
 export function seatName(game: TavernView, seat: number | undefined) {
@@ -16,6 +16,20 @@ export function seatColor(game: TavernView, seat: number) {
 
 export function tableWord(game: TavernView) {
   return game.deck ? rankNames[game.deck.tableRank].toUpperCase() : "";
+}
+
+// Echtes Deck: „Tisch: KÖNIGE · 4 im Deck“ (Joker zählen mit).
+export function fullTableLine(game: TavernView) {
+  const full = game.deck?.full;
+  if (!full) return "";
+  return (
+    "Tisch: " +
+    rankPlurals[game.deck!.tableRank].toUpperCase() +
+    " · " +
+    full.hits +
+    " im Deck" +
+    (full.jokers ? " + " + full.jokers + " Joker" : "")
+  );
 }
 
 // Reagiert nur auf neue Werte, nicht auf den Stand beim (Neu-)Laden.
@@ -46,7 +60,9 @@ export function headline(game: TavernView): News {
     case "deal":
       return {
         big: "Runde " + game.round,
-        line: tableWord(game) + "-Tisch · je " + (game.variant === "chaos" ? "3 Karten · 1 pro Zug" : "5 Karten"),
+        line: deck?.full
+          ? fullTableLine(game) + " · alle " + (52 + deck.full.jokers) + " Karten verteilt"
+          : tableWord(game) + "-Tisch · je " + (game.variant === "chaos" ? "3 Karten · 1 pro Zug" : "5 Karten"),
       };
     case "turn": {
       const actor = game.actors[0];
@@ -71,7 +87,7 @@ export function headline(game: TavernView): News {
       if (reveal.effect === "master" && beat?.kind === "verdict")
         return { big: "MEISTER", line: name(reveal.seat) + " wählt ein Ziel", tone: "gold" };
       if (reveal.truthful === undefined)
-        return { line: name(reveal.seat) + " legte: " + (reveal.cards ?? []).map((c) => rankNames[c]).join(", ") };
+        return { line: name(reveal.seat) + " legte: " + (reveal.cards ?? []).map((c, i) => (reveal.suits?.[i] ? suitNames[reveal.suits[i]!] + " " : "") + rankNames[c]).join(", ") };
       if (game.variant === "chaos")
         return reveal.truthful
           ? { big: "WAHR", line: name(reveal.seat) + " darf auf einen Gegner schießen", tone: "gold" }

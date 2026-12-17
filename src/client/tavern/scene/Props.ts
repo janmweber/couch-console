@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { DeckRank } from "../../../shared/tavern/deck.ts";
+import type { DeckRank, Suit } from "../../../shared/tavern/deck.ts";
 import type { Kit } from "../../hunt/models.ts";
 import { cardBack, cardFront, dieFace, glow, poisonLabel } from "./Textures.ts";
 
@@ -8,18 +8,20 @@ export function cardKit() {
   const geometry = new T.BoxGeometry(0.42, 0.012, 0.6);
   const edge = new T.MeshLambertMaterial({ color: "#d9cdb1" });
   const back = new T.MeshLambertMaterial({ map: cardBack() });
-  const fronts = new Map<DeckRank, T.MeshLambertMaterial>();
-  function front(rank: DeckRank) {
-    if (!fronts.has(rank)) fronts.set(rank, new T.MeshLambertMaterial({ map: cardFront(rank) }));
-    return fronts.get(rank)!;
+  // Zwischenspeicher je Rang (und Farbe im echten Deck): höchstens 52 + Sonderkarten, beim Verlassen freigegeben.
+  const fronts = new Map<string, T.MeshLambertMaterial>();
+  function front(rank: DeckRank, suit?: Suit | null) {
+    const key = suit ? rank + ":" + suit : rank;
+    if (!fronts.has(key)) fronts.set(key, new T.MeshLambertMaterial({ map: cardFront(rank, suit) }));
+    return fronts.get(key)!;
   }
   return {
     card() {
       // Reihenfolge der Box-Seiten: +x, −x, +y, −y, +z, −z
       return new T.Mesh(geometry, [edge, edge, back, back, edge, edge]);
     },
-    show(mesh: T.Mesh, rank?: DeckRank) {
-      (mesh.material as T.Material[])[3] = rank ? front(rank) : back;
+    show(mesh: T.Mesh, rank?: DeckRank, suit?: Suit | null) {
+      (mesh.material as T.Material[])[3] = rank ? front(rank, suit) : back;
     },
     // Großer Tischaufsteller mit Vorderseite nach vorn.
     stand(rank: DeckRank) {

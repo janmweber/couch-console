@@ -1,8 +1,20 @@
-import type { DeckRank } from "../../shared/tavern/deck.ts";
-import { rankLetters, rankNames } from "../../shared/tavern/text.ts";
+import type { DeckRank, Suit } from "../../shared/tavern/deck.ts";
+import { rankLetters, rankNames, redSuit, suitNames, suitSymbols } from "../../shared/tavern/text.ts";
 
 // Eigene Kartengestaltung (Handy und HUD). Die 3D-Texturen folgen demselben Entwurf.
+// Echtes Deck: Farbe kommt von der Kartenfarbe (rot/schwarz), siehe `suitColor`.
+const plain = "#1d1a17";
 export const cardColors: Record<DeckRank, string> = {
+  "2": plain,
+  "3": plain,
+  "4": plain,
+  "5": plain,
+  "6": plain,
+  "7": plain,
+  "8": plain,
+  "9": plain,
+  "10": plain,
+  jack: plain,
   ace: "#a3262f",
   king: "#27406f",
   queen: "#6a2a73",
@@ -78,7 +90,34 @@ function Mark({ rank }: { rank: DeckRank }) {
   );
 }
 
-export function CardFace({ rank }: { rank: DeckRank }) {
+export const suitColor = (suit: Suit) => (redSuit(suit) ? "#a3262f" : plain);
+
+// Karte des echten Decks: Wert und Farbsymbol in den Ecken, großes Symbol in der Mitte.
+function SuitFace({ rank, suit }: { rank: DeckRank; suit: Suit }) {
+  const c = suitColor(suit);
+  const letter = rankLetters[rank];
+  const sym = suitSymbols[suit];
+  const wide = letter.length > 1;
+  return (
+    <svg className="card-svg" viewBox="0 0 60 84" role="img" aria-label={suitNames[suit] + " " + rankNames[rank]}>
+      <rect x="1" y="1" width="58" height="82" rx="6" fill="#f4ead2" stroke="#3b2a1a" strokeWidth="1.5" />
+      <rect x="4.5" y="4.5" width="51" height="75" rx="3.5" fill="none" stroke={c} strokeWidth="0.8" opacity=".5" />
+      <g fill={c} fontFamily="Georgia, serif" fontWeight="900">
+        <text x="8.5" y="15" fontSize={wide ? 9.5 : 11} textAnchor="middle">{letter}</text>
+        <text x="8.5" y="24" fontSize="9" textAnchor="middle">{sym}</text>
+        <g transform="rotate(180 30 42)">
+          <text x="8.5" y="15" fontSize={wide ? 9.5 : 11} textAnchor="middle">{letter}</text>
+          <text x="8.5" y="24" fontSize="9" textAnchor="middle">{sym}</text>
+        </g>
+        <text x="31" y="44" fontSize={wide ? 22 : 26} textAnchor="middle">{letter}</text>
+        <text x="31" y="66" fontSize="20" textAnchor="middle">{sym}</text>
+      </g>
+    </svg>
+  );
+}
+
+export function CardFace({ rank, suit }: { rank: DeckRank; suit?: Suit | null }) {
+  if (suit) return <SuitFace rank={rank} suit={suit} />;
   const c = cardColors[rank];
   return (
     <svg className="card-svg" viewBox="0 0 60 84" role="img" aria-label={rankNames[rank]}>

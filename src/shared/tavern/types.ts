@@ -1,5 +1,5 @@
 // Zur letzten Kugel: gemeinsame Typen für Server, TV und Handy.
-import type { DeckRank, TableRank } from "./deck.ts";
+import { fullSeats, type DeckCards, type DeckRank, type Suit, type TableRank } from "./deck.ts";
 import type { Bid } from "./dice.ts";
 
 export type TavernMode = "deck" | "dice" | "poker" | "slots";
@@ -13,7 +13,15 @@ export type TavernSetup = {
   variant: DeckVariant | DiceVariant;
   seats: number[];
   clock: ClockSetting;
+  // Kartenbluff Klassisch: optional echtes 52er-Deck (Standard „classic“), dazu optional zwei Joker.
+  cards?: DeckCards;
+  jokers?: boolean;
 };
+
+// Gilt das echte Deck? Nur im klassischen Kartenbluff.
+export function fullDeckOn(setup: Pick<TavernSetup, "mode" | "variant" | "cards">) {
+  return setup.mode === "deck" && setup.variant === "basic" && setup.cards === "full";
+}
 
 // Was in diesem Stand spielbar ist. Alles andere zeigt die Auswahl als „Bald“.
 export const playable: readonly { mode: TavernMode; variant: string }[] = [
@@ -34,6 +42,10 @@ export const seatLimits: Record<TavernMode, { min: number; max: number }> = {
   poker: { min: 2, max: 6 },
   slots: { min: 2, max: 4 },
 };
+// Tischgröße für eine konkrete Einstellung: Das echte Deck reicht für sechs.
+export function tableLimit(setup: Pick<TavernSetup, "mode" | "variant" | "cards">) {
+  return fullDeckOn(setup) ? fullSeats : seatLimits[setup.mode];
+}
 
 export type TavernAction =
   | { type: "setup"; setup: TavernSetup }
@@ -102,7 +114,7 @@ export type TavernSeat = {
   dice?: number; // Würfelbluff: Würfel unter dem Becher
 };
 
-export type Card = { id: string; rank: DeckRank };
+export type Card = { id: string; rank: DeckRank; suit?: Suit }; // suit nur im echten Deck
 
 export type DeckEffect = "devil" | "master" | "chaos";
 
@@ -117,6 +129,7 @@ export type Shot = {
 export type DeckTable = {
   tableRank: TableRank;
   pile: number; // verdeckt liegende Karten dieser Runde, inklusive letztem Zug
+  full?: { hits: number; jokers: number }; // nur im echten Deck: echte Treffer und Joker im Spiel
   last?: { seat: number; count: number };
   reveal?: {
     seat: number;
@@ -124,6 +137,7 @@ export type DeckTable = {
     forced: boolean;
     count: number;
     cards?: DeckRank[]; // ab Beat „flip“
+    suits?: (Suit | null)[]; // echtes Deck: Farben passend zu `cards` (Joker: null)
     truthful?: boolean; // ab Beat „verdict“ (nicht bei Sonderkarten)
     effect?: DeckEffect; // ab Beat „flip“: aufgedeckte Sonderkarte
   };

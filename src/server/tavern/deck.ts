@@ -1,9 +1,16 @@
 import {
   effectOf,
+  fullDeck,
+  fullHits,
+  fullRanks,
+  shares,
+  suits,
   truthful,
   variantRules,
+  type DeckCards,
   type DeckRank,
   type Effect,
+  type Suit,
   type TableRank,
 } from "../../shared/tavern/deck.ts";
 import {
@@ -58,6 +65,11 @@ type ShotState = {
 };
 
 const rankOrder: DeckRank[] = ["ace", "king", "queen", "joker", "devil", "master", "chaos"];
+// Echtes Deck: nach Wert (2 … Ass), dann Farbe; Joker ans Ende.
+const fullValue = (c: Card) => (c.rank === "joker" ? 99 : fullRanks.indexOf(c.rank as TableRank));
+function fullOrder(a: Card, b: Card) {
+  return fullValue(a) - fullValue(b) || suits.indexOf(a.suit!) - suits.indexOf(b.suit!);
+}
 
 // Kartenbluff (Klassisch, Teufelskarte, Chaos). Alle Eingaben sind bereits auf Spiel-ID und Zugzähler geprüft.
 export class DeckGame {
@@ -78,6 +90,7 @@ export class DeckGame {
     accuser: number;
     forced: boolean;
     cards: DeckRank[];
+    suits?: (Suit | null)[];
     flipped: boolean;
     judged: boolean;
     truthful: boolean;
@@ -92,6 +105,9 @@ export class DeckGame {
   private readonly rng: Rng;
   private readonly clockMs: number;
   readonly variant: DeckVariant;
+  // Echtes 52er-Deck (nur Klassisch): komplett verteilt, fester zufälliger Tischwert je Runde.
+  readonly full: boolean;
+  readonly jokers: boolean;
 
   constructor(
     players: { seat: number; name: string; character: number }[],
@@ -102,9 +118,13 @@ export class DeckGame {
       rng: Rng;
       clockMs: number;
       variant?: DeckVariant;
+      cards?: DeckCards;
+      jokers?: boolean;
     },
   ) {
     this.variant = options.variant ?? "basic";
+    this.full = this.variant === "basic" && options.cards === "full";
+    this.jokers = this.full && !!options.jokers;
     this.director = options.director;
     this.notify = options.notify;
     this.online = options.online;
@@ -148,6 +168,14 @@ export class DeckGame {
     this.reveal = undefined;
     this.shots = undefined;
     this.pile = 0;
+    if (this.full) this.dealFull();
+    else this.dealClassic();
+    this.director.play([{ kind: "deal", ms: dealMs }], () =>
+      this.startTurn(this.starter),
+    );
+  }
+
+  private dealClassic() {
     const rules = variantRules[this.variant];
     this.tableRank = rules.ranks[this.rng.int(rules.ranks.length)];
     const ranks = shuffle(this.rng, rules.deck());
@@ -166,9 +194,29 @@ export class DeckGame {
         (a, b) => rankOrder.indexOf(a.rank) - rankOrder.indexOf(b.rank),
       );
     }
-    this.director.play([{ kind: "deal", ms: dealMs }], () =>
-      this.startTurn(this.starter),
+  }
+
+  // Echtes Deck: alle Karten gemischt und reihum komplett verteilt, ab dem Startspieler je eine mehr.
+  private dealFull() {
+    this.tableRank = fullRanks[this.rng.int(fullRanks.length)];
+    const cards = shuffle(this.rng, fullDeck(this.jokers));
+    const ids = shuffle(
+      this.rng,
+      cards.map((_, i) => i),
     );
+    const start = this.order.indexOf(this.starter);
+    const players = this.order
+      .map((_, i) => this.order[(start + i) % this.order.length])
+      .filter(this.alive);
+    const count = shares(cards.length, players.length);
+    for (const s of this.sits) s.hand = [];
+    let k = 0;
+    players.forEach((seat, i) => {
+      const s = this.sit(seat)!;
+      for (let j = 0; j < count[i]; j++, k++)
+        s.hand.push({ id: this.round + "." + ids[k], rank: cards[k].rank, suit: cards[k].suit });
+      s.hand.sort(fullOrder);
+    });
   }
 
   private startTurn(seat: number) {
@@ -272,6 +320,7 @@ export class DeckGame {
       accuser,
       forced,
       cards,
+      suits: this.full ? last.cards.map((c) => c.suit ?? null) : undefined,
       flipped: false,
       judged: false,
       truthful: truthful(cards, this.tableRank),
@@ -502,6 +551,7 @@ export class DeckGame {
     return {
       tableRank: this.tableRank,
       pile: this.pile,
+      full: this.full ? { hits: fullHits, jokers: this.jokers ? 2 : 0 } : undefined,
       last: this.last && { seat: this.last.seat, count: this.last.cards.length },
       reveal: r && {
         seat: r.seat,
@@ -509,6 +559,7 @@ export class DeckGame {
         forced: r.forced,
         count: r.cards.length,
         cards: r.flipped ? [...r.cards] : undefined,
+        suits: r.flipped && r.suits ? [...r.suits] : undefined,
         truthful: r.judged && !r.effect ? r.truthful : undefined,
         effect: r.flipped ? r.effect : undefined,
       },
@@ -540,7 +591,7 @@ export class DeckGame {
   }
 
   hand(seat: number): Card[] | undefined {
-    return this.sit(seat)?.hand.map((c) => ({ id: c.id, rank: c.rank }));
+    return this.sit(seat)?.hand.map((c) => (c.suit ? { id: c.id, rank: c.rank, suit: c.suit } : { id: c.id, rank: c.rank }));
   }
 
   legal(seat: number): Legal {

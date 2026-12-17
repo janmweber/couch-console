@@ -6,7 +6,8 @@ import {
   type ClockSetting,
   type DeckVariant,
   type DiceVariant,
-  seatLimits,
+  fullDeckOn,
+  tableLimit,
   type TavernPhase,
   type TavernSetup,
   type TavernView,
@@ -48,14 +49,19 @@ export class Tavern {
     this.rng = rng;
     this.director = new Director(notify);
     const mode = previous?.mode ?? "deck";
-    const limit = seatLimits[mode];
+    const variant = previous?.variant ?? "basic";
+    // Standard bleibt das klassische 20er-Deck; eine Revanche übernimmt die Wahl.
+    const cards = fullDeckOn({ mode, variant, cards: previous?.cards }) ? "full" : "classic";
+    const limit = tableLimit({ mode, variant, cards });
     const kept =
       previous?.seats.filter((s) => this.candidates.some((c) => c.seat === s)).slice(0, limit.max) ?? [];
     this.setup = {
       mode,
-      variant: previous?.variant ?? "basic",
+      variant,
       clock: previous?.clock ?? 30,
       seats: kept.length >= limit.min ? kept : this.candidates.slice(0, limit.max).map((c) => c.seat),
+      cards,
+      jokers: cards === "full" && !!previous?.jokers,
     };
   }
 
@@ -98,24 +104,36 @@ export class Tavern {
     if (
       !isPlayable(s.mode, s.variant) ||
       !clockSettings.includes(s.clock as ClockSetting) ||
+      (s.cards !== undefined && s.cards !== "classic" && s.cards !== "full") ||
+      (s.jokers !== undefined && typeof s.jokers !== "boolean") ||
       !Array.isArray(seats) ||
-      seats.length > seatLimits[s.mode as TavernSetup["mode"]].max ||
       new Set(seats).size !== seats.length ||
       !seats.every((x) => this.candidates.some((c) => c.seat === x))
     )
       return;
+    const mode = s.mode as TavernSetup["mode"];
+    const variant = s.variant as TavernSetup["variant"];
+    // Das echte Deck gilt nur im klassischen Kartenbluff; sonst fällt die Wahl auf den Standard zurück.
+    const cards = fullDeckOn({ mode, variant, cards: s.cards as TavernSetup["cards"] }) ? "full" : "classic";
+    // Zu viele Gäste (etwa beim Zurückschalten auf Klassisch): die ersten Plätze bleiben, der Rest schaut zu.
+    const max = tableLimit({ mode, variant, cards }).max;
     this.setup = {
-      mode: s.mode as TavernSetup["mode"],
-      variant: s.variant as TavernSetup["variant"],
+      mode,
+      variant,
       clock: s.clock as ClockSetting,
-      seats: this.candidates.map((c) => c.seat).filter((x) => seats.includes(x)),
+      seats: this.candidates
+        .map((c) => c.seat)
+        .filter((x) => seats.includes(x))
+        .slice(0, max),
+      cards,
+      jokers: cards === "full" && s.jokers === true,
     };
     this.notify();
   }
 
   private begin() {
     const seats = this.setup.seats;
-    const limit = seatLimits[this.setup.mode];
+    const limit = tableLimit(this.setup);
     if (seats.length < limit.min || seats.length > limit.max || !seats.every((s) => this.online(s)))
       return;
     const players = this.candidates.filter((c) => seats.includes(c.seat));
@@ -129,7 +147,12 @@ export class Tavern {
     this.game =
       this.setup.mode === "dice"
         ? new DiceGame(players, { ...options, variant: this.setup.variant as DiceVariant })
-        : new DeckGame(players, { ...options, variant: this.setup.variant as DeckVariant });
+        : new DeckGame(players, {
+            ...options,
+            variant: this.setup.variant as DeckVariant,
+            cards: this.setup.cards,
+            jokers: this.setup.jokers,
+          });
     this.presence = setInterval(() => this.tick(), 500);
     this.presence.unref();
     this.game.begin();

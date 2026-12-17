@@ -56,6 +56,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
   const first = read().game;
   const n = first.seats.length;
   const diceMode = first.mode === "dice";
+  // Echtes Deck: bis zu 27 Handkarten – auf dem Tisch liegt ein Fächer von höchstens neun, der Stapel wächst höher.
+  const fanSize = first.deck?.full ? 9 : handSize;
   const seats: Seat[] = first.seats.map((s, i) => {
     const spot = seatSpot(i, n);
     const p = patron(k, s.character, spot.angle, colors[i % colors.length]);
@@ -93,7 +95,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
         bottles.push(b);
       }
     }
-    const fan = Array.from({ length: diceMode ? 0 : handSize }, () => {
+    const fan = Array.from({ length: diceMode ? 0 : fanSize }, () => {
       const c = cards.card();
       scene.add(c);
       return c;
@@ -112,7 +114,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     };
   });
   const bySeat = new Map(seats.map((s) => [s.seat, s]));
-  const pileCards = Array.from({ length: 20 }, () => {
+  const pileCards = Array.from({ length: first.deck?.full ? 32 : 20 }, () => {
     const c = cards.card();
     scene.add(c);
     return c;
@@ -134,11 +136,12 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     const inw = inward(s.angle);
     const side = { x: Math.cos(s.angle), z: Math.sin(s.angle) };
     const d = seatDistance - 1.25;
-    const o = (j - (count - 1) / 2) * 0.2;
+    const tight = count > 5; // große Hand: enger gefächert
+    const o = (j - (count - 1) / 2) * (tight ? 0.13 : 0.2);
     return {
       x: Math.sin(s.angle) * d + side.x * o,
       z: -Math.cos(s.angle) * d + side.z * o,
-      rot: Math.atan2(inw.x, inw.z) + (j - (count - 1) / 2) * 0.14,
+      rot: Math.atan2(inw.x, inw.z) + (j - (count - 1) / 2) * (tight ? 0.08 : 0.14),
     };
   }
 
@@ -409,6 +412,13 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
       s.patron.head.getWorldPosition(v).project(camera);
       if (v.z <= 1) anchors.set(s.seat, { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height, fig });
     }
+    // Kartenbluff: Tischaufsteller und gelegte Karten in der Mitte bleiben frei (bei sechs Gästen wird es eng).
+    if (stand.visible) {
+      gunHull.setFromObject(stand);
+      for (const c of stageCards) if (c.visible) gunHull.union(new T.Box3().setFromObject(c));
+      const middle = screenBox(gunHull, width, height);
+      if (middle) figures.push(middle);
+    }
     placeCorners(figures);
     const fixed = hudBoxes();
     const taken: Box[] = [];
@@ -641,7 +651,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
 
     // Handkarten: verdeckte Fächer; beim Austeilen fliegen sie aus der Mitte.
     for (const s of seats) {
-      const count = game.seats.find((x) => x.seat === s.seat)!.cards;
+      const count = Math.min(fanSize, game.seats.find((x) => x.seat === s.seat)!.cards);
       s.fan.forEach((c, j) => {
         c.visible = j < count;
         if (!c.visible) return;
@@ -697,7 +707,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
         const flipping = game.phase === "reveal" && beat?.kind === "flip";
         const share = flipping ? clamp01(p * lastCount - j) : 1;
         flip = ease(share);
-        cards.show(c, reveal.cards[j]);
+        cards.show(c, reveal.cards[j], reveal.suits?.[j]);
         y += Math.sin(Math.PI * flip) * 0.35;
         // Sonderkarte schwebt über dem Tisch, solange ihre Wirkung läuft.
         if (reveal.effect && reveal.cards[j] === reveal.effect && float > 0) {

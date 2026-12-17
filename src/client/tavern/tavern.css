@@ -1073,3 +1073,94 @@
 .pad-table small {
   white-space: nowrap;
 }
+/* ---------- Kartenbluff mit echtem Deck (52) ---------- */
+.deck-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5em;
+}
+.deck-choice .tile {
+  padding: 0.5em 0.7em;
+}
+.deck-choice .tile b {
+  font-size: 0.92em;
+  line-height: 1.2;
+}
+.deck-choice .tile small {
+  font-size: 0.8em;
+}
+/* Kartenbluff: Varianten etwas flacher, damit Deck und Joker-Schalter in die Spalte passen. */
+.setup-cols.with-deck .tile {
+  padding: 0.5em 0.9em;
+}
+.deck-jokers {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.deck-jokers .chip-btn {
+  white-space: nowrap;
+}
+.setup-actions {
+  align-items: center;
+  gap: 1em;
+}
+.setup-actions .clock-label {
+  align-self: center;
+  margin-right: 0.3em;
+  font-size: 0.85em;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: #b9976a;
+}
+/* Sieben oder acht Gäste: kleinere Kacheln, damit alle ohne Scrollen sichtbar bleiben. */
+.guests.many {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45em;
+}
+.guests.many .guest {
+  padding: 0.35em;
+}
+.guests.many .guest .avatar {
+  width: 2.9em;
+}
+.table-card small.full-hits {
+  margin-top: 0.25em;
+  color: #f0d49a;
+}
+.plate-count {
+  font-size: 0.85em;
+  font-weight: 800;
+  color: #f0d49a;
+}
+/* Große Hand: Raster ohne Überlappung, Kachelgröße passt sich Breite und Höhe an. */
+.fan.compact {
+  gap: 1dvh;
+}
+.fan.compact .fan-row {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), auto);
+  gap: 6px 5px;
+  justify-content: center;
+}
+.tavern .fan.compact .fan-card {
+  width: min(calc((100vw - 32px - (var(--cols) - 1) * 5px) / var(--cols)), calc(44dvh / var(--rows) * 0.69));
+  margin: 0;
+  transform: none;
+  transform-origin: 50% 50%;
+}
+.tavern .fan.compact .fan-card.chosen {
+  transform: translateY(-4px);
+}
+.tavern .fan.compact .fan-card.hit .card-svg {
+  outline: 3px solid #e9b949;
+  outline-offset: 1px;
+  border-radius: 7px;
+}
+.tavern .fan.compact .fan-card.chosen .card-svg {
+  outline: 4px solid var(--hue);
+  outline-offset: 1px;
+}
+.tavern .fan.compact .fan-card.chosen.hit .card-svg {
+  box-shadow: 0 0 0 7px #e9b949;
+}

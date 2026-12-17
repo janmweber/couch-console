@@ -1,6 +1,6 @@
 # Spec: „Zur letzten Kugel“ – Bluff-Spiele mit Revolver und Gift
 
-Stand: 13.12.2026 · Status: Meilensteine 1–3 umgesetzt (Kartenbluff Klassisch, Teufelskarte, Chaos; Würfelbluff Klassisch, Traditionell), Abweichungen siehe 10 „Umsetzungsstand M1/M2/M3“ · M4 offen
+Stand: 15.12.2026 · Status: Meilensteine 1–3 umgesetzt (Kartenbluff Klassisch, Teufelskarte, Chaos; Würfelbluff Klassisch, Traditionell), dazu die optionale Einstellung **Echtes Deck (52)** für Kartenbluff Klassisch (6.7). Abweichungen siehe 10 „Umsetzungsstand M1/M2/M3“ und „Umsetzungsstand Echtes Deck“ · M4 offen
 
 ## 0. Einordnung und Abgrenzung
 
@@ -151,13 +151,16 @@ bestehenden Figurgeometrie.
 5. „Runde geben“ (Host) → nur möglich, wenn alle Gewählten online sind (wie Hunt `begin`). „Zurück“ → Spielauswahl.
 6. Revanche (`start(id, "tavern")` nach `finished`) öffnet wieder `setup` mit den vorigen Einstellungen vorausgewählt; der Host kann direkt „Runde geben“.
 
-Setup-Aktionen des Hosts: `{ type: "setup", mode, variant, seats, clock }`, `{ type: "begin" }`, `{ type: "back" }` (siehe 3.6).
+Setup-Aktionen des Hosts: `{ type: "setup", mode, variant, seats, clock, cards?, jokers? }`, `{ type: "begin" }`, `{ type: "back" }` (siehe 3.6).
+`cards` ist `"classic"` (Standard, auch wenn das Feld fehlt) oder `"full"` (Echtes Deck, 6.7); `jokers` (Standard `false`)
+gilt nur zusammen mit `"full"`. Bei Teufelskarte, Chaos und Würfelbluff setzt der Server `cards` stets auf `"classic"`.
 
 ### 2.4 Tischgrößen (regelkonform)
 
 | Modus / Variante | Spieler | Begründung |
 |---|---|---|
 | Kartenbluff Klassisch | 2–4 | 20 Karten à 5 je Spieler – mehr geht nur mit anderem Deck |
+| Kartenbluff Klassisch mit **Echtem Deck (52)** | 2–6 | 52 (54) Karten werden komplett verteilt, 9–27 je Spieler |
 | Kartenbluff Teufelskarte | 2–4 | wie Klassisch |
 | Kartenbluff Chaos | 2–4 | 12 Karten à 3 je Spieler |
 | Würfelbluff (beide) | 2–4, optional **bis 6** („Großer Tisch“) | Regeln skalieren ohne Änderung; Gebotsgrenze wächst mit |
@@ -165,7 +168,9 @@ Setup-Aktionen des Hosts: `{ type: "setup", mode, variant, seats, clock }`, `{ t
 | Bluff-Automat (M4) | 2–4 | offen bis M4 |
 
 **Entschieden:** Sind mehr Spieler online als der Modus erlaubt, setzt der Host die Höchstzahl an den Tisch
-(Standard: die ersten nach Seat), alle anderen **schauen zu**. Zuschauer-Handys zeigen nur die öffentliche
+(Standard: die ersten nach Seat), alle anderen **schauen zu**. Wird der Tisch durch eine Umstellung kleiner (Modus, Variante
+oder zurück von „Echtes Deck“ auf „Klassisch“), behält der Server die ersten Plätze nach Seat und setzt die übrigen auf
+Zuschauer; ein Setup mit zu vielen Plätzen entsteht so nie. Zuschauer-Handys zeigen nur die öffentliche
 Ansicht (Tischkarte, letzter Zug, Trommelstände) und „Du schaust zu – nächste Partie bist du dabei“.
 
 ---
@@ -613,7 +618,7 @@ Konvention: Felder, die „erst ab Beat X“ gefüllt sind, setzt der Director i
 - **Abzug:** siehe 3.3. `bang` ⇒ ausgeschieden. Danach Rundenende.
 - **Partieende:** ≤ 1 Spieler lebt. Sieger = letzter Lebender.
 
-### 6.2 Edge Cases (alle in `tavern-deck.test.ts`)
+### 6.2 Edge Cases (alle in `tavern-deck.test.ts`; für das echte Deck zusätzlich in `tavern-deck-full.test.ts`)
 
 | # | Fall | Verhalten |
 |---|---|---|
@@ -695,6 +700,34 @@ Beat-Folge je Übergang:
 - Startspieler nächste Runde: letztes Ziel (bzw. nächster Lebender).
 
 ---
+
+### 6.7 Option „Echtes Deck (52)“ (nur Klassisch)
+
+Optionale Einstellung im Setup des klassischen Kartenbluffs. **Standard bleibt das 20er-Deck** (`cards: "classic"`).
+
+- **Setup (TV):** In der Spalte „Variante“ steht unter „Deck“ die Wahl **Klassisch (Standard)** | **Echtes Deck (52)**.
+  Bei Teufelskarte und Chaos ist „Echtes Deck“ deaktiviert („nur bei Klassisch“). Nur bei aktivem echtem Deck erscheint
+  der Schalter **+2 Joker** (Standard: aus). Tischgröße: Klassisch 2–4, Echtes Deck 2–6 (2.4). Wer beim Zurückschalten
+  auf Klassisch über vier hinaus sitzt, schaut zu.
+- **Deck:** 4 Farben (♠ Pik, ♥ Herz, ♦ Karo, ♣ Kreuz) × 13 Werte (2–10, Bube, Dame, König, Ass) = 52 Karten, also genau
+  **vier echte Treffer** je Wert. Mit „+2 Joker“ 54 Karten; Joker passen wie im 20er-Deck immer.
+- **Rundenstart:** Alle Karten werden gemischt und **komplett** reihum an die Lebenden verteilt, beginnend beim
+  Startspieler. Geht die Teilung nicht auf, erhalten die Spieler ab dem Startspieler je eine Karte mehr (Differenz ≤ 1;
+  `shares()` in `shared/tavern/deck.ts`). Der Server lost genau **einen Tischwert** aus allen 13 Werten aus; er gilt für die
+  ganze Runde, eine freie Wertansage gibt es nicht.
+- **Ablauf unverändert:** Zug (1–3 Karten verdeckt legen oder „LÜGNER!“), Aufdecken, Roulette, Startspielerregel 6.3,
+  E1–E13, Pflichtanklage, Autopilot, Pause und Aufgeben gelten wörtlich wie in 6.1/6.2. Nach jeder Auflösung wird neu
+  gemischt, komplett verteilt und ein neuer Tischwert gelost.
+- **Projektion:** `Card.suit` steht nur in der eigenen Hand. `DeckTable.full = { hits: 4, jokers: 0 | 2 }` ist öffentlich.
+  `reveal.suits` (Farben passend zu `reveal.cards`, Joker `null`) erscheint wie `cards` erst mit Beat `flip`. Karten-IDs
+  sind je Runde neu und unabhängig von Wert und Farbe.
+- **Handy:** Bis sechs Karten bleibt der Fächer. Ab sieben Karten zeigt das Handy ein Kachelraster (höchstens sieben
+  Spalten, ohne Scrollen und Zoomen), sortiert nach Wert, dann Farbe, Joker am Ende. Beim Ansehen (Hold-to-Peek) tragen
+  echte Treffer und Joker einen goldenen Rahmen; verdeckt verrät das Raster nichts. Die Auswahl bleibt 1–3 Karten.
+- **TV:** Die Tischkarte heißt in der Mehrzahl („KÖNIGE“) mit „4 im Deck (+ 2 Joker) · n am Stapel“. Die Schilder
+  zeigen die Kartenzahl als Zahl. 3D-Kartentexturen für alle 52 Karten entstehen bei Bedarf auf Canvas (Wert und
+  Farbsymbol in Rot oder Schwarz im Spelunken-Papierstil), werden je Wert und Farbe zwischengespeichert und beim
+  Verlassen freigegeben.
 
 ## 7. Modus 2: Würfelbluff (M3)
 
@@ -970,6 +1003,24 @@ Abnahme: Partie mit Host + 3 Handys (bzw. simulierten Controllern) vollständig 
   - Lichtschweif beim Sprung vom rechten zum linken Ende der Zugreihenfolge
   - Wegschauen der Nachbarn
   - Hall in den Klängen
+
+#### Umsetzungsstand Echtes Deck (52)
+
+- **Typen:** `TableRank` umfasst alle 13 Werte (`fullRanks`), `Suit`, `fullDeck(jokers)`, `shares()` und `fullSeats`
+  liegen in `shared/tavern/deck.ts`. `tableLimit(setup)` und `fullDeckOn(setup)` in `shared/tavern/types.ts` ersetzen
+  den direkten Blick in `seatLimits`. Neue Rangnamen (Zwei … Bube, Mehrzahl „Könige“) stehen in `shared/tavern/text.ts`.
+  Der Bube hat das Kürzel „B“ (deutsches Blatt) statt „J“.
+- **Server:** `DeckGame` erhält `cards` und `jokers`; `dealFull()` ersetzt für das echte Deck die Verteilung, alles
+  andere ist derselbe Code wie im 20er-Deck. Ungültige Werte für `cards`/`jokers` verwerfen das ganze Setup. Zu viele
+  Plätze kürzt der Server auf die ersten nach Seat, statt das Setup zu verwerfen.
+- **Vorphase am TV:** Die Zeitwahl steht jetzt unten zwischen „Zurück“ und „Runde geben“, damit Variante und Deck
+  bei 1280 × 720 in eine Spalte passen. Ab sieben Gästen werden die Gästekacheln kleiner und dreispaltig.
+- **3D:** Je Platz liegen höchstens neun Karten als Fächer auf dem Tisch, der Stapel zeigt bis zu 32 Karten. Tischaufsteller
+  und gelegte Karten in der Tischmitte sind Hindernisse für die Namensschilder (gilt auch im 20er-Deck).
+- **Tests:** `tests/tavern-deck-full.test.ts` (Standard, Umschalten inkl. Rückschalten auf vier, 52-Karten-Integrität
+  für 2–6 Spieler mit und ohne Joker über zwei Runden, Tischwert-Verteilung, Wahrheit mit Joker, E1–E9 und E11–E13 – E10 hängt nur am Revolver und steht in
+  `tavern-revolver.test.ts` –, Zero-Leak)
+  und `tests/tavern-deck-full-sim.test.ts` (1.000 Partien, 2–6 Spieler, mit und ohne Joker).
 
 ### Meilenstein 4 – Kugelpoker und Bluff-Automat (Vorplanung)
 

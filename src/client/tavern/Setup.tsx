@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import { modes, title } from "../../shared/tavern/text.ts";
 import {
   clockSettings,
+  fullDeckOn,
   isPlayable,
-  seatLimits,
+  tableLimit,
   type TavernAction,
   type TavernSetup,
   type TavernView,
@@ -24,12 +25,17 @@ export function SetupScreen({
   begin: () => void;
 }) {
   const setup = game.setup!;
+  // Jede Änderung, die den Tisch verkleinert (Modus, Variante, Deck), setzt Überzählige an den Tresen.
   const change = (patch: Partial<TavernSetup>) => {
     const { candidates: _, ...current } = setup;
-    send({ type: "setup", setup: { ...current, ...patch } });
+    const next = { ...current, ...patch };
+    const max = tableLimit(next).max;
+    if (next.seats.length > max) next.seats = next.seats.slice(0, max);
+    send({ type: "setup", setup: next });
   };
   const chosen = setup.candidates.filter((c) => setup.seats.includes(c.seat));
-  const limit = seatLimits[setup.mode];
+  const limit = tableLimit(setup);
+  const full = fullDeckOn(setup);
   const ready = chosen.length >= limit.min && chosen.every((c) => c.online);
   return (
     <div className="setup">
@@ -39,7 +45,7 @@ export function SetupScreen({
           ? "Eine Spelunke. Ein Becher pro Gast. Zwei Flaschen Gift. Wer lügt, trinkt."
           : "Eine Spelunke. Ein Tisch. Ein Revolver pro Gast. Wer lügt, zahlt."}
       </p>
-      <div className="setup-cols">
+      <div className={"setup-cols" + (setup.mode === "deck" ? " with-deck" : "")}>
         <section>
           <h2>Spiel</h2>
           {modes.map((m) => {
@@ -50,12 +56,7 @@ export function SetupScreen({
                 className="tile"
                 aria-pressed={setup.mode === m.mode}
                 disabled={!online || !open}
-                onClick={() => {
-                  // Beim Wechsel auf ein Spiel mit kleinerem Tisch bleiben die ersten Plätze besetzt.
-                  const max = seatLimits[m.mode].max;
-                  const seats = setup.seats.length > max ? setup.seats.slice(0, max) : setup.seats;
-                  change({ mode: m.mode, variant: m.variants[0].id as TavernSetup["variant"], seats });
-                }}
+                onClick={() => change({ mode: m.mode, variant: m.variants[0].id as TavernSetup["variant"] })}
               >
                 <b>{m.name}</b>
                 <small>{open ? m.info : "Bald"}</small>
@@ -82,20 +83,48 @@ export function SetupScreen({
                 </button>
               );
             })}
-          <h2>Zeit pro Zug</h2>
-          <div className="clock-row">
-            {clockSettings.map((c) => (
-              <button key={c} className="chip-btn" aria-pressed={setup.clock === c} disabled={!online} onClick={() => change({ clock: c })}>
-                {c ? c + " s" : "Aus"}
-              </button>
-            ))}
-          </div>
+          {setup.mode === "deck" && (
+            <>
+              <h2>Deck</h2>
+              <div className="deck-choice">
+                <button
+                  className="tile"
+                  aria-pressed={!full}
+                  disabled={!online}
+                  onClick={() => change({ cards: "classic", jokers: false })}
+                >
+                  <b>Klassisch (Standard)</b>
+                </button>
+                <button
+                  className="tile"
+                  aria-pressed={full}
+                  disabled={!online || setup.variant !== "basic"}
+                  onClick={() => change({ cards: "full" })}
+                >
+                  <b>Echtes Deck (52)</b>
+                  {setup.variant !== "basic" && <small>nur bei Klassisch</small>}
+                </button>
+              </div>
+              {full && (
+                <div className="deck-jokers">
+                  <button
+                    className="chip-btn"
+                    aria-pressed={!!setup.jokers}
+                    disabled={!online}
+                    onClick={() => change({ jokers: !setup.jokers })}
+                  >
+                    +2 Joker: {setup.jokers ? "an" : "aus"}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </section>
         <section>
           <h2>
             Am Tisch {chosen.length}/{limit.max}
           </h2>
-          <div className="guests">
+          <div className={"guests" + (setup.candidates.length > 6 ? " many" : "")}>
             {setup.candidates.map((c) => {
               const seated = setup.seats.includes(c.seat);
               const index = setup.seats.indexOf(c.seat);
@@ -118,7 +147,10 @@ export function SetupScreen({
             })}
           </div>
           <p className="setup-note">
-            Antippen setzt an den Tisch oder an den Tresen. Höchstens {limit.max === 6 ? "sechs" : "vier"} am Tisch.
+            {full
+              ? "Echtes Deck: alle " + (setup.jokers ? 54 : 52) + " Karten werden verteilt, fester Tischwert, nur 4 echte Treffer" + (setup.jokers ? " + 2 Joker" : "") + ". "
+              : "Antippen setzt an den Tisch oder an den Tresen. "}
+            Höchstens {limit.max === 6 ? "sechs" : "vier"} am Tisch.
           </p>
         </section>
       </div>
@@ -126,6 +158,14 @@ export function SetupScreen({
         <button className="back-btn" disabled={!online} onClick={() => send({ type: "back" })}>
           Zurück
         </button>
+        <div className="clock-row" role="group" aria-label="Zeit pro Zug">
+          <span className="clock-label">Zeit pro Zug</span>
+          {clockSettings.map((c) => (
+            <button key={c} className="chip-btn" aria-pressed={setup.clock === c} disabled={!online} onClick={() => change({ clock: c })}>
+              {c ? c + " s" : "Aus"}
+            </button>
+          ))}
+        </div>
         <button className="go" disabled={!online || !ready} onClick={begin}>
           Runde geben
         </button>

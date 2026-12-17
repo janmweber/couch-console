@@ -122,9 +122,9 @@ Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes 
 
 ## Zur letzten Kugel
 
-Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff bis sechs. Weitere Verbundene schauen am Handy zu. Der Fernseher zeigt eine schummrige Kneipe in 3D mit rundem Tisch und Lampe, darüber Namensschilder, die Tischkarte und große Ansagen. Ohne WebGL zeigt er eine flache Ansicht mit denselben Informationen. Die Handys laden kein 3D. Spielbar sind **Kartenbluff** (Klassisch, Teufelskarte, Chaos) und **Würfelbluff** (Klassisch, Traditionell). Kugelpoker und Bluff-Automat stehen als „Bald“ in der Auswahl. Die Grundlage ist [docs/liars-bar-spec.md](docs/liars-bar-spec.md).
+Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff und mit dem echten 52er-Deck bis sechs. Weitere Verbundene schauen am Handy zu. Der Fernseher zeigt eine schummrige Kneipe in 3D mit rundem Tisch und Lampe, darüber Namensschilder, die Tischkarte und große Ansagen. Ohne WebGL zeigt er eine flache Ansicht mit denselben Informationen. Die Handys laden kein 3D. Spielbar sind **Kartenbluff** (Klassisch, Teufelskarte, Chaos) und **Würfelbluff** (Klassisch, Traditionell). Kugelpoker und Bluff-Automat stehen als „Bald“ in der Auswahl. Die Grundlage ist [docs/liars-bar-spec.md](docs/liars-bar-spec.md).
 
-1. Am Laptop **Zur letzten Kugel starten** wählen. In der Vorphase wählt der Gastgeber Spiel, Variante und Zeit pro Zug (20, 30 oder 45 Sekunden oder aus). Durch Antippen setzt er Gäste an den Tisch oder an den Tresen. Am Tisch sitzen mindestens zwei und höchstens vier, im Würfelbluff höchstens sechs. Alle müssen verbunden sein. **Runde geben** teilt aus.
+1. Am Laptop **Zur letzten Kugel starten** wählen. In der Vorphase wählt der Gastgeber Spiel, Variante und Zeit pro Zug (20, 30 oder 45 Sekunden oder aus). Durch Antippen setzt er Gäste an den Tisch oder an den Tresen. Am Tisch sitzen mindestens zwei und höchstens vier, im Würfelbluff und mit dem echten Deck höchstens sechs. Alle müssen verbunden sein. **Runde geben** teilt aus.
 2. Das Deck hat 20 Karten: je sechs Asse, Könige und Damen sowie zwei Joker. Jede Runde bestimmt eine Tischkarte, und alle bekommen fünf Karten. Wer dran ist, legt eine bis drei Karten verdeckt und behauptet damit, sie passen zur Tischkarte. Joker passen immer.
 3. Statt zu legen, darf man **LÜGNER!** rufen. Dann werden die zuletzt gelegten Karten aufgedeckt. Waren sie ehrlich, muss der Rufer abdrücken, sonst die Person, die gelegt hat. Wer keine Karten mehr hat, wird übersprungen. Hat außer einer Person niemand mehr Karten, muss diese die letzte Ablage anzweifeln.
 4. Jeder Gast hat einen eigenen Revolver mit sechs Kammern und einer Kugel. Mit jedem Abdrücken steigt das Risiko von 1 zu 6 bis 1 zu 1. Zum Abdrücken hält man den Knopf am Handy 0,8 Sekunden gedrückt. Nach zehn Sekunden drückt die Uhr selbst ab. Wer getroffen wird, scheidet aus. Danach wird neu ausgeteilt, und die Abzüge bleiben stehen. Die letzte Person am Tisch gewinnt.
@@ -133,6 +133,7 @@ Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff bis sechs. 
 7. **Chaos:** zwölf Karten (je fünf Könige und Damen, ein Meister, eine Chaoskarte), drei auf die Hand, genau eine pro Zug, Tischkarte König oder Dame. Geschossen wird auf Gegner, jeweils mit dem eigenen Revolver. Bei einer Lüge schießt der Rufer, bei einer ehrlichen Karte die Person, die gelegt hat. Beim Meister schießt immer die Person, die ihn gelegt hat. Bei der Chaoskarte schießen alle gleichzeitig. Am Handy wählt man geheim ein Ziel und hält dann den Abzug. Erst wenn sich der Schütze am Fernseher umdreht, wird das Ziel sichtbar. Ohne Wahl wählt die Uhr nach zehn Sekunden ein zufälliges Ziel. Wer einen Gegner getroffen hat, lädt neu. Treffen sich alle gegenseitig, gewinnt das Haus.
 8. **Würfelbluff:** Statt Revolvern gibt es Gift. Alle haben einen Becher mit fünf Würfeln und zwei Flaschen. Wer die zweite trinkt, scheidet aus. Jede Runde wird neu gewürfelt. Am Handy hält man den Becher gedrückt, um die eigenen Würfel zu sehen. Wer dran ist, bietet, wie viele Würfel mit einer Augenzahl unter allen Bechern liegen, zum Beispiel „drei Fünfen“. Jedes Gebot muss höher sein: mehr Würfel, oder gleich viele mit höherer Augenzahl. Anzahl und Augenzahl stellt man mit + und − und sechs Würfelknöpfen ein. Statt zu bieten, ruft man **LÜGNER!**. Dann heben alle die Becher, und der Fernseher zählt die passenden Würfel einzeln. Liegen mindestens so viele wie geboten, trinkt der Rufer, sonst der Bieter. Wer zuletzt getrunken hat, eröffnet die nächste Runde. Ist das höchste Gebot erreicht, bleibt nur „Lügner“.
 9. **Würfelbluff Traditionell:** Einsen zählen als Joker für jede andere Augenzahl. Bei einem Gebot auf Einsen zählen nur Einsen. Zusätzlich gibt es **PUNKTGENAU!**: Liegen genau so viele wie geboten, trinken alle anderen, und der Rufer eröffnet. Sonst trinkt der Rufer. Mehrere können dabei gleichzeitig ausscheiden.
+10. **Echtes Deck (52)**, optional im Kartenbluff Klassisch: Unter „Deck“ wählt der Gastgeber statt des Standards „Klassisch“ ein normales Blatt mit vier Farben und den Werten 2 bis Ass. Mit „+2 Joker“ kommen zwei Joker dazu. Jede Runde werden alle Karten gemischt und komplett verteilt, ab dem Startspieler bekommt jeder höchstens eine Karte mehr als die anderen. Der Server lost einen festen Tischwert, zum Beispiel „Könige“, und davon gibt es nur vier echte Karten. Sonst gelten dieselben Regeln. Am Handy liegen große Hände als Raster ohne Scrollen, sortiert nach Wert und Farbe. Beim Ansehen haben passende Karten einen goldenen Rahmen. Bis zu sechs sitzen am Tisch. Schaltet der Gastgeber auf Klassisch zurück, gehen die Plätze fünf und sechs an den Tresen.
 
 Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-IDs aus. Die Lage der Kugel verlässt den Server nie. Spieler erhalten nur ihre eigene Hand. Der Fernseher erhält keine Hand. Gewählte Ziele kennt bis zum Schuss nur der Schütze selbst. Würfel sieht jeder nur unter dem eigenen Becher, bis alle Becher gehoben werden.
 
@@ -284,6 +285,25 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Nicht erweitert ist der Socket.IO-Test. Die Aktionen `bid` und `spotOn` gehen über dasselbe Ereignis `tavern` wie bisher, ihre Prüfung steckt in `Tavern.act` und der Simulation. Weiterhin offen sind echte Handys im WLAN, Lautstärke, Vibration und die Bildrate eines Fernseher-Laptops mit sechs Figuren.
 
 Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.
+
+### Abnahme von Zur letzten Kugel (Option „Echtes Deck (52)“)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden: 109 Tests. Die bisherigen Kneipen-Tests sind unverändert grün.
+- `tests/tavern-deck-full.test.ts` (12 Tests, simulierte Zeit):
+  - Standard bleibt Klassisch (20 Karten, fünf auf die Hand, höchstens vier).
+  - Umschalten auf das echte Deck mit sechs Plätzen und zurück auf vier, Joker-Schalter, Teufelskarte, Chaos und Würfelbluff ohne echtes Deck, kaputte Werte, Revanche mit derselben Wahl.
+  - 52 und 54 Karten für zwei bis sechs Spieler über zwei Runden: keine Dubletten, alles verteilt, Differenz höchstens eins ab dem Startspieler, genau vier echte Treffer, neue IDs je Runde. Alle 13 Tischwerte kommen vor.
+  - E1–E9 und E11–E13 mit echten Karten, dazu Wahrheit mit Joker und Farben erst beim Umdrehen. E10 hängt nur am Revolver.
+  - Kein Leck an Host, Zuschauer oder Mitspieler: keine fremden Karten-IDs, Farben oder Kammern.
+- Simulation von 1.000 Partien mit zwei bis sechs Spielern, mit und ohne Joker (`tests/tavern-deck-full-sim.test.ts`). Zufällige gültige und ungültige Eingaben und Zeitabläufe. Nach jedem Schritt wird geprüft, dass keine Karte verschwindet, die Verteilung stimmt, Farben erst beim Umdrehen erscheinen, keine fremde Hand sichtbar ist und jede Partie mit genau einem Sieger endet.
+- Chrome headless (SwiftShader), Fernseher bei 1280 × 720, sieben Handys bei 390 × 844: `node scripts/tavern-browser.mjs [Ausgabeordner] full`.
+  - Vorphase: echtes Deck mit sechs Plätzen, zurück auf Klassisch (Eli und Fynn gehen an den Tresen), wieder echtes Deck und „+2 Joker“.
+  - Zwei Partien liefen mit sechs Gästen und einer Zuschauerin über die Oberfläche bis zum Sieg (18 und 21 Runden). Gespielt wurde mit Kachelraster, Hold-to-Peek mit goldenen Treffern, Legen, LÜGNER! und Abdrücken.
+  - Revanche mit echtem Deck, Jokern und sechs Plätzen in der flachen Ansicht. Keine Browserfehler, kein Three.js auf den Handys. Die Screenshots wurden angesehen.
+  - Dabei gefunden und behoben: Die Vorphase lief bei 1280 × 720 über. Die Zeitwahl steht jetzt in der unteren Leiste. Ein Namensschild verdeckte den Tischaufsteller, der jetzt als Hindernis zählt.
+- Nicht im Browser angesehen sind die größten Hände (zwei Spieler, 26 oder 27 Karten). Das Raster ist dafür auf vier Reihen zu sieben Kacheln von etwa 47 × 66 Pixel ausgelegt.
 
 ### Abnahme von Sprungwerk (M1)
 

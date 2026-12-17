@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type RefObject } from "react";
 import { matchesFace } from "../../shared/tavern/dice.ts";
 import type { DiceVariant, TavernView } from "../../shared/tavern/types.ts";
-import { count, title } from "../../shared/tavern/text.ts";
+import { count, rankPlurals, title } from "../../shared/tavern/text.ts";
 import { Avatar } from "../Character.tsx";
 import { CardBack, CardFace } from "./Cards.tsx";
 import { Bottles, Cup, Die } from "./Dice.tsx";
@@ -59,8 +59,21 @@ export function Hud({
             <CardFace rank={deck.tableRank} />
           </div>
           <div>
-            <small>Runde {game.round} · Tischkarte</small>
-            <b>{news && deck ? (deck.tableRank === "ace" ? "ASS" : deck.tableRank === "king" ? "KÖNIG" : "DAME") : ""}</b>
+            <small>Runde {game.round} · {deck.full ? "Tisch" : "Tischkarte"}</small>
+            <b>
+              {deck.full
+                ? rankPlurals[deck.tableRank].toUpperCase()
+                : deck.tableRank === "ace"
+                  ? "ASS"
+                  : deck.tableRank === "king"
+                    ? "KÖNIG"
+                    : "DAME"}
+            </b>
+            {deck.full && (
+              <small className="full-hits">
+                {deck.full.hits} im Deck{deck.full.jokers ? " + " + deck.full.jokers + " Joker" : ""} · {deck.pile} am Stapel
+              </small>
+            )}
           </div>
         </div>
       )}
@@ -148,7 +161,10 @@ export function Hud({
                       })}
                   </span>
                 )}
-                {!dice && s.alive && game.phase !== "finished" && (
+                {!dice && s.alive && game.phase !== "finished" && deck?.full && (
+                  <span className="plate-count">{count(s.cards, "Karte", "Karten")}</span>
+                )}
+                {!dice && s.alive && game.phase !== "finished" && !deck?.full && (
                   <span className="plate-cards" aria-label={s.cards + " Karten"}>
                     {Array.from({ length: s.cards }, (_, i) => (
                       <i key={i} />
@@ -178,7 +194,7 @@ export function Hud({
       {showReveal && (
         <div className="reveal-strip" aria-label="Aufgedeckte Karten">
           {reveal!.cards!.map((r, i) => (
-            <CardFace key={i} rank={r} />
+            <CardFace key={i} rank={r} suit={reveal!.suits?.[i]} />
           ))}
         </div>
       )}

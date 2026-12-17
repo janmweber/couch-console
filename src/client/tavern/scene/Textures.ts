@@ -1,7 +1,7 @@
 import * as T from "three";
-import type { DeckRank } from "../../../shared/tavern/deck.ts";
-import { rankLetters, rankNames } from "../../../shared/tavern/text.ts";
-import { cardColors } from "../Cards.tsx";
+import type { DeckRank, Suit } from "../../../shared/tavern/deck.ts";
+import { rankLetters, rankNames, suitSymbols } from "../../../shared/tavern/text.ts";
+import { cardColors, suitColor } from "../Cards.tsx";
 
 // Alle Texturen entstehen zur Laufzeit auf Canvas – keine Bilddateien.
 function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -136,7 +136,41 @@ export function cardBack() {
   });
 }
 
-export function cardFront(rank: DeckRank) {
+// Echtes Deck: Wert und Farbsymbol in zwei Ecken, großes Symbol in der Mitte – Spelunken-Papier wie Klassisch.
+function suitFront(rank: DeckRank, suit: Suit) {
+  return canvasTexture(256, 360, (c) => {
+    const color = suitColor(suit);
+    const letter = rankLetters[rank];
+    const sym = suitSymbols[suit];
+    c.fillStyle = "#f4ead2";
+    c.fillRect(0, 0, 256, 360);
+    c.strokeStyle = color;
+    c.lineWidth = 4;
+    c.strokeRect(14, 14, 228, 332);
+    c.fillStyle = color;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const corner = () => {
+      c.font = "900 " + (letter.length > 1 ? 38 : 44) + "px Georgia";
+      c.fillText(letter, 40, 46);
+      c.font = "900 38px Georgia";
+      c.fillText(sym, 40, 88);
+    };
+    corner();
+    c.save();
+    c.translate(256, 360);
+    c.rotate(Math.PI);
+    corner();
+    c.restore();
+    c.font = "900 " + (letter.length > 1 ? 104 : 120) + "px Georgia";
+    c.fillText(letter, 132, 150);
+    c.font = "900 100px Georgia";
+    c.fillText(sym, 132, 252);
+  });
+}
+
+export function cardFront(rank: DeckRank, suit?: Suit | null) {
+  if (suit) return suitFront(rank, suit);
   return canvasTexture(256, 360, (c) => {
     const color = cardColors[rank];
     c.fillStyle = "#f4ead2";
