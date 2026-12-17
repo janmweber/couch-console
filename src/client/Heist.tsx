@@ -229,7 +229,7 @@ function HeistScreen({
           ))}
         </div>
         <button
-          className="go"
+          className="heist-go"
           disabled={!online || !ready}
           onClick={() => {
             unlock();

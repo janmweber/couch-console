@@ -1,3 +1,4 @@
+import type { PlatformerView } from "./platformer.ts";
 export const categories = [
   "Geografie",
   "Tierwelt",
@@ -10,6 +11,7 @@ export type Category = (typeof categories)[number];
 import type { HuntView, Command, Arena } from "./fair.ts";
 import type { BombMove, BombView } from "./bomb.ts";
 import type { HeistCommand, HeistView } from "./heist.ts";
+import type { TavernAction, TavernView } from "./tavern/types.ts";
 export const characters = [
   "Fuchs",
   "Panda",
@@ -39,30 +41,35 @@ export type Player = {
   seat: number;
 };
 export type View = {
+  platformer?: PlatformerView;
   bomb?: BombView;
   heist?: HeistView;
   hunt?: HuntView;
   code: string;
   duel?: DuelState;
   quiz?: QuizState;
+  tavern?: TavernView;
 } & (
   | { role: "host"; link: string; alternatives?: string[]; players: Player[] }
   | { role: "player"; player: Player; count: number }
 );
 export type Reply = { error: string } | { token: string; view: View };
 export interface ClientEvents {
+  platformer: (id: string, command: "begin" | "back") => void;
+  platformerInput: (id: string, attempt: string, mask: number) => void;
   hunt: (id: string, cmd: Command, value?: number | Arena) => void;
   steer: (id: string, x: number, z: number, jump: boolean) => void;
 
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "heist" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "lobby",
     topics?: Category[],
     hard?: boolean,
   ) => void;
   defuse: (id: string, stage: number, move: BombMove) => void;
   heist: (id: string, round: number, cmd: HeistCommand) => void;
+  tavern: (id: string, turn: number, action: TavernAction) => void;
   answer: (id: string, round: number, choice: number) => void;
   press: (id: string, round: number) => void;
   enter: (action: Action, reply: (result: Reply) => void) => void;

@@ -1,10 +1,12 @@
 import { categories, type Category } from "../shared/protocol.ts";
+import { PlatformerGame } from "./Platformer.tsx";
 import { HuntGame } from "./hunt/HuntGame.tsx";
 import { Avatar, Picker } from "./Character.tsx";
 import { QuizScreen, QuizPad } from "./Quiz.tsx";
 import { DuelScreen, DuelPad } from "./Duel.tsx";
 import { BombGame } from "./Bomb.tsx";
 import { HeistGame } from "./Heist.tsx";
+import { TavernGame } from "./tavern/TavernGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -60,6 +62,7 @@ function Host({
   available: boolean;
   view: Extract<View, { role: "host" }>;
 }) {
+  const onlineCount = view.players.filter((p) => p.online).length;
   const picker = useRef<HTMLDialogElement>(null);
   const bombPicker = useRef<HTMLDialogElement>(null);
   const [hard, setHard] = useState(false);
@@ -195,7 +198,10 @@ function Host({
               ? "Ab Zünder 2 heißt es „vom Herz“ statt „von Ben“. Wer hat das Herz?"
               : "Jede Regel nennt, wessen Plakette ihr braucht."}
           </p>
-          <p>3 Zünder · 45, 35 und 30 Sekunden · 3 Fehler erlaubt</p>
+          <p>
+            3 Zünder · {hard ? "45, 35 und 25" : "45, 35 und 30"} Sekunden · 3
+            Fehler erlaubt
+          </p>
           <button
             disabled={
               !available || view.players.filter((p) => p.online).length < 2
@@ -218,11 +224,13 @@ function Host({
         <div className="games">
           {(
             [
+              ["platformer", "Sprungwerk", "Windwiese · 1 Person"],
               ["hunt", "Lampionjagd", "3D-Fangspiel · 2–5 Personen"],
               ["quiz", "Quizduell", "Kategorien wählen · 15 Sekunden"],
               ["estimate", "Schätzspiel", "Wer am nächsten liegt, punktet"],
               ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
               ["bomb", "Bombenentschärfung", "Koop · Regeln am TV, Module am Handy"],
+              ["tavern", "Zur letzten Kugel", "Bluffen · Revolver · 2–4 am Tisch"],
               ["heist", "Museums-Einbruch", "3D · 1 gegen alle · 2–6 Personen"],
             ] as const
           ).map(([kind, title, info]) => (
@@ -230,9 +238,8 @@ function Host({
               key={kind}
               disabled={
                 !available ||
-                view.players.filter((p) => p.online).length < 2 ||
-                (kind === "hunt" &&
-                  view.players.filter((p) => p.online).length > 5)
+                (kind === "platformer" ? onlineCount !== 1 : onlineCount < 2) ||
+                (kind === "hunt" && onlineCount > 5)
               }
               onClick={() =>
                 kind === "quiz"
@@ -248,7 +255,7 @@ function Host({
           ))}
         </div>
         {view.players.filter((p) => p.online).length < 2 && (
-          <p>Mindestens zwei Spieler müssen online sein.</p>
+          <p>Sprungwerk braucht genau eine Person, alle anderen Spiele mindestens zwei.</p>
         )}
       </section>
     </div>
@@ -307,6 +314,26 @@ function App() {
   }, []);
   const match = view?.quiz ?? view?.duel;
   const available = online && !busy;
+  if (view?.platformer)
+    return (
+      <PlatformerGame
+        key={view.platformer.id}
+        game={view.platformer}
+        view={view}
+        socket={socket}
+        available={available}
+      />
+    );
+  if (view?.tavern)
+    return (
+      <TavernGame
+        key={view.tavern.id}
+        game={view.tavern}
+        view={view}
+        socket={socket}
+        online={available}
+      />
+    );
   if (view?.bomb)
     return (
       <BombGame

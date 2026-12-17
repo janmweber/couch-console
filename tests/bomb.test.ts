@@ -3,18 +3,15 @@ import assert from "node:assert/strict";
 import { Bomb } from "../src/server/bomb.ts";
 import type { BombMove, Module } from "../src/shared/bomb.ts";
 
-function setup(t: TestContext, hard = false) {
+const names = ["Ada", "Ben", "Cem", "Dana", "Eli", "Finn", "Gül", "Hans"];
+function setup(t: TestContext, hard = false, n = 3) {
   t.mock.timers.enable({ apis: ["setInterval"] });
   let now = 1000;
   t.mock.method(performance, "now", () => now);
   const offline = new Set<number>();
   let updates = 0;
   const bomb = new Bomb(
-    [
-      { seat: 1, name: "Ada" },
-      { seat: 2, name: "Ben" },
-      { seat: 3, name: "Cem" },
-    ],
+    names.slice(0, n).map((name, i) => ({ seat: i + 1, name })),
     () => updates++,
     (seat) => !offline.has(seat),
     hard,
@@ -37,6 +34,11 @@ function wrong(move: BombMove, module: Module): BombMove {
     return {
       kind: "code",
       digits: move.digits.map((d, i) => (i ? d : (d % 9) + 1)),
+    };
+  if (move.kind === "keys")
+    return {
+      kind: "keys",
+      order: move.order.length > 1 ? [...move.order].reverse() : [(move.order[0] + 1) % 4],
     };
   throw Error("unerwartet");
 }
@@ -97,7 +99,12 @@ test("Fehler kosten fünf Sekunden, Sperre gegen Doppeltipps, drei Fehler zünde
   let host = bomb.view(0);
   assert.equal(host.strikes, 1);
   assert.equal(host.seconds, 40);
-  assert.deepEqual(host.flash, { kind: "strike", seat: 1, n: 1 });
+  assert.deepEqual(host.flash, {
+    kind: "strike",
+    seat: 1,
+    n: 1,
+    move: tasks[0].bad.kind,
+  });
   bomb.move(1, id, 1, bomb.solution(1));
   assert.equal(bomb.view(0).team[0].solved, false, "600 ms gesperrt");
   wait(600);
@@ -169,7 +176,7 @@ test("Getrennte Spieler werden überbrückt, ohne Fernseher pausiert die Bombe",
   offline.add(0);
   wait(100);
   const paused = bomb.view(1);
-  assert.equal(paused.paused, true);
+  assert.equal(paused.paused, "host");
   wait(20000);
   assert.equal(bomb.view(1).seconds, paused.seconds);
   bomb.move(1, id, 1, bomb.solution(1));
@@ -182,4 +189,124 @@ test("Getrennte Spieler werden überbrückt, ohne Fernseher pausiert die Bombe",
   bomb.move(1, id, 1, bomb.solution(1));
   bomb.move(3, id, 1, bomb.solution(3));
   assert.equal(bomb.view(0).phase, "cleared");
+});
+
+// Löst den laufenden Zünder für alle Plätze und wartet bis zum nächsten.
+function clear(bomb: Bomb, wait: (ms: number) => void, seats: number[]) {
+  const stage = bomb.view(0).stage;
+  for (const seat of seats) bomb.move(seat, bomb.id, stage, bomb.solution(seat));
+  assert.equal(bomb.view(0).phase, "cleared");
+  wait(2500 + 3000);
+  assert.equal(bomb.view(0).phase, "armed");
+}
+
+test("Tastenfeld: Reihenfolge zählt, ungültige Folgen werden ignoriert", (t) => {
+  const { bomb, wait } = setup(t, false, 4);
+  const seats = [1, 2, 3, 4];
+  wait(3000);
+  clear(bomb, wait, seats);
+  // Vier Plätze ab Zünder 2: jede Modulart genau einmal.
+  const kinds = seats.map((s) => bomb.view(s).module!.kind).sort();
+  assert.deepEqual(kinds, ["code", "keypad", "switches", "wires"]);
+  const seat = seats.find((s) => bomb.view(s).module!.kind === "keypad")!;
+  const module = bomb.view(seat).module!;
+  assert(module.kind === "keypad" && module.keys.length === 4);
+  assert.equal(new Set(module.keys).size, 4);
+  const good = bomb.solution(seat)!;
+  assert(good.kind === "keys" && good.order.length === 2);
+  for (const order of [[], [0, 0], [4], [-1, 1], [0.5], [0, 1, 2, 3, 0], "01", null])
+    bomb.move(seat, bomb.id, 2, { kind: "keys", order });
+  let host = bomb.view(0);
+  assert.equal(host.strikes, 0);
+  assert.deepEqual(host.team.find((m) => m.seat === seat)!.shape, { size: 4 }, "Noch nichts bestätigt");
+  const bad = wrong(good, module);
+  bomb.move(seat, bomb.id, 2, bad);
+  host = bomb.view(0);
+  assert.equal(host.strikes, 1);
+  assert.equal(host.flash?.move, "keys");
+  assert.deepEqual(host.team.find((m) => m.seat === seat)!.shape, { size: 4, keys: (bad as { order: number[] }).order });
+  wait(600);
+  bomb.move(seat, bomb.id, 2, good);
+  host = bomb.view(0);
+  assert.equal(host.team.find((m) => m.seat === seat)!.solved, true);
+  assert.deepEqual(host.flash, { kind: "solved", seat, n: 6, move: "keys" }, "4 Lösungen in Zünder 1, 1 Fehler, 1 Lösung");
+});
+
+test("TV-Zustand der Module zeigt Farben, aber keine Nummern oder Symbole", (t) => {
+  const { bomb, wait } = setup(t, false, 4);
+  wait(3000);
+  clear(bomb, wait, [1, 2, 3, 4]);
+  const host = bomb.view(0);
+  for (const m of host.team) {
+    const module = bomb.view(m.seat).module!;
+    if (module.kind === "wires")
+      assert.deepEqual(m.shape, { size: module.wires.length, tones: module.wires.map((w) => w.tone), cut: [] });
+    if (module.kind === "switches")
+      assert.deepEqual(m.shape, {
+        size: module.switches.length,
+        tones: module.switches.map((s) => s.tone),
+        up: module.switches.map((s) => s.up),
+      });
+    if (module.kind === "code") assert.deepEqual(m.shape, { size: module.digits.length });
+  }
+  const json = JSON.stringify(host.team);
+  for (const secret of ["tag", "symbol", "number", "digits", "badge"]) assert(!json.includes(secret), secret);
+  // Ein Schnitt erscheint am TV.
+  const cutter = host.team.find((m) => m.kind === "wires")!;
+  const cut = bomb.solution(cutter.seat)!;
+  bomb.move(cutter.seat, bomb.id, 2, cut);
+  assert.deepEqual(bomb.view(0).team.find((m) => m.seat === cutter.seat)!.shape.cut, [
+    (cut as { wire: number }).wire,
+  ]);
+});
+
+test("Merkmal-Regeln haben 45, 35 und 25 Sekunden", (t) => {
+  const { bomb, wait } = setup(t, true);
+  for (const seconds of [45, 35, 25]) {
+    wait(3000);
+    assert.equal(bomb.view(0).seconds, seconds);
+    if (seconds !== 25) {
+      for (const seat of [1, 2, 3]) bomb.move(seat, bomb.id, bomb.stage, bomb.solution(seat));
+      wait(2500);
+    }
+  }
+});
+
+test("Plakette Abwesender sofort am TV, ganzes Team offline pausiert", (t) => {
+  const { bomb, wait, offline } = setup(t);
+  wait(3000);
+  offline.add(3);
+  wait(100);
+  let host = bomb.view(0);
+  assert.deepEqual(host.open, [{ seat: 3, badge: bomb.view(3).badge }], "Ohne Gnadenfrist offen");
+  assert.equal(host.team[2].online, false);
+  assert.equal(host.team[2].bypassed, false);
+  offline.delete(3);
+  wait(100);
+  host = bomb.view(0);
+  assert.deepEqual(host.open, [], "Zurück: Plakette wieder nur am Handy");
+  assert.equal(host.team[2].online, true);
+  const before = host.seconds;
+  offline.add(1).add(2).add(3);
+  wait(100);
+  assert.equal(bomb.view(0).paused, "team");
+  wait(30000);
+  host = bomb.view(0);
+  assert.equal(host.paused, "team");
+  assert(host.team.every((m) => !m.bypassed), "In der Pause wird niemand überbrückt");
+  assert.equal(host.open?.length, 3);
+  offline.delete(2);
+  wait(100);
+  host = bomb.view(0);
+  assert.equal(host.paused, false);
+  assert(before - host.seconds <= 1, "Pause kostet keine Zeit");
+  wait(5000);
+  host = bomb.view(0);
+  assert.deepEqual(
+    host.team.map((m) => m.bypassed),
+    [true, false, true],
+    "Nach der Pause läuft die Gnadenfrist neu",
+  );
+  bomb.move(2, bomb.id, 1, bomb.solution(2));
+  assert.equal(bomb.view(0).phase, "cleared", "Ein Spieler allein schafft den Zünder");
 });

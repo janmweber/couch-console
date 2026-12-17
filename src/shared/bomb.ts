@@ -11,8 +11,17 @@ export const symbols = [
 ] as const;
 export const tones = ["Rot", "Blau", "Gelb", "Weiß", "Schwarz"] as const;
 export const toneColors = ["#ff4b5c", "#3d7bff", "#ffd43b", "#fffdf6", "#2b2540"];
-export const stageSeconds = [45, 35, 30];
-export const stageCount = stageSeconds.length;
+// Zeit je Zünder: Namensregeln und Merkmalregeln (Profi) getrennt, Restzeit verfällt.
+export const stageSeconds = {
+  names: [45, 35, 30],
+  traits: [45, 35, 25],
+} as const;
+export const stageCount = 3;
+export const secondsFor = (hard: boolean, stage: number) =>
+  stageSeconds[hard ? "traits" : "names"][stage - 1];
+// Regeltexte müssen mit Namen dieser Länge ins HUD passen (Prüfung G10).
+export const maxRuleText = 80;
+export const sampleName = "Xxxxxxxx";
 export const maxStrikes = 3;
 export const penaltyMs = 5000;
 export const introMs = 3000;
@@ -33,18 +42,31 @@ export type Ref =
 export type Rule =
   | { module: "wires"; match: "tone" | "number"; ref: Ref; otherwise?: Ref }
   | { module: "switches"; match: "symbol" | "tone"; refs: Ref[] }
-  | { module: "code"; refs: Ref[]; sorted: boolean };
+  | { module: "code"; refs: Ref[]; sorted: boolean }
+  | { module: "keypad"; refs: Ref[]; order: "number" | "listed" };
 export type Wire = { tone: number; tag: number; cut: boolean };
 export type Switch = { symbol: number; tone: number; up: boolean };
 export type Module =
   | { kind: "wires"; wires: Wire[] }
   | { kind: "switches"; switches: Switch[] }
-  | { kind: "code"; digits: number[] };
+  | { kind: "code"; digits: number[] }
+  // keys: Symbol je Taste (2 × 2), pressed: zuletzt bestätigte Folge als Tastenindizes.
+  | { kind: "keypad"; keys: number[]; pressed: number[] };
 export type BombMove =
   | { kind: "cut"; wire: number }
   | { kind: "switches"; up: boolean[] }
   | { kind: "code"; digits: number[] }
+  | { kind: "keys"; order: number[] }
   | { kind: "hold"; down: boolean };
+// Öffentlicher Zustand eines Moduls für den TV: Farben ja, Nummern und Symbole nie.
+export type Shape = {
+  size: number;
+  tones?: number[];
+  cut?: number[];
+  up?: boolean[];
+  code?: number[];
+  keys?: number[];
+};
 export type BombView = {
   id: string;
   hard: boolean;
@@ -52,7 +74,7 @@ export type BombView = {
   phase: "intro" | "armed" | "cleared" | "finale" | "finished";
   outcome?: "defused" | "exploded";
   seconds: number;
-  paused: boolean;
+  paused: false | "host" | "team";
   strikes: number;
   hold: number; // Finale-Fortschritt 0 bis 1
   team: {
@@ -62,8 +84,15 @@ export type BombView = {
     solved: boolean;
     bypassed: boolean;
     holding: boolean;
+    online: boolean;
+    shape: Shape;
   }[];
-  flash?: { kind: "strike" | "solved"; seat: number; n: number };
+  flash?: {
+    kind: "strike" | "solved";
+    seat: number;
+    n: number;
+    move: Exclude<BombMove["kind"], "hold">;
+  };
   // Nur Host:
   rules?: { seat: number; rule: Rule }[];
   open?: { seat: number; badge: Badge }[];
@@ -77,6 +106,7 @@ export const moduleNames = {
   wires: "Kabel",
   switches: "Schalter",
   code: "Code-Schloss",
+  keypad: "Tastenfeld",
 } as const;
 
 // Liefert „von …“, damit alle Regeln gleich gebaut sind.
@@ -140,6 +170,20 @@ export function ruleText(rule: Rule, name: (seat: number) => string): string {
       (rule.refs.length > 1 ? "den Symbolen " : "dem Symbol ") +
       list(rule.refs.map((r) => from(r, name))) +
       " nach oben."
+    );
+  }
+  if (rule.module === "keypad") {
+    if (rule.order === "listed")
+      return (
+        "Drücke das Symbol " +
+        rule.refs.map((r) => from(r, name)).join(", dann das ") +
+        "."
+      );
+    return (
+      "Drücke die Symbole " +
+      list(rule.refs.map((r) => from(r, name))) +
+      (rule.refs.length > 2 ? ", kleinste" : ", kleinere") +
+      " Zahl zuerst."
     );
   }
   if (rule.sorted)

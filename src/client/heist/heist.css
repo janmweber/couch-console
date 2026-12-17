@@ -109,7 +109,7 @@
   display: flex;
   gap: 8px;
 }
-.heist-card .go {
+.heist-card .heist-go {
   width: min(100%, 420px);
   margin: 10px auto 0;
   display: flex;
@@ -140,13 +140,14 @@
 .heist-tv .fallback {
   padding: 90px 260px 70px 20px;
 }
-.hud {
+/* Unter .heist-tv: Die Bombe nutzt selbst ein Element mit der Klasse "hud". */
+.heist-tv .hud {
   position: absolute;
   left: 0;
   right: 0;
   pointer-events: none;
 }
-.hud.top {
+.heist-tv .hud.top {
   top: 0;
   display: flex;
   justify-content: space-between;
@@ -1014,7 +1015,7 @@
   font-size: 13px;
   color: #c4cbef;
 }
-.heist-card .go {
+.heist-card .heist-go {
   margin-top: 6px;
   min-height: 48px;
 }

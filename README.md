@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, zwei bis acht Handys dienen als Controller. Nach dem Beitritt könnt ihr zwischen Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell, Bombenentschärfung und Museums-Einbruch wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk ist solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel und Museums-Einbruch wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -52,6 +52,12 @@ Beispiel-IP ersetzen. Bei Verbindungsproblemen die Basisadresse direkt auf dem H
 
 Für eine Cloud-Vorschau `PUBLIC_BASE_URL` auf die von allen Geräten erreichbare HTTPS-Adresse ohne Pfad setzen. Der Vorschau-Dienst muss HTTP und Socket.IO auf denselben Server weiterleiten. Die Variable bestimmt nur den Link und den QR-Code und veröffentlicht den Server nicht.
 
+## Sprungwerk · Windwiese (1-1)
+
+Für diese Solo-Strecke genau ein Handy per QR-Code verbinden und ins Querformat drehen. Am TV **Sprungwerk starten** und **Loslaufen** wählen. Links mit dem Steuerkreuz laufen, rechts B für den Sprint halten und mit A springen. Langes Halten von A erhöht den Sprung. Mit Anlauf über die beiden Lücken springen und die Fahne erreichen. Jeder Absturz kostet eines von fünf Leben. Eine Revanche startet mit fünf neuen Leben.
+
+Zum Test am Rechner den Beitrittslink in einem zweiten Fenster im Querformat öffnen. Im Controllerfenster mit den Pfeiltasten laufen, mit B oder linker Umschalttaste sprinten und mit A oder Leertaste springen.
+
 ## Lampionjagd
 
 ![Der Fuchs vor dem Karussell, aus Sicht eines Dachses](docs/lampionjagd/tv.png)
@@ -100,20 +106,38 @@ Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe am
 
 ## Bombenentschärfung
 
-Kooperativ für zwei bis acht Personen. Der Fernseher zeigt die Bombe, den Countdown, die Fehlerlampen und pro Person eine Regelzeile. Jedes Handy zeigt ein eigenes Modul und eine Plakette mit Farbe, Symbol und Zahl. Die eigene Regel steht nur am Fernseher und braucht fast immer die Plakette einer anderen Person. Ihr müsst also miteinander reden.
+Kooperativ für zwei bis acht Personen, jede bekommt ein Modul. Der Fernseher zeigt die Bombe, den Countdown, die Fehlerlampen und pro Person eine Regelzeile. Die Bombe steht als 3D-Koffer auf einer Werkbank im Bunker: Countdown, Fehler-LEDs, Warnlicht und je Person ein Schacht in ihrer Farbe mit den Kabel- und Schalterfarben. Nummern und Symbole zeigt nur das Handy. Ohne WebGL zeigt der Fernseher dieselben Infos mit der flachen 2D-Bombe. Jedes Handy zeigt ein eigenes Modul und eine Plakette mit Farbe, Symbol und Zahl. Die eigene Regel steht nur am Fernseher und braucht fast immer die Plakette einer anderen Person. Ihr müsst also miteinander reden.
 
 1. Am Laptop **Bombenentschärfung starten** wählen. **Mit Namen** (Standard) nennt in jeder Regel, wessen Plakette ihr braucht, etwa „Schneide das Kabel in der Farbe von Ben“. **Mit Merkmalen** sagt ab Zünder 2 zum Beispiel „vom Herz“ oder „von der 5“. Dann ruft ihr durchs Wohnzimmer, wer diese Plakette hat.
-2. Die Bombe hat drei Zünder mit 45, 35 und 30 Sekunden. Vor jedem Zünder habt ihr drei Sekunden zum Anschauen. Es gibt drei Module:
+2. Die Bombe hat drei Zünder mit 45, 35 und 30 Sekunden, mit Merkmalen 45, 35 und 25 Sekunden. Restzeit verfällt. Vor jedem Zünder habt ihr drei Sekunden zum Anschauen. Es gibt vier Module:
    - **Kabel:** das richtige Kabel antippen und **Schneiden**.
    - **Schalter:** stellen und **Einrasten**.
-   - **Code-Schloss:** Ziffern mit ▲ und ▼ einstellen und **Öffnen**.
+   - **Code-Schloss** (ab Zünder 2): Ziffern mit ▲ und ▼ einstellen und **Öffnen**.
+   - **Tastenfeld** (ab Zünder 2): vier Symboltasten in der richtigen Reihenfolge antippen und **Eingeben**. Die Regel sagt etwa „Drücke die Symbole von Ben und Cem, kleinere Zahl zuerst.“ Nochmals Antippen nimmt eine Taste heraus, **Löschen** leert die Folge.
 
    Nur das Bestätigen zählt. Vorher dürft ihr beliebig umstellen.
 3. Jede falsche Bestätigung leuchtet rot, kostet fünf Sekunden und zündet eine von drei Fehlerlampen. Die dritte Lampe oder eine abgelaufene Zeit lässt die Bombe als Konfettiwolke platzen. Der Fernseher zeigt dann für jedes offene Modul die richtige Lösung.
 4. Nach Zünder 3 kommt das Finale: Alle halten den großen Knopf zwei Sekunden lang gleichzeitig gedrückt. Danach gibt es je nach Fehlerzahl bis zu drei Sterne. **Neue Bombe** erzeugt mit denselben Regeln eine frische Bombe.
-5. Wer länger als fünf Sekunden offline ist, wird für den aktuellen Zünder überbrückt. Seine Plakette erscheint dann am Fernseher, damit alle Regeln lösbar bleiben. Verliert der Fernseher die Verbindung, pausiert die Bombe, bis er zurück ist. Später Beitretende spielen ab der nächsten Bombe mit.
+5. Geht ein Handy offline, erscheint seine Plakette sofort am Fernseher, damit alle Regeln lösbar bleiben. Nach fünf Sekunden offline wird sein Modul für den aktuellen Zünder überbrückt. Verliert der Fernseher die Verbindung oder sind alle Handys getrennt, pausiert die Bombe, bis jemand zurück ist. Später Beitretende spielen ab der nächsten Bombe mit.
 
-Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes Modul alle möglichen Bestätigungen durch, also bis zu 729 Codes, und verwirft jede Bombe, bei der nicht genau eine Bestätigung stimmt. Verworfen wird auch eine Bombe, bei der eine Plakette ungenutzt bleibt oder eine Regel keine fremde Plakette braucht.
+Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes Modul alle möglichen Bestätigungen durch, also bis zu 729 Codes, und verwirft jede Bombe, bei der nicht genau eine Bestätigung stimmt. Verworfen wird auch eine Bombe, bei der eine Plakette ungenutzt bleibt, eine Regel keine fremde Plakette braucht oder ein Regeltext mit achtstelligen Namen länger als 80 Zeichen wäre. Die Spec mit Begründung und den nächsten Meilensteinen (3D-Bunker am Fernseher) steht in `docs/mini-bomb-defusal-spec.md`.
+
+## Zur letzten Kugel
+
+Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff und mit dem echten 52er-Deck bis sechs. Weitere Verbundene schauen am Handy zu. Der Fernseher zeigt eine schummrige Kneipe in 3D mit rundem Tisch und Lampe, darüber Namensschilder, die Tischkarte und große Ansagen. Ohne WebGL zeigt er eine flache Ansicht mit denselben Informationen. Die Handys laden kein 3D. Spielbar sind **Kartenbluff** (Klassisch, Teufelskarte, Chaos) und **Würfelbluff** (Klassisch, Traditionell). Kugelpoker und Bluff-Automat stehen als „Bald“ in der Auswahl. Die Grundlage ist [docs/liars-bar-spec.md](docs/liars-bar-spec.md).
+
+1. Am Laptop **Zur letzten Kugel starten** wählen. In der Vorphase wählt der Gastgeber Spiel, Variante und Zeit pro Zug (20, 30 oder 45 Sekunden oder aus). Durch Antippen setzt er Gäste an den Tisch oder an den Tresen. Am Tisch sitzen mindestens zwei und höchstens vier, im Würfelbluff und mit dem echten Deck höchstens sechs. Alle müssen verbunden sein. **Runde geben** teilt aus.
+2. Das Deck hat 20 Karten: je sechs Asse, Könige und Damen sowie zwei Joker. Jede Runde bestimmt eine Tischkarte, und alle bekommen fünf Karten. Wer dran ist, legt eine bis drei Karten verdeckt und behauptet damit, sie passen zur Tischkarte. Joker passen immer.
+3. Statt zu legen, darf man **LÜGNER!** rufen. Dann werden die zuletzt gelegten Karten aufgedeckt. Waren sie ehrlich, muss der Rufer abdrücken, sonst die Person, die gelegt hat. Wer keine Karten mehr hat, wird übersprungen. Hat außer einer Person niemand mehr Karten, muss diese die letzte Ablage anzweifeln.
+4. Jeder Gast hat einen eigenen Revolver mit sechs Kammern und einer Kugel. Mit jedem Abdrücken steigt das Risiko von 1 zu 6 bis 1 zu 1. Zum Abdrücken hält man den Knopf am Handy 0,8 Sekunden gedrückt. Nach zehn Sekunden drückt die Uhr selbst ab. Wer getroffen wird, scheidet aus. Danach wird neu ausgeteilt, und die Abzüge bleiben stehen. Die letzte Person am Tisch gewinnt.
+5. Die eigenen Karten bleiben am Handy verdeckt. Erst wenn man den Daumen auf den Fächer legt, sind sie zu sehen. Antippen wählt eine Karte aus. Läuft die Zugzeit ab, legt der Autopilot eine Karte, im Zwang ruft er „Lügner“. Ist der Fernseher offline, pausiert das Spiel. Wer 30 Sekunden offline ist, kann vom Gastgeber aufgegeben werden. **Revanche** führt mit denselben Einstellungen zurück in die Vorphase. Die neue Partie beginnt mit frischen Revolvern.
+6. **Teufelskarte:** Zum Deck kommt ein Teufel (21 Karten). Er darf nur allein gelegt werden. Bleibt er unangezweifelt, passiert nichts. Wird er aufgedeckt, färbt sich die Lampe rot, und alle anderen am Tisch müssen gleichzeitig abdrücken, auch der Rufer. Wer ihn gelegt hat, schießt nicht. Die nächste Runde beginnt bei der Person nach ihm.
+7. **Chaos:** zwölf Karten (je fünf Könige und Damen, ein Meister, eine Chaoskarte), drei auf die Hand, genau eine pro Zug, Tischkarte König oder Dame. Geschossen wird auf Gegner, jeweils mit dem eigenen Revolver. Bei einer Lüge schießt der Rufer, bei einer ehrlichen Karte die Person, die gelegt hat. Beim Meister schießt immer die Person, die ihn gelegt hat. Bei der Chaoskarte schießen alle gleichzeitig. Am Handy wählt man geheim ein Ziel und hält dann den Abzug. Erst wenn sich der Schütze am Fernseher umdreht, wird das Ziel sichtbar. Ohne Wahl wählt die Uhr nach zehn Sekunden ein zufälliges Ziel. Wer einen Gegner getroffen hat, lädt neu. Treffen sich alle gegenseitig, gewinnt das Haus.
+8. **Würfelbluff:** Statt Revolvern gibt es Gift. Alle haben einen Becher mit fünf Würfeln und zwei Flaschen. Wer die zweite trinkt, scheidet aus. Jede Runde wird neu gewürfelt. Am Handy hält man den Becher gedrückt, um die eigenen Würfel zu sehen. Wer dran ist, bietet, wie viele Würfel mit einer Augenzahl unter allen Bechern liegen, zum Beispiel „drei Fünfen“. Jedes Gebot muss höher sein: mehr Würfel, oder gleich viele mit höherer Augenzahl. Anzahl und Augenzahl stellt man mit + und − und sechs Würfelknöpfen ein. Statt zu bieten, ruft man **LÜGNER!**. Dann heben alle die Becher, und der Fernseher zählt die passenden Würfel einzeln. Liegen mindestens so viele wie geboten, trinkt der Rufer, sonst der Bieter. Wer zuletzt getrunken hat, eröffnet die nächste Runde. Ist das höchste Gebot erreicht, bleibt nur „Lügner“.
+9. **Würfelbluff Traditionell:** Einsen zählen als Joker für jede andere Augenzahl. Bei einem Gebot auf Einsen zählen nur Einsen. Zusätzlich gibt es **PUNKTGENAU!**: Liegen genau so viele wie geboten, trinken alle anderen, und der Rufer eröffnet. Sonst trinkt der Rufer. Mehrere können dabei gleichzeitig ausscheiden.
+10. **Echtes Deck (52)**, optional im Kartenbluff Klassisch: Unter „Deck“ wählt der Gastgeber statt des Standards „Klassisch“ ein normales Blatt mit vier Farben und den Werten 2 bis Ass. Mit „+2 Joker“ kommen zwei Joker dazu. Jede Runde werden alle Karten gemischt und komplett verteilt, ab dem Startspieler bekommt jeder höchstens eine Karte mehr als die anderen. Der Server lost einen festen Tischwert, zum Beispiel „Könige“, und davon gibt es nur vier echte Karten. Sonst gelten dieselben Regeln. Am Handy liegen große Hände als Raster ohne Scrollen, sortiert nach Wert und Farbe. Beim Ansehen haben passende Karten einen goldenen Rahmen. Bis zu sechs sitzen am Tisch. Schaltet der Gastgeber auf Klassisch zurück, gehen die Plätze fünf und sechs an den Tresen.
+
+Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-IDs aus. Die Lage der Kugel verlässt den Server nie. Spieler erhalten nur ihre eigene Hand. Der Fernseher erhält keine Hand. Gewählte Ziele kennt bis zum Schuss nur der Schütze selbst. Würfel sieht jeder nur unter dem eigenen Becher, bis alle Becher gehoben werden.
 
 ## Museums-Einbruch
 
@@ -195,6 +219,30 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   `BASE_URL` setzt eine andere Serveradresse, `CHROME` den Pfad zur Chrome-Binary. Ein optionales zweites Argument wählt den Ordner für die Screenshots. Bei Konsolenfehlern, Überlauf oder Abbruch endet das Skript mit Exit-Code 1.
 - Noch offen sind der Test mit echten Handys im WLAN, die Lautstärke der Töne und die Vibration (nur Android).
 
+#### Meilenstein 1 der Version 2.0 (Tastenfeld, Garantie bei Disconnects)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (59 Tests, davon 21 für die Bombe) bestanden.
+- Generator: 250 Seeds × 2–8 Spieler × 3 Zünder × beide Regelarten (10.500 Bomben) im Test, dazu ein einmaliger Lauf mit 2.000 Seeds (84.000 Bomben). Jede Bombe war schon beim ersten Versuch gültig, der Rückfall auf einfache Regeln griff nie. Der Rückfall selbst besteht die Prüfung über 300 Seeds beim ersten Versuch. Ein Gegentest zeigt, dass die Prüfung kaputte Bomben erkennt (fehlendes Zielsymbol, doppelte Zahl, doppelte Taste, zu langer Text). Das Tastenfeld hat 64 mögliche Folgen, genau eine stimmt.
+- Regeltests: Tastenfeld mit ungültigen Folgen, Fehler und Lösung; TV-Zustand der Module mit Farben, aber ohne Nummern und Symbole; Zeiten 45/35/25 mit Merkmalen; Plakette sofort offen bei Offline, Pause bei ganzem Team offline ohne Zeitverlust.
+- Simulation (`tests/bomb-sim.test.ts`): 1.000 Bomben mit 2–8 Bots, zufälligen Verbindungsabbrüchen von Handys und Fernseher und 12 % Fehlbedienung. Die Bots rechnen nur mit Information, die ihre Rolle sieht. Nach jedem Schritt gilt: Jede Plakette ist auf einem verbundenen Handy oder am Fernseher sichtbar, jeder Bot kann damit seine Lösung bestimmen, richtige Eingaben erzeugen nie einen Fehler, Phasenwechsel sind gültig, jede Bombe endet, und keine Ansicht enthält fremde Geheimnisse. Ergebnis des Laufs: 651 entschärft, 349 explodiert, 173 Überbrückungen.
+- Socket.IO-Test mit acht Handys: acht Module, eindeutige Plaketten, keine Geheimnisse am TV, Host kann nicht entschärfen, Plakette eines getrennten Handys erscheint sofort.
+- `node scripts/bomb-browser.mjs full` und `eight` gegen `npm start` in Chrome headless: keine Konsolenfehler, kein Überlauf, Tastenfeld bei 390 × 844 per Oberfläche gelöst und als Screenshot angesehen.
+
+#### Meilenstein 2 der Version 2.0 (3D-Bunker am Fernseher)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (62 Tests) bestanden. Neu ist `tests/bomb-layout.test.ts`: Schachtraster für 2–8 Plätze ohne Überlappung, Kameraneigung zwischen 35° und 50°, alle Kofferecken und Namensanker bei 1280 × 720, 1366 × 768 und 1920 × 1080 in der freien Fläche neben der Regelliste, Schilder ohne Überdeckung.
+- `node scripts/bomb-browser.mjs full` und `eight` gegen `npm start` in Chrome headless, Screenshots angesehen:
+  - Der Fernseher lädt den Three.js-Chunk, keines der Handys.
+  - Alle Namensschilder sind sichtbar und überdecken sich nicht, mit 3 und mit 8 Schächten.
+  - Fünfmal Spielauswahl ↔ Bombe: 7 Szenen aufgebaut, 6 abgebaut, nach jedem Abbau 0 Geometrien und 0 Texturen im Renderer.
+  - TV mit abgeschaltetem WebGL neu geladen: die laufende Bombe erscheint als 2D-Fallback und ein Modul lässt sich lösen.
+  - Keine Konsolenfehler außer der erwarteten WebGL-Meldung im Fallback-Teil, kein Überlauf.
+- Nicht gemessen: Bildrate auf einem echten Fernseher oder schwachem Laptop. Chrome headless rendert per Software.
+
 ### Abnahme des Museums-Einbruchs (Meilenstein 4)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
@@ -254,4 +302,95 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   ```
 - Noch offen waren der Test mit echten Handys im WLAN und die Bildrate auf einem Laptop mit Grafikbeschleunigung (siehe Meilenstein 3).
 
+### Abnahme von Zur letzten Kugel (Meilenstein 1: Kartenbluff Klassisch)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (48 Tests) bestanden.
+- Regeltests mit simulierter Zeit: Austeilen, ungültige und veraltete Züge, ehrliche Ablage mit Joker, Lüge, Überspringen leerer Hände, Zwang zum Anzweifeln samt Autopilot, Ablauf der Abzugszeit, Autopilot bei Zeitablauf, Spiel ohne Uhr, Spielende, Vorphase nur für den Gastgeber, Revanche mit gleicher Einstellung, Pause bei Fernseher offline mit Restzeit sowie Aufgeben nach 30 Sekunden.
+- Revolvertests: Die Kugel fällt genau beim passenden Abdrücken, und die Lage ist gleichverteilt.
+- Simulation von 800 Partien mit Seed und zufälligen gültigen und ungültigen Aktionen. Nach jedem Schritt wird geprüft: keine fremden Karten-IDs, keine Kugellage und keine Hand am Fernseher in den Ansichten, Kartenerhalt, gültiger Zugspieler, Ende jeder Partie mit Sieger.
+- Socket.IO-Test mit Gastgeber und fünf Handys: Rechte, Zuschauer, Projektion je Rolle, Wiederverbindung mit gleicher Hand ohne doppelten Platz, veralteter Zug und Zurück zur Spielauswahl.
+- Mit Chrome headless (SwiftShader) und getrennten Browserprofilen durchgespielt, das TV bei 1280 × 720 und vier Handys bei 390 × 844, eines davon zuschauend. Alle Züge liefen über die Oberfläche: Daumen auf den Fächer, Karte antippen, legen, Lügner rufen und den Abzug halten. Die Partie ging bis zum Sieg. Danach folgte eine Revanche mit abgeschaltetem WebGL, also der flachen Ansicht. Es gab keine Konsolenfehler und keinen Überlauf, und die Handys luden kein Three.js. Die Screenshots aller Phasen wurden angesehen. Zusätzlich lief eine Partie mit zwei Socket-Bots im Browserfenster der Desktop-App mit echter Grafik.
+
+  ```bash
+  npm start
+  node scripts/tavern-browser.mjs [Ausgabeordner]
+  ```
+
+  `BASE_URL` und `CHROME` wirken wie beim Skript der Bombe.
+- Noch offen sind echte Handys im WLAN, die Lautstärke von Ambiente und Effekten, die Vibration (nur Android) und die Bildrate auf einem Fernseher-Laptop. Speicher beim häufigen Wechsel zwischen Lobby und Spiel ist nur über `dispose()` im Code abgesichert, nicht gemessen.
+
+### Abnahme von Zur letzten Kugel (Meilenstein 2: Teufelskarte und Chaos)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden: 86 Tests, darin auch die Tests der parallel entstehenden Bombe.
+- Variantentests mit simulierter Zeit (`tests/tavern-deck-variants.test.ts`):
+  - Deckgrößen und Handgröße.
+  - Teufel: nur allein legbar, unangezweifelt ohne Wirkung. Aufgedeckt drücken alle anderen ab, auch der Rufer, in Sitzreihenfolge ab der Person, die ihn gelegt hat. Sie selbst schießt nicht. Die nächste Runde beginnt bei der Person nach ihr.
+  - Chaos: höchstens eine Karte pro Zug. Gültig sind nur lebende Gegner als Ziel. Das Ziel bleibt bis zum Beat „aim“ geheim. Geschossen wird mit dem eigenen Revolver, nach einem Treffer wird neu geladen.
+  - Chaos, wer schießt: bei einer ehrlichen Karte die Person, die gelegt hat; beim Meister diese Person; bei der Chaoskarte alle gleichzeitig. Bei gegenseitigem Treffer gewinnt das Haus. Ohne Wahl trifft die Uhr ein zufälliges Ziel.
+  - Der Autopilot legt den Teufel nie freiwillig.
+- Simulation von 900 Partien, gleichmäßig auf Klassisch, Teufelskarte und Chaos verteilt, mit zufälligen gültigen und ungültigen Aktionen, auch Zielen auf sich selbst:
+  - Teufel, Meister und Chaoskarte wirken jeweils mehr als 20-mal.
+  - „Das Haus gewinnt“ kommt vor.
+  - Gewählte Ziele erscheinen in keiner Ansicht vor ihrer Auflösung.
+- Chrome headless wie in Meilenstein 1, je eine Partie pro Variante über die Oberfläche: `node scripts/tavern-browser.mjs [Ausgabeordner] [basic|devil|chaos]`. Das Skript legt Sonderkarten bevorzugt und ruft danach „Lügner“, damit ihre Wirkung sicher vorkommt.
+  - Gesehen wurden der Teufel mit roter Lampe und Gruppenabzug aller anderen sowie Meister und Chaoskarte.
+  - Das Zielen lief am Handy: Ziel antippen, dann halten. Am Fernseher folgten Gruppenansicht und die Zweieransicht von Schütze und Ziel.
+  - Jede Partie endete mit Revanche in der flachen Ansicht, ohne Konsolenfehler, ohne Überlauf und ohne Three.js auf den Handys. Die Screenshots wurden angesehen.
+- Nicht erweitert ist der Socket.IO-Test. Der Weg der Aktion „aim“ über `Tavern.act` steckt in der Simulation. Weiterhin offen sind echte Handys im WLAN, Lautstärke, Vibration und die Bildrate auf einem Fernseher-Laptop.
+
+### Abnahme von Zur letzten Kugel (Meilenstein 3: Würfelbluff)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden: 96 Tests.
+- Würfeltests mit simulierter Zeit (`tests/tavern-dice.test.ts`):
+  - Gebotsordnung samt Grenzfällen, ungültige Gebote (0, über der Würfelzahl, Augen außerhalb 1–6, Kommazahlen, Zeichenketten), kleinstes Folgegebot und Höchstgebot.
+  - Zählung mit und ohne Einsen-Joker, auch beim Gebot auf Einsen.
+  - Lügner bei genug und bei zu wenig Würfeln; die zweite Flasche scheidet aus.
+  - Punktgenau mit Treffer (alle anderen trinken, mehrere scheiden aus) und daneben (Rufer trinkt und eröffnet); Punktgenau im Klassisch-Modus wird ignoriert.
+  - Wer die nächste Runde eröffnet.
+  - Autopilot bei Zeitablauf.
+  - Projektion: Der Fernseher sieht keine Würfel, jedes Handy nur die eigenen, bis die Becher gehoben sind.
+  - Vorphase mit sechs Plätzen im Würfelbluff und höchstens vier im Kartenbluff; die Revanche bleibt beim Würfelbluff.
+- Simulation von 400 Partien (`tests/tavern-dice-sim.test.ts`) mit zwei bis sechs Plätzen in beiden Varianten. Zufällige gültige und ungültige Aktionen, darunter fremde Plätze, alte Züge, kaputte Gebote, Karten- und Zielaktionen sowie Punktgenau im Klassisch-Modus.
+  - Nach jedem Schritt wird geprüft, dass Würfel erst nach dem Heben in Ansichten stehen, dass die Zählung stimmt und dass Flaschen nur abnehmen.
+  - Ebenso, dass die Würfelsumme passt und jede Partie endet.
+- Chrome headless (SwiftShader), getrennte Browserprofile: Fernseher bei 1280 × 720, sieben Handys bei 390 × 844. Sechs Gäste saßen am Tisch, eine Person schaute zu.
+  - Je eine Partie Klassisch und Traditionell lief über die Oberfläche bis zum Sieg: Becher gedrückt halten, Augenzahl und Anzahl wählen, bieten, Lügner und Punktgenau rufen.
+  - Am Fernseher zu sehen: Schütteln, Heben, Zählen, Urteil, Trinken, Überleben und Vergiften.
+  - Revanche in der flachen Ansicht mit sechs Schildern in zwei Reihen. Keine Konsolenfehler, kein Überlauf, kein Three.js auf den Handys. Die Screenshots wurden angesehen.
+  - `node scripts/tavern-browser.mjs [Ausgabeordner] [basic|devil|chaos|dice|dice-trad]`
+- Der klassische Kartenbluff wurde danach erneut im Browser durchgespielt.
+- Die Screenshots hinken dem Spiel bei acht offenen Seiten etwa eine Sekunde hinterher. Schilder sind daher manchmal mitten in ihrer Gleitbewegung zu sehen (0,25 s nach einem Kameraschnitt).
+- Nicht erweitert ist der Socket.IO-Test. Die Aktionen `bid` und `spotOn` gehen über dasselbe Ereignis `tavern` wie bisher, ihre Prüfung steckt in `Tavern.act` und der Simulation. Weiterhin offen sind echte Handys im WLAN, Lautstärke, Vibration und die Bildrate eines Fernseher-Laptops mit sechs Figuren.
+
 Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.
+
+### Abnahme von Zur letzten Kugel (Option „Echtes Deck (52)“)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden: 109 Tests. Die bisherigen Kneipen-Tests sind unverändert grün.
+- `tests/tavern-deck-full.test.ts` (12 Tests, simulierte Zeit):
+  - Standard bleibt Klassisch (20 Karten, fünf auf die Hand, höchstens vier).
+  - Umschalten auf das echte Deck mit sechs Plätzen und zurück auf vier, Joker-Schalter, Teufelskarte, Chaos und Würfelbluff ohne echtes Deck, kaputte Werte, Revanche mit derselben Wahl.
+  - 52 und 54 Karten für zwei bis sechs Spieler über zwei Runden: keine Dubletten, alles verteilt, Differenz höchstens eins ab dem Startspieler, genau vier echte Treffer, neue IDs je Runde. Alle 13 Tischwerte kommen vor.
+  - E1–E9 und E11–E13 mit echten Karten, dazu Wahrheit mit Joker und Farben erst beim Umdrehen. E10 hängt nur am Revolver.
+  - Kein Leck an Host, Zuschauer oder Mitspieler: keine fremden Karten-IDs, Farben oder Kammern.
+- Simulation von 1.000 Partien mit zwei bis sechs Spielern, mit und ohne Joker (`tests/tavern-deck-full-sim.test.ts`). Zufällige gültige und ungültige Eingaben und Zeitabläufe. Nach jedem Schritt wird geprüft, dass keine Karte verschwindet, die Verteilung stimmt, Farben erst beim Umdrehen erscheinen, keine fremde Hand sichtbar ist und jede Partie mit genau einem Sieger endet.
+- Chrome headless (SwiftShader), Fernseher bei 1280 × 720, sieben Handys bei 390 × 844: `node scripts/tavern-browser.mjs [Ausgabeordner] full`.
+  - Vorphase: echtes Deck mit sechs Plätzen, zurück auf Klassisch (Eli und Fynn gehen an den Tresen), wieder echtes Deck und „+2 Joker“.
+  - Zwei Partien liefen mit sechs Gästen und einer Zuschauerin über die Oberfläche bis zum Sieg (18 und 21 Runden). Gespielt wurde mit Kachelraster, Hold-to-Peek mit goldenen Treffern, Legen, LÜGNER! und Abdrücken.
+  - Revanche mit echtem Deck, Jokern und sechs Plätzen in der flachen Ansicht. Keine Browserfehler, kein Three.js auf den Handys. Die Screenshots wurden angesehen.
+  - Dabei gefunden und behoben: Die Vorphase lief bei 1280 × 720 über. Die Zeitwahl steht jetzt in der unteren Leiste. Ein Namensschild verdeckte den Tischaufsteller, der jetzt als Hindernis zählt.
+- Nicht im Browser angesehen sind die größten Hände (zwei Spieler, 26 oder 27 Karten). Das Raster ist dafür auf vier Reihen zu sieben Kacheln von etwa 47 × 66 Pixel ausgelegt.
+
+### Abnahme von Sprungwerk (M1)
+
+- Typprüfung, Vite-Build und alle 71 Tests bestanden. Neun neue Tests prüfen unter anderem Physik, Eingabemasken, Wiederverbindung, den Lauf bis zum Mast und fünf Abstürze.
+- Headless Chrome mit TV (1280 × 720) und emuliertem Touchgerät (390 × 844 und 844 × 390) geprüft. Der Lauf mit drei gleichzeitigen Kontakten erreichte die Fahne mit fünf Leben. Auch Drehhinweis, Gleiten, Touch-Abbruch, geänderte Bitmasken einschließlich Null, Revanche und Rückkehr zur Spielauswahl wurden geprüft.
+- Der Test auf einem echten Handy im WLAN steht noch aus.
