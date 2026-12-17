@@ -1,6 +1,6 @@
 // Museums-Einbruch: Typen, Konstanten und Geometrie, die Server, TV und Handys teilen.
 import { maps, type HeistMap, type MapDef } from "./heistMaps.ts";
-export { maps, mapNames, type HeistMap } from "./heistMaps.ts";
+export { maps, mapNames, mapKeys, type HeistMap } from "./heistMaps.ts";
 
 export const tps = 10; // Server-Ticks pro Sekunde
 export const width = 24,
@@ -326,6 +326,18 @@ export type HeistMember = {
   stations: Station[];
   points: number;
 };
+// Serienstand aller Spieler (auch Zuschauer): öffentlich, enthält nichts über die laufende Runde.
+export type BoardEntry = {
+  seat: number;
+  name: string;
+  character: number;
+  points: number;
+  gain: number; // Punkte aus der gerade beendeten Runde (nur in result/finished)
+  played: boolean; // war in dieser Serie schon Dieb (oder ist es gerade)
+  role: "thief" | "security" | "watch";
+};
+// Vorschau der nächsten Runde (Rotation): wer wird Dieb, wer spielt, wer schaut zu.
+export type NextRound = { round: number; thief: number; cast: number[]; watchers: number[] };
 export type HeistPublic = {
   id: string;
   role: "host" | "security" | "spectator";
@@ -355,7 +367,11 @@ export type HeistPublic = {
   ticker?: { text: string; id: number };
   members: HeistMember[];
   watchers: number[];
-  setup: { thief: number; random: boolean; seconds: number; target: number };
+  setup: { thief: number; random: boolean; seconds: number; target: number; rotation: boolean };
+  board: BoardEntry[];
+  ready: boolean; // Auflösung vorbei: Der Host darf weiter
+  timeLeft?: number; // Restsekunden bei Rundenende (nur result/finished)
+  next?: NextRound;
   outcome?: Outcome;
   reveal?: Cell[];
 };
@@ -383,7 +399,12 @@ export type HeistCommand =
   | { type: "random" }
   | { type: "seconds"; seconds: number }
   | { type: "target"; target: number }
+  | { type: "map"; map: HeistMap }
+  | { type: "rotation"; on: boolean }
+  | { type: "watch"; seat: number; on: boolean }
   | { type: "begin" }
+  | { type: "next" }
+  | { type: "end" }
   | { type: "back" }
   | { type: "abort" }
   | { type: "entry"; entry: number }

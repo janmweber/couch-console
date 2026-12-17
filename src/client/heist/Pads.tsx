@@ -14,6 +14,7 @@ import {
   type Station,
 } from "../../shared/heist.ts";
 import { Plan, type Tap } from "./Plan.tsx";
+import { colors } from "../duel/Booths.tsx";
 
 type Send = (cmd: HeistCommand, volatile?: boolean) => void;
 function capture(e: { currentTarget: Element; pointerId: number }) {
@@ -70,14 +71,50 @@ export function Status({ game }: { game: HeistView }) {
   );
 }
 
+// Was als Nächstes passiert, aus Sicht des eigenen Sitzes (nur öffentliche Daten: next ist für alle gleich).
+export function nextLine(game: HeistView, seat: number) {
+  const next = game.next;
+  if (!next) return game.phase === "finished" ? "Der Gastgeber startet die nächste Partie." : "Auflösung am Fernseher …";
+  const thief = game.board.find((b) => b.seat === next.thief);
+  if (next.thief === seat) return "Nächste Runde bist DU der Dieb!";
+  if (next.cast.includes(seat)) return "Nächste Runde: " + thief?.name + " ist Dieb, du gehörst zur Sicherheit.";
+  return "Nächste Runde schaust du zu (Dieb: " + thief?.name + ").";
+}
+
 function Ending({ game, seat }: { game: HeistView; seat: number }) {
-  const me = game.members.find((m) => m.seat === seat);
+  const me = game.board.find((m) => m.seat === seat);
   return (
     <div className="heist-ending">
       <h2>{game.outcome ? outcomeText[game.outcome] : "Runde vorbei"}</h2>
-      {me && <p>Deine Punkte: {me.points}</p>}
-      <p>{game.phase === "finished" ? "Der Gastgeber startet die nächste Partie." : "Auflösung am Fernseher …"}</p>
+      {game.rounds > 1 && (
+        <p>
+          Runde {game.round} von {game.rounds}
+        </p>
+      )}
+      {me && (
+        <p>
+          Deine Punkte: {me.points}
+          {me.gain > 0 && " (+" + me.gain + ")"}
+        </p>
+      )}
+      <p>{nextLine(game, seat)}</p>
     </div>
+  );
+}
+
+// Wer steuert was: öffentliche Teamübersicht für die Sicherheit (Name, Platzfarbe, Stationen).
+function Team({ game, seat }: { game: HeistPublic; seat: number }) {
+  const others = game.members.filter((m) => !m.thief && m.seat !== seat);
+  if (!others.length) return null;
+  return (
+    <ul className="heist-team" aria-label="Team">
+      {others.map((m) => (
+        <li key={m.seat} style={{ borderColor: colors[(m.seat - 1) % colors.length] }}>
+          <strong>{m.name}</strong>
+          <span>{m.stations.map((s) => stationNames[s]).join(" · ") || "Reserve"}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -485,9 +522,12 @@ export function SecurityPad({
             {game.alarm.text}
           </div>
         )}
+        <Team game={game} seat={seat} />
         <p className="heist-hint" aria-live="polite">
           {!current
             ? "Keine Station – feuert die anderen an!"
+            : game.phase === "brief"
+              ? "Du steuerst: " + owned.map((s) => stationNames[s]).join(", ") + (mine.length > 1 ? " – wechsle oben zwischen den Tabs." : ".") + " Sprecht euch laut ab!"
             : current.key === "spot"
               ? "Ziehen: " + (active ? stationNames[active] : "") + " schwenken. Er dreht nur langsam – plant voraus."
               : current.key === "cam"
@@ -517,16 +557,33 @@ export function SecurityPad({
   );
 }
 
-export function WatchPad({ game }: { game: HeistPublic }) {
+export function WatchPad({ game, seat }: { game: HeistPublic; seat: number }) {
   const portrait = usePortrait();
+  const thief = game.members.find((m) => m.thief);
+  const me = game.board.find((b) => b.seat === seat);
+  const done = game.phase === "result" || game.phase === "finished";
   return (
     <div className="heist-pad watch">
       <div className="heist-role">
         <strong>Zuschauer</strong>
         {game.phase !== "setup" && <Status game={game} />}
       </div>
-      {game.phase === "setup" ? null : <Plan game={game} portrait={portrait} />}
-      <p className="heist-hint">Du schaust zu – bei der nächsten Partie bist du dabei.</p>
+      {game.phase === "setup" ? (
+        <div className="heist-brief">
+          <h2>Du schaust zu</h2>
+          <p>{game.setup.rotation ? "In einer späteren Runde bist du dabei." : "Diese Partie spielen bis zu sechs."}</p>
+        </div>
+      ) : (
+        <Plan game={game} portrait={portrait} />
+      )}
+      <p className="heist-hint" aria-live="polite">
+        {done
+          ? nextLine(game, seat)
+          : "Du schaust zu" +
+            (game.rounds > 1 ? " – nächste Runde bist du dabei." : ".") +
+            (thief ? " Dieb: " + thief.name + "." : "")}
+        {me && me.points > 0 && " Dein Stand: " + me.points + "."}
+      </p>
       <Paused game={game} />
     </div>
   );

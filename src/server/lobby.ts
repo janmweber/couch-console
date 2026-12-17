@@ -142,6 +142,7 @@ export function attachLobby(
         };
   }
   function update(room: Room) {
+    room.heist?.sync();
     for (const member of room.members)
       member.connection?.emit("view", view(member));
   }
@@ -216,7 +217,10 @@ export function attachLobby(
         room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.heist;
       if (
         (previous?.id ?? null) !== previousId ||
-        (previous && previous.phase !== "finished")
+        (previous &&
+          previous.phase !== "finished" &&
+          // Mitten in einer Rotationsserie darf der Host nach der Auflösung zurück in die Auswahl.
+          !(previous === room.heist && room.heist.leavable()))
       )
         return;
       if (kind === "lobby") {
@@ -252,12 +256,24 @@ export function attachLobby(
         const cast = players.slice(0, maxPlayers);
         const last = previousHeist?.thief ?? 0;
         const next = cast.find((p) => p.seat > last) ?? cast[0];
+        const settings = previousHeist?.setup;
         room.heist = new Heist(
           cast,
           () => update(room),
           (seat) => !!room.members[seat]?.connection,
-          { thief: next.seat },
+          {
+            thief: next.seat,
+            // Einstellungen der letzten Serie bleiben bei der Revanche erhalten; Rotation ist Standard.
+            map: previousHeist?.map,
+            seconds: settings?.seconds,
+            target: settings?.target,
+            rotation: settings?.rotation ?? true,
+          },
           players.slice(maxPlayers).map((p) => p.seat),
+          () =>
+            room.members
+              .slice(1)
+              .map(({ seat, name, character }) => ({ seat, name, character })),
         );
         update(room);
         return;

@@ -30,6 +30,7 @@ import {
   laserRig,
   marble,
   sirenRig,
+  themes,
 } from "./Museum.ts";
 import { closedDoors, Plan } from "./Plan.tsx";
 
@@ -101,25 +102,46 @@ function setCone(
   foot.needsUpdate = vol.needsUpdate = true;
 }
 
+// Fokus-Zoom bei Festnahme/Flucht: 1,2 s hinein, 1,6 s halten, 1,2 s sanft zurück.
+// Mit reduzierter Bewegung ein harter Schnitt ohne Übergang.
+export function zoom(age: number, hard: boolean) {
+  const inT = 1.2,
+    hold = 1.6,
+    outT = 1.2;
+  const ease = (x: number) => x * x * (3 - 2 * x);
+  if (hard) return age >= 0 && age < inT + hold ? 1 : 0;
+  if (age < 0) return 0;
+  if (age < inT) return ease(age / inT);
+  if (age < inT + hold) return 1;
+  if (age < inT + hold + outT) return ease(1 - (age - inT - hold) / outT);
+  return 0;
+}
+const now = () => performance.now() / 1000;
+
 function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setClearColor("#05070f");
   const scene = new T.Scene();
-  scene.fog = new T.FogExp2("#0a0f22", 0.022);
   const camera = new T.PerspectiveCamera(32, 1, 0.5, 120);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const k = kit(true);
   const first = get();
   const g = grid(first.map);
+  const theme = themes[first.map];
   const textures: T.Texture[] = [];
+  renderer.setClearColor(theme.clear);
+  const fog = new T.FogExp2(theme.fog, theme.fogDensity);
+  scene.fog = fog;
+  const fogBase = new T.Color(theme.fog);
+  const alarmRed = new T.Color("#ff2a40");
+  const hemiBase = new T.Color(theme.hemiSky);
 
-  // Licht: kühles Mondlicht als Basis.
-  const hemi = new T.HemisphereLight("#5b6fa8", "#141827", 1.1);
+  // Licht: kühles Mondlicht als Basis, je Grundriss anders getönt.
+  const hemi = new T.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiIntensity);
   scene.add(hemi);
-  const moon = new T.DirectionalLight("#9fb4ff", 1.0);
+  const moon = new T.DirectionalLight(theme.moon, theme.moonIntensity);
   moon.position.set(-8, 16, -6);
   scene.add(moon);
-  const floorMap = marble();
+  const floorMap = marble(theme);
   textures.push(floorMap);
   const floor = new T.Mesh(
     new T.PlaneGeometry(width, depth),
@@ -128,10 +150,10 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(width / 2, 0, depth / 2);
   scene.add(floor);
-  scene.add(building(k, g));
+  scene.add(building(k, g, theme));
 
   // Vitrinen mit Glas, Exponat und warmem Lichtteich.
-  const warm = glowTexture("rgba(255,196,110,0.9)");
+  const warm = glowTexture(theme.pool);
   textures.push(warm);
   const glass = new T.MeshLambertMaterial({ color: "#bfe8ff", transparent: true, opacity: 0.22, depthWrite: false });
   const broken = new T.MeshLambertMaterial({ color: "#ff5a6a", transparent: true, opacity: 0.28, depthWrite: false });
@@ -170,7 +192,7 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
 
   // Sicherheitstüren fahren aus dem Boden.
   const doorGeo = new T.BoxGeometry(1, 1, 1);
-  const doorMat = new T.MeshLambertMaterial({ color: "#7d8496" });
+  const doorMat = new T.MeshLambertMaterial({ color: theme.door });
   const doors = g.doors.map((d) => {
     const vertical = tile(g, d.col - 1, d.row) !== "#";
     const mesh = new T.Mesh(doorGeo, doorMat);
@@ -270,9 +292,11 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
   const trailMat = new T.LineBasicMaterial({ color: "#ff5a6a" });
   let trail: T.Line | undefined;
 
-  // Alarm: rotes Blinken und kurzer Shake.
+  // Alarm: rotes Blinken, kurzer Shake und Blitz.
   let alarmUntil = 0,
-    shakeUntil = 0,
+    shakeAt = -10,
+    shakeAmp = 0,
+    flashAt = -10,
     lastTicker = first.ticker?.id ?? 0,
     lastPing = Math.max(0, ...first.pings.map((p) => p.id)),
     ghostBorn = -10;
@@ -280,6 +304,12 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
   let resultAt: number | undefined;
 
   const view = new T.Vector3();
+  const target = new T.Vector3();
+  const kick = (amp: number) => {
+    if (reduce) return;
+    shakeAt = now();
+    shakeAmp = amp;
+  };
   let frame = 0,
     last = performance.now();
   function resize() {
@@ -404,7 +434,10 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
       );
       ghost.group.position.set(p.col + 0.5, 0, p.row + 0.5);
       ghostBorn = t;
-      if ((p.kind === "sensor" || p.kind === "laser" || p.kind === "kontakt") && !reduce) shakeUntil = t + 0.25;
+      if (p.kind === "sensor" || p.kind === "laser" || p.kind === "kontakt") {
+        kick(0.06);
+        flashAt = t;
+      }
     }
     for (const sonar of sonars) {
       const age = t - sonar.born;
@@ -440,27 +473,35 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
 
     if (s.ticker && s.ticker.id !== lastTicker) {
       lastTicker = s.ticker.id;
-      if (/FESTNAHME|BEWEGUNGSMELDER|TARNUNG|KONTAKT/.test(s.ticker.text)) {
+      if (/FESTNAHME|BEWEGUNGSMELDER|TARNUNG|KONTAKT|LASER AUSGELÖST/.test(s.ticker.text)) {
         alarmUntil = t + 2;
-        if (!reduce) shakeUntil = Math.max(shakeUntil, t + 0.25);
+        flashAt = t;
+        kick(/FESTNAHME/.test(s.ticker.text) ? 0.1 : 0.06);
       }
     }
-    // Alarm: Hemisphere-Licht pulsiert mit 2 Hz rot.
-    const siren = s.alarm ? 0.5 + 0.5 * Math.sin(t * Math.PI * 4) : 0;
-    const alarm = Math.max(siren, t < alarmUntil ? 0.5 + 0.5 * Math.sin(t * 12.6) : 0);
-    hemi.color.setRGB(0.36 + alarm * 0.6, 0.44 - alarm * 0.2, 0.66 - alarm * 0.4);
+    // Alarm: Hemisphere-Licht pulsiert mit 2 Hz rot (reduzierte Bewegung: ruhiges Dauerrot), dazu ein kurzer Blitz.
+    const siren = s.alarm ? (reduce ? 0.6 : 0.5 + 0.5 * Math.sin(t * Math.PI * 4)) : 0;
+    const alarm = Math.max(siren, t < alarmUntil ? (reduce ? 0.5 : 0.5 + 0.5 * Math.sin(t * 12.6)) : 0);
+    const flash = reduce ? 0 : Math.max(0, 1 - (t - flashAt) / 0.35) ** 2;
+    hemi.color.copy(hemiBase).lerp(alarmRed, Math.min(1, alarm * 0.7 + flash * 0.5));
+    hemi.intensity = theme.hemiIntensity * (1 + flash * 1.2);
+    fog.color.copy(fogBase).lerp(alarmRed, alarm * 0.22);
 
     // Kamera: ganzes Museum, kurzer Fokus bei Festnahme/Flucht.
     const fit = Math.max(1, 1.75 / camera.aspect);
     let dist = 31 * fit;
     view.copy(center);
-    const spotlight = s.phase === "result" ? (s.exposed ?? s.reveal?.at(-1)) : undefined;
+    // Nur Festnahme und Flucht zoomen kurz hinein; während des Spiels bleibt das ganze Museum im Bild.
+    const spotlight =
+      s.phase === "result" && (s.outcome === "caught" || s.outcome === "escaped")
+        ? (s.exposed ?? s.reveal?.at(-1))
+        : undefined;
     if (spotlight) {
       resultAt ??= t;
-      const focus = reduce ? 1 : Math.min(1, (t - resultAt) / 1.2);
+      const focus = zoom(t - resultAt, reduce);
       const x = "x" in spotlight ? spotlight.x : spotlight.col + 0.5,
         z = "z" in spotlight ? spotlight.z : spotlight.row + 0.5;
-      view.lerp(new T.Vector3(x, 0, z), focus * 0.5);
+      view.lerp(target.set(x, 0, z), focus * 0.5);
       dist *= 1 - focus * 0.35;
     } else resultAt = undefined;
     camera.position.set(
@@ -468,7 +509,13 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
       Math.sin(elevation) * dist,
       view.z + Math.cos(azimuth) * Math.cos(elevation) * dist,
     );
-    if (t < shakeUntil) camera.position.x += (Math.random() - 0.5) * 0.12;
+    // Shake: 0,25 s, abklingend, Amplitude je Anlass (Spec: 0,06).
+    const age = t - shakeAt;
+    if (age >= 0 && age < 0.25) {
+      const a = shakeAmp * (1 - age / 0.25) ** 2;
+      camera.position.x += Math.sin(age * 95) * a;
+      camera.position.y += Math.cos(age * 70) * a * 0.6;
+    }
     camera.lookAt(view);
     renderer.render(scene, camera);
     frame = requestAnimationFrame(draw);

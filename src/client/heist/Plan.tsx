@@ -11,6 +11,8 @@ import {
   tile,
   tps,
   width,
+  type Grid,
+  type HeistMap,
   type HeistView,
 } from "../../shared/heist.ts";
 import { colors } from "../duel/Booths.tsx";
@@ -35,6 +37,55 @@ export function closedDoors(game: HeistView) {
     const s = game.doors[i]?.state;
     return s === "closing" || s === "locked";
   };
+}
+
+function floorTiles(g: Grid) {
+  const tiles: ReactNode[] = [];
+  for (let row = 0; row < depth; row++)
+    for (let col = 0; col < width; col++) {
+      const t = tile(g, col, row);
+      if (t === "#") {
+        tiles.push(<rect key={col + "-" + row} className="wall" x={col} y={row} width={1} height={1} />);
+        continue;
+      }
+      tiles.push(
+        <rect key={col + "-" + row} className={"floor" + (t === "~" ? " sensor" : "")} x={col} y={row} width={1} height={1} />,
+      );
+    }
+  return tiles;
+}
+
+// Kleine Grundriss-Vorschau für die Kartenwahl im Setup (nur Karte, keine Spielzustände).
+export function MapThumb({ map }: { map: HeistMap }) {
+  const g = grid(map);
+  return (
+    <svg className={"plan thumb map-" + map} viewBox="-0.3 -0.3 24.6 16.6" aria-hidden>
+      {floorTiles(g)}
+      {g.def.lasers.map((l) => {
+        const [x1, y1, x2, y2] = l.axis === "h" ? [l.from, l.at, l.to, l.at] : [l.at, l.from, l.at, l.to];
+        return (
+          <g key={l.id} className="laser on">
+            <line x1={x1} y1={y1} x2={x2} y2={y2} />
+          </g>
+        );
+      })}
+      {g.vitrines.map((v, i) => (
+        <g key={"v" + i} className="vitrine">
+          <rect x={v.col + 0.1} y={v.row + 0.1} width={0.8} height={0.8} rx={0.15} />
+        </g>
+      ))}
+      {g.exits.map((c, i) => (
+        <g key={"x" + i} className="vent open">
+          <rect x={c.col + 0.15} y={c.row + 0.15} width={0.7} height={0.7} rx={0.1} />
+        </g>
+      ))}
+      {g.doors.map((d, i) => (
+        <g key={"d" + i} className="door open">
+          <rect x={d.col + 0.2} y={d.row + 0.2} width={0.6} height={0.6} />
+        </g>
+      ))}
+    </svg>
+  );
 }
 
 export function Plan({
@@ -63,21 +114,10 @@ export function Plan({
     };
   const thief = game.role === "thief" ? game : undefined;
   const self = thief?.self;
-  const tiles: ReactNode[] = [];
-  for (let row = 0; row < depth; row++)
-    for (let col = 0; col < width; col++) {
-      const t = tile(g, col, row);
-      if (t === "#") {
-        tiles.push(<rect key={col + "-" + row} className="wall" x={col} y={row} width={1} height={1} />);
-        continue;
-      }
-      tiles.push(
-        <rect key={col + "-" + row} className={"floor" + (t === "~" ? " sensor" : "")} x={col} y={row} width={1} height={1} />,
-      );
-    }
+  const tiles = floorTiles(g);
   return (
     <svg
-      className={"plan " + className + (game.alarm ? " alarm" : "")}
+      className={"plan map-" + game.map + " " + className + (game.alarm ? " alarm" : "")}
       viewBox={portrait ? "-0.3 -0.3 16.6 24.6" : "-0.3 -0.3 24.6 16.6"}
       onPointerDown={handler(onDown)}
       onPointerMove={handler(onMove)}

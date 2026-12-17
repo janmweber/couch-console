@@ -4,6 +4,10 @@
 export type Exhibit = "krone" | "diamant" | "gemaelde" | "statue" | "vase";
 export type MapDef = {
   name: string;
+  // Ein Satz für die Kartenwahl im Setup.
+  blurb: string;
+  // Optionaler Tresorbereich (nur Darstellung): schwerere Wände mit Goldband.
+  vault?: { c0: number; r0: number; c1: number; r1: number };
   rows: string[];
   // Reihenfolge der Vitrinen = Lesereihenfolge im ASCII (Zeile, dann Spalte).
   exhibits: Exhibit[];
@@ -21,6 +25,7 @@ export type MapDef = {
 export const maps = {
   galerie: {
     name: "Klassik-Galerie",
+    blurb: "Sechs Säle, sechs Türen, lange Sichtachsen – klassischer Rundgang im Mondlicht.",
     rows: [
       "########################",
       "#X......#......#E.....X#",
@@ -69,6 +74,61 @@ export const maps = {
       { name: "Skulpturenhof", c0: 16, r0: 8, c1: 22, r1: 14 },
     ],
   },
+  tresor: {
+    name: "Juwelen-Tresor",
+    blurb: "Kompakter Tresor mit zwei Türen je Seite, Ringkorridor, drei Fluchtschächte und viele Laser.",
+    vault: { c0: 8, r0: 3, c1: 15, r1: 12 },
+    rows: [
+      "########################",
+      "#.....................X#",
+      "#......................#",
+      "#..########D#########..#",
+      "#..#....#..~~..#....#.E#",
+      "#..#....#.v....#....#..#",
+      "#..D....#......#..v.#..#",
+      "#..#....D......#....#..#",
+      "#..#....#......D....#.X#",
+      "#..#..v.#......#....D..#",
+      "#..#....#....v.#....#..#",
+      "#E.#....#..~~..#....#..#",
+      "#..#########D########..#",
+      "#......................#",
+      "#X...............v.....#",
+      "########################",
+    ],
+    // Lesereihenfolge: Tresor (Diamant), Statuenkammer, Gemäldekabinett, Tresor (Krone), Südgang.
+    exhibits: ["diamant", "statue", "gemaelde", "krone", "vase"],
+    spotlights: [
+      { id: "S1", x: 1.5, z: 1.5, angle: 0 },
+      { id: "S2", x: 19.5, z: 11.5, angle: -Math.PI / 2 },
+    ],
+    cameras: [{ id: "K1", x: 14.5, z: 4.5, base: (3 * Math.PI) / 4 }],
+    lasers: [
+      { id: "L1", group: "A", axis: "v", at: 6, from: 1, to: 3 }, // Nordgang, Spalte 5|6
+      { id: "L2", group: "B", axis: "v", at: 16, from: 13, to: 15 }, // Südgang, Spalte 15|16
+      { id: "L3", group: "B", axis: "h", at: 8, from: 1, to: 3 }, // Westgang, Zeile 7|8
+      { id: "L4", group: "A", axis: "h", at: 6, from: 21, to: 23 }, // Ostgang, Zeile 5|6
+      { id: "L5", group: "A", axis: "h", at: 8, from: 9, to: 15 }, // Tresorraum, Zeile 7|8
+      { id: "L6", group: "B", axis: "h", at: 8, from: 4, to: 8 }, // Gemäldekabinett, Zeile 7|8
+    ],
+    guards: [
+      { col: 12, row: 2 },
+      { col: 12, row: 9 },
+    ],
+    rooms: [
+      { name: "Nordgang", c0: 1, r0: 1, c1: 22, r1: 2 },
+      { name: "Südgang", c0: 1, r0: 13, c1: 22, r1: 14 },
+      { name: "Westgang", c0: 1, r0: 3, c1: 2, r1: 12 },
+      { name: "Ostgang", c0: 21, r0: 3, c1: 22, r1: 12 },
+      { name: "Gemäldekabinett", c0: 4, r0: 4, c1: 7, r1: 11 },
+      { name: "Tresorraum", c0: 9, r0: 4, c1: 14, r1: 11 },
+      { name: "Statuenkammer", c0: 16, r0: 4, c1: 19, r1: 11 },
+    ],
+  },
 } satisfies Record<string, MapDef>;
 export type HeistMap = keyof typeof maps;
-export const mapNames: Record<HeistMap, string> = { galerie: maps.galerie.name };
+export const mapKeys = Object.keys(maps) as HeistMap[];
+export const mapNames: Record<HeistMap, string> = {
+  galerie: maps.galerie.name,
+  tresor: maps.tresor.name,
+};

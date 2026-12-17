@@ -896,3 +896,330 @@
     animation: none;
   }
 }
+
+/* Meilenstein 3: Kartenwahl, Rotation, Auswertung, Zuschauer, Kartenstimmung */
+.heist-card {
+  width: min(96vw, 1000px);
+  padding: 14px 16px 18px;
+}
+.heist-card h1 {
+  font-size: clamp(30px, 4.4vw, 48px);
+  margin: 2px 0 6px;
+}
+.heist-card h2 {
+  font-size: 20px;
+  margin: 6px 0 6px;
+}
+.heist-card > p {
+  font-size: 15px;
+  margin: 4px auto;
+  max-width: 820px;
+}
+.heist-card .swap {
+  display: block;
+  animation: heist-swap 0.4s ease-out;
+}
+.heist-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 10px;
+  margin: 4px 0 8px;
+}
+.heist-maps button {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 8px 12px 8px 8px;
+}
+.heist-maps .thumb {
+  grid-row: 1 / span 3;
+  width: 150px;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid #8fa2ff44;
+  background: #070a16;
+}
+.heist-maps strong {
+  font-size: 19px;
+}
+.heist-maps span {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.heist-card .heist-maps small {
+  color: inherit;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0.85;
+}
+.heist-cast {
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  margin: 4px 0 8px;
+}
+.heist-cast button {
+  padding: 6px 6px;
+  min-height: 0;
+}
+.heist-cast .dice {
+  height: 36px;
+  line-height: 36px;
+}
+.heist .heist-cast .avatar {
+  width: 36px;
+  height: 36px;
+}
+.heist-hint-tv {
+  font-size: 14px !important;
+  margin: 0 0 4px !important;
+}
+.heist-options {
+  gap: 12px;
+  margin: 4px 0;
+}
+.heist-options button {
+  min-height: 44px;
+  padding: 8px 12px;
+}
+.heist-split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 2px 0 6px;
+}
+.heist-split span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #1d2547;
+  border: 1px solid #8fa2ff55;
+  font-size: 13px;
+  color: #c4cbef;
+}
+.heist-card .go {
+  margin-top: 6px;
+  min-height: 48px;
+}
+.heist .return {
+  margin-top: 4px;
+  min-height: 40px;
+}
+@keyframes heist-swap {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+.hud-round {
+  display: block;
+  margin-top: 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #c4cbef;
+}
+.hud-roles .watchers {
+  border-style: dashed;
+  border-color: #4a5480;
+  opacity: 0.85;
+}
+.hud-roles .watchers strong {
+  font-size: 16px;
+  white-space: normal;
+}
+.hud-curtain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 6px;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 50%, #0a1022, #02040a);
+  pointer-events: none;
+  animation: heist-curtain 1.6s ease-out forwards;
+}
+.hud-curtain strong {
+  font-size: clamp(34px, 5vw, 64px);
+  letter-spacing: 0.04em;
+}
+.hud-curtain span {
+  color: #ffcf6b;
+  font-size: clamp(18px, 2vw, 26px);
+  font-weight: 800;
+}
+@keyframes heist-curtain {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.hud-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, #ff2a4033, #ff2a4099 90%);
+  animation: heist-flash 0.45s ease-out forwards;
+}
+@keyframes heist-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.hud-result {
+  width: min(92vw, 780px);
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+  padding: 14px 24px 16px;
+}
+.hud-result h2 {
+  margin: 2px 0 4px;
+  font-size: clamp(28px, 3.4vw, 44px);
+}
+.hud-result.escaped {
+  border-color: #3dff8acc;
+}
+.hud-result.caught {
+  border-color: #ff5a6acc;
+}
+.hud-result .reason {
+  color: #c4cbef;
+  font-size: 18px;
+  margin: 2px 0 8px;
+}
+.hud-result .facts {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.hud-result .facts span {
+  display: flex;
+  flex-direction: column;
+  min-width: 110px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: #1d2547;
+  color: #c4cbef;
+  font-size: 14px;
+}
+.hud-result .facts strong {
+  color: #e9ecff;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+.hud-result .champion {
+  margin: 2px 0 6px;
+  color: #ffcf6b;
+  font-size: 24px;
+}
+.hud-result ol {
+  margin: 0 0 10px;
+}
+.hud-result ol.cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 28px;
+}
+.hud-result li {
+  padding: 2px 0;
+  font-size: 18px;
+  grid-template-columns: 38px 1fr auto 40px;
+}
+.hud-result li .avatar {
+  width: 36px;
+  height: 36px;
+}
+.hud-result li.thief strong {
+  color: #ff8a98;
+}
+.hud-result .gain {
+  color: #5dffa0;
+  font-style: normal;
+  font-weight: 900;
+}
+.hud-result .pts {
+  font-size: 24px;
+}
+.hud-result button {
+  min-height: 46px;
+  margin-top: 6px;
+}
+.hud-result button.secondary {
+  background: #1d2547;
+  color: #e9ecff;
+}
+.hud-result .return {
+  background: transparent;
+  color: #c4cbef;
+}
+.heist-team {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.heist-team li {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 8px;
+  border: 2px solid #4a5480;
+  border-radius: 10px;
+  background: #0b1026cc;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.heist-team strong {
+  font-size: 13px;
+}
+.heist-team span {
+  color: #c4cbef;
+}
+/* Juwelen-Tresor: kaltes Stahlgrün statt Mondblau – auch im 2D-Grundriss und am Handy erkennbar. */
+.plan.map-tresor:not(.blueprint) .floor {
+  fill: #12262b;
+  stroke: #1d3f46;
+}
+.plan.map-tresor:not(.blueprint) .floor.sensor {
+  fill: #1b3a40;
+}
+.plan.map-tresor:not(.blueprint) .wall {
+  fill: #6f8791;
+}
+.plan.thumb .vitrine rect {
+  fill: #ffd27a;
+  stroke: none;
+}
+.plan.thumb .vent rect {
+  fill: #3dff8a;
+  stroke: none;
+}
+.plan.thumb .laser line {
+  stroke-width: 0.25;
+}
+.plan.thumb .door rect {
+  fill: #ffd27a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-curtain {
+    animation-duration: 0.01s;
+    animation-delay: 0.4s;
+  }
+  .hud-flash {
+    display: none;
+  }
+  .heist-card .swap {
+    animation: none;
+  }
+}

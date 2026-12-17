@@ -117,12 +117,12 @@ Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes 
 
 ## Museums-Einbruch
 
-Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 2 (Laser, Kameras, Wachen, Gadgets, Ton).
+Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 3 (zwei Grundrisse, Zuschauer, Rotation, Kamerafahrten).
 
-1. Am Laptop **Museums-Einbruch starten** wählen. Der Gastgeber bestimmt den Dieb (oder **Zufall**), die Dauer (Standard 3:00) und das Beuteziel (Standard 3 von 5 Exponaten).
+1. Am Laptop **Museums-Einbruch starten** wählen. Der Gastgeber wählt das Museum (**Klassik-Galerie** oder **Juwelen-Tresor**), bestimmt den Dieb (oder **Zufall**), die Dauer (Standard 3:00), das Beuteziel (Standard 3 von 5 Exponaten) und ob die Rollen nach jeder Runde rotieren (Standard: ja). Bei mehr als sechs Spielern legt er außerdem fest, wer zuschaut.
 2. Nach dem Start wählt der Dieb in 12 Sekunden geheim einen von zwei Einstiegsschächten. Der Fernseher zeigt die Klassik-Galerie als 3D-Diorama bei Nacht.
 3. **Dieb:** Auf dem dunklen Grundriss tippen, um hinzuschleichen (2 Kacheln/s). Halten hängt einen Wegpunkt an. Ein Tipp auf eine Vitrine läuft hin und knackt sie in 3 Sekunden. Sprinten ist schneller, hinterlässt aber alle drei Kacheln einen Fußabdruck am Fernseher und löst Bodensensoren aus. **Abblenden** dunkelt das Handy ab, damit niemand vom Nachbarplatz mitliest. Ist das Beuteziel erreicht, öffnen sich die Fluchtschächte.
-4. **Sicherheit:** Die Stationen werden automatisch verteilt. Die Suchscheinwerfer werden durch Ziehen auf der Karte geschwenkt, drehen aber nur 45° pro Sekunde. Mit den Sicherheitstüren schließt ihr einzelne Durchgänge für 9 Sekunden. Höchstens zwei Türen dürfen gleichzeitig zu sein, danach kühlt jede Tür 12 Sekunden ab. Eine Tür, die einen Ausgang oder eine Vitrine abschneiden würde, bleibt offen.
+4. **Sicherheit:** Die Stationen werden automatisch verteilt, und auf dem Handy zeigt eine Teamleiste, wer welche Stationen steuert. Bei zwei bis drei Spielern übernimmt eine Person mehrere Stationen und wechselt über Tabs, ab fünf Personen gibt es zwei Wachen. Die Suchscheinwerfer werden durch Ziehen auf der Karte geschwenkt, drehen aber nur 45° pro Sekunde. Mit den Sicherheitstüren schließt ihr einzelne Durchgänge für 9 Sekunden. Höchstens zwei Türen dürfen gleichzeitig zu sein, danach kühlt jede Tür 12 Sekunden ab. Eine Tür, die einen Ausgang oder eine Vitrine abschneiden würde, bleibt offen.
 5. Am Fernseher ist der Dieb unsichtbar. Er blitzt nur kurz als Silhouette mit Sonar-Ring auf, wenn Glas bricht, er sprintet oder ein Sensor anschlägt. Live sichtbar ist er nur, solange ein Lichtkegel ihn trifft. Hält ein Scheinwerfer ihn 2 Sekunden lang, verliert er eine Tarnladung (2 bei zwei Personen, 3 bei drei bis vier, 4 bei fünf bis sechs). Ohne Ladung führt der nächste solche Treffer zur Festnahme.
    - **Laser-Schranken** (Station *Laser*): Zwei Gruppen A und B sichern Kronsaal und Skulpturenhof (A) beziehungsweise Gemäldegalerie und Eingangshalle (B). Sie sind nie gleichzeitig scharf. Das Muster `A`, `B` oder `Takt` (A und B wechseln alle 2,5 Sekunden) wählt das Team. Eine neue Gruppe flackert erst 0,8 Sekunden ungefährlich, danach kühlt die Umschaltung 4 Sekunden ab. Streift der Dieb einen scharfen Laser, gibt es einen Ping auf der Kantenmitte, 5 Sekunden Alarm mit Sirene, rotem Blinklicht und Ticker, und die Scheinwerfer drehen 1,5-mal so schnell.
    - **Kameras** (Station *Kameras*): Zwei Kameras in den Mittelräumen schwenken automatisch ±45° (Reichweite 6, halber Winkel 22°, höchstens 40°/s). Ein Tipp auf die Karte richtet eine Kamera für 6 Sekunden aus (bis ±60° um ihre Grundrichtung), danach kühlt sie 10 Sekunden ab. Wände und geschlossene Türen blockieren die Sicht. Eine Kamera macht den Dieb sichtbar, baut aber keinen Lock auf.
@@ -130,7 +130,10 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online,
    - **Köder** (Dieb, 2× pro Runde): Auf einen Raum tippen, und es entstehen drei Schritt-Pings im Sprint-Takt. Für Fernseher und Sicherheit sind sie von echten Sprint-Schritten nicht zu unterscheiden.
    - **Störsender** (Dieb, 1× pro Runde): Eine Kamera oder ein Laser fällt 6 Sekunden aus. Der Ticker meldet nur „KAMERA 2 GESTÖRT“, ohne Positionshinweis.
    - **Ton** (nur am Fernseher, aus öffentlichen Daten): Herzschlag (schneller bei knapper Zeit und im Alarm, kräftiger bei wenig Ladungen), Laser-Brummen, Tür-Hydraulik, Glas-Klicken, Sonar, EMP-Zischen, Sirene und Fanfare. Der Ton startet nach einem Klick des Gastgebers, der Knopf unten rechts schaltet ihn stumm, und beim Verlassen in die Spielauswahl wird der Audio-Kontext geschlossen.
-6. Der Dieb gewinnt mit genug Beute durch einen offenen Schacht. Die Sicherheit gewinnt durch Festnahme oder Zeitablauf. Danach zeigt der Fernseher die komplette Route des Diebs. **Revanche** startet mit dem nächsten Dieb.
+6. Der Dieb gewinnt mit genug Beute durch einen offenen Schacht. Die Sicherheit gewinnt durch Festnahme oder Zeitablauf. Bei Festnahme und Flucht fährt die Kamera kurz auf die Stelle zu, bei Alarm blitzt und wackelt der Bildschirm. Danach zeigt der Fernseher Grund, Beute, Restzeit, Tarnung und die Serienpunkte (Dieb: 1 Punkt je erbeutetem Exponat plus 3 für die Flucht, Sicherheit: 2 Punkte bei Festnahme, 1 bei Zeitablauf).
+   - **Rotation:** Mit eingeschalteter Rotation wird jeder online anwesende Spieler genau einmal Dieb. Der nächste Dieb ist, wer am längsten nicht dran war, bei Gleichstand der kleinere Platz. Rückt ein Zuschauer als Dieb nach, macht der Platz des früheren Diebs mit der kleinsten Nummer eine Runde Pause. Freie Plätze füllen die am längsten wartenden Zuschauer. **Nächste Runde – Dieb: X** startet die nächste Runde in derselben Partie, **Serie beenden** zeigt den Endstand und **Zurück zur Lobby** kehrt zur Spielauswahl zurück. Ohne Rotation bleibt es bei einer Runde, danach startet **Revanche** mit dem nächsten Dieb.
+   - **Zuschauer** (ab sieben Spielern): Sie sehen exakt die öffentliche Fernsehansicht ohne Dieb-Koordinaten, Route, Einstieg, Köder und Störsender, aber mit den Rollen und der Rangliste. Wer als Nächstes Dieb wird, erfährt es nach der Rundenauswertung.
+   - **Juwelen-Tresor:** Kompakter Grundriss (24 × 16) mit einem Tresorraum in der Mitte, einer Kamera, sechs Lasern, sechs Türen, drei Fluchtschächten und zwei Suchscheinwerfern. Die Spielregeln sind dieselben wie in der Klassik-Galerie.
 7. Trennt sich der Dieb oder der Fernseher, pausiert das Spiel, und der Gastgeber kann abbrechen (automatisch nach 90 Sekunden). Ist eine Person der Sicherheit länger als 8 Sekunden weg, übernehmen die anderen ihre Stationen.
 
 Geheim bleibt die Position des Diebs auf allen Ebenen. Fernseher, Sicherheit und Zuschauer erhalten eine eigene Projektion ohne Dieb-Koordinaten, Route oder Einstieg. Diese Projektion enthält eine Position nur in dem Takt, in dem ein Kegel den Dieb trifft. Alle Ansichten gehen im festen 100-ms-Takt raus, Eingaben des Diebs lösen keinen zusätzlichen Frame aus.
@@ -192,6 +195,16 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   `BASE_URL` setzt eine andere Serveradresse, `CHROME` den Pfad zur Chrome-Binary. Ein optionales zweites Argument wählt den Ordner für die Screenshots. Bei Konsolenfehlern, Überlauf oder Abbruch endet das Skript mit Exit-Code 1.
 - Noch offen sind der Test mit echten Handys im WLAN, die Lautstärke der Töne und die Vibration (nur Android).
 
+### Abnahme des Museums-Einbruchs (Meilenstein 3)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (85 Tests) bestanden.
+- Neue Regeltests (`tests/heist-m3.test.ts`, 24 Tests): Stationsverteilung und Wachen (1 oder 2) für 2 bis 6 Spieler auf beiden Karten, 7 und 8 Spieler mit Zuschauern (Sicht gleich der Host-Sicht, keine geheimen Schlüssel, Befehle wirkungslos), Zuschauerbank im Setup, Nachzügler. Zum Juwelen-Tresor: Geometrie und Räume, A*-Erreichbarkeit aller Vitrinen und Ausgänge von beiden Einstiegen, Sichtlinien, Kamerafächer und Scheinwerferkegel, Laserkanten und -gruppen, Anti-Camping der Türen, Umgehen gesperrter Türen durch die Wachen und ein vollständiger Durchlauf (zwei Vitrinen, Flucht). Zur Rotation: `planRound` und `pendingThieves`, vier Spieler je einmal Dieb mit Serienpunkten, Rotation aus, acht Spieler mit Zuschauern, Nachzügler und offline gegangener Dieb, Serienende durch den Host und Rundenzusammenfassung.
+- `tests/heist-socket.test.ts` prüft zusätzlich Kartenwahl und Rotation über Socket.IO sowie die Zuschauer-Frames ohne geheime Felder.
+- `scripts/heist-browser.mjs` (Chrome headless, TV 1280 × 720, sieben Handys 390 × 844): Klassik-Galerie mit allen M2-Schritten bis zur Festnahme, Rotation mit dem Zuschauer als nächstem Dieb, Abbruch durch Schließen des Dieb-Tabs, neue Serie, Kartenwechsel zum Juwelen-Tresor mit Laser-, Glas- und Tür-Prüfung, Rückkehr in die Lobby. Alle Prüfungen bestanden, es gab keine Konsolenfehler, bei Runden- und Kartenwechsel lebte immer genau ein WebGL-Kontext mit einem Canvas, nach der Lobby keiner mehr, und 9135 öffentliche Frames (davon 1305 an Zuschauer) enthielten kein geheimes Feld.
+- Noch offen sind die Bildrate auf einem Laptop mit Grafikbeschleunigung, die Beurteilung der Kamerafahrten per Auge und der Test mit echten Handys im WLAN.
+
 ### Abnahme des Museums-Einbruchs (Meilenstein 2)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
@@ -220,6 +233,6 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   npm start
   node scripts/heist-browser.mjs
   ```
-- Noch offen sind der Test mit echten Handys im WLAN, die Bildrate auf einem Laptop mit Grafikbeschleunigung und die Meilensteine 3–4 (zweiter Grundriss, Rotation, Zuschauer-Einrotation, Anti-Camping-Eigenschaftstests).
+- Noch offen waren der Test mit echten Handys im WLAN und die Bildrate auf einem Laptop mit Grafikbeschleunigung (siehe Meilenstein 3).
 
 Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.

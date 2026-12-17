@@ -23,7 +23,9 @@ import {
   laserMid,
   laserRules,
   lockTicks,
+  mapKeys,
   maxPings,
+  maxPlayers,
   opaque,
   pingTicks,
   resultTicks,
@@ -38,6 +40,7 @@ import {
   tps,
   width,
   angleDiff,
+  type BoardEntry,
   type CameraState,
   type Cell,
   type DoorState,
@@ -53,9 +56,11 @@ import {
   type Station,
 } from "../shared/heist.ts";
 import { findPath, reachable } from "./heistPath.ts";
+import { pendingThieves, planRound } from "./heistRotation.ts";
 import { projectPublic, projectThief, type Secret } from "./heistView.ts";
 
-type Member = { seat: number; name: string; character: number; points: number };
+type Person = { seat: number; name: string; character: number };
+type Member = Person & { points: number };
 type Waypoint = { cell: Cell; vitrine?: number };
 type ThiefState = Secret & {
   path: Cell[];
@@ -88,36 +93,48 @@ type Guard = {
 const center = (c: Cell) => ({ x: c.col + 0.5, z: c.row + 0.5 });
 const same = (a: Cell, b: Cell) => a.col === b.col && a.row === b.row;
 
-export type HeistOptions = { thief?: number; manual?: boolean };
+export type HeistOptions = {
+  thief?: number;
+  manual?: boolean;
+  map?: HeistMap;
+  seconds?: number;
+  target?: number;
+  rotation?: boolean;
+};
 
 export class Heist {
   readonly id = randomUUID();
-  readonly map: HeistMap = "galerie";
+  map: HeistMap = "galerie";
   phase: HeistPublic["phase"] = "setup";
-  readonly round = 1;
-  readonly rounds = 1;
-  readonly members: Member[];
-  readonly watchers: number[];
-  readonly g: Grid;
+  round = 1;
+  // Alle Spieler der Serie (Besetzung und Zuschauer) mit Serienpunkten; `members` ist die Besetzung der Runde.
+  readonly pool = new Map<number, Member>();
+  members: Member[];
+  thieves: number[] = []; // bisherige Diebe der Serie, in Reihenfolge
+  readonly idle = new Map<number, number>(); // Runden in Folge als Zuschauer
+  readonly gain = new Map<number, number>(); // Punkte aus der letzten Runde
+  ready = false; // Auflösung vorbei, der Host darf weiter
+  endLeft?: number; // Restsekunden bei Rundenende
+  g: Grid = grid("galerie");
   setup: HeistPublic["setup"];
   thief: number;
   tick = 0;
   left = 0;
-  loot: boolean[];
+  loot!: boolean[];
   exitOpen = false;
   charges = 0;
   maxCharges = 0;
   lockT = 0;
   duck = 0;
-  doors: { state: DoorState; ticks: number }[];
-  lights: { id: Station; x: number; z: number; angle: number; target: number }[];
+  doors!: { state: DoorState; ticks: number }[];
+  lights!: { id: Station; x: number; z: number; angle: number; target: number }[];
   pings: Ping[] = [];
   private pingId = 0;
-  cams: Cam[];
+  cams!: Cam[];
   laser: LaserState = { pattern: "Takt", live: "A", cool: 0, jammed: [] };
   private laserTicks = laserRules.takt;
-  private laserDown: number[];
-  guards: Guard[];
+  private laserDown!: number[];
+  guards!: Guard[];
   alarm = 0;
   private alarmLabel = "";
   ticker?: { text: string; id: number };
@@ -133,41 +150,56 @@ export class Heist {
   private readonly manual: boolean;
   private readonly notify: () => void;
   private readonly online: (seat: number) => boolean;
+  private readonly directory?: () => Person[];
   #secret?: ThiefState;
 
   constructor(
-    players: { seat: number; name: string; character: number }[],
+    players: Person[],
     notify: () => void,
     online: (seat: number) => boolean,
     options: HeistOptions = {},
     watchers: number[] = [],
+    directory?: () => Person[],
   ) {
-    this.members = players.map(({ seat, name, character }) => ({
-      seat,
-      name,
-      character,
-      points: 0,
-    }));
-    this.watchers = watchers;
     this.notify = notify;
     this.online = online;
+    this.directory = directory;
     this.manual = options.manual === true;
-    this.g = grid(this.map);
+    for (const { seat, name, character } of players)
+      this.pool.set(seat, { seat, name, character, points: 0 });
+    const known = directory?.() ?? [];
+    for (const seat of watchers) {
+      const p = known.find((k) => k.seat === seat);
+      this.pool.set(seat, { seat, name: p?.name ?? "Zuschauer " + seat, character: p?.character ?? 0, points: 0 });
+    }
+    this.members = players.map((p) => this.pool.get(p.seat)!);
+    if (options.map && (mapKeys as string[]).includes(options.map)) this.map = options.map;
     this.thief = this.members.some((m) => m.seat === options.thief)
       ? options.thief!
       : this.members[0].seat;
-    this.setup = { thief: this.thief, random: false, seconds: 180, target: 3 };
+    this.setup = {
+      thief: this.thief,
+      random: false,
+      seconds: (durations as readonly unknown[]).includes(options.seconds) ? options.seconds! : 180,
+      target: (targets as readonly unknown[]).includes(options.target) ? options.target! : 3,
+      rotation: options.rotation === true,
+    };
+    this.prepare();
+  }
+
+  // Setzt alles zurück, was von Karte und Besetzung abhängt: bei Kartenwahl im Setup und zu Beginn jeder Runde.
+  private prepare() {
+    this.g = grid(this.map);
     this.loot = this.g.vitrines.map(() => false);
     this.doors = this.g.doors.map(() => ({ state: "open", ticks: 0 }));
-    this.lights = this.g.def.spotlights.map((s) => ({
-      ...s,
-      target: s.angle,
-    }));
+    this.lights = this.g.def.spotlights.map((s) => ({ ...s, target: s.angle }));
     this.cams = this.g.def.cameras.map((c, i) => {
       const sw = (i * camRules.sweepTicks) % (2 * camRules.sweepTicks);
       const angle = c.base + this.sweepOffset(sw);
       return { id: c.id, x: c.x, z: c.z, base: c.base, sw, angle, target: angle, aim: angle, down: 0, focus: 0, cool: 0 };
     });
+    this.laser = { pattern: "Takt", live: "A", cool: 0, jammed: [] };
+    this.laserTicks = laserRules.takt;
     this.laserDown = this.g.def.lasers.map(() => 0);
     this.guards = this.g.def.guards.slice(0, guardCount(this.members.length)).map((c, id) => ({
       id,
@@ -184,6 +216,78 @@ export class Heist {
       dwell: 0,
       replan: false,
     }));
+    this.exitOpen = false;
+    this.charges = this.maxCharges = 0;
+    this.lockT = this.duck = this.alarm = this.away = this.tickerAge = 0;
+    this.alarmLabel = "";
+    this.ticker = undefined;
+    this.outcome = undefined;
+    this.paused = undefined;
+    this.exposed = undefined;
+    this.pings = [];
+    this.endLeft = undefined;
+    this.ready = false;
+    this.gain.clear();
+    this.offline.clear();
+    this.active = "";
+    this.assignment = new Map();
+    this.#secret = undefined;
+  }
+
+  get rounds() {
+    const pending = pendingThieves({ pool: [...this.pool.keys()], online: this.online, thieves: this.thieves }).length;
+    return this.setup.rotation ? Math.max(this.round, this.thieves.length + pending) : 1;
+  }
+  // Wer gerade zuschaut: alle bekannten Spieler außerhalb der Besetzung, die online sind.
+  get watchers() {
+    return [...this.pool.values()]
+      .filter((m) => !this.members.includes(m) && this.online(m.seat))
+      .map((m) => m.seat)
+      .sort((x, y) => x - y);
+  }
+  board(): BoardEntry[] {
+    const showGain = this.phase === "result" || this.phase === "finished";
+    return [...this.pool.values()]
+      .sort((x, y) => x.seat - y.seat)
+      .map((m) => ({
+        seat: m.seat,
+        name: m.name,
+        character: m.character,
+        points: m.points,
+        gain: showGain ? (this.gain.get(m.seat) ?? 0) : 0,
+        played: this.thieves.includes(m.seat) || (this.phase === "setup" && m.seat === this.thief),
+        role: m.seat === this.thief && this.members.includes(m) ? "thief" : this.members.includes(m) ? "security" : "watch",
+      }));
+  }
+  // Neue Spieler im Raum: Im Setup rücken sie in freie Plätze nach, sonst schauen sie zu und rotieren später ein.
+  sync() {
+    if (!this.directory) return;
+    for (const p of this.directory()) {
+      if (this.pool.has(p.seat)) continue;
+      const m: Member = { seat: p.seat, name: p.name, character: p.character, points: 0 };
+      this.pool.set(p.seat, m);
+      if (this.phase === "setup" && this.members.length < maxPlayers) {
+        this.members = [...this.members, m].sort((x, y) => x.seat - y.seat);
+        this.prepare();
+      }
+    }
+  }
+  // Vorschau der nächsten Runde (nur bei Rotation und solange noch jemand nicht Dieb war).
+  preview(): HeistPublic["next"] {
+    if (!this.setup.rotation || this.phase !== "result") return undefined;
+    this.sync();
+    const plan = planRound({
+      pool: [...this.pool.keys()],
+      online: this.online,
+      cast: this.members.map((m) => m.seat),
+      thieves: this.thieves,
+      idle: (seat) => this.idle.get(seat) ?? 0,
+    });
+    return plan && { round: this.round + 1, ...plan };
+  }
+  // Der Host darf mitten in der Serie zurück zur Auswahl, sobald die Auflösung durch ist.
+  leavable() {
+    return this.phase === "finished" || (this.phase === "result" && this.ready);
   }
 
   // Dreieckswelle ±45° um die Grundausrichtung, 8 s je Richtung.
@@ -261,7 +365,17 @@ export class Heist {
         (targets as readonly unknown[]).includes(c.target)
       )
         this.setup.target = c.target as number;
-      else if (c.type === "begin") return this.begin();
+      else if (
+        c.type === "map" &&
+        typeof c.map === "string" &&
+        (mapKeys as string[]).includes(c.map)
+      ) {
+        this.map = c.map as HeistMap;
+        this.prepare();
+      } else if (c.type === "rotation" && typeof c.on === "boolean") this.setup.rotation = c.on;
+      else if (c.type === "watch" && this.bench(c.seat, c.on)) {
+        // Besetzung geändert.
+      } else if (c.type === "begin") return this.begin();
       else return;
       this.notify();
       return;
@@ -273,7 +387,29 @@ export class Heist {
       this.paused = undefined;
       this.end("aborted");
       this.notify();
+    } else if (c.type === "next" && this.phase === "result" && this.ready) this.nextRound();
+    else if (c.type === "end" && this.phase === "result" && this.ready) {
+      this.phase = "finished";
+      this.dispose();
+      this.notify();
     }
+  }
+
+  // Setup: Spieler auf die Zuschauerbank setzen (on) oder zurück in die Besetzung holen.
+  private bench(seat: unknown, on: unknown) {
+    if (!Number.isInteger(seat) || typeof on !== "boolean") return false;
+    const p = this.pool.get(seat as number);
+    if (!p) return false;
+    const playing = this.members.includes(p);
+    if (on && playing) {
+      if (p.seat === this.thief || this.members.length <= 2) return false;
+      this.members = this.members.filter((m) => m !== p);
+    } else if (!on && !playing) {
+      if (this.members.length >= maxPlayers) return false;
+      this.members = [...this.members, p].sort((x, y) => x.seat - y.seat);
+    } else return false;
+    this.prepare();
+    return true;
   }
 
   private begin() {
@@ -282,7 +418,32 @@ export class Heist {
     if (this.setup.random)
       this.thief = this.members[randomInt(this.members.length)].seat;
     this.setup.thief = this.thief;
+    this.thieves = [this.thief];
+    this.round = 1;
+    this.startRound();
+  }
+
+  // Nächste Runde bei Rotation: neuer Dieb, ggf. neue Besetzung, gleiche Serie und gleiche ID.
+  private nextRound() {
+    const plan = this.preview();
+    if (!plan) {
+      this.phase = "finished";
+      this.dispose();
+      this.notify();
+      return;
+    }
+    this.round = plan.round;
+    this.thief = this.setup.thief = plan.thief;
+    this.members = plan.cast.map((seat) => this.pool.get(seat)!);
+    this.thieves.push(plan.thief);
+    this.startRound();
+  }
+
+  private startRound() {
+    this.prepare();
     this.maxCharges = this.charges = chargesFor(this.members.length);
+    for (const m of this.pool.values())
+      this.idle.set(m.seat, this.members.includes(m) ? 0 : (this.idle.get(m.seat) ?? 0) + 1);
     this.phase = "brief";
     this.left = briefTicks;
     this.#secret = {
@@ -305,7 +466,7 @@ export class Heist {
       ownDecoys: [],
     };
     this.reassign(true);
-    if (!this.manual) {
+    if (!this.manual && !this.timer) {
       this.timer = setInterval(() => this.step(), 1000 / tps);
       this.timer.unref();
     }
@@ -632,14 +793,18 @@ export class Heist {
       this.simulate();
       if (this.phase === "heist" && --this.left <= 0) this.end("timeout");
     } else if (this.phase === "result") {
-      if (--this.left <= 0) {
-        this.phase = "finished";
-        this.dispose();
-      }
+      if (!this.ready && --this.left <= 0) this.settle();
     }
     this.pings = this.pings.filter((p) => this.tick - p.tick < pingTicks);
     if (this.ticker && ++this.tickerAge > 4 * tps) this.ticker = undefined;
     this.notify();
+  }
+
+  // Auflösung vorbei: mit Rotation wartet der Host auf "Nächste Runde", sonst ist die Serie zu Ende.
+  private settle() {
+    this.ready = true;
+    if (!this.preview()) this.phase = "finished";
+    this.dispose();
   }
 
   private start() {
@@ -943,15 +1108,25 @@ export class Heist {
 
   private end(outcome: Outcome) {
     this.outcome = outcome;
+    this.endLeft = outcome === "aborted" ? undefined : Math.max(0, Math.ceil(this.left / tps));
     this.alarm = 0;
     this.phase = "result";
     this.left = resultTicks;
     if (outcome === "caught") this.exposed = this.#secret && { x: this.#secret.x, z: this.#secret.z, yaw: this.#secret.yaw };
     const stolen = this.loot.filter(Boolean).length;
+    this.gain.clear();
     if (outcome !== "aborted")
       for (const m of this.members) {
-        if (m.seat === this.thief) m.points += stolen + (outcome === "escaped" ? 3 : 0);
-        else m.points += outcome === "caught" ? 2 : outcome === "timeout" ? 1 : 0;
+        const delta =
+          m.seat === this.thief
+            ? stolen + (outcome === "escaped" ? 3 : 0)
+            : outcome === "caught"
+              ? 2
+              : outcome === "timeout"
+                ? 1
+                : 0;
+        m.points += delta;
+        this.gain.set(m.seat, delta);
       }
     this.say(
       outcome === "escaped"

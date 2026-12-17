@@ -543,3 +543,15 @@ Wo die Spec offen ließ, gilt für M2:
 6. **Köder:** Der Server läuft einen zufälligen A*-Weg im gewählten Raum ab und pingt jede 3. Kachel (Ticks +10, +19, +29 nach dem Befehl, das entspricht 3,2 Kacheln/s). Ping-IDs kommen aus demselben Zähler wie echte Pings. Nur der Dieb erhält `decoys`, `jams` und `ownDecoys`.
 7. **Störsender-Ziele:** `K1`, `K2`, `L1`–`L4` (Laser-IDs der Karte). Ein bereits gestörtes Ziel wird ignoriert, ohne den Störsender zu verbrauchen.
 8. **Audio:** `bomb/sound.ts` exportiert zusätzlich `context()` und `release()`. Die Tarnladungen steuern die Herzschlag-Stärke, die Nähe zum Licht fließt bewusst nicht ein (2.6.6).
+
+---
+
+## 7. Umsetzungsnotizen Meilenstein 3 (16.12.2026)
+
+Wo die Spec offen ließ, gilt für M3:
+
+1. **Karten:** `mapKeys` = `galerie`, `tresor`. Die Wahl liegt im Setup beim Host (Befehl `map`) und setzt Einstiege, Wachen, Laser, Türen und Beute zurück (`prepare()`). Der Juwelen-Tresor (24 × 16) hat **eine** Kamera (K1) statt zwei als Lesart von „weniger Kameras“, sechs Laser (L1–L6, Gruppen A/B), sechs Türen, drei Ausgänge, fünf Vitrinen, zwei Scheinwerfer und zwei Wachen. Räume: Nord-, Süd-, West-, Ostgang, Gemäldekabinett, Tresorraum, Statuenkammer; jeder Raum hat mindestens zwei Zugänge, damit sich keine Falle ergibt. Der A*-Test erreicht von beiden Einstiegen aus alle Vitrinen und Ausgänge.
+2. **Rotation:** Standard in der Lobby ist **an** (`setup.rotation`). Reine Funktionen in `src/server/heistRotation.ts` (`planRound`, `pendingThieves`): Der nächste Dieb ist der online anwesende Spieler, der noch nicht Dieb war und am längsten wartet, bei Gleichstand der kleinere Platz. Rückt ein Zuschauer als Dieb ein, setzt der kleinste Platz der bisherigen Diebe aus. Freie Plätze füllen die am längsten wartenden Zuschauer, übrige Zuschauer ersetzen frühere Diebe, aber nur solche, die nicht selbst schon Dieb waren.
+3. **Serie:** Eine `Heist`-Instanz hält Serienpunkte (`pool`), bisherige Diebe, Wartezeit und die Punkte der letzten Runde. Neue Befehle: `next` (Host, nur in `result` mit `ready`) und `end`. Öffentliche Felder: `board`, `ready`, `timeLeft`, `next`, `setup.rotation`, `watchers`. Nach 7 s Auswertung wartet die Serie auf den Host (`ready`), ohne Rotation endet sie mit `finished`. `leavable()` erlaubt dem Host aus der Auswertung heraus zurück zur Lobby.
+4. **Zuschauer:** Exakt die Host-Projektion mit `role: "spectator"`. Nachzügler werden im Setup in freie Plätze einsortiert, sonst Zuschauer (`sync()`).
+5. **Darstellung:** `TV` wird mit `id:round:map` neu aufgebaut, wodurch die Szene über `disposeScene()` freigegeben wird. Ein `.hud-curtain` blendet beim Wechsel ein. Die Themen liegen in `themes[map]` (Galerie: Marmor und Mondlicht, Tresor: Stahlplatten, Türkis, Goldbänder und Tresorwände). Fokuszoom nur bei `caught` und `escaped` (1,2 s hinein, 1,6 s halten, 1,2 s hinaus), während des Spiels bleibt das ganze Museum im Bild. Alarm: gedämpftes Wackeln (0,25 s), Hemi-Blitz und Nebeltönung, bei `prefers-reduced-motion` ohne Bewegung.

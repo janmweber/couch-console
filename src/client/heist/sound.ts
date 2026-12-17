@@ -224,7 +224,7 @@ export function createMixer(): Mixer | undefined {
       // Erste Ansicht: nur Basiswerte merken, nichts abspielen.
       lastPing = Math.max(0, ...game.pings.map((p) => p.id));
       prev = game;
-      outcomeKey = game.outcome ? game.id + game.outcome : "";
+      outcomeKey = game.outcome ? game.id + game.round + game.outcome : "";
       return;
     }
     for (const p of game.pings) {
@@ -242,8 +242,8 @@ export function createMixer(): Mixer | undefined {
     const jamsNow = game.cams.filter((c) => c.down > 0).length + game.lasers.jammed.length;
     const jamsBefore = prev.cams.filter((c) => c.down > 0).length + prev.lasers.jammed.length;
     if (jamsNow > jamsBefore) emp();
-    if (game.outcome && outcomeKey !== game.id + game.outcome) {
-      outcomeKey = game.id + game.outcome;
+    if (game.outcome && outcomeKey !== game.id + game.round + game.outcome) {
+      outcomeKey = game.id + game.round + game.outcome;
       siren?.stop();
       if (game.outcome === "caught") jingle([440, 330, 247, 185], "square", 0.2, 0.08);
       else if (game.outcome === "escaped") jingle([523, 659, 784, 1046, 1318], "triangle", 0.14, 0.1);

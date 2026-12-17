@@ -2,41 +2,131 @@
 import * as T from "three";
 import { candidate } from "../studio/Cast.ts";
 import { texture, type Kit } from "../hunt/models.ts";
-import { depth, tile, width, type Grid, type LaserDef } from "../../shared/heist.ts";
+import { depth, tile, width, type Grid, type HeistMap, type LaserDef } from "../../shared/heist.ts";
 import type { Exhibit } from "../../shared/heistMaps.ts";
 
 const gold = "#e8b84a";
+
+// Optische Stimmung je Grundriss: prozedural, aber aus 3 m klar zu unterscheiden.
+export type Theme = {
+  clear: string;
+  fog: string;
+  fogDensity: number;
+  hemiSky: string;
+  hemiGround: string;
+  hemiIntensity: number;
+  moon: string;
+  moonIntensity: number;
+  floor: { style: "marble" | "plate"; base: string; a: string; b: string; vein: string };
+  wall: string;
+  wallTop: string;
+  vaultWall: string;
+  trim: string;
+  door: string;
+  plinth: string;
+  pool: string;
+  vaultFloor: string;
+};
+export const themes: Record<HeistMap, Theme> = {
+  // Klassik-Galerie: Marmor im kühlen Mondlicht, warmes Gold an den Vitrinen.
+  galerie: {
+    clear: "#05070f",
+    fog: "#0a0f22",
+    fogDensity: 0.022,
+    hemiSky: "#5b6fa8",
+    hemiGround: "#141827",
+    hemiIntensity: 1.1,
+    moon: "#9fb4ff",
+    moonIntensity: 1.0,
+    floor: { style: "marble", base: "#1c2030", a: "#262b3e", b: "#20253a", vein: "200,210,240" },
+    wall: "#b9b2a6",
+    wallTop: "#efe6d4",
+    vaultWall: "#b9b2a6",
+    trim: "#c99a3d",
+    door: "#7d8496",
+    plinth: "#2a2333",
+    pool: "rgba(255,196,110,0.9)",
+    vaultFloor: "#1c2030",
+  },
+  // Juwelen-Tresor: gebürsteter Stahl im grünlichen Kaltlicht, Tresorwände mit Goldband.
+  tresor: {
+    clear: "#02090b",
+    fog: "#061a1d",
+    fogDensity: 0.026,
+    hemiSky: "#48a8a0",
+    hemiGround: "#0d1a1c",
+    hemiIntensity: 1.05,
+    moon: "#a8ffe8",
+    moonIntensity: 0.8,
+    floor: { style: "plate", base: "#0f1d21", a: "#16292e", b: "#122428", vein: "120,230,210" },
+    wall: "#7f909a",
+    wallTop: "#d6e6ec",
+    vaultWall: "#5c6b75",
+    trim: "#e8b84a",
+    door: "#c2a24a",
+    plinth: "#1d2a2e",
+    pool: "rgba(255,226,140,0.95)",
+    vaultFloor: "#2b2410",
+  },
+};
 
 // Wandhöhe: Rückwand hoch, Innenwände halbhoch, Vorderkante fast flach (Puppenhaus-Schnitt).
 function wallHeight(row: number) {
   return row === 0 ? 2.2 : row === depth - 1 ? 0.22 : 0.9;
 }
 
-export function marble() {
+export function marble(theme: Theme) {
+  const { base, a, b, vein, style } = theme.floor;
   const t = texture(512, (c) => {
-    c.fillStyle = "#1c2030";
+    c.fillStyle = base;
     c.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 4; i++)
       for (let j = 0; j < 4; j++) {
-        c.fillStyle = (i + j) % 2 ? "#262b3e" : "#20253a";
+        c.fillStyle = (i + j) % 2 ? a : b;
         c.fillRect(i * 128 + 2, j * 128 + 2, 124, 124);
       }
-    // Adern: deterministische Zufallswege.
+    // Adern bzw. Bürstenstriche: deterministische Zufallswege.
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    c.lineWidth = 1.3;
-    for (let k = 0; k < 26; k++) {
-      c.strokeStyle = `rgba(200,210,240,${0.05 + rnd() * 0.09})`;
-      let x = rnd() * 512,
-        y = rnd() * 512;
-      c.beginPath();
-      c.moveTo(x, y);
-      for (let s = 0; s < 14; s++) {
-        x += (rnd() - 0.35) * 40;
-        y += (rnd() - 0.5) * 40;
-        c.lineTo(x, y);
+    if (style === "marble") {
+      c.lineWidth = 1.3;
+      for (let k = 0; k < 26; k++) {
+        c.strokeStyle = `rgba(${vein},${0.05 + rnd() * 0.09})`;
+        let x = rnd() * 512,
+          y = rnd() * 512;
+        c.beginPath();
+        c.moveTo(x, y);
+        for (let s = 0; s < 14; s++) {
+          x += (rnd() - 0.35) * 40;
+          y += (rnd() - 0.5) * 40;
+          c.lineTo(x, y);
+        }
+        c.stroke();
       }
-      c.stroke();
+    } else {
+      // Stahlplatten: diagonal gebürstet, Nieten an den Ecken, dünne Fugenlichter.
+      c.lineWidth = 1;
+      for (let k = 0; k < 120; k++) {
+        c.strokeStyle = `rgba(${vein},${0.03 + rnd() * 0.07})`;
+        const x = rnd() * 512,
+          y = rnd() * 512,
+          len = 20 + rnd() * 50;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + len, y + len * 0.6);
+        c.stroke();
+      }
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 4; j++) {
+          c.fillStyle = `rgba(${vein},0.35)`;
+          for (const [dx, dy] of [[10, 10], [118, 10], [10, 118], [118, 118]]) {
+            c.beginPath();
+            c.arc(i * 128 + dx, j * 128 + dy, 2.6, 0, Math.PI * 2);
+            c.fill();
+          }
+          c.fillStyle = `rgba(${vein},0.12)`;
+          c.fillRect(i * 128 + 2, j * 128 + 2, 124, 3);
+        }
     }
   });
   t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -54,9 +144,24 @@ export function glowTexture(inner: string) {
   });
 }
 
-export function building(k: Kit, g: Grid) {
+export function building(k: Kit, g: Grid, theme: Theme) {
   const world = new T.Group();
   const walls = new T.Group();
+  const vault = g.def.vault;
+  const inVault = (col: number, row: number) =>
+    !!vault && col >= vault.c0 && col <= vault.c1 && row >= vault.r0 && row <= vault.r1;
+  // Tresorboden: dunkle Goldplatte unter dem Tresorraum.
+  if (vault)
+    k.box(
+      walls,
+      theme.vaultFloor,
+      (vault.c0 + 1 + vault.c1) / 2,
+      0.006,
+      (vault.r0 + 1 + vault.r1) / 2,
+      vault.c1 - vault.c0 - 1,
+      0.012,
+      vault.r1 - vault.r0 - 1,
+    );
   for (let row = 0; row < depth; row++)
     for (let col = 0; col < width; col++) {
       const t = tile(g, col, row);
@@ -64,8 +169,11 @@ export function building(k: Kit, g: Grid) {
         z = row + 0.5;
       if (t === "#") {
         const h = wallHeight(row);
-        k.box(walls, "#b9b2a6", x, h / 2, z, 1, h, 1);
-        k.box(walls, "#efe6d4", x, h + 0.02, z, 1.001, 0.04, 1.001);
+        const heavy = inVault(col, row) && row > 0 && row < depth - 1;
+        k.box(walls, heavy ? theme.vaultWall : theme.wall, x, h / 2, z, 1, h, 1);
+        k.box(walls, heavy ? theme.trim : theme.wallTop, x, h + 0.02, z, 1.001, heavy ? 0.06 : 0.04, 1.001);
+        // Goldband und Niete: macht den Tresor aus der Ferne lesbar.
+        if (heavy) k.box(walls, theme.trim, x, 0.42, z, 1.012, 0.07, 1.012);
       } else if (t === "~") k.box(walls, "#2e3a55", x, 0.012, z, 0.86, 0.02, 0.86);
       else if (t === "A")
         k.box(walls, "#3a3446", x, 0.008, z, 1, 0.012, 1);
@@ -73,6 +181,21 @@ export function building(k: Kit, g: Grid) {
         k.box(walls, "#0d0f16", x, 0.02, z, 0.82, 0.04, 0.82);
         for (let s = -2; s <= 2; s++)
           k.box(walls, "#4b5266", x + s * 0.15, 0.05, z, 0.05, 0.03, 0.74);
+      }
+      if (t === "D") {
+        // Warnstreifen auf der Schwelle: gelb/dunkel im Wechsel.
+        const along = tile(g, col - 1, row) !== "#";
+        for (let i = 0; i < 4; i++)
+          k.box(
+            walls,
+            i % 2 ? "#1a1d29" : gold,
+            x + (along ? 0 : (i - 1.5) * 0.23),
+            0.012,
+            z + (along ? (i - 1.5) * 0.23 : 0),
+            along ? 0.2 : 0.23,
+            0.016,
+            along ? 0.23 : 0.2,
+          );
       }
       if (t === "D")
         for (const s of [-1, 1]) {
@@ -91,8 +214,8 @@ export function building(k: Kit, g: Grid) {
     }
   // Sockel der Vitrinen.
   for (const v of g.vitrines) {
-    k.box(walls, "#2a2333", v.col + 0.5, 0.25, v.row + 0.5, 0.78, 0.5, 0.78, true);
-    k.box(walls, "#c99a3d", v.col + 0.5, 0.51, v.row + 0.5, 0.8, 0.03, 0.8);
+    k.box(walls, theme.plinth, v.col + 0.5, 0.25, v.row + 0.5, 0.78, 0.5, 0.78, true);
+    k.box(walls, theme.trim, v.col + 0.5, 0.51, v.row + 0.5, 0.8, 0.03, 0.8);
   }
   world.add(k.batch(walls));
   return world;

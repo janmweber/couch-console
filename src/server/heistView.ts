@@ -91,8 +91,12 @@ function facts(game: Heist): Public {
       stations: [...(game.assignment.get(m.seat) ?? [])],
       points: m.points,
     })),
-    watchers: [...game.watchers],
+    watchers: game.watchers,
     setup: { ...game.setup },
+    board: game.board(),
+    ready: game.ready,
+    timeLeft: game.endLeft,
+    next: game.preview(),
     outcome: game.outcome,
     reveal: game.trail()?.map((c) => ({ ...c })),
   };
