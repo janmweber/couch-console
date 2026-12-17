@@ -544,6 +544,8 @@ export class Heist {
     if (cam) {
       if (cam.down > 0) return;
       cam.down = gadgets.jamTicks;
+      // Ein gestörter Fokus zählt als beendet: die Abklingzeit beginnt trotzdem (Spec 1.7.8).
+      if (cam.focus > 0) cam.cool = camRules.focusCool;
       cam.focus = 0;
       this.say("KAMERA " + cam.id.slice(1) + " GESTÖRT");
     } else if (laser >= 0) {
@@ -780,12 +782,13 @@ export class Heist {
         return;
       }
     } else this.away = 0;
+    // Die 8-s-Übergabefrist ist eine echte Zeitfrist und läuft auch in der Pause weiter.
+    const moved = this.phase !== "result" && this.reassign(false);
     if (this.paused) {
-      if (before !== this.paused || this.away % tps === 1) this.notify();
+      if (moved || before !== this.paused || this.away % tps === 1) this.notify();
       return;
     }
     this.tick++;
-    this.reassign(false);
     if (this.phase === "brief") {
       this.turn();
       if (--this.left <= 0) this.start();
@@ -872,6 +875,7 @@ export class Heist {
     for (const c of this.cams) {
       if (c.down > 0) {
         c.down--;
+        if (c.cool > 0) c.cool--;
         continue;
       }
       c.sw = (c.sw + 1) % (2 * camRules.sweepTicks);
@@ -1149,12 +1153,13 @@ export class Heist {
     let active = team.filter((m) => (this.offline.get(m.seat) ?? 0) < handoverTicks);
     if (!active.length) active = team;
     const key = active.map((m) => m.seat).join();
-    if (!force && key === this.active) return;
+    if (!force && key === this.active) return false;
     const changed = this.active !== "" && key !== this.active;
     this.active = key;
     const split = bundles(active.length);
     this.assignment = new Map(active.map((m, i) => [m.seat, split[i]]));
     if (changed) this.say("STATIONEN NEU VERTEILT");
+    return changed;
   }
 
   // --- Projektion -----------------------------------------------------------------

@@ -555,3 +555,13 @@ Wo die Spec offen ließ, gilt für M3:
 3. **Serie:** Eine `Heist`-Instanz hält Serienpunkte (`pool`), bisherige Diebe, Wartezeit und die Punkte der letzten Runde. Neue Befehle: `next` (Host, nur in `result` mit `ready`) und `end`. Öffentliche Felder: `board`, `ready`, `timeLeft`, `next`, `setup.rotation`, `watchers`. Nach 7 s Auswertung wartet die Serie auf den Host (`ready`), ohne Rotation endet sie mit `finished`. `leavable()` erlaubt dem Host aus der Auswertung heraus zurück zur Lobby.
 4. **Zuschauer:** Exakt die Host-Projektion mit `role: "spectator"`. Nachzügler werden im Setup in freie Plätze einsortiert, sonst Zuschauer (`sync()`).
 5. **Darstellung:** `TV` wird mit `id:round:map` neu aufgebaut, wodurch die Szene über `disposeScene()` freigegeben wird. Ein `.hud-curtain` blendet beim Wechsel ein. Die Themen liegen in `themes[map]` (Galerie: Marmor und Mondlicht, Tresor: Stahlplatten, Türkis, Goldbänder und Tresorwände). Fokuszoom nur bei `caught` und `escaped` (1,2 s hinein, 1,6 s halten, 1,2 s hinaus), während des Spiels bleibt das ganze Museum im Bild. Alarm: gedämpftes Wackeln (0,25 s), Hemi-Blitz und Nebeltönung, bei `prefers-reduced-motion` ohne Bewegung.
+
+---
+
+## 8. Umsetzungsnotizen Meilenstein 4 (17.12.2026)
+
+1. **Übergabefrist:** Die 8 s sind eine echte Zeitfrist und zählen auch während einer Pause (Dieb, Team, Host). Eine Umverteilung in der Pause wird sofort gesendet. In der Auflösung wird nicht mehr umverteilt.
+2. **Störsender und Fokus:** Ein durch Störsender beendeter Kamera-Fokus startet die 10-s-Abklingzeit; sie läuft während der Störung weiter (1.7.8).
+3. **Erreichbarkeit (1.7.4):** Der Server ist strenger als die Spec und verlangt, dass jede Zusammenhangskomponente **alle** Ausgänge und vollen Vitrinen erreicht.
+4. **Abbruch und Rotation:** Eine abgebrochene Runde zählt als Diebes-Runde der betroffenen Person; sie ist in der Serie nicht noch einmal dran.
+5. **Tests:** `tests/heist-camping.test.ts` (Eigenschaften), `tests/heist-leak.test.ts` (Anti-Cheat 1–5), `tests/heist-robust.test.ts` (Abbrüche). Das Schema öffentlicher Payloads ist dort als Whitelist festgehalten: Neue Felder müssen bewusst eingetragen werden.

@@ -304,7 +304,40 @@ try {
     check("WebGL beim Rundenwechsel: genau ein lebender Kontext, ein Canvas", state.live === 1 && state.canvases === 1);
     console.log("WebGL-Kontexte bisher erzeugt:", state.created);
   }
-  // Der Dieb verschwindet: Pause, der Host bricht ab, danach beendet er die Serie.
+  // Meilenstein 4: Verbindungsabbrüche. Die Kamera-Station verschwindet länger als 8 Sekunden.
+  await host.until(`!document.querySelector(".hud-brief")`, 16000);
+  const camera = owner("K");
+  const seat = camera.view().player.seat;
+  await camera.close();
+  const handover = Date.now() + 12000;
+  while (Date.now() < handover && !(game().ticker?.text === "STATIONEN NEU VERTEILT")) await sleep(100);
+  const heir = owner("K");
+  check("Sicherheit weg: nach 8 s übernimmt jemand die Kameras", heir !== camera && game().paused === undefined);
+  await heir.until(`document.body.textContent.includes("Du übernimmst jetzt")`, 3000);
+  await heir.shot("15d-uebernahme");
+  await camera.reopen();
+  await camera.go(base + "/join/" + code);
+  await camera.until(`!!document.querySelector(".heist-pad")`, 8000);
+  await sleep(500);
+  check("Rückkehr: die Kameras gehören wieder der alten Person", game().members.find((m) => m.seat === seat).stations.includes("K") && owner("K") === camera);
+
+  // Der Dieb verschwindet: Pause, die Uhr steht; nach der Rückkehr geht es weiter.
+  await gus.close();
+  await host.until(`!!document.querySelector(".hud-pause")`, 8000);
+  const stopped = game().seconds;
+  await sleep(2500);
+  await host.shot("15e-tv-dieb-weg");
+  await camera.shot("15f-handy-pause");
+  check("Pausenkarte am TV ist dunkel (lesbar)", /^rgba?\(11, 16, 38/.test(await host.ev(`getComputedStyle(document.querySelector(".hud-pause")).backgroundColor`)));
+  check("Dieb weg: Pause am TV und auf den Handys, die Uhr steht", game().paused === "dieb" && game().seconds === stopped && game().waited >= 2 && (await camera.ev(`!!document.querySelector(".heist-paused")`)));
+  await gus.reopen();
+  await gus.go(base + "/join/" + code);
+  await gus.until(`!!document.querySelector(".heist-pad.thief")`, 8000);
+  await host.until(`!document.querySelector(".hud-pause")`, 5000);
+  await sleep(1500);
+  check("Dieb zurück: Spiel läuft weiter, nur er sieht sich", game().paused === undefined && game().seconds < stopped && !!gus.view().heist.self && game().self === undefined);
+
+  // Er verschwindet erneut: Der Host bricht ab, danach beendet er die Serie.
   await gus.close();
   await host.until(`!!document.querySelector(".hud-pause")`, 8000);
   await host.click("Runde abbrechen");
@@ -356,6 +389,10 @@ try {
   check("Tresor: Laser-Ping im Westgang und Alarm am TV", !!ping && ping.room === "Westgang" && /WESTGANG/.test(game().alarm?.text ?? game().ticker?.text ?? ""));
   await sleep(300);
   await host.shot("22-tv-tresor-laser");
+  const alarmed = owner("T");
+  await alarmed.until(`!!document.querySelector(".heist-alert")`, 3000);
+  await alarmed.shot("22b-handy-alarm");
+  check("Alarmbanner auf dem Handy ist rot (lesbar)", /^rgba?\(255, 59, 79/.test(await alarmed.ev(`getComputedStyle(document.querySelector(".heist-alert")).backgroundColor`)));
   await ada.until(`document.body.textContent.includes("Knacken")`, 15000).catch(() => {});
   await host.until(`document.querySelector(".hud-loot strong")?.textContent.startsWith("1/")`, 12000).catch(() => {});
   check("Tresor: Vitrine geknackt (Glas-Ping)", game().loot.some(Boolean) && game().pings.some((p) => p.kind === "glas"));

@@ -325,7 +325,7 @@ function HeistScreen({
               <Avatar id={m.character} />
               <span>
                 <strong>{m.name}</strong>
-                <small>{m.stations.map((s) => stationNames[s]).join(" · ") || "Reserve"}</small>
+                <small>{m.stations.map((s) => stationNames[s]).join(" · ") || "getrennt"}</small>
               </span>
               <em className={player(m.seat)?.online ? "on" : ""} />
             </div>

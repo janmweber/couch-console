@@ -111,7 +111,7 @@ function Team({ game, seat }: { game: HeistPublic; seat: number }) {
       {others.map((m) => (
         <li key={m.seat} style={{ borderColor: colors[(m.seat - 1) % colors.length] }}>
           <strong>{m.name}</strong>
-          <span>{m.stations.map((s) => stationNames[s]).join(" · ") || "Reserve"}</span>
+          <span>{m.stations.map((s) => stationNames[s]).join(" · ") || "getrennt"}</span>
         </li>
       ))}
     </ul>

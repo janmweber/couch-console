@@ -117,7 +117,7 @@ Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes 
 
 ## Museums-Einbruch
 
-Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 3 (zwei Grundrisse, Zuschauer, Rotation, Kamerafahrten).
+Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
 
 1. Am Laptop **Museums-Einbruch starten** wählen. Der Gastgeber wählt das Museum (**Klassik-Galerie** oder **Juwelen-Tresor**), bestimmt den Dieb (oder **Zufall**), die Dauer (Standard 3:00), das Beuteziel (Standard 3 von 5 Exponaten) und ob die Rollen nach jeder Runde rotieren (Standard: ja). Bei mehr als sechs Spielern legt er außerdem fest, wer zuschaut.
 2. Nach dem Start wählt der Dieb in 12 Sekunden geheim einen von zwei Einstiegsschächten. Der Fernseher zeigt die Klassik-Galerie als 3D-Diorama bei Nacht.
@@ -134,7 +134,7 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online,
    - **Rotation:** Mit eingeschalteter Rotation wird jeder online anwesende Spieler genau einmal Dieb. Der nächste Dieb ist, wer am längsten nicht dran war, bei Gleichstand der kleinere Platz. Rückt ein Zuschauer als Dieb nach, macht der Platz des früheren Diebs mit der kleinsten Nummer eine Runde Pause. Freie Plätze füllen die am längsten wartenden Zuschauer. **Nächste Runde – Dieb: X** startet die nächste Runde in derselben Partie, **Serie beenden** zeigt den Endstand und **Zurück zur Lobby** kehrt zur Spielauswahl zurück. Ohne Rotation bleibt es bei einer Runde, danach startet **Revanche** mit dem nächsten Dieb.
    - **Zuschauer** (ab sieben Spielern): Sie sehen exakt die öffentliche Fernsehansicht ohne Dieb-Koordinaten, Route, Einstieg, Köder und Störsender, aber mit den Rollen und der Rangliste. Wer als Nächstes Dieb wird, erfährt es nach der Rundenauswertung.
    - **Juwelen-Tresor:** Kompakter Grundriss (24 × 16) mit einem Tresorraum in der Mitte, einer Kamera, sechs Lasern, sechs Türen, drei Fluchtschächten und zwei Suchscheinwerfern. Die Spielregeln sind dieselben wie in der Klassik-Galerie.
-7. Trennt sich der Dieb oder der Fernseher, pausiert das Spiel, und der Gastgeber kann abbrechen (automatisch nach 90 Sekunden). Ist eine Person der Sicherheit länger als 8 Sekunden weg, übernehmen die anderen ihre Stationen.
+7. Trennt sich der Dieb, der Fernseher oder das gesamte Sicherheits-Team, pausiert das Spiel: Uhr, Türen, Kameras, Laser und Wachen stehen still. Bei getrenntem Dieb oder Team kann der Gastgeber die Runde abbrechen, und nach 90 Sekunden ohne den Dieb geschieht das von selbst. Ist eine Person der Sicherheit länger als 8 Sekunden weg, übernehmen die anderen ihre Stationen; diese Frist läuft auch während einer Pause. Wer zurückkommt, bekommt Stationen und Rolle wieder.
 
 Geheim bleibt die Position des Diebs auf allen Ebenen. Fernseher, Sicherheit und Zuschauer erhalten eine eigene Projektion ohne Dieb-Koordinaten, Route oder Einstieg. Diese Projektion enthält eine Position nur in dem Takt, in dem ein Kegel den Dieb trifft. Alle Ansichten gehen im festen 100-ms-Takt raus, Eingaben des Diebs lösen keinen zusätzlichen Frame aus.
 
@@ -194,6 +194,25 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 
   `BASE_URL` setzt eine andere Serveradresse, `CHROME` den Pfad zur Chrome-Binary. Ein optionales zweites Argument wählt den Ordner für die Screenshots. Bei Konsolenfehlern, Überlauf oder Abbruch endet das Skript mit Exit-Code 1.
 - Noch offen sind der Test mit echten Handys im WLAN, die Lautstärke der Töne und die Vibration (nur Android).
+
+### Abnahme des Museums-Einbruchs (Meilenstein 4)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (99 Tests) bestanden.
+- **Anti-Camping** (`tests/heist-camping.test.ts`): 80 Partien auf beiden Karten mit zufälligen, durch Seeds reproduzierbaren Eingaben, mehr als 8000 laufende Takte. Nach jedem Takt gelten die Invarianten aus Spec 1.7 (höchstens zwei Türen, Türdauern, Erreichbarkeit, niemand in Wand oder gesperrter Tür, Laser-Vorwarnung, Drehraten, Abklingzeiten). Zur Gegenprobe wurden vorübergehend drei Regeln im Server abgeschaltet; der Test schlug jedes Mal an.
+- **Anti-Cheat** (`tests/heist-leak.test.ts`):
+  - Nichtinterferenz über 120 zufällige Weltenpaare mit verschiedenen geheimen Wegen: mehr als 10000 Takte bytegleiche Sichten und gleiche Frame-Zahl.
+  - Zwei vollständige Rotationsserien mit Zuschauern: nur erlaubte Felder, keine geheimen Schlüssel, keine Kachelpositionen außerhalb von Pings, Wachen und Auflösung, keine exakte Dieb-Koordinate ohne Erfassung.
+  - Socket.IO-Runde mit Wiederverbinden des Diebs: dieselben Prüfungen auf allen Frames, und Befehle des Diebs erzeugen bei keiner Verbindung einen Frame.
+  - Zur Gegenprobe wurden drei Lecks eingebaut (zusätzlicher Frame, Spur vor der Auflösung, Türablehnung abhängig vom Dieb); alle wurden erkannt.
+- **Verbindungsabbrüche** (`tests/heist-robust.test.ts`): Übergabe nach 8 Sekunden und Rückgabe, kurze Aussetzer, Dieb-Pause mit 90-Sekunden-Abbruch, Team-Pause, getrennter Fernseher in allen Phasen, Rotation mit abwesender Person.
+- Dabei gefundene und behobene Fehler:
+  - Ein Störsender beendete den Kamera-Fokus ohne Abklingzeit.
+  - Die 8-Sekunden-Frist stand während einer Pause still.
+  - Die Pausenkarte am Fernseher war wegen der globalen Alert-Farben kaum lesbar; der Laser-Alarm auf dem Handy nutzte dieselbe Regel.
+- `scripts/heist-browser.mjs` schließt jetzt zusätzlich die Tabs von Kamera-Station und Dieb und öffnet sie wieder (Übergabe, Rückkehr, Pause). Alle Prüfungen bestanden, ohne Konsolenfehler; 11574 öffentliche Frames ohne geheimes Feld.
+- Noch offen sind der Test mit echten Handys im WLAN (auch Sperrbildschirm und App-Wechsel), die Bildrate auf einem Laptop mit Grafikbeschleunigung und die Beurteilung von Ton und Kamerafahrten.
 
 ### Abnahme des Museums-Einbruchs (Meilenstein 3)
 

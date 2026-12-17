@@ -316,6 +316,16 @@
   font-weight: 950;
   text-align: right;
 }
+/* Die globale [role="alert"]-Karte (lachsfarben, 470 px) darf die Pause nicht übermalen. */
+.heist-tv .hud-pause {
+  max-width: none;
+  margin: 0;
+  padding: 24px 28px;
+  border: 2px solid #ffac98;
+  background: #0b1026f2;
+  box-shadow: none;
+  font-weight: 400;
+}
 .hud-result button,
 .hud-pause button {
   display: flex;
@@ -818,9 +828,13 @@
   font-weight: 700;
   opacity: 0.8;
 }
-.heist-alert {
+.heist-alert[role="alert"] {
+  max-width: none;
+  margin: 0;
   padding: 10px 12px;
+  border: 0;
   border-radius: 12px;
+  box-shadow: none;
   background: #ff3b4f;
   color: white;
   font-weight: 900;
