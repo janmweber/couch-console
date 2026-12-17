@@ -5,6 +5,8 @@ import { isCharacter } from "../shared/protocol.ts";
 import { Quiz } from "./quiz.ts";
 import { Duel } from "./duel.ts";
 import { Bomb } from "./bomb.ts";
+import { Heist } from "./heist.ts";
+import { maxPlayers } from "../shared/heist.ts";
 import { Tavern } from "./tavern/tavern.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
@@ -23,6 +25,7 @@ type Session = {
 type Room = {
   platformer?: Platformer;
   bomb?: Bomb;
+  heist?: Heist;
   tavern?: Tavern;
   hunt?: Hunt;
   quiz?: Quiz;
@@ -122,6 +125,7 @@ export function attachLobby(
           role: "host",
           platformer: room.platformer?.view(seat),
           bomb: room.bomb?.view(seat),
+          heist: room.heist?.view(seat),
           tavern: room.tavern?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -135,6 +139,7 @@ export function attachLobby(
           role: "player",
           platformer: room.platformer?.view(seat),
           bomb: room.bomb?.view(seat),
+          heist: room.heist?.view(seat),
           tavern: room.tavern?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -145,6 +150,7 @@ export function attachLobby(
         };
   }
   function update(room: Room) {
+    room.heist?.sync();
     for (const member of room.members)
       member.connection?.emit("view", view(member));
   }
@@ -209,7 +215,7 @@ export function attachLobby(
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern) return;
+      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern || room.heist) return;
       active.character = value;
       update(room);
     });
@@ -217,13 +223,18 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous =
-        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern;
+        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist;
       if (
         (previous?.id ?? null) !== previousId ||
-        (previous && previous.phase !== "finished")
+        (previous &&
+          previous.phase !== "finished" &&
+          // Mitten in einer Rotationsserie darf der Host nach der Auflösung zurück in die Auswahl.
+          !(previous === room.heist && room.heist.leavable()))
       )
         return;
       if (kind === "lobby") {
+        room.heist?.dispose();
+        delete room.heist;
         delete room.platformer;
         delete room.tavern;
         delete room.bomb;
@@ -240,12 +251,15 @@ export function attachLobby(
         kind !== "estimate" &&
         kind !== "duel" &&
         kind !== "bomb" &&
-        kind !== "tavern"
+        kind !== "tavern" &&
+        kind !== "heist"
       )
         return;
       const players = room.members.slice(1).filter((p) => p.connection);
       if (kind === "platformer") {
         if (players.length !== 1) return;
+        room.heist?.dispose();
+        delete room.heist;
         delete room.tavern;
         delete room.bomb;
         delete room.hunt;
@@ -270,7 +284,11 @@ export function attachLobby(
           !topics.every((t) => categories.includes(t)))
       )
         return;
+      // Ab hier ist die Anfrage gültig; erst jetzt werden die alten Spiele abgeräumt.
       delete room.platformer;
+      const previousHeist = room.heist;
+      previousHeist?.dispose();
+      delete room.heist;
       if (kind === "tavern") {
         const previousSetup = room.tavern?.setup;
         delete room.bomb;
@@ -287,6 +305,37 @@ export function attachLobby(
         return;
       }
       delete room.tavern;
+      if (kind === "heist") {
+        delete room.bomb;
+        delete room.hunt;
+        delete room.quiz;
+        delete room.duel;
+        // Höchstens sechs spielen mit, die übrigen schauen zu. Revanche: nächster Dieb nach Sitz.
+        const cast = players.slice(0, maxPlayers);
+        const last = previousHeist?.thief ?? 0;
+        const next = cast.find((p) => p.seat > last) ?? cast[0];
+        const settings = previousHeist?.setup;
+        room.heist = new Heist(
+          cast,
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+          {
+            thief: next.seat,
+            // Einstellungen der letzten Serie bleiben bei der Revanche erhalten; Rotation ist Standard.
+            map: previousHeist?.map,
+            seconds: settings?.seconds,
+            target: settings?.target,
+            rotation: settings?.rotation ?? true,
+          },
+          players.slice(maxPlayers).map((p) => p.seat),
+          () =>
+            room.members
+              .slice(1)
+              .map(({ seat, name, character }) => ({ seat, name, character })),
+        );
+        update(room);
+        return;
+      }
       if (kind === "bomb") {
         delete room.hunt;
         delete room.quiz;
@@ -371,6 +420,23 @@ export function attachLobby(
     socket.on("answer", (id, round, choice) => {
       if (active?.connection === socket)
         active.room.quiz?.answer(active.seat, id, round, choice);
+    });
+    socket.on("heist", (id, round, cmd) => {
+      if (active?.connection !== socket) return;
+      const room = active.room,
+        game = room.heist;
+      if (!game) return;
+      if (
+        active.seat === 0 &&
+        game.id === id &&
+        game.phase === "setup" &&
+        (cmd as { type?: unknown } | undefined)?.type === "back"
+      ) {
+        delete room.heist;
+        update(room);
+        return;
+      }
+      game.command(active.seat, id, round, cmd);
     });
     socket.on("defuse", (id, stage, move) => {
       if (active?.connection === socket && active.seat)

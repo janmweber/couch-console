@@ -10,6 +10,7 @@ export const categories = [
 export type Category = (typeof categories)[number];
 import type { HuntView, Command, Arena } from "./fair.ts";
 import type { BombMove, BombView } from "./bomb.ts";
+import type { HeistCommand, HeistView } from "./heist.ts";
 import type { TavernAction, TavernView } from "./tavern/types.ts";
 export const characters = [
   "Fuchs",
@@ -42,6 +43,7 @@ export type Player = {
 export type View = {
   platformer?: PlatformerView;
   bomb?: BombView;
+  heist?: HeistView;
   hunt?: HuntView;
   code: string;
   duel?: DuelState;
@@ -61,11 +63,12 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "lobby",
     topics?: Category[],
     hard?: boolean,
   ) => void;
   defuse: (id: string, stage: number, move: BombMove) => void;
+  heist: (id: string, round: number, cmd: HeistCommand) => void;
   tavern: (id: string, turn: number, action: TavernAction) => void;
   answer: (id: string, round: number, choice: number) => void;
   press: (id: string, round: number) => void;

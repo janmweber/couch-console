@@ -5,6 +5,7 @@ import { Avatar, Picker } from "./Character.tsx";
 import { QuizScreen, QuizPad } from "./Quiz.tsx";
 import { DuelScreen, DuelPad } from "./Duel.tsx";
 import { BombGame } from "./Bomb.tsx";
+import { HeistGame } from "./Heist.tsx";
 import { TavernGame } from "./tavern/TavernGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { useEffect, useState, useRef } from "react";
@@ -230,6 +231,7 @@ function Host({
               ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
               ["bomb", "Bombenentschärfung", "Koop · Regeln am TV, Module am Handy"],
               ["tavern", "Zur letzten Kugel", "Bluffen · Revolver · 2–4 am Tisch"],
+              ["heist", "Museums-Einbruch", "3D · 1 gegen alle · 2–6 Personen"],
             ] as const
           ).map(([kind, title, info]) => (
             <button
@@ -337,6 +339,16 @@ function App() {
       <BombGame
         key={view.bomb.id}
         game={view.bomb}
+        view={view}
+        socket={socket}
+        online={available}
+      />
+    );
+  if (view?.heist)
+    return (
+      <HeistGame
+        key={view.heist.id}
+        game={view.heist}
         view={view}
         socket={socket}
         online={available}
