@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk ist solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel und Museums-Einbruch wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk ist solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch und Spukvilla wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -162,6 +162,20 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online,
 7. Trennt sich der Dieb, der Fernseher oder das gesamte Sicherheits-Team, pausiert das Spiel: Uhr, Türen, Kameras, Laser und Wachen stehen still. Bei getrenntem Dieb oder Team kann der Gastgeber die Runde abbrechen, und nach 90 Sekunden ohne den Dieb geschieht das von selbst. Ist eine Person der Sicherheit länger als 8 Sekunden weg, übernehmen die anderen ihre Stationen; diese Frist läuft auch während einer Pause. Wer zurückkommt, bekommt Stationen und Rolle wieder.
 
 Geheim bleibt die Position des Diebs auf allen Ebenen. Fernseher, Sicherheit und Zuschauer erhalten eine eigene Projektion ohne Dieb-Koordinaten, Route oder Einstieg. Diese Projektion enthält eine Position nur in dem Takt, in dem ein Kegel den Dieb trifft. Alle Ansichten gehen im festen 100-ms-Takt raus, Eingaben des Diebs lösen keinen zusätzlichen Frame aus.
+
+## Spukvilla
+
+Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt als Geist unsichtbar durch die Villa Mondschein, alle anderen jagen sie mit Taschenlampen. Technische Spec: [docs/ghost-mansion-3d-spec.md](docs/ghost-mansion-3d-spec.md). Stand: Meilenstein 1 (Engine, Villa, Licht und Gewitter); Akku, Erschrecken, Wiederbeleben, Sprint, Herzschlag und Ton folgen in Meilenstein 2.
+
+1. Am Laptop **Spukvilla starten** wählen. Der Gastgeber bestimmt den Geist (oder **Zufall**), die Dauer der Nacht und die Rotation. Ohne eigene Wahl dauert die Nacht 2:30 mit und 3:30 ohne Rotation; eine gewählte Dauer (2:00, 2:30, 3:30) bleibt fest. In dieser Ausbaustufe gibt es eine Spuknacht pro Partie. Bei mehr als sechs Spielern legt der Gastgeber fest, wer zuschaut.
+2. **Vorphase (8 Sekunden):** Der Geist wählt auf seinem Handy geheim eine der vier Startecken, ohne Wahl entscheidet der Zufall. Die Jäger starten in der Ahnengalerie.
+3. **Jäger** halten das Handy quer: links ein schwebender Stick (wenig auslenken = nur drehen und zielen, weiter auslenken = laufen), rechts der große **LICHT**-Knopf (Halten oder Umschalten, wählbar). Mit Licht laufen sie etwas langsamer.
+4. **Geist:** Das Handy zeigt die Villa in Nachtsicht mit der eigenen Position, allen Jägern und ihren Kegeln, dem Countdown zum nächsten Blitz und der eigenen Geisterkraft. Der Geist schwebt über Möbel, aber nicht durch Wände oder Säulen. **Abblenden** dunkelt das Handy ab; solange ein Daumen aufliegt, erscheint die Karte gedimmt („Spähen“).
+5. Am Fernseher ist der Geist unsichtbar. Sichtbar wird er nur im Lichtkegel (Reichweite 6 m, 40° Öffnung, Wände und Säulen werfen Schatten) und beim **Gewitter** alle 12–18 Sekunden für einen halben Blitz. Im Licht verliert er Geisterkraft und wird langsamer (ein Kegel ×0,8, ab zwei Kegeln ×0,6). Mehrere Kegel schaden überproportional: 10, 25, 45 und 70 Punkte pro Sekunde bei 1, 2, 3 und 4 Kegeln.
+6. Die Jäger gewinnen, wenn die Geisterkraft auf 0 fällt (**Geist gebannt**), der Geist, wenn die Zeit abläuft (**Nacht überstanden**). In der Auflösung erscheinen der Geist und sein Weg der Runde als Leuchtspur. Punkte: Jäger je 2 bei einem Bann plus 1 je 20 Schaden, die sie selbst verursacht haben; der Geist 2 für eine überstandene Nacht. **Revanche mit neuem Geist** startet eine neue Partie, der Geist wandert zum nächsten Platz.
+7. Trennt sich der Fernseher oder der Geist, pausiert das Spiel. Der Gastgeber kann die Runde abbrechen; einen automatischen Abbruch gibt es in Meilenstein 1 nicht. Getrennte Jäger bleiben grau mit „getrennt“ stehen, ihre Lampe ist aus.
+
+Die Position des Geists bleibt geheim. Fernseher, Jäger und Zuschauer erhalten eigene Projektionen; die öffentliche enthält den Geist nur in Takten, in denen ein Kegel ihn trifft oder ein Blitz leuchtet. Alle Ansichten gehen im festen 50-ms-Takt raus, Eingaben lösen keinen zusätzlichen Frame aus.
 
 ## Prüfungen
 
@@ -423,3 +437,16 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Typprüfung, Vite-Build und alle 71 Tests bestanden. Neun neue Tests prüfen unter anderem Physik, Eingabemasken, Wiederverbindung, den Lauf bis zum Mast und fünf Abstürze.
 - Headless Chrome mit TV (1280 × 720) und emuliertem Touchgerät (390 × 844 und 844 × 390) geprüft. Der Lauf mit drei gleichzeitigen Kontakten erreichte die Fahne mit fünf Leben. Auch Drehhinweis, Gleiten, Touch-Abbruch, geänderte Bitmasken einschließlich Null, Revanche und Rückkehr zur Spielauswahl wurden geprüft.
 - Der Test auf einem echten Handy im WLAN steht noch aus.
+
+### Abnahme der Spukvilla (Meilenstein 1)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (212 Tests, davon 21 für die Spukvilla) bestanden.
+- `tests/mansion-maps.test.ts` validiert die Villa: Maße, Rand, Spiegelsymmetrie, Marker, Abstand Geist–Jäger, Erreichbarkeit, Übergänge nur über Flure, mindestens zwei Zugänge je Raum und keine Brücke im Raumgraphen.
+- `tests/mansion-physics.test.ts` prüft Tunneln, Gleiten an Wänden, Ecken und Säulen, Türen sowie die Sichtlinie durch Wand, Säule, Möbel und Ecke, Kegelwinkel (19°/21°) und Reichweite (5,9 m/6,1 m).
+- `tests/mansion.test.ts` prüft mit `t.mock.timers`, gemocktem `performance.now` und festem Seed den Ablauf, Startplätze und Ecken, Rundendauer je nach Rotation und manueller Wahl, Schaden mit 1–4 Kegeln, Zielen ohne Laufen, Verlangsamung, Bann, Zeitablauf, das Blitz-Intervall von 12–18 Sekunden, die Pausen bei getrenntem Host oder Geist und das Nachholen verpasster Takte.
+- Zero-Leak (`tests/mansion-leak.test.ts`): Eine Fuzz-Simulation vergleicht jeden Takt mit einem Orakel. Die öffentliche Ansicht enthält `ghost` genau dann, wenn eine Lampe den Geist trifft oder ein Blitz leuchtet. Geheime Felder und Geist-Koordinaten tauchen in keiner Host- oder Jäger-Ansicht auf. Der Nichtinterferenz-Test lässt zwei Partien mit gleichen Jäger-Eingaben und verschiedenen Geist-Wegen laufen: Die Jäger-Ansichten sind in jedem Takt bytegleich, die Host-Ansichten bis auf Blitz-Takte und Auflösung.
+- Der Socket.IO-Test (`tests/mansion-socket.test.ts`) prüft Setup-Rechte, Rollen, die geheime Eckenwahl, Wiederverbinden des Geists, späte Beitritte, Bewegung und Licht über Socket-Events sowie einen Frame pro Takt.
+- Mit Chrome headless (SwiftShader) gegen den laufenden Server durchgespielt, das TV bei 1280 × 720, der Geist und ein Jäger bei 844 × 390 und ein Jäger bei 390 × 844. Eingaben liefen über Touch-Events auf Stick und Knöpfe: Setup mit Rotation und fester Dauer, Eckenwahl, Zielen ohne Laufen, Licht, Abblenden, ein Bann mit zwei Kegeln, eine Revanche mit neuem Geist, die mit **Nacht überstanden** endete, und Rückkehr zur Spielauswahl. Geprüft wurden außerdem die Sichtbarkeit des Geists im Licht und beim Blitz, keine offenen WebGL-Kontexte und keine Rest-Geometrien nach dem Verlassen, rund 10 000 Nicht-Geist-Frames ohne geheime Felder oder Koordinaten, ein TV-Frame pro Takt und keine Konsolenfehler.
+- Offen: Abnahme mit einem Host und drei echten Handys im WLAN sowie die Bildrate auf einem Laptop mit Grafikbeschleunigung.

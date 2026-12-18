@@ -6,6 +6,7 @@ import { QuizScreen, QuizPad } from "./Quiz.tsx";
 import { DuelScreen, DuelPad } from "./Duel.tsx";
 import { BombGame } from "./Bomb.tsx";
 import { HeistGame } from "./Heist.tsx";
+import { MansionGame } from "./Mansion.tsx";
 import { TavernGame } from "./tavern/TavernGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { useEffect, useState, useRef } from "react";
@@ -232,6 +233,7 @@ function Host({
               ["bomb", "Bombenentschärfung", "Koop · Regeln am TV, Module am Handy"],
               ["tavern", "Zur letzten Kugel", "Karten · Würfel · Poker · 2–6 am Tisch"],
               ["heist", "Museums-Einbruch", "3D · 1 gegen alle · 2–6 Personen"],
+              ["ghost-mansion", "Spukvilla", "3D · 1 gegen alle · 2–6 Personen"],
             ] as const
           ).map(([kind, title, info]) => (
             <button
@@ -349,6 +351,16 @@ function App() {
       <HeistGame
         key={view.heist.id}
         game={view.heist}
+        view={view}
+        socket={socket}
+        online={available}
+      />
+    );
+  if (view?.mansion)
+    return (
+      <MansionGame
+        key={view.mansion.id}
+        game={view.mansion}
         view={view}
         socket={socket}
         online={available}

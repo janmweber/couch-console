@@ -6,6 +6,8 @@ import { Quiz } from "./quiz.ts";
 import { Duel } from "./duel.ts";
 import { Bomb } from "./bomb.ts";
 import { Heist } from "./heist.ts";
+import { Mansion } from "./mansion.ts";
+import { maxPlayers as mansionMax } from "../shared/mansion.ts";
 import { maxPlayers } from "../shared/heist.ts";
 import { Tavern } from "./tavern/tavern.ts";
 import { randomBytes, randomInt } from "node:crypto";
@@ -26,6 +28,7 @@ type Room = {
   platformer?: Platformer;
   bomb?: Bomb;
   heist?: Heist;
+  mansion?: Mansion;
   tavern?: Tavern;
   hunt?: Hunt;
   quiz?: Quiz;
@@ -126,6 +129,7 @@ export function attachLobby(
           platformer: room.platformer?.view(seat),
           bomb: room.bomb?.view(seat),
           heist: room.heist?.view(seat),
+          mansion: room.mansion?.view(seat),
           tavern: room.tavern?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -140,6 +144,7 @@ export function attachLobby(
           platformer: room.platformer?.view(seat),
           bomb: room.bomb?.view(seat),
           heist: room.heist?.view(seat),
+          mansion: room.mansion?.view(seat),
           tavern: room.tavern?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -151,6 +156,7 @@ export function attachLobby(
   }
   function update(room: Room) {
     room.heist?.sync();
+    room.mansion?.sync();
     for (const member of room.members)
       member.connection?.emit("view", view(member));
   }
@@ -215,7 +221,7 @@ export function attachLobby(
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern || room.heist) return;
+      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern || room.heist || room.mansion) return;
       active.character = value;
       update(room);
     });
@@ -223,18 +229,22 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous =
-        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist;
+        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion;
       if (
         (previous?.id ?? null) !== previousId ||
         (previous &&
           previous.phase !== "finished" &&
           // Mitten in einer Rotationsserie darf der Host nach der Auflösung zurück in die Auswahl.
-          !(previous === room.heist && room.heist.leavable()))
+          !(previous === room.heist && room.heist.leavable()) &&
+          // Spukvilla: auch aus dem Setup heraus zurück zur Auswahl.
+          !(previous === room.mansion && room.mansion.leavable()))
       )
         return;
       if (kind === "lobby") {
         room.heist?.dispose();
         delete room.heist;
+        room.mansion?.dispose();
+        delete room.mansion;
         delete room.platformer;
         delete room.tavern;
         delete room.bomb;
@@ -252,7 +262,8 @@ export function attachLobby(
         kind !== "duel" &&
         kind !== "bomb" &&
         kind !== "tavern" &&
-        kind !== "heist"
+        kind !== "heist" &&
+        kind !== "ghost-mansion"
       )
         return;
       const players = room.members.slice(1).filter((p) => p.connection);
@@ -260,6 +271,8 @@ export function attachLobby(
         if (players.length !== 1) return;
         room.heist?.dispose();
         delete room.heist;
+        room.mansion?.dispose();
+        delete room.mansion;
         delete room.tavern;
         delete room.bomb;
         delete room.hunt;
@@ -289,6 +302,9 @@ export function attachLobby(
       const previousHeist = room.heist;
       previousHeist?.dispose();
       delete room.heist;
+      const previousMansion = room.mansion;
+      previousMansion?.dispose();
+      delete room.mansion;
       if (kind === "tavern") {
         const previousSetup = room.tavern?.setup;
         delete room.bomb;
@@ -305,6 +321,37 @@ export function attachLobby(
         return;
       }
       delete room.tavern;
+      if (kind === "ghost-mansion") {
+        delete room.bomb;
+        delete room.hunt;
+        delete room.quiz;
+        delete room.duel;
+        // Höchstens sechs spielen mit, die übrigen schauen zu. Revanche: nächster Geist nach Sitz,
+        // Karte, Dauer und Rotation bleiben erhalten.
+        const cast = players.slice(0, mansionMax);
+        const last = previousMansion?.ghost ?? 0;
+        const next = cast.find((p) => p.seat > last) ?? cast[0];
+        const settings = previousMansion?.setup;
+        room.mansion = new Mansion(
+          cast,
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+          {
+            ghost: next.seat,
+            map: previousMansion?.map,
+            seconds: settings?.seconds,
+            manual: settings?.manual,
+            rotation: settings?.rotation ?? true,
+          },
+          players.slice(mansionMax).map((p) => p.seat),
+          () =>
+            room.members
+              .slice(1)
+              .map(({ seat, name, character }) => ({ seat, name, character })),
+        );
+        update(room);
+        return;
+      }
       if (kind === "heist") {
         delete room.bomb;
         delete room.hunt;
@@ -437,6 +484,14 @@ export function attachLobby(
         return;
       }
       game.command(active.seat, id, round, cmd);
+    });
+    socket.on("mansion", (id, round, cmd) => {
+      if (active?.connection !== socket) return;
+      active.room.mansion?.command(active.seat, id, round, cmd);
+    });
+    socket.on("mansionStick", (id, round, x, y) => {
+      if (active?.connection !== socket || !active.seat) return;
+      active.room.mansion?.stick(active.seat, id, round, x, y);
     });
     socket.on("defuse", (id, stage, move) => {
       if (active?.connection === socket && active.seat)
