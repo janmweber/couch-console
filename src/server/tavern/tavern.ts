@@ -14,6 +14,7 @@ import {
 } from "../../shared/tavern/types.ts";
 import { DeckGame } from "./deck.ts";
 import { DiceGame } from "./dice.ts";
+import { PokerGame } from "./poker.ts";
 import { Director } from "./director.ts";
 import { cryptoRng, type Rng } from "./rng.ts";
 
@@ -24,7 +25,7 @@ export class Tavern {
   readonly id = randomUUID();
   setup: TavernSetup;
   readonly candidates: Candidate[];
-  private game?: DeckGame | DiceGame;
+  private game?: DeckGame | DiceGame | PokerGame;
   private readonly director: Director;
   private readonly notify: () => void;
   private readonly online: (seat: number) => boolean;
@@ -88,6 +89,14 @@ export class Tavern {
     }
     const game = this.game;
     if (!game || this.director.paused || !game.order.includes(seat)) return;
+    if (game instanceof PokerGame) {
+      if (a.type === "check" || a.type === "call" || a.type === "raise" || a.type === "allin") game.move(seat, a.type);
+      else if (a.type === "fold") game.fold(seat);
+      else if (a.type === "coward") game.coward(seat);
+      else if (a.type === "swap") game.swap(seat, a.card);
+      else if (a.type === "trigger") game.trigger(seat);
+      return;
+    }
     if (a.type === "liar") game.liar(seat);
     else if (game instanceof DeckGame) {
       if (a.type === "play") game.play(seat, a.cards);
@@ -145,7 +154,9 @@ export class Tavern {
       clockMs: this.setup.clock * 1000,
     };
     this.game =
-      this.setup.mode === "dice"
+      this.setup.mode === "poker"
+        ? new PokerGame(players, options)
+        : this.setup.mode === "dice"
         ? new DiceGame(players, { ...options, variant: this.setup.variant as DiceVariant })
         : new DeckGame(players, {
             ...options,
@@ -230,6 +241,7 @@ export class Tavern {
       beat: this.director.beatView(),
       deck: game instanceof DeckGame ? game.table() : undefined,
       dice: game instanceof DiceGame ? game.table() : undefined,
+      poker: game instanceof PokerGame ? game.table() : undefined,
       winner: game?.winner,
     };
     if (!game)
@@ -251,7 +263,7 @@ export class Tavern {
     base.me = {
       seat,
       spectator: !seated,
-      hand: seated && game instanceof DeckGame ? game.hand(seat) : undefined,
+      hand: seated && (game instanceof DeckGame || game instanceof PokerGame) ? game.hand(seat) : undefined,
       dice: seated && game instanceof DiceGame ? game.diceOf(seat) : undefined,
       legal: seated && game && !this.director.paused ? game.legal(seat) : {},
       aim: seated && game instanceof DeckGame ? game.aimOf(seat) : undefined,

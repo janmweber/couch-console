@@ -1,16 +1,19 @@
 // Zur letzten Kugel: gemeinsame Typen für Server, TV und Handy.
 import { fullSeats, type DeckCards, type DeckRank, type Suit, type TableRank } from "./deck.ts";
 import type { Bid } from "./dice.ts";
+import type { PlayingCard, Street } from "./poker.ts";
 
 export type TavernMode = "deck" | "dice" | "poker" | "slots";
 export type DeckVariant = "basic" | "devil" | "chaos";
 export type DiceVariant = "basic" | "traditional";
+export type PokerVariant = "holdem";
+export type TavernVariant = DeckVariant | DiceVariant | PokerVariant;
 export type ClockSetting = 0 | 20 | 30 | 45; // Sekunden pro Zug, 0 = ohne Uhr
 export const clockSettings: readonly ClockSetting[] = [20, 30, 45, 0];
 
 export type TavernSetup = {
   mode: TavernMode;
-  variant: DeckVariant | DiceVariant;
+  variant: TavernVariant;
   seats: number[];
   clock: ClockSetting;
   // Kartenbluff Klassisch: optional echtes 52er-Deck (Standard „classic“), dazu optional zwei Joker.
@@ -30,6 +33,7 @@ export const playable: readonly { mode: TavernMode; variant: string }[] = [
   { mode: "deck", variant: "chaos" },
   { mode: "dice", variant: "basic" },
   { mode: "dice", variant: "traditional" },
+  { mode: "poker", variant: "holdem" },
 ];
 export function isPlayable(mode: unknown, variant: unknown) {
   return playable.some((p) => p.mode === mode && p.variant === variant);
@@ -57,7 +61,15 @@ export type TavernAction =
   | { type: "trigger" }
   | { type: "aim"; target: number } // Chaos: Ziel wählen und zugleich abdrücken
   | { type: "bid"; count: number; face: number } // Würfelbluff
-  | { type: "spotOn" }; // Würfelbluff Traditionell: PUNKTGENAU!
+  | { type: "spotOn" } // Würfelbluff Traditionell: PUNKTGENAU!
+  // Kugelpoker
+  | { type: "check" } // Schieben
+  | { type: "call" } // Mitgehen
+  | { type: "raise" } // um eine Kugel erhöhen
+  | { type: "allin" } // auf sechs Kugeln
+  | { type: "fold" } // aussteigen und mit dem eigenen Einsatz abdrücken
+  | { type: "coward" } // Feiglingsausstieg: einmal pro Partie, ohne Schuss
+  | { type: "swap"; card: string }; // eine Handkarte gegen die oberste Deckkarte
 
 export type TavernPhase =
   | "setup"
@@ -90,6 +102,10 @@ export type BeatKind =
   | "suspense"
   | "click"
   | "bang"
+  | "bet" // Kugelpoker: Setzaktion
+  | "board" // Kugelpoker: Gemeinschaftskarten
+  | "fold" // Kugelpoker: Aussteigen (auch feige)
+  | "load" // Kugelpoker: Trommel wird mit dem Einsatz geladen
   | "roundEnd"
   | "victory";
 
@@ -112,6 +128,10 @@ export type TavernSeat = {
   cards: number; // Handkartenanzahl (Würfelbluff: 0)
   lives?: number; // Würfelbluff: verbleibende Flaschen bis zum Ausscheiden (2 → 0)
   dice?: number; // Würfelbluff: Würfel unter dem Becher
+  stake?: number; // Kugelpoker: eigener Einsatz in Kugeln (1–6)
+  folded?: boolean; // Kugelpoker: in dieser Hand ausgestiegen
+  coward?: boolean; // Kugelpoker: Feiglingsausstieg schon verbraucht
+  swapped?: boolean; // Kugelpoker: in dieser Hand schon getauscht
 };
 
 export type Card = { id: string; rank: DeckRank; suit?: Suit }; // suit nur im echten Deck
@@ -124,6 +144,7 @@ export type Shot = {
   target?: number;
   result?: "click" | "bang";
   chamber?: number; // 1–6, nur bei „bang“
+  bullets?: number; // Kugelpoker: frisch geladene Kugeln für diesen Schuss
 };
 
 export type DeckTable = {
@@ -159,6 +180,21 @@ export type DiceTable = {
   };
 };
 
+export type PokerMove = "check" | "call" | "raise" | "allin" | "fold" | "coward" | "swap";
+export type PokerTable = {
+  street: Street;
+  board: PlayingCard[]; // nur bereits aufgedeckte Gemeinschaftskarten
+  bet: number; // Höchsteinsatz in Kugeln
+  last?: { seat: number; move: PokerMove; stake: number }; // letzte Aktion
+  showdown?: {
+    // ab Beat „flip“: Hände aller, die noch in der Hand sind
+    hands?: { seat: number; cards: PlayingCard[]; name: string; best: number[] }[]; // best: Indizes in [Hand…, Board…]
+    winners?: number[]; // ab Beat „verdict“
+  };
+  winners?: number[]; // Handgewinner ohne Showdown (alle anderen ausgestiegen)
+  shots?: Shot[];
+};
+
 export type Legal = {
   play?: { min: number; max: number; devilAlone?: boolean };
   liar?: boolean;
@@ -167,12 +203,21 @@ export type Legal = {
   aim?: number[]; // Chaos: erlaubte Ziele
   bid?: { min: Bid; maxCount: number }; // Würfelbluff: kleinstes gültiges Gebot
   spotOn?: boolean;
+  poker?: {
+    check: boolean;
+    call: boolean;
+    raise: boolean;
+    allin: boolean;
+    fold: number; // Kugeln beim Aussteigen
+    coward: boolean;
+    swap: boolean;
+  };
 };
 
 export type TavernView = {
   id: string;
   mode: TavernMode;
-  variant: DeckVariant | DiceVariant;
+  variant: TavernVariant;
   phase: TavernPhase;
   round: number;
   turn: number;
@@ -184,6 +229,7 @@ export type TavernView = {
   beat?: Beat;
   deck?: DeckTable;
   dice?: DiceTable;
+  poker?: PokerTable;
   winner?: number | null;
   forfeitable?: number[]; // nur Host: dürfen aufgeben gelassen werden
   setup?: TavernSetup & {

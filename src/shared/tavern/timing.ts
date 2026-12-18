@@ -31,3 +31,12 @@ export const countMs = 350; // je passendem Würfel
 export const drinkMs = 2_000;
 export const surviveMs = 1_500;
 export const poisonedMs = 2_500;
+
+// Meilenstein 4a: Kugelpoker
+export const pokerDealMs = 1_800; // zwei Karten je Platz, Ante
+export const betMs = 700; // Setzaktion erscheint
+export const boardMs = 1_400; // Gemeinschaftskarten drehen sich um
+export const foldMs = 1_100; // Aussteigen
+export const loadMs = 250; // je Kugel, die in die Trommel kommt (dazu loadBaseMs)
+export const loadBaseMs = 400;
+export const showMs = 800; // je Hand am Showdown

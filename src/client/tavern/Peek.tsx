@@ -13,12 +13,16 @@ export function Fan({
   toggle,
   enabled,
   table,
+  hint,
+  idle,
 }: {
   hand: Card[];
   selected: string[];
   toggle: (id: string) => void;
   enabled: boolean;
   table?: TableRank;
+  hint?: string; // Text beim Ansehen (z. B. Kombination im Kugelpoker) – nur sichtbar, solange der Finger aufliegt
+  idle?: string; // Text im verdeckten Zustand
 }) {
   const compact = hand.length > 6;
   const rows = Math.ceil(hand.length / 7);
@@ -91,7 +95,11 @@ export function Fan({
       ))}
       </div>
       <p className="fan-hint" aria-hidden="true">
-        {peek
+        {peek && hint
+          ? hint
+          : !peek && idle
+            ? idle
+            : peek
           ? compact
             ? "Gold = passt zum Tisch · loslassen verdeckt"
             : "Loslassen verdeckt die Karten"

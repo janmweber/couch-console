@@ -124,9 +124,9 @@ Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes 
 
 ## Zur letzten Kugel
 
-Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff und mit dem echten 52er-Deck bis sechs. Weitere Verbundene schauen am Handy zu. Der Fernseher zeigt eine schummrige Kneipe in 3D mit rundem Tisch und Lampe, darüber Namensschilder, die Tischkarte und große Ansagen. Ohne WebGL zeigt er eine flache Ansicht mit denselben Informationen. Die Handys laden kein 3D. Spielbar sind **Kartenbluff** (Klassisch, Teufelskarte, Chaos) und **Würfelbluff** (Klassisch, Traditionell). Kugelpoker und Bluff-Automat stehen als „Bald“ in der Auswahl. Die Grundlage ist [docs/liars-bar-spec.md](docs/liars-bar-spec.md).
+Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff, im Kugelpoker und mit dem echten 52er-Deck bis sechs. Weitere Verbundene schauen am Handy zu. Der Fernseher zeigt eine schummrige Kneipe in 3D mit rundem Tisch und Lampe, darüber Namensschilder, die Tischkarte und große Ansagen. Ohne WebGL zeigt er eine flache Ansicht mit denselben Informationen. Die Handys laden kein 3D. Spielbar sind **Kartenbluff** (Klassisch, Teufelskarte, Chaos) **Würfelbluff** (Klassisch, Traditionell) und **Kugelpoker** (Hold'em). Der Bluff-Automat steht als „Bald“ in der Auswahl. Die Grundlage ist [docs/liars-bar-spec.md](docs/liars-bar-spec.md).
 
-1. Am Laptop **Zur letzten Kugel starten** wählen. In der Vorphase wählt der Gastgeber Spiel, Variante und Zeit pro Zug (20, 30 oder 45 Sekunden oder aus). Durch Antippen setzt er Gäste an den Tisch oder an den Tresen. Am Tisch sitzen mindestens zwei und höchstens vier, im Würfelbluff und mit dem echten Deck höchstens sechs. Alle müssen verbunden sein. **Runde geben** teilt aus.
+1. Am Laptop **Zur letzten Kugel starten** wählen. In der Vorphase wählt der Gastgeber Spiel, Variante und Zeit pro Zug (20, 30 oder 45 Sekunden oder aus). Durch Antippen setzt er Gäste an den Tisch oder an den Tresen. Am Tisch sitzen mindestens zwei und höchstens vier, im Würfelbluff, im Kugelpoker und mit dem echten Deck höchstens sechs. Alle müssen verbunden sein. **Runde geben** teilt aus.
 2. Das Deck hat 20 Karten: je sechs Asse, Könige und Damen sowie zwei Joker. Jede Runde bestimmt eine Tischkarte, und alle bekommen fünf Karten. Wer dran ist, legt eine bis drei Karten verdeckt und behauptet damit, sie passen zur Tischkarte. Joker passen immer.
 3. Statt zu legen, darf man **LÜGNER!** rufen. Dann werden die zuletzt gelegten Karten aufgedeckt. Waren sie ehrlich, muss der Rufer abdrücken, sonst die Person, die gelegt hat. Wer keine Karten mehr hat, wird übersprungen. Hat außer einer Person niemand mehr Karten, muss diese die letzte Ablage anzweifeln.
 4. Jeder Gast hat einen eigenen Revolver mit sechs Kammern und einer Kugel. Mit jedem Abdrücken steigt das Risiko von 1 zu 6 bis 1 zu 1. Zum Abdrücken hält man den Knopf am Handy 0,8 Sekunden gedrückt. Nach zehn Sekunden drückt die Uhr selbst ab. Wer getroffen wird, scheidet aus. Danach wird neu ausgeteilt, und die Abzüge bleiben stehen. Die letzte Person am Tisch gewinnt.
@@ -136,8 +136,9 @@ Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff und mit dem
 8. **Würfelbluff:** Statt Revolvern gibt es Gift. Alle haben einen Becher mit fünf Würfeln und zwei Flaschen. Wer die zweite trinkt, scheidet aus. Jede Runde wird neu gewürfelt. Am Handy hält man den Becher gedrückt, um die eigenen Würfel zu sehen. Wer dran ist, bietet, wie viele Würfel mit einer Augenzahl unter allen Bechern liegen, zum Beispiel „drei Fünfen“. Jedes Gebot muss höher sein: mehr Würfel, oder gleich viele mit höherer Augenzahl. Anzahl und Augenzahl stellt man mit + und − und sechs Würfelknöpfen ein. Statt zu bieten, ruft man **LÜGNER!**. Dann heben alle die Becher, und der Fernseher zählt die passenden Würfel einzeln. Liegen mindestens so viele wie geboten, trinkt der Rufer, sonst der Bieter. Wer zuletzt getrunken hat, eröffnet die nächste Runde. Ist das höchste Gebot erreicht, bleibt nur „Lügner“.
 9. **Würfelbluff Traditionell:** Einsen zählen als Joker für jede andere Augenzahl. Bei einem Gebot auf Einsen zählen nur Einsen. Zusätzlich gibt es **PUNKTGENAU!**: Liegen genau so viele wie geboten, trinken alle anderen, und der Rufer eröffnet. Sonst trinkt der Rufer. Mehrere können dabei gleichzeitig ausscheiden.
 10. **Echtes Deck (52)**, optional im Kartenbluff Klassisch: Unter „Deck“ wählt der Gastgeber statt des Standards „Klassisch“ ein normales Blatt mit vier Farben und den Werten 2 bis Ass. Mit „+2 Joker“ kommen zwei Joker dazu. Jede Runde werden alle Karten gemischt und komplett verteilt, ab dem Startspieler bekommt jeder höchstens eine Karte mehr als die anderen. Der Server lost einen festen Tischwert, zum Beispiel „Könige“, und davon gibt es nur vier echte Karten. Sonst gelten dieselben Regeln. Am Handy liegen große Hände als Raster ohne Scrollen, sortiert nach Wert und Farbe. Beim Ansehen haben passende Karten einen goldenen Rahmen. Bis zu sechs sitzen am Tisch. Schaltet der Gastgeber auf Klassisch zurück, gehen die Plätze fünf und sechs an den Tresen.
+11. **Kugelpoker:** Texas Hold'em mit Kugeln statt Chips. Alle bekommen zwei Handkarten, die man am Handy wie im Kartenbluff mit dem Daumen ansieht. Darunter steht der Name der eigenen besten Kombination. In der Tischmitte werden nach und nach fünf Gemeinschaftskarten aufgedeckt (Flop, Turn, River). Jede Hand kostet eine Kugel Einsatz. Wer dran ist, schiebt, geht mit, erhöht um eine Kugel oder geht ALL-IN auf sechs. Wer aussteigt, hält den Knopf gedrückt und drückt sofort ab, mit so vielen Kugeln in der Trommel wie sein eigener Einsatz. Am Showdown werden alle Hände aufgedeckt. Die beste Hand ist sicher, bei Gleichstand alle Besten. Alle anderen drücken gleichzeitig ab, mit dem Höchsteinsatz in der Trommel. Die Trommel wird für jeden Schuss frisch geladen, das Risiko ist also Kugeln zu 6. Steigen alle anderen aus, gewinnt die letzte Person die Hand ohne Aufdecken. Einmal pro Partie gibt es den **Feiglingsausstieg** ohne Schuss, aber nur, bevor man in der Hand gehandelt hat. Einmal pro Hand darf man vor dem River eine Handkarte gegen die oberste Deckkarte **tauschen**, danach geht der Zug weiter. Läuft die Zugzeit ab, schiebt der Autopilot oder geht mit.
 
-Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-IDs aus. Die Lage der Kugel verlässt den Server nie. Spieler erhalten nur ihre eigene Hand. Der Fernseher erhält keine Hand. Gewählte Ziele kennt bis zum Schuss nur der Schütze selbst. Würfel sieht jeder nur unter dem eigenen Becher, bis alle Becher gehoben werden.
+Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-IDs aus. Die Lage der Kugel verlässt den Server nie. Spieler erhalten nur ihre eigene Hand. Der Fernseher erhält keine Hand. Gewählte Ziele kennt bis zum Schuss nur der Schütze selbst. Würfel sieht jeder nur unter dem eigenen Becher, bis alle Becher gehoben werden. Im Kugelpoker kennen alle nur die eigenen Handkarten und die aufgedeckten Gemeinschaftskarten. Die übrigen Hände erscheinen erst am Showdown, Deck und Kammern nie.
 
 ## Museums-Einbruch
 
@@ -388,6 +389,34 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   - Revanche mit echtem Deck, Jokern und sechs Plätzen in der flachen Ansicht. Keine Browserfehler, kein Three.js auf den Handys. Die Screenshots wurden angesehen.
   - Dabei gefunden und behoben: Die Vorphase lief bei 1280 × 720 über. Die Zeitwahl steht jetzt in der unteren Leiste. Ein Namensschild verdeckte den Tischaufsteller, der jetzt als Hindernis zählt.
 - Nicht im Browser angesehen sind die größten Hände (zwei Spieler, 26 oder 27 Karten). Das Raster ist dafür auf vier Reihen zu sieben Kacheln von etwa 47 × 66 Pixel ausgelegt.
+
+### Abnahme von Zur letzten Kugel (Meilenstein 4a: Kugelpoker)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden: 121 Tests. Die bisherigen Kneipen-Tests sind unverändert grün.
+- `tests/tavern-poker.test.ts` (11 Tests, simulierte Zeit):
+  - Handbewertung für alle Kategorien: Ass-unten-Straße, Kicker, Zwei Paare, Gleichstand, beste fünf aus sieben, deutsche Namen.
+  - Ante, Straßen und Startspieler je Hand. Ungültige Züge: nicht am Zug, Mitgehen ohne offenen Einsatz, Schieben bei offenem Einsatz, zweiter Tap während der Ansage, Erhöhen über sechs.
+  - Halten alle sechs Kugeln, kommen Flop, Turn und River ohne weitere Setzrunde.
+  - Aussteigen mit Schuss aus dem eigenen Einsatz. Showdown mit sechs Kugeln, Gleichstand an der Spitze.
+  - Feiglingsausstieg nur einmal pro Partie und nur vor der ersten eigenen Aktion. Tausch einmal pro Hand, nur mit eigener Karte, ohne die neue Karte zu verraten.
+  - Autopilot bei Zeitablauf, Aufgeben, Projektion über `Tavern`, Vorphase mit sechs Plätzen.
+- Simulation von 300 Partien mit zwei bis sechs Plätzen (`tests/tavern-poker-sim.test.ts`). Zufällige gültige und ungültige Aktionen und Zeitabläufe.
+  - Nach jedem Schritt wird geprüft: Einsätze zwischen 0 und 6, Höchsteinsatz und Zahl der Gemeinschaftskarten passen zur Setzrunde, Aussteiger und Ausgeschiedene haben keine Karten.
+  - Ebenso: keine fremden Karten-IDs in Spieleransichten, keine Hand und keine Kammern am Fernseher, fremde Hände erst am Showdown.
+  - Jede Partie endet mit genau einem Sieger. Aussteigen, Feiglingsausstieg, Tausch, ALL-IN, Showdown, Gleichstand und Zeitablauf kommen jeweils vielfach vor.
+- Chrome headless (SwiftShader), getrennte Browserprofile: Fernseher bei 1280 × 720, sieben Handys bei 390 × 844. Sechs Gäste saßen am Tisch, eine Person schaute zu: `node scripts/tavern-browser.mjs [Ausgabeordner] poker`.
+  - Alle Züge liefen über die Oberfläche: Karten ansehen, tauschen, Feiglingsausstieg, Aussteigen per Halten, Erhöhen, ALL-IN, Mitgehen und Abdrücken.
+  - Am Fernseher zu sehen: Setzen, Flop bis River, Aufdecken, Urteil, Laden, Drehen, Klick und Treffer.
+  - Revanche in der flachen Ansicht mit frischen Einsätzen. Keine Browserfehler, kein Überlauf, kein Three.js auf den Handys. Die Screenshots wurden angesehen.
+  - Dabei gefunden und behoben:
+    - Gemeinschafts- und Showdown-Karten lagen in 3D auf dem Kopf.
+    - Die Einsatzkarte überdeckte die Statuszeile.
+    - Showdown-Schilder waren beim Abdrücken zu groß.
+    - „Vor dem Flop“ und der Aussteigen-Knopf liefen am Handy über.
+- Der klassische Kartenbluff wurde danach erneut im Browser durchgespielt, weil die Statuszeile jetzt für alle Modi ein Hindernis für Schilder ist.
+- Nicht erweitert ist der Socket.IO-Test. Die Poker-Aktionen gehen über dasselbe Ereignis `tavern`, ihre Prüfung steckt in `Tavern.act`, im Fassadentest und in der Simulation. Weiterhin offen sind echte Handys im WLAN, Lautstärke, Vibration und die Bildrate eines Fernseher-Laptops.
 
 ### Abnahme von Sprungwerk (M1)
 

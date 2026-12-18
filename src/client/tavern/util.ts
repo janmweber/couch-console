@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { TavernView } from "../../shared/tavern/types.ts";
 import { bidText, faceWords } from "../../shared/tavern/dice.ts";
-import { rankNames, rankPlurals, suitNames } from "../../shared/tavern/text.ts";
+import { streetNames } from "../../shared/tavern/poker.ts";
+import { count, rankNames, rankPlurals, suitNames } from "../../shared/tavern/text.ts";
 import { colors } from "../duel/Booths.tsx";
 
 export function seatName(game: TavernView, seat: number | undefined) {
@@ -46,6 +47,7 @@ export function useFresh(key: unknown, run: () => void | (() => void)) {
 export type News = { big?: string; line: string; tone?: "red" | "gold" };
 export function headline(game: TavernView): News {
   if (game.mode === "dice") return diceHeadline(game);
+  if (game.mode === "poker") return pokerHeadline(game);
   const name = (s?: number) => seatName(game, s);
   const deck = game.deck;
   const beat = game.beat;
@@ -181,6 +183,99 @@ function diceHeadline(game: TavernView): News {
       return { line: "Gift wird eingeschenkt …" };
     case "roundEnd":
       return { line: "Neue Runde, neuer Wurf" };
+    case "finished":
+      return game.winner == null
+        ? { big: "Das Haus gewinnt.", line: "Niemand hat überlebt" }
+        : { big: name(game.winner) + " gewinnt!", line: "Letzte Person am Tisch", tone: "gold" };
+    default:
+      return { line: "" };
+  }
+}
+
+export const bullets = (n: number) => count(n, "Kugel", "Kugeln");
+
+// Kugelpoker: kurze Beschreibung einer Setzaktion („erhöht auf 3 Kugeln“).
+export function moveText(move: string, stake: number) {
+  switch (move) {
+    case "check":
+      return "schiebt";
+    case "call":
+      return "geht mit auf " + bullets(stake);
+    case "raise":
+      return "erhöht auf " + bullets(stake);
+    case "allin":
+      return "geht all-in: 6 Kugeln";
+    case "fold":
+      return "steigt aus";
+    case "coward":
+      return "kneift – Feiglingsausstieg";
+    case "swap":
+      return "tauscht eine Karte";
+  }
+  return "";
+}
+
+// Kugelpoker: Setzen, Karten, Aussteigen, Showdown, Roulette mit geladener Trommel.
+function pokerHeadline(game: TavernView): News {
+  const name = (s?: number) => seatName(game, s);
+  const many = (seats: number[]) => seats.map(name).join(", ");
+  const poker = game.poker;
+  const beat = game.beat;
+  const last = poker?.last;
+  const sd = poker?.showdown;
+  const shots = poker?.shots ?? [];
+  const shot = shots.find((s) => s.result === undefined) ?? shots.at(-1);
+  const bet = poker?.bet ?? 1;
+  switch (game.phase) {
+    case "setup":
+      return { line: "Gleich wird ausgeteilt …" };
+    case "deal":
+      return { big: "Hand " + game.round, line: "Jeder legt eine Kugel ein · zwei Karten je Platz" };
+    case "turn": {
+      const actor = game.actors[0];
+      if (actor === undefined) {
+        if (beat?.kind === "board" && poker)
+          return { big: streetNames[poker.street].toUpperCase(), line: "Höchsteinsatz " + bullets(bet) + " · " + poker.board.length + " Karten in der Mitte", tone: "gold" };
+        if (beat?.kind === "fold" && last?.move === "coward")
+          return { big: "FEIGLING!", line: name(last.seat) + " kneift – ohne Schuss, einmal pro Partie", tone: "gold" };
+        if (last && beat?.kind === "bet") {
+          const big = last.move === "allin" ? "ALL-IN!" : last.move === "raise" ? "ERHÖHT: " + last.stake : last.move === "call" ? "MITGEHEN" : "SCHIEBEN";
+          return { big, line: name(last.seat) + " " + moveText(last.move, last.stake), tone: last.move === "allin" || last.move === "raise" ? "red" : undefined };
+        }
+        return { line: "Höchsteinsatz " + bullets(bet) };
+      }
+      const swapped = last?.move === "swap" && last.seat === actor ? " · hat getauscht" : "";
+      return { line: name(actor) + " ist dran" + swapped + " · Höchsteinsatz " + bullets(bet) };
+    }
+    case "reveal":
+      if (beat?.kind === "verdict" && sd?.winners) {
+        const best = sd.hands?.find((h) => h.seat === sd.winners![0])?.name ?? "";
+        const losers = (sd.hands ?? []).filter((h) => !sd.winners!.includes(h.seat)).map((h) => h.seat);
+        const rest = losers.length ? " · " + many(losers) + (losers.length > 1 ? " drücken" : " drückt") + " mit " + bullets(bet) + " ab" : " · niemand schießt";
+        return sd.winners.length > 1
+          ? { big: "GLEICHSTAND", line: many(sd.winners) + " sind sicher (" + best + ")" + rest, tone: "gold" }
+          : { big: name(sd.winners[0]) + " gewinnt", line: best + rest, tone: "gold" };
+      }
+      return { big: "SHOWDOWN", line: "Alle, die noch drin sind, decken auf", tone: "gold" };
+    case "trigger":
+      if (game.actors.length > 1 || shots.length > 1)
+        return {
+          big: "Die Verlierer zahlen",
+          line: game.actors.length ? "Es fehlen noch: " + many(game.actors) + " · " + bullets(bet) + " in der Trommel" : "Alle haben abgedrückt",
+          tone: "red",
+        };
+      return { big: name(game.actors[0] ?? shot?.shooter), line: bullets(bet) + " in der Trommel · Revolver an die Schläfe …", tone: "red" };
+    case "resolve": {
+      const who = shot?.shooter ?? beat?.seat;
+      if (beat?.kind === "fold") return { big: "AUSSTIEG", line: name(who) + " steigt aus und drückt mit " + bullets(shot?.bullets ?? 1) + " ab", tone: "red" };
+      if (beat?.kind === "load") return { big: bullets(shot?.bullets ?? 1).toUpperCase(), line: name(who) + " lädt die Trommel", tone: "red" };
+      if (beat?.kind === "click") return { big: "KLICK.", line: name(who) + " lebt weiter", tone: "gold" };
+      if (beat?.kind === "bang") return { big: "PENG.", line: name(who) + " ist raus", tone: "red" };
+      return { line: name(who) + " drückt ab … " + (shot?.bullets ?? 1) + " zu 6" };
+    }
+    case "roundEnd":
+      if (poker?.winners?.length) return { big: name(poker.winners[0]) + " gewinnt", line: "Alle anderen sind ausgestiegen – die Karten bleiben geheim", tone: "gold" };
+      return { line: "Neue Hand, neue Karten" };
     case "finished":
       return game.winner == null
         ? { big: "Das Haus gewinnt.", line: "Niemand hat überlebt" }

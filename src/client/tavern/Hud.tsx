@@ -7,7 +7,8 @@ import { CardBack, CardFace } from "./Cards.tsx";
 import { Bottles, Cup, Die } from "./Dice.tsx";
 import { Drum, odds } from "./Drum.tsx";
 import { isMuted, setMuted, unlock } from "./sound.ts";
-import { headline, seatColor, seatName, tableWord } from "./util.ts";
+import { streetNames } from "../../shared/tavern/poker.ts";
+import { bullets, headline, seatColor, seatName, tableWord } from "./util.ts";
 
 // 2D-Overlay über der 3D-Szene (oder dem Fallback): alle Spielinfos, lesbar aus 3 m.
 export function Hud({
@@ -35,6 +36,11 @@ export function Hud({
   // Würfel in den Schildern nur beim Zählen; beim Trinken zählen nur die Flaschen.
   const lifted = game.phase === "reveal" ? dice?.reveal?.dice : undefined;
   const variant = game.variant as DiceVariant;
+  const poker = game.poker;
+  // Kugelpoker: Showdown-Hände bleiben bis zum Ende der Hand an den Schildern.
+  // Wie die Würfel: nur beim Aufdecken an den Schildern, danach zeigt die Szene die Karten.
+  const shown = game.phase === "reveal" ? poker?.showdown?.hands : undefined;
+  const best = poker?.showdown?.winners ?? poker?.winners;
   const showReveal = !!reveal?.cards && (game.phase === "reveal" || game.phase === "trigger" || game.phase === "resolve");
   return (
     <div className={"bar-hud" + (flat ? " hud-flat" : "")}>
@@ -118,6 +124,26 @@ export function Hud({
         </div>
       )}
 
+      {poker && (
+        <div className="table-card board-card">
+          <div className="board-row" aria-label={poker.board.length + " Gemeinschaftskarten"}>
+            {Array.from({ length: 5 }, (_, i) =>
+              poker.board[i] ? <CardFace key={i} rank={poker.board[i].rank} suit={poker.board[i].suit} /> : <CardBack key={i} />,
+            )}
+          </div>
+          <div>
+            <small>
+              Hand {game.round} · {streetNames[poker.street]}
+            </small>
+            <b>
+              {poker.bet}
+              <small> / 6</small>
+            </b>
+            <small>{poker.bet === 1 ? "Kugel" : "Kugeln"} Höchsteinsatz</small>
+          </div>
+        </div>
+      )}
+
       <div className={"bar-plates" + (game.seats.length > 4 ? " many" : "")}>
         {game.seats.map((s) => {
           const active = game.actors.includes(s.seat);
@@ -134,7 +160,27 @@ export function Hud({
               {flat && <Avatar id={s.character} />}
               <div className="plate-main">
                 <b>{s.name}</b>
-                {dice ? (
+                {poker ? (
+                  <span className="plate-info">
+                    <Drum pulls={0} loaded={s.alive ? (s.stake ?? 0) : 0} dead={!s.alive} />
+                    <span>
+                      {!s.alive
+                        ? s.out === "forfeit"
+                          ? "aufgegeben"
+                          : "erschossen"
+                        : s.folded
+                          ? "ausgestiegen"
+                          : best?.includes(s.seat)
+                            ? "sicher · " + bullets(s.stake ?? 0)
+                            : bullets(s.stake ?? 0)}
+                      {s.alive && (s.coward || s.swapped) && (
+                        <small className="plate-tags">
+                          {[s.swapped && "getauscht", s.coward && "Feigling verbraucht"].filter(Boolean).join(" · ")}
+                        </small>
+                      )}
+                    </span>
+                  </span>
+                ) : dice ? (
                   <span className="plate-info">
                     <Bottles lives={s.lives ?? 0} />
                     <span>{s.alive ? count(s.dice ?? 0, "Würfel", "Würfel") : s.out === "forfeit" ? "aufgegeben" : "vergiftet"}</span>
@@ -161,10 +207,20 @@ export function Hud({
                       })}
                   </span>
                 )}
-                {!dice && s.alive && game.phase !== "finished" && deck?.full && (
+                {shown?.some((h) => h.seat === s.seat) && (
+                  <span className={"plate-hole" + (best?.includes(s.seat) ? " best" : "")}>
+                    {shown
+                      .find((h) => h.seat === s.seat)!
+                      .cards.map((c, i) => (
+                        <CardFace key={i} rank={c.rank} suit={c.suit} />
+                      ))}
+                    <small>{shown.find((h) => h.seat === s.seat)!.name}</small>
+                  </span>
+                )}
+                {deck && s.alive && game.phase !== "finished" && deck?.full && (
                   <span className="plate-count">{count(s.cards, "Karte", "Karten")}</span>
                 )}
-                {!dice && s.alive && game.phase !== "finished" && !deck?.full && (
+                {deck && s.alive && game.phase !== "finished" && !deck?.full && (
                   <span className="plate-cards" aria-label={s.cards + " Karten"}>
                     {Array.from({ length: s.cards }, (_, i) => (
                       <i key={i} />

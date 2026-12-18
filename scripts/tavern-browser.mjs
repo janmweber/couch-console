@@ -1,10 +1,10 @@
-// Spielt „Zur letzten Kugel“ (Kartenbluff Klassisch) in Chrome headless durch: ein TV, vier Handys
+// Spielt „Zur letzten Kugel“ (Kartenbluff, Würfelbluff oder Kugelpoker) in Chrome headless durch: ein TV, vier Handys
 // (drei am Tisch, eine Person schaut zu) in getrennten Browserprofilen. Züge laufen über die
 // Oberfläche (Touch auf Karten, Halten des Abzugs), Entscheidungen aus den Socket.IO-Frames.
 // Prüft außerdem: kein Three.js auf Handys, kein Überlauf, Revanche mit flachem Fallback ohne WebGL.
 //
 // Voraussetzung: laufender Server (`npm start`), Chrome bzw. Chromium installiert.
-//   node scripts/tavern-browser.mjs [Ausgabeordner]
+//   node scripts/tavern-browser.mjs [Ausgabeordner] [basic|devil|chaos|dice|dice-trad|full|poker]
 // Umgebung: BASE_URL (Standard http://localhost:3000), CHROME (Pfad zur Chrome-Binary).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -13,11 +13,13 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const [, , outDir = path.join(os.tmpdir(), "couch-tavern-browser"), variant = "basic"] = process.argv;
-if (!["basic", "devil", "chaos", "dice", "dice-trad", "full"].includes(variant))
-  throw Error("Variante: basic | devil | chaos | dice | dice-trad | full");
+if (!["basic", "devil", "chaos", "dice", "dice-trad", "full", "poker"].includes(variant))
+  throw Error("Variante: basic | devil | chaos | dice | dice-trad | full | poker");
 // Würfelbluff: großer Tisch mit sechs Gästen, eine siebte Person schaut zu.
 const dice = variant.startsWith("dice");
 const full = variant === "full"; // Kartenbluff mit echtem 52er-Deck, sechs am Tisch, zwei Joker
+const poker = variant === "poker"; // Kugelpoker mit sechs am Tisch, eine siebte Person schaut zu
+const big = dice || full || poker;
 const base = (process.env.BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const chromePath =
   process.env.CHROME ??
@@ -149,7 +151,7 @@ try {
   await host.click("Raum erstellen");
   await host.until(`/^[A-Z]{5}$/.test(document.querySelector(".invite h1")?.textContent ?? "")`);
   const code = await host.ev(`document.querySelector(".invite h1").textContent`);
-  const names = dice || full ? ["Ada", "Ben", "Cem", "Dana", "Eli", "Fynn", "Gül"] : ["Ada", "Ben", "Cem", "Dana"];
+  const names = big ? ["Ada", "Ben", "Cem", "Dana", "Eli", "Fynn", "Gül"] : ["Ada", "Ben", "Cem", "Dana"];
   const players = [];
   for (const [i, name] of names.entries()) {
     const p = await page(name, 390, 844, true);
@@ -169,7 +171,14 @@ try {
     await host.until(`[...document.querySelectorAll(".tile[aria-pressed=true]")].some(b => b.textContent.includes(${JSON.stringify(label)}))`);
   };
   const guest = (name) => host.ev(`[...document.querySelectorAll(".guest")].find(b => b.textContent.includes(${JSON.stringify(name)})).click(), true`);
-  if (dice) {
+  if (poker) {
+    await tile("Kugelpoker");
+    for (const name of ["Eli", "Fynn"]) {
+      await guest(name);
+      await sleep(250);
+    }
+    await host.until(`document.body.textContent.includes("Am Tisch 6/6")`);
+  } else if (dice) {
     await tile("Würfelbluff");
     if (variant === "dice-trad") await tile("Traditionell");
     for (const name of ["Eli", "Fynn"]) {
@@ -207,7 +216,7 @@ try {
     await guest("Dana");
     await host.until(`document.body.textContent.includes("Am Tisch 3/4")`);
   }
-  if (!dice && !full && variant !== "basic") {
+  if (!dice && !full && !poker && variant !== "basic") {
     const label = { devil: "Teufelskarte", chaos: "Chaos" }[variant];
     await host.ev(`[...document.querySelectorAll(".tile")].find(b => b.textContent.includes(${JSON.stringify(label)})).click(), true`);
     await host.until(`[...document.querySelectorAll(".tile[aria-pressed=true]")].some(b => b.textContent.includes(${JSON.stringify(label)}))`);
@@ -216,7 +225,7 @@ try {
   await players[0].shot("02-pad-setup");
   await host.click("Runde geben");
   await host.until(`!!document.querySelector(".tv-stage")`);
-  const live = await host.until(`!!document.querySelector(".tv-stage.live")`, dice || full ? 45000 : 15000).then(
+  const live = await host.until(`!!document.querySelector(".tv-stage.live")`, big ? 45000 : 15000).then(
     () => true,
     () => false,
   );
@@ -234,13 +243,50 @@ try {
   };
   let plays = 0;
   let specialLast = false;
-  const deadline = Date.now() + (full ? 12 : 6) * 60_000;
+  const deadline = Date.now() + (full || poker ? 12 : 6) * 60_000;
+  const did = new Set();
   while (tv().phase !== "finished") {
     if (Date.now() > deadline) throw Error("Partie endet nicht");
     const g = tv();
     const beat = g.beat?.kind;
     if (g.phase === "reveal" && beat) await once("tv-" + beat, () => sleep(beat === "flip" ? 900 : 350).then(() => host.shot("05-tv-" + beat)));
     if (g.phase === "resolve" && beat) await once("tv-" + beat, () => sleep(beat === "bang" ? 120 : 400).then(() => host.shot("07-tv-" + beat)));
+    if (poker && g.phase === "turn" && g.actors.length === 1) {
+      const seat = g.actors[0];
+      const pad = bySeat(seat);
+      await waitFor(() => pad.view()?.tavern?.turn === g.turn, 4000, "Handy-Ansicht");
+      const legal = pad.view().tavern.me.legal.poker;
+      const first = !shots.has("pad-peek");
+      await touch(pad, await center(pad, ".fan-card"), first ? 500 : 60, first ? () => once("pad-peek", () => pad.shot("04-pad-peek")) : undefined);
+      if (legal.swap && !did.has("swap") && g.poker.street === "flop") {
+        // Tausch: Karte antippen, dann tauschen – der Zug geht weiter.
+        did.add("swap");
+        await touch(pad, await center(pad, ".fan-card", 1));
+        await pad.until(`document.querySelectorAll(".fan-card.chosen").length === 1`, 3000);
+        await once("pad-swap", () => pad.shot("04-pad-swap"));
+        await pad.click("Karte tauschen");
+      } else if (legal.coward && g.round === 2 && !did.has("coward")) {
+        did.add("coward");
+        await pad.click("Feige raus");
+        await once("tv-coward", () => sleep(400).then(() => host.shot("04-tv-coward")));
+      } else if (legal.fold <= 2 && g.turn % 7 === 0) {
+        await once("pad-fold", () => pad.shot("04-pad-before-fold"));
+        await touch(pad, await center(pad, ".fold-hold"), 1000);
+      } else if (legal.allin && g.poker.bet < 5 && g.round % 3 === 0 && g.poker.street === "preflop") {
+        await pad.click("ALL-IN");
+        await once("tv-allin", () => sleep(350).then(() => host.shot("04-tv-allin")));
+      } else if (legal.raise && g.turn % 5 === 0) {
+        await pad.click("Erhöhen");
+        await once("tv-raise", () => sleep(350).then(() => host.shot("04-tv-raise")));
+      } else {
+        await once("pad-bet", () => pad.shot("04-pad-bet"));
+        await pad.click(legal.check ? "Schieben" : "Mitgehen");
+      }
+      await waitFor(() => tv().turn !== g.turn, 5000, "Zug verarbeitet");
+      continue;
+    }
+    if (poker && g.phase === "turn" && g.beat?.kind === "board" && g.poker.board.length === 5)
+      await once("tv-river", () => sleep(1000).then(() => host.shot("05-tv-river")));
     if (dice && g.phase === "turn" && g.actors.length === 1) {
       const seat = g.actors[0];
       const pad = bySeat(seat);
@@ -362,8 +408,8 @@ try {
   console.log(
     "Revanche: neue Partie",
     tv().id !== end.id,
-    dice ? "· Flaschen voll" : "· Abzüge zurückgesetzt",
-    tv().seats.every((s) => (dice ? s.lives === 2 : s.pulls === 0)),
+    dice ? "· Flaschen voll" : poker ? "· alle leben mit Ante" : "· Abzüge zurückgesetzt",
+    tv().seats.every((s) => (dice ? s.lives === 2 : poker ? s.alive && s.stake === 1 : s.pulls === 0)),
   );
   if (full) console.log("Revanche: echtes Deck", JSON.stringify(tv().deck?.full), "· Plätze", tv().seats.length);
   // Im Fallback-Teil ist WebGL absichtlich abgeschaltet; diese Meldung von Three.js ist erwartet.

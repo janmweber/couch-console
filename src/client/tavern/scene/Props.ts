@@ -190,3 +190,29 @@ export function bottleKit() {
   };
 }
 export type BottleKit = ReturnType<typeof bottleKit>;
+
+// Kugelpoker: Patronen als Einsatz, aufrecht vor jedem Platz. Messinghülse mit Kupferspitze.
+export function bulletKit() {
+  const shell = new T.CylinderGeometry(0.036, 0.036, 0.13, 10);
+  const tip = new T.ConeGeometry(0.036, 0.07, 10);
+  const brass = new T.MeshLambertMaterial({ color: "#d3a24a", emissive: "#3a2508" });
+  const copper = new T.MeshLambertMaterial({ color: "#b8693a", emissive: "#2a1006" });
+  return {
+    bullet() {
+      const root = new T.Group();
+      const a = new T.Mesh(shell, brass);
+      a.position.y = 0.065;
+      const b = new T.Mesh(tip, copper);
+      b.position.y = 0.165;
+      root.add(a, b);
+      return root;
+    },
+    dispose() {
+      shell.dispose();
+      tip.dispose();
+      brass.dispose();
+      copper.dispose();
+    },
+  };
+}
+export type BulletKit = ReturnType<typeof bulletKit>;
