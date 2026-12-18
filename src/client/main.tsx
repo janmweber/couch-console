@@ -204,7 +204,7 @@ function Host({
               ["estimate", "Schätzspiel", "Wer am nächsten liegt, punktet"],
               ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
               ["bomb", "Bombenentschärfung", "Koop · Regeln am TV, Module am Handy"],
-              ["tavern", "Zur letzten Kugel", "Bluffen · Revolver · 2–4 am Tisch"],
+              ["tavern", "Zur letzten Kugel", "Karten · Würfel · Poker · 2–6 am Tisch"],
             ] as const
           ).map(([kind, title, info]) => (
             <button

@@ -3,6 +3,7 @@ import type { ClientEvents, ServerEvents, View } from "../../shared/protocol.ts"
 import type { TavernAction, TavernView } from "../../shared/tavern/types.ts";
 import { DeckPad } from "./DeckPad.tsx";
 import { DicePad } from "./DicePad.tsx";
+import { PokerPad } from "./PokerPad.tsx";
 import { SetupPad, SetupScreen } from "./Setup.tsx";
 import { TavernScreen } from "./TavernScreen.tsx";
 import { unlock } from "./sound.ts";
@@ -54,6 +55,8 @@ export function TavernGame({
         )
       ) : game.phase === "setup" ? (
         <SetupPad game={game} seat={view.player.seat} />
+      ) : game.mode === "poker" ? (
+        <PokerPad game={game} seat={view.player.seat} online={online} send={send} />
       ) : game.mode === "dice" ? (
         <DicePad game={game} seat={view.player.seat} online={online} send={send} />
       ) : (

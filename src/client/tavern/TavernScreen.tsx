@@ -66,9 +66,11 @@ export function TavernScreen({
       play: () => sounds.rustle(game.deck?.last?.count ?? 2),
       accuse: () => sounds.accuse(),
       flip: () => {
-        for (let i = 0; i < (reveal?.count ?? 1); i++) setTimeout(sounds.flip, i * 600);
+        const n = game.poker ? (game.poker.showdown?.hands?.length ?? 1) * 2 : (reveal?.count ?? 1);
+        for (let i = 0; i < n; i++) setTimeout(sounds.flip, i * (game.poker ? 400 : 600));
       },
       verdict: () => {
+        if (game.poker) return sounds.truth();
         if (dice) {
           const ok = dice.call === "spotOn" ? dice.result === dice.bid.count : (dice.result ?? 0) >= dice.bid.count;
           return ok ? sounds.truth() : sounds.lie();
@@ -89,13 +91,27 @@ export function TavernScreen({
       drink: () => sounds.drink(beat.ms),
       survive: () => sounds.survive(),
       poisoned: () => sounds.poisoned(),
+      bet: () => sounds.knock(),
+      board: () => {
+        const n = game.poker?.board.length === 3 ? 3 : 1;
+        for (let i = 0; i < n; i++) setTimeout(sounds.flip, i * 250);
+      },
+      fold: () => (game.poker?.last?.move === "coward" ? sounds.lie() : sounds.accuse()),
+      load: () => {
+        const n = game.poker?.shots?.find((s) => s.result === undefined)?.bullets ?? 1;
+        for (let i = 0; i < n; i++) setTimeout(() => sounds.tick(i + 1), 200 + i * 250);
+        setTimeout(sounds.cock, 200 + n * 250);
+      },
       roundEnd: () => {},
       victory: () => sounds.bell(),
     };
     map[beat.kind]();
   });
   // Herzschlag, solange jemand den Revolver hält – schneller mit jedem bisherigen Abzug.
-  const pulls = Math.max(0, ...game.actors.map((a) => game.seats.find((s) => s.seat === a)?.pulls ?? 0));
+  // Kugelpoker: je mehr Kugeln in der Trommel, desto schneller.
+  const pulls = game.poker
+    ? game.poker.bet - 1
+    : Math.max(0, ...game.actors.map((a) => game.seats.find((s) => s.seat === a)?.pulls ?? 0));
   useEffect(() => {
     if ((game.phase !== "trigger" && game.phase !== "aim") || game.paused) return;
     const ms = 1100 - pulls * 120;

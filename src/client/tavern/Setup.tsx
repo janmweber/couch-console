@@ -43,7 +43,9 @@ export function SetupScreen({
       <p className="setup-sub">
         {setup.mode === "dice"
           ? "Eine Spelunke. Ein Becher pro Gast. Zwei Flaschen Gift. Wer lügt, trinkt."
-          : "Eine Spelunke. Ein Tisch. Ein Revolver pro Gast. Wer lügt, zahlt."}
+          : setup.mode === "poker"
+            ? "Eine Spelunke. Gesetzt wird mit Kugeln. Wer verliert, lädt nach."
+            : "Eine Spelunke. Ein Tisch. Ein Revolver pro Gast. Wer lügt, zahlt."}
       </p>
       <div className={"setup-cols" + (setup.mode === "deck" ? " with-deck" : "")}>
         <section>
@@ -149,7 +151,9 @@ export function SetupScreen({
           <p className="setup-note">
             {full
               ? "Echtes Deck: alle " + (setup.jokers ? 54 : 52) + " Karten werden verteilt, fester Tischwert, nur 4 echte Treffer" + (setup.jokers ? " + 2 Joker" : "") + ". "
-              : "Antippen setzt an den Tisch oder an den Tresen. "}
+              : setup.mode === "poker"
+                ? "Ante 1 Kugel, erhöhen um 1, höchstens 6. Aussteigen = abdrücken mit dem eigenen Einsatz. "
+                : "Antippen setzt an den Tisch oder an den Tresen. "}
             Höchstens {limit.max === 6 ? "sechs" : "vier"} am Tisch.
           </p>
         </section>

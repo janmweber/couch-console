@@ -9,8 +9,12 @@ export function TriggerPad({
   fire,
   caption,
   label = "Gedrückt halten zum Abdrücken",
+  loaded,
+  danger = true,
 }: {
   pulls: number;
+  loaded?: number; // Kugelpoker: so viele Kugeln stecken in der Trommel
+  danger?: boolean; // false: ruhiger Knopf (z. B. Aussteigen im Setzbereich)
   enabled: boolean;
   fire: () => void;
   caption?: string;
@@ -46,8 +50,8 @@ export function TriggerPad({
     if (!fired.current) setProgress(0);
   }
   return (
-    <div className="trigger-pad">
-      <Drum pulls={pulls} />
+    <div className={"trigger-pad" + (danger ? "" : " calm")}>
+      <Drum pulls={pulls} loaded={loaded} />
       <p>{caption ?? "Kammer " + Math.min(6, pulls + 1) + " von 6 · Risiko " + odds(pulls)}</p>
       <button
         className="trigger"

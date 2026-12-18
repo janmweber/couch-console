@@ -1164,3 +1164,117 @@
 .tavern .fan.compact .fan-card.chosen.hit .card-svg {
   box-shadow: 0 0 0 7px #e9b949;
 }
+
+/* ---------- Kugelpoker ---------- */
+.board-card .board-row {
+  display: flex;
+  gap: 0.3em;
+}
+.board-card .board-row .card-svg {
+  width: 3.1em;
+}
+.plate-hole {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+.plate-hole .card-svg {
+  width: 2.1em;
+}
+.plate-hole small {
+  margin-left: 0.4em;
+  font-size: 0.8em;
+  color: #c9b08a;
+}
+.plate-hole.best small {
+  color: var(--amber);
+  font-weight: 900;
+}
+.plate-tags {
+  display: block;
+  font-size: 0.75em;
+  color: #a8916f;
+}
+.pad-board {
+  display: flex;
+  justify-content: center;
+  gap: 1.5vw;
+}
+.pad-board .card-svg {
+  width: min(13vw, 9dvh * 0.714);
+}
+.tavern .poker-pad .fan-card {
+  width: min(27vw, 21dvh * 0.714);
+  margin: 0 -1vw;
+}
+.poker-actions .call-row button {
+  min-height: 60px;
+}
+.pad-actions .raise {
+  background: linear-gradient(#d98b3a, #9c5418);
+  color: white;
+  box-shadow: 0 4px 0 #4f2a0b;
+}
+.pad-actions .call-row .allin {
+  font-size: 1.15em;
+}
+.tavern .fold-hold {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  background:
+    linear-gradient(90deg, #ff5547 calc(var(--p, 0) * 100%), transparent 0),
+    linear-gradient(#4a2a20, #2a1410);
+  border: 3px solid #b8543f;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fold-hold small {
+  font-size: 0.7em;
+  font-weight: 700;
+  opacity: 0.75;
+}
+.pad-actions .coward {
+  background: linear-gradient(#e8dcb8, #b9a57a);
+  color: #2a1608;
+  box-shadow: 0 4px 0 #5e4b28;
+}
+.pad-actions .swap {
+  background: linear-gradient(#5fb0e8, #2a6aa5);
+  color: white;
+  box-shadow: 0 4px 0 #123a5c;
+}
+.pad-hole {
+  display: flex;
+  gap: 4px;
+}
+.pad-reveal-row .pad-hole .card-svg {
+  width: 9vw;
+  max-width: 44px;
+}
+.pad-reveal-row small {
+  font-size: 0.75em;
+  color: #c9b08a;
+}
+.pad-reveal-row.best {
+  outline: 2px solid var(--amber);
+}
+.board-card {
+  padding-right: 0.9em;
+}
+.board-card .board-row .card-svg {
+  width: 2.5em;
+}
+.board-card b {
+  font-size: 2.1em;
+}
+.board-card b small {
+  display: inline;
+  font-size: 0.45em;
+  color: #c6a77a;
+}

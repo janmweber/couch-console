@@ -9,7 +9,8 @@ import { buildBar } from "./Bar.ts";
 import { Rig, type Shot } from "./Camera.ts";
 import { inward, overviewDistance, pile, seatDistance, seatSpot, stage, tableCard, tableTop } from "./layout.ts";
 import { patron, type Patron, type Pose } from "./Patrons.ts";
-import { bottleKit, cardKit, cup, diceKit, revolver, type Gun } from "./Props.ts";
+import { bottleKit, bulletKit, cardKit, cup, diceKit, revolver, type Gun } from "./Props.ts";
+import { holeCards, maxBullets } from "../../../shared/tavern/poker.ts";
 
 const ease = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x));
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -28,6 +29,8 @@ type Seat = {
   cup?: T.Object3D;
   dice: T.Mesh[];
   bottles: T.Object3D[];
+  // Kugelpoker: Patronen als Einsatz vor dem Platz.
+  bullets: T.Object3D[];
 };
 
 // TV-Szene. `read` liefert die öffentliche Host-Ansicht; die Szene hält keinen eigenen Spielzustand.
@@ -42,6 +45,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
   const cards = cardKit();
   const dieKit = diceKit();
   const glass = bottleKit();
+  const ammo = bulletKit();
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const v = new T.Vector3();
 
@@ -56,8 +60,9 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
   const first = read().game;
   const n = first.seats.length;
   const diceMode = first.mode === "dice";
+  const pokerMode = first.mode === "poker";
   // Echtes Deck: bis zu 27 Handkarten – auf dem Tisch liegt ein Fächer von höchstens neun, der Stapel wächst höher.
-  const fanSize = first.deck?.full ? 9 : handSize;
+  const fanSize = pokerMode ? holeCards : first.deck?.full ? 9 : handSize;
   const seats: Seat[] = first.seats.map((s, i) => {
     const spot = seatSpot(i, n);
     const p = patron(k, s.character, spot.angle, colors[i % colors.length]);
@@ -95,6 +100,12 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
         bottles.push(b);
       }
     }
+    const ammoRow = Array.from({ length: pokerMode ? maxBullets : 0 }, () => {
+      const b = ammo.bullet();
+      b.visible = false;
+      scene.add(b);
+      return b;
+    });
     const fan = Array.from({ length: diceMode ? 0 : fanSize }, () => {
       const c = cards.card();
       scene.add(c);
@@ -111,16 +122,24 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
       cup: cupMesh,
       dice,
       bottles,
+      bullets: ammoRow,
     };
   });
   const bySeat = new Map(seats.map((s) => [s.seat, s]));
-  const pileCards = Array.from({ length: first.deck?.full ? 32 : 20 }, () => {
+  const pileCards = Array.from({ length: pokerMode || diceMode ? 0 : first.deck?.full ? 32 : 20 }, () => {
     const c = cards.card();
     scene.add(c);
     return c;
   });
   const stageCards = Array.from({ length: 3 }, () => {
     const c = cards.card();
+    scene.add(c);
+    return c;
+  });
+  // Kugelpoker: fünf Gemeinschaftskarten an der freien Vorderkante.
+  const boardCards = Array.from({ length: pokerMode ? 5 : 0 }, () => {
+    const c = cards.card();
+    c.visible = false;
     scene.add(c);
     return c;
   });
@@ -152,9 +171,10 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     return clamp01((beat.elapsed + extra) / beat.ms);
   }
 
+  const shotsOf = (game: TavernView) => game.deck?.shots ?? game.poker?.shots ?? [];
   // Laufender Schuss der Auflösung: bei Klick/Peng der gerade entschiedene, sonst der nächste offene.
   function current(game: TavernView) {
-    const shots = game.deck?.shots ?? [];
+    const shots = shotsOf(game);
     const kind = game.beat?.kind;
     if (game.phase !== "resolve") return;
     return kind === "click" || kind === "bang" ? shots.filter((x) => x.result).at(-1) : shots.find((x) => !x.result);
@@ -173,9 +193,22 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
   function pose(game: TavernView, seat: number, p: number): Pose {
     const s = game.seats.find((x) => x.seat === seat)!;
     const beat = game.beat;
-    const shot = game.deck?.shots?.find((x) => x.target === seat && x.shooter === seat);
+    const shot = shotsOf(game).find((x) => x.target === seat && x.shooter === seat);
     if (!s.alive) return s.out === "poison" ? "poisoned" : "dead";
     if (game.phase === "finished") return game.winner === seat ? "cheer" : "idle";
+    if (game.mode === "poker") {
+      const cur = current(game);
+      if (shot && game.phase === "trigger") return "gun";
+      if (game.phase === "resolve" && cur?.shooter === seat) {
+        if (beat?.kind === "fold") return "play";
+        if (beat?.kind === "load" || beat?.kind === "spin" || beat?.kind === "suspense") return "gun";
+        if (beat?.kind === "click") return p < 0.25 ? "gun" : "relief";
+      }
+      if (beat?.seat === seat && p < 1 && (beat.kind === "bet" || beat.kind === "fold")) return "play";
+      if (game.phase === "reveal" && beat?.kind === "verdict" && game.poker?.showdown?.winners?.includes(seat)) return "relief";
+      if (game.phase === "turn" && game.actors[0] === seat) return "turn";
+      return "idle";
+    }
     if (game.mode === "dice") {
       if (game.phase === "resolve" && beat?.seat === seat) {
         if (beat.kind === "drink") return "drink";
@@ -285,7 +318,13 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
       };
     if (game.phase === "reveal" && beat?.kind === "chaos") return { shot: group, tint: 0.6 };
     if (game.phase === "aim") return { shot: group, tint: 0.6 };
-    if (game.phase === "trigger" && (game.deck?.shots?.length ?? 0) > 1) return { shot: group, tint: 0.7 };
+    if (game.phase === "trigger" && shotsOf(game).length > 1) return { shot: group, tint: 0.7 };
+    // Kugelpoker-Showdown: steil von oben, Handkarten aller Plätze und die Mitte im Bild.
+    if (game.mode === "poker" && game.phase === "reveal")
+      return {
+        shot: { target: new T.Vector3(0, tableTop, -0.1), distance: overview.distance * 0.86, elevation: 56 * deg, azimuth: 0 },
+        tint: 0.45,
+      };
     if (game.phase === "reveal") {
       const r = game.deck?.reveal;
       if (beat?.kind === "accuse" && r)
@@ -303,8 +342,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
         tint: 0.5,
       };
     }
-    if (game.phase === "trigger") return { shot: roulette(game.deck?.shots?.[0]?.target), tint: 1 };
-    if (game.phase === "resolve") return { shot: roulette(beat?.seat ?? game.deck?.shots?.[0]?.target), tint: 1 };
+    if (game.phase === "trigger") return { shot: roulette(shotsOf(game)[0]?.target), tint: 1 };
+    if (game.phase === "resolve") return { shot: roulette(beat?.seat ?? shotsOf(game)[0]?.target), tint: 1 };
     if (game.phase === "finished" && game.winner != null) {
       const s = bySeat.get(game.winner);
       return {
@@ -366,7 +405,11 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     const hud = plates.values().next().value?.closest(".bar-hud");
     if (!hud) return;
     const o = canvas.getBoundingClientRect();
-    const used: Box[] = [];
+    // Die Statuszeile unten bleibt frei.
+    const used: Box[] = [...hud.querySelectorAll(".hud-line")].map((e) => {
+      const r = e.getBoundingClientRect();
+      return { l: r.left - o.left, t: r.top - o.top, r: r.right - o.left, b: r.bottom - o.top };
+    });
     for (const [selector, order] of corners) {
       const el = hud.querySelector<HTMLElement>(selector);
       if (!el) continue;
@@ -416,6 +459,13 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     if (stand.visible) {
       gunHull.setFromObject(stand);
       for (const c of stageCards) if (c.visible) gunHull.union(new T.Box3().setFromObject(c));
+      const middle = screenBox(gunHull, width, height);
+      if (middle) figures.push(middle);
+    }
+    // Kugelpoker: Gemeinschaftskarten bleiben frei.
+    if (boardCards.some((c) => c.visible)) {
+      gunHull.makeEmpty();
+      for (const c of boardCards) if (c.visible) gunHull.union(new T.Box3().setFromObject(c));
       const middle = screenBox(gunHull, width, height);
       if (middle) figures.push(middle);
     }
@@ -554,6 +604,43 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     }
   }
 
+  // Kugelpoker: Patronen als Einsatz vor jedem Platz, Gemeinschaftskarten an der Vorderkante.
+  function drawPoker(game: TavernView, p: number) {
+    const beat = game.beat;
+    for (const s of seats) {
+      const info = game.seats.find((x) => x.seat === s.seat)!;
+      const side = { x: Math.cos(s.angle), z: Math.sin(s.angle) };
+      const d = seatDistance - 1.3;
+      const stake = info.alive ? (info.stake ?? 0) : 0;
+      s.bullets.forEach((b, j) => {
+        b.visible = j < stake;
+        if (!b.visible) return;
+        // Beim Austeilen stellt jeder seine erste Kugel hin; neue Kugeln fallen beim Setzen von oben.
+        const fresh = game.phase === "turn" && beat?.kind === "bet" && beat.seat === s.seat && j === stake - 1;
+        const drop = fresh ? (1 - ease(p * 1.5)) * 0.5 : 0;
+        const o = -0.45 - j * 0.1;
+        b.position.set(Math.sin(s.angle) * d + side.x * o, tableTop + 0.005 + drop, -Math.cos(s.angle) * d + side.z * o);
+        // Ausgestiegen: Kugeln liegen umgekippt da.
+        b.rotation.set(info.folded ? Math.PI / 2 : 0, s.angle + j, 0);
+      });
+    }
+    const board = game.poker?.board ?? [];
+    const added = beat?.kind === "board" && game.phase === "turn" ? (board.length === 3 ? 3 : 1) : 0;
+    boardCards.forEach((c, j) => {
+      c.visible = j < board.length && game.phase !== "deal";
+      if (!c.visible) return;
+      const fresh = j >= board.length - added;
+      const share = fresh ? clamp01(p * added - (j - (board.length - added))) : 1;
+      const flip = ease(share);
+      const x = stage.x + (j - 2) * 0.52,
+        z = stage.z - 0.15;
+      c.position.set(x + (pile.x - x) * (1 - flip) * (fresh ? 1 : 0), tableTop + 0.014 + Math.sin(Math.PI * flip) * 0.35, z);
+      // Umgedreht und um 180° gedreht, damit Wert und Farbe zur Kamera hin aufrecht stehen.
+      c.rotation.set(0, Math.PI, flip * Math.PI);
+      cards.show(c, board[j].rank, board[j].suit);
+    });
+  }
+
   const mood = { red: 0, flicker: 0 };
   let floatNow = 0;
   let frame = 0,
@@ -604,7 +691,11 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
       }
       s.patron.update(ps, t + s.seat * 0.7, dt, moving, ps === "gun" || ps === "aim" ? info.pulls + 1 : 0, yaw);
       s.patron.root.updateMatrixWorld(true);
-      s.gun.setPulls(info.pulls);
+      if (pokerMode) {
+        // Öffentlich: so viele Kugeln, wie der Schuss bzw. der Einsatz verlangt (helle Marken).
+        const mine = shotsOf(game).find((x) => x.shooter === s.seat && x.result === undefined);
+        s.gun.setPulls(maxBullets - (mine?.bullets ?? (info.alive ? (info.stake ?? 0) : 0)));
+      } else s.gun.setPulls(info.pulls);
     }
 
     // Revolver: liegt vor dem Gast, wandert beim Roulette an die Schläfe, Trommel dreht sich.
@@ -650,6 +741,10 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     flashLight.intensity = beat?.kind === "bang" && beat.n === flashBeat && p * beat.ms < 140 ? 40 : 0;
 
     // Handkarten: verdeckte Fächer; beim Austeilen fliegen sie aus der Mitte.
+    const shownHands = new Map(
+      (game.phase === "reveal" || game.phase === "trigger" || game.phase === "resolve" ? (game.poker?.showdown?.hands ?? []) : []).map((h) => [h.seat, h.cards]),
+    );
+    const shownOrder = [...shownHands.keys()];
     for (const s of seats) {
       const count = Math.min(fanSize, game.seats.find((x) => x.seat === s.seat)!.cards);
       s.fan.forEach((c, j) => {
@@ -657,13 +752,25 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
         if (!c.visible) return;
         const f = fanSpot(s, j, count);
         const e = game.phase === "deal" ? ease(p * 1.6 - j * 0.12) : 1;
-        c.position.set(f.x * e, tableTop + 0.012 + j * 0.003 + Math.sin(Math.PI * e) * 0.6, f.z * e + pile.z * 0 * (1 - e));
-        c.rotation.set(0, f.rot * e, 0);
-        cards.show(c);
+        // Kugelpoker-Showdown: Handkarten drehen sich nacheinander um (nur öffentliche Werte).
+        const open = shownHands.get(s.seat)?.[j];
+        const order = shownOrder.indexOf(s.seat);
+        const flip = open
+          ? game.phase === "reveal" && beat?.kind === "flip"
+            ? ease(clamp01(p * shownOrder.length - order))
+            : 1
+          : 0;
+        c.position.set(f.x * e, tableTop + 0.012 + j * 0.003 + Math.sin(Math.PI * e) * 0.6 + Math.sin(Math.PI * flip) * 0.3, f.z * e + pile.z * 0 * (1 - e));
+        // Aufgedeckt drehen sich die Karten zur Kamera, damit der Fernseher sie lesbar zeigt.
+        const yaw = f.rot * e + (open ? (Math.PI - f.rot + (j - 0.5) * 0.12) * flip : 0);
+        c.rotation.set(0, yaw, flip * Math.PI);
+        if (open) cards.show(c, open.rank, open.suit);
+        else cards.show(c);
       });
     }
 
     if (diceMode) drawDice(game, p, t, dt, moving);
+    if (pokerMode) drawPoker(game, p);
 
     // Stapel der Runde (ohne letzten Zug)
     const lastCount = deck?.last?.count ?? 0;
@@ -767,6 +874,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     cards.dispose();
     dieKit.dispose();
     glass.dispose();
+    ammo.dispose();
     k.dispose();
     scenery.dispose();
     renderer.dispose();

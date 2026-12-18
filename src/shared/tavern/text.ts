@@ -87,7 +87,12 @@ export const modes: readonly {
       { id: "traditional", name: "Traditionell", info: "Einsen sind Joker · Punktgenau" },
     ],
   },
-  { mode: "poker", name: "Kugelpoker", info: "Kugeln statt Chips", variants: [] },
+  {
+    mode: "poker",
+    name: "Kugelpoker",
+    info: "Hold'em mit Kugeln statt Chips",
+    variants: [{ id: "holdem", name: "Hold'em", info: "2 Handkarten · Einsatz 1–6 Kugeln · Verlierer drücken ab" }],
+  },
   { mode: "slots", name: "Bluff-Automat", info: "Herzen ansagen, Todesdrehung", variants: [] },
 ];
 

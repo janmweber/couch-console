@@ -1,6 +1,6 @@
 # Spec: „Zur letzten Kugel“ – Bluff-Spiele mit Revolver und Gift
 
-Stand: 15.12.2026 · Status: Meilensteine 1–3 umgesetzt (Kartenbluff Klassisch, Teufelskarte, Chaos; Würfelbluff Klassisch, Traditionell), dazu die optionale Einstellung **Echtes Deck (52)** für Kartenbluff Klassisch (6.7). Abweichungen siehe 10 „Umsetzungsstand M1/M2/M3“ und „Umsetzungsstand Echtes Deck“ · M4 offen
+Stand: 18.12.2026 · Status: Meilensteine 1–3 umgesetzt (Kartenbluff Klassisch, Teufelskarte, Chaos; Würfelbluff Klassisch, Traditionell), dazu die optionale Einstellung **Echtes Deck (52)** für Kartenbluff Klassisch (6.7). Abweichungen siehe 10 „Umsetzungsstand M1/M2/M3“ und „Umsetzungsstand Echtes Deck“ · M4a Kugelpoker umgesetzt (Regeln in 7a, Abweichungen in „Umsetzungsstand M4a“) · M4b Bluff-Automat offen
 
 ## 0. Einordnung und Abgrenzung
 
@@ -778,6 +778,95 @@ Beats: `roll` 1800 ms · `accuse` 1200 ms · `lift` 1200 ms · `count` 350 ms je
 
 ---
 
+## 7a. Modus 3: Kugelpoker (M4a)
+
+Regel-Nachtrag vom 18.12.2026, vom Auftraggeber entschieden (K1–K4 in Abschnitt 11). Variante: **Hold'em** (`poker`/`holdem`), 2–6 am Tisch.
+
+### 7a.1 Regeln
+
+- **Karten:** echtes 52er-Blatt ohne Joker, je Hand neu gemischt. Jeder lebende Spieler erhält **2 Handkarten** (geheim),
+  dazu kommen **5 Gemeinschaftskarten** (öffentlich): Flop 3, Turn 1, River 1.
+- **Einsatz = Kugeln.** Jede Hand legt jeder Lebende **1 Kugel** ein (Ante, K1). Höchstens **6 Kugeln** – mehr passt
+  nicht in die Trommel. Es gibt keinen Kugelvorrat; jeder kann immer bis 6 mitgehen, also keine Nebentöpfe.
+- **Setzrunden:** Preflop, Flop, Turn, River. Wer am Zug ist, hat genau eine dieser Aktionen:
+  - **Schieben** – nur wenn der eigene Einsatz dem Höchsteinsatz entspricht;
+  - **Mitgehen** – eigener Einsatz steigt auf den Höchsteinsatz;
+  - **Erhöhen** – um genau **1 Kugel** über den Höchsteinsatz (nur unter 6);
+  - **All-in** – sofort auf 6 Kugeln (nur unter 6);
+  - **Aussteigen** – sofort mit dem **eigenen bisherigen Einsatz** abdrücken (K3, Revolver frisch geladen);
+  - **Feiglingsausstieg** – siehe unten.
+  Eine Setzrunde endet, wenn jeder Spieler, der noch in der Hand ist, in dieser Runde gehandelt hat und alle den
+  Höchsteinsatz halten. Steht der Höchsteinsatz bei 6 und alle halten ihn, entfallen die weiteren Setzrunden; die
+  restlichen Gemeinschaftskarten werden direkt aufgedeckt.
+- **Reihenfolge:** Startspieler der ersten Hand zufällig, danach rotiert er zum nächsten Lebenden. Jede Setzrunde
+  beginnt beim Startspieler (bzw. dem nächsten, der noch in der Hand ist).
+- **Revolver:** Für jeden Schuss wird die Trommel frisch mit so vielen Kugeln geladen, wie der Einsatz verlangt, und
+  gedreht. Trefferchance = Kugeln / 6; mit 6 Kugeln ist der Schuss sicher tödlich. Es gibt keinen Abzugsstand über
+  Hände hinweg.
+- **Showdown** nach dem River: Alle, die noch in der Hand sind, decken auf; gewertet wird die beste Fünferkombination
+  aus 7 Karten (Rangfolge: Höchste Karte, Paar, Zwei Paare, Drilling, Straße, Flush, Full House, Vierling,
+  Straight Flush; Ass auch unten in der Straße A-2-3-4-5; Farben sind gleichwertig). Die beste Hand überlebt
+  ohne Schuss; **alle anderen drücken mit dem Höchsteinsatz ab** (K3). **Gleichstand:** alle Besten sind sicher.
+- **Ohne Showdown:** Ist nur noch einer in der Hand, gewinnt er sie, ohne aufzudecken; niemand sonst schießt mehr.
+- **Feiglingsausstieg (K4):** einmal pro Partie und Spieler, nur im **ersten eigenen Zug einer Hand**: aussteigen,
+  ohne abzudrücken. Öffentlich sichtbar, wer ihn schon verbraucht hat.
+- **Tausch (K4):** einmal pro Hand und Spieler, im eigenen Zug, solange der River noch nicht liegt: eine Handkarte
+  gegen die oberste Karte des Restdecks tauschen. Kostenlos; der Zug geht danach weiter. Öffentlich ist nur, **dass**
+  getauscht wurde.
+- **Partieende:** ≤ 1 Spieler lebt. Da der Handgewinner nie schießt, überlebt immer mindestens einer (außer durch
+  Aufgeben).
+
+### 7a.2 Edge Cases
+
+| # | Fall | Verhalten |
+|---|---|---|
+| P1 | Aussteigen des Vorletzten in der Hand | Er schießt; der Letzte gewinnt die Hand ohne Aufdecken |
+| P2 | Schieben bei offenem Einsatz, Erhöhen/All-in bei 6, Mitgehen ohne Differenz | ignoriert |
+| P3 | Feiglingsausstieg nach eigener Aktion in dieser Hand oder zum zweiten Mal in der Partie | ignoriert |
+| P4 | Tausch nach dem River, zweiter Tausch in der Hand, fremde Karten-ID | ignoriert |
+| P5 | Ausgeschiedene | bekommen keine Karten, setzen nicht, bleiben als leerer Stuhl sichtbar |
+| P6 | Verlierer offline in Phase `trigger` | Abzugsfrist 10 s, dann drückt der Autopilot ab |
+| P7 | Aufgeben (`forfeit`) | wie E13 im Kartenbluff: scheidet ohne Schuss aus; am Zug ⇒ der Nächste ist dran; ≤ 1 lebt ⇒ Ende |
+| P8 | Gleichstand am Showdown | alle gleich Besten sicher, die anderen schießen |
+
+**Autopilot:** schiebt, wenn möglich, sonst geht er mit. Er steigt nie aus, erhöht nie, tauscht nie. Abzug wie überall.
+
+### 7a.3 Projektion
+
+| Daten | Host/TV | Eigener Controller | Fremder Controller |
+|---|---|---|---|
+| Eigene Handkarten | ✘ (bis Showdown) | ✔ | ✘ (bis Showdown) |
+| Gemeinschaftskarten | erst mit Beat `board` | ebenso | ebenso |
+| Restdeck, getauschte Karten, Karten von Aussteigern | ✘ | ✘ | ✘ |
+| Einsatz je Platz, Höchsteinsatz, ausgestiegen, Feigling verbraucht, getauscht | ✔ | ✔ | ✔ |
+| Showdown-Hände mit Name der Kombination | ab Beat `flip` | ebenso | ebenso |
+| Handgewinner | ab Beat `verdict` | ebenso | ebenso |
+| Kugelposition in der Trommel | ✘ | ✘ | ✘ |
+
+Eine Hand, die nicht aufgedeckt wurde (Aussteiger, kampfloser Gewinner), bleibt für immer geheim.
+
+### 7a.4 State-Machine Kugelpoker
+
+```mermaid
+stateDiagram-v2
+  [*] --> setup
+  setup --> deal: begin
+  deal --> turn: Beat deal (2 Karten je Platz, Ante)
+  turn --> turn: check / call / raise / allin (Beat bet) · swap (ohne Beat)
+  turn --> resolve: fold (Beats fold → load → spin → suspense → click | bang)
+  resolve --> turn: noch ≥ 2 in der Hand
+  turn --> turn: Setzrunde fertig (Beat board: Flop/Turn/River)
+  turn --> reveal: River-Setzrunde fertig
+  reveal --> trigger: Beats flip → verdict, Verlierer stehen fest
+  trigger --> resolve: alle abgedrückt / Uhr abgelaufen
+  resolve --> roundEnd
+  turn --> roundEnd: nur noch einer in der Hand
+  roundEnd --> deal: ≥ 2 leben
+  roundEnd --> finished: ≤ 1 lebt
+```
+
+---
+
 ## 8. Reconnect, Disconnect, Aussteigen
 
 | Situation | Verhalten |
@@ -1022,10 +1111,66 @@ Abnahme: Partie mit Host + 3 Handys (bzw. simulierten Controllern) vollständig 
   `tavern-revolver.test.ts` –, Zero-Leak)
   und `tests/tavern-deck-full-sim.test.ts` (1.000 Partien, 2–6 Spieler, mit und ohne Joker).
 
-### Meilenstein 4 – Kugelpoker und Bluff-Automat (Vorplanung)
+### Meilenstein 4a – Kugelpoker
 
-Vor Beginn ist ein Regel-Nachtrag zu dieser Spec nötig; die Stichpunkte aus dem Auftrag reichen für eine eindeutige Umsetzung nicht. Bereits vorbereitet:
-- **Kugelpoker:** Revolver-Modul mit `bullets > 1` (Einsatz = Kugeln in der Trommel); Texas-Hold'em-Ablauf (Preflop/Flop/Turn/River) als eigene State-Machine; Aktionen Call (Kugel hinzufügen), Fold (Abzug mit aktuellem Einsatz), einmal pro Partie „Feiglingsausstieg“ (im ersten Zug mit 1 Kugel), Tausch einer Handkarte vor dem vollständigen Aufdecken, All-in. Offene Punkte: Blinds, Showdown-Wertung, Mehrfachgewinner, wann genau getauscht werden darf. Projektion: Gemeinschaftskarten öffentlich, Handkarten privat.
+Regeln in Abschnitt 7a (Nachtrag vom 18.12.2026).
+- `shared/tavern/poker.ts` (Handbewertung, Namen der Kombinationen), `server/tavern/poker.ts` (`PokerGame`), Autopilot-Teil.
+- TV 3D: Gemeinschaftskarten in der Tischmitte, zwei verdeckte Handkarten je Platz, Kugeln als Einsatz vor jedem
+  Platz, Aufdecken am Showdown, Roulette mit frisch geladener Trommel. HUD: Gemeinschaftskarten und Höchsteinsatz,
+  Schilder mit Einsatz und Showdown-Hand. Handy: Handkarten mit Hold-to-Peek und Name der aktuellen Kombination,
+  Setzknöpfe, Aussteigen als Halte-Knopf, Feiglingsausstieg, Tausch.
+- Tests `tavern-poker.test.ts` (Bewertung aller Kategorien inkl. Ass-unten-Straße, Kicker, Gleichstand; Setzregeln,
+  P1–P8, Startspieler, Projektion) und `tavern-poker-sim.test.ts` (Simulation mit Zero-Leak-Prüfung).
+
+#### Umsetzungsstand M4a (Abweichungen von diesem Entwurf)
+
+- **Phasen:**
+  - `deal` (Beat `deal`) → `turn` (Beat `bet` nach jedem Setzen, `board` beim Aufdecken einer Straße).
+  - Danach entweder `resolve` mit `fold` und dem Schuss des Aussteigers, ohne Beat bei Tausch und Feiglingsausstieg.
+  - Oder am Showdown `reveal` mit `flip` und `verdict`, dann `trigger` (alle Verlierer gleichzeitig wie bei der
+    Teufelskarte) und `resolve` mit `load`, `spin`, `suspense`, `click` oder `bang` je Schütze, zuletzt `roundEnd`.
+  - Der Beat `load` dauert 400 ms plus 250 ms je Kugel. Die Trommel wird für jeden Schuss frisch geladen.
+- **Projektion:**
+  - `PokerTable` hat `street`, `board`, `bet`, `last` (letzter Zug mit Einsatz) und `showdown` (`hands`, `winners`).
+  - Die Hände stehen schon mit dem Beginn des Beats `flip` im View, `winners` erst mit `verdict`.
+  - Ein unangefochtener Sieger zeigt nichts.
+  - Ausgestiegene haben am TV `cards: 0`, Tote den Einsatz 0.
+  - Die eigenen Handkarten stehen in `me.hand`, die Namen der Kombinationen rechnet der Client mit `evaluate` und
+    `handName` aus `shared/tavern/poker.ts`.
+- **Tausch:** Die alte Karte ist aus dem Spiel und geht nicht zurück ins Deck. Der Tausch hat keinen eigenen Beat. Am TV
+  steht „getauscht“ am Schild, die Zuguhr läuft weiter.
+- **Feiglingsausstieg:** Er ist erlaubt, solange der Platz in dieser Hand noch nicht gehandelt hat. Er nutzt den Beat
+  `fold` mit der Ansage „FEIGLING!“ und ohne Schuss.
+- **Autopilot:** schiebt, wenn möglich, sonst geht er mit. Er erhöht nie und steigt nie aus.
+- **TV 3D:**
+  - Der Einsatz steht als Messingpatronen neben jedem Platz. Neue Kugeln fallen beim Setzen auf den Tisch, beim
+    Aussteigen kippen sie um.
+  - Die Gemeinschaftskarten liegen an der vorderen Tischkante, damit sie lesbar sind und keine Figur verdecken.
+  - Die Trommel am Revolver zeigt die geladenen Kugeln.
+  - Am Showdown drehen sich die Handkarten zur Kamera, die Kamera schaut steil (56°) von oben.
+  - Gemeinschaftskarten und `.hud-line` sind Hindernisse für die Schilder. `.hud-line` gilt für alle Modi.
+- **HUD:**
+  - Statt der Tischkarte gibt es eine kompakte Karte oben rechts mit fünf Kartenplätzen, Hand, Straße und
+    Höchsteinsatz „n / 6“.
+  - Die Schilder zeigen eine Trommel mit Einsatz, „sicher“, „ausgestiegen“ und die Marken „getauscht“ und
+    „Feigling verbraucht“.
+  - Die Showdown-Hände stehen nur in der Phase `reveal` auf den Schildern. In `trigger` wären sechs Schilder zu groß.
+- **Handy:**
+  - Im Kopf stehen Kurzformen der Straßen (Preflop, Flop, Turn, River), weil „Vor dem Flop“ nicht in die Kopfzeile passt.
+  - Aussteigen ist ein Halteknopf (0,8 s) mit dem Risiko „n zu 6“.
+  - ALL-IN erscheint nur, wenn es mehr ist als eine Erhöhung.
+  - Beim Abdrücken zeigt die Trommel die geladenen Kugeln.
+- **Browserskript:** Variante `poker` von `scripts/tavern-browser.mjs` mit sechs Gästen und einer Zuschauerin. Sie spielt
+  über die Oberfläche: ansehen, tauschen, Feiglingsausstieg, Aussteigen per Halten, Erhöhen, ALL-IN, Mitgehen,
+  Abdrücken.
+- **Nicht umgesetzt:**
+  - eigener Socket.IO-Test für die Poker-Aktionen. Sie gehen über das Ereignis `tavern` und sind über `Tavern.act`
+    in Fassadentest und Simulation geprüft.
+  - Seitentöpfe, weil es keine Chips gibt.
+
+### Meilenstein 4b – Bluff-Automat (Vorplanung)
+
+Vor Beginn ist ein Regel-Nachtrag zu dieser Spec nötig.
 - **Bluff-Automat:** 4 Walzen je Spieler (1 öffentlich am TV, 3 privat am Handy), Ansage 1/2/3 Herzen oder Jackpot, „LÜGNER!“ ⇒ Todesdrehung (kein Herz = ausgeschieden), ab 5 Punkten „Hinrichten“ für den Führenden, einmal „Doppeldrehung“. Offene Punkte: Symbolverteilung je Walze, Punktevergabe, Reihenfolge der Ansagen.
 - Beide nutzen Table, Director, Projektion und Sound-Engine unverändert.
 
@@ -1053,6 +1198,15 @@ Vor Beginn ist ein Regel-Nachtrag zu dieser Spec nötig; die Stichpunkte aus dem
 | D3 | Abdrücken: 0,8 s am eigenen Handy gedrückt halten, automatisch nach 10 s | 9.1, 9.3 |
 | D4 | TV in echtem 3D (Three.js) als erhöhte 3/4-Schrägansicht mit HUD-Overlay; Handys 2D | 3.8–3.10, 9.2 |
 | D5 | Figuren: vorhandene `candidate()`-Figuren aus dem Quizstudio, additiv um `parts` erweitert | 3.9 |
+
+**Entschieden** (18.12.2026, vor Meilenstein 4a):
+
+| # | Entscheidung | Wo |
+|---|---|---|
+| K1 | Kugelpoker: Ante 1 Kugel je Hand, Erhöhen um genau 1 Kugel, All-in = 6, keine Blinds | 7a.1 |
+| K2 | Meilenstein 4 wird geteilt: erst Kugelpoker (4a), dann Bluff-Automat (4b) | 10 |
+| K3 | Aussteigen = sofort mit eigenem Einsatz abdrücken; am Showdown schießen alle außer der besten Hand mit dem Höchsteinsatz, Gleichstand der Besten ist sicher | 7a.1 |
+| K4 | Feiglingsausstieg einmal pro Partie im ersten eigenen Zug einer Hand; Tausch einmal pro Hand im eigenen Zug vor dem River, kostenlos | 7a.1 |
 
 Risiken:
 - Lecks über IDs oder Timing – abgesichert durch zufällige IDs, Beat-Projektion und Simulationstest.

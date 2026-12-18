@@ -50,3 +50,8 @@ export function diceAutopilot(
   if (!best || (bid && best.margin < -1)) return bid ? { type: "liar" } : { type: "bid", bid: { count: 1, face: 6 } };
   return { type: "bid", bid: best.bid };
 }
+
+// Kugelpoker bei Zeitablauf: schieben, wenn möglich, sonst mitgehen. Steigt nie aus, erhöht nie, tauscht nie.
+export function pokerAutopilot(canCheck: boolean): { type: "check" } | { type: "call" } {
+  return canCheck ? { type: "check" } : { type: "call" };
+}
