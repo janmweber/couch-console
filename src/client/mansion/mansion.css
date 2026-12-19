@@ -1,0 +1,1680 @@
+/* Spukvilla – alles unter .mansion gescoped; globale Element-Styles bewusst überschrieben. */
+.mansion {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 10%, #241a46, #07060f 72%);
+  color: #ece6ff;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  font-size: 17px;
+}
+.mansion button {
+  width: auto;
+  border: 2px solid #a48cff55;
+  border-radius: 14px;
+  background: #241b47;
+  color: #ece6ff;
+  box-shadow: none;
+  font-size: 17px;
+  font-weight: 800;
+  padding: 12px 16px;
+  min-height: 52px;
+  transform: none;
+}
+.mansion button[aria-pressed="true"] {
+  background: #c8b6ff;
+  border-color: #c8b6ff;
+  color: #1a1230;
+}
+.mansion button:disabled {
+  opacity: 0.45;
+}
+.mansion h1,
+.mansion h2 {
+  margin: 6px 0 12px;
+}
+.mansion em {
+  border: none;
+  background: none;
+  padding: 0;
+}
+.mansion li {
+  justify-content: flex-start;
+}
+.mansion .avatar {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+/* --- Setup-Karte am TV ------------------------------------------------------------------- */
+.mv-card {
+  width: min(96vw, 1180px);
+  max-height: 100dvh;
+  overflow: auto;
+  margin: auto;
+  padding: 12px 28px 14px;
+  text-align: center;
+}
+.mv-card > small {
+  color: #c8b6ff;
+  letter-spacing: 0.2em;
+  font-weight: 800;
+}
+.mv-card h1 {
+  font-size: 46px;
+  margin: 2px 0 8px;
+  display: block;
+  color: #f3eeff;
+  text-shadow: 0 0 24px #8f6bff88;
+}
+.mv-card > p {
+  max-width: 900px;
+  margin: 0 auto 14px;
+  color: #cfc5ee;
+}
+.mv-card h2 {
+  display: block;
+  font-size: 22px;
+  margin: 12px 0 8px;
+}
+.mv-setup {
+  display: grid;
+  grid-template-columns: minmax(300px, 0.9fr) 1.1fr;
+  gap: 22px;
+  align-items: start;
+  text-align: left;
+}
+.mv-map {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 18px;
+  background: #140f2a;
+  border: 2px solid #c8b6ff66;
+}
+.mv-map .mv-plan {
+  height: auto;
+  max-height: 236px;
+}
+.mv-map span {
+  color: #b9addc;
+  font-size: 15px;
+}
+.mv-cast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.mv-cast button {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 112px;
+  padding: 10px;
+}
+.mv-cast button span {
+  font-size: 13px;
+  font-weight: 700;
+}
+.mv-cast .dice {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #3a2c6c;
+  font-size: 26px;
+}
+.mv-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.mv-options [role="group"] {
+  display: flex;
+  gap: 8px;
+}
+.mv-note {
+  color: #a99fcf;
+  font-size: 14px;
+  margin: 8px 0 0;
+}
+.mv-card > .mv-facts {
+  margin: 14px 0 8px;
+  font-weight: 700;
+}
+.mansion .mv-go {
+  margin: 4px auto 0;
+  font-size: 24px;
+  padding: 16px 40px;
+  background: #8f6bff;
+  border-color: #c8b6ff;
+  color: white;
+}
+.mansion .mv-return,
+.mansion .mv-end {
+  margin: 6px auto 0;
+  background: transparent;
+}
+
+/* --- Grundriss (SVG) ---------------------------------------------------------------------- */
+.mv-plan {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mv-floor {
+  fill: #1d1630;
+}
+.mv-room.parkett {
+  fill: #2c2033;
+}
+.mv-room.marmor {
+  fill: #2a2a3c;
+}
+.mv-wall {
+  fill: #6a5a86;
+}
+.mv-pillar {
+  fill: #cfc8dc;
+}
+.mv-furniture {
+  fill: #5b3b46;
+}
+.mv-room-name {
+  font-size: 0.55px;
+  font-weight: 800;
+  fill: #b9addc88;
+  text-anchor: middle;
+}
+.mv-start {
+  fill: #ffffff55;
+}
+.mv-cone {
+  fill: color-mix(in srgb, var(--seat) 30%, #fff2c8);
+  fill-opacity: 0.38;
+}
+.mv-hunter circle {
+  fill: var(--seat);
+  stroke: #fff;
+  stroke-width: 0.08;
+}
+.mv-hunter line {
+  stroke: #fff;
+  stroke-width: 0.12;
+  stroke-linecap: round;
+}
+.mv-hunter.off circle {
+  fill: #6a6578;
+  opacity: 0.6;
+}
+.mv-ghost circle {
+  fill: #cbbcff;
+  fill-opacity: 0.8;
+}
+.mv-ghost.blitz circle {
+  fill-opacity: 0.45;
+}
+.mv-ghost .eye {
+  fill: #b8ff6a;
+  fill-opacity: 1;
+}
+.mv-reveal {
+  fill: none;
+  stroke: #b9a4ff;
+  stroke-width: 0.12;
+  stroke-linejoin: round;
+}
+.mv-flash {
+  fill: #e8ecff;
+  opacity: 0.55;
+}
+/* Nachtsicht am Geist-Handy (Anti-Spicken): dunkel, gedämpft, Kegel nur als Umriss. */
+.mv-plan.ghost .mv-floor,
+.mv-plan.ghost .mv-room {
+  fill: #050308;
+}
+.mv-plan.ghost .mv-wall {
+  fill: #1a1430;
+}
+.mv-plan.ghost .mv-pillar,
+.mv-plan.ghost .mv-furniture {
+  fill: #140f24;
+}
+.mv-plan.ghost .mv-room-name {
+  fill: #5a5270;
+}
+.mv-plan.ghost .mv-cone {
+  fill: none;
+  stroke: #8a7f6a;
+  stroke-width: 0.06;
+}
+.mv-plan.ghost .mv-hunter circle {
+  fill: #3a3448;
+  stroke: #6a6080;
+}
+.mv-plan.ghost .mv-hunter line {
+  stroke: #8a8098;
+}
+.mv-self circle {
+  fill: #4b3a78;
+  stroke: #7d6aa8;
+  stroke-width: 0.06;
+}
+.mv-self line {
+  stroke: #7d6aa8;
+  stroke-width: 0.12;
+}
+.mv-self.lit circle {
+  fill: #7a5aa8;
+}
+.mv-corner circle {
+  fill: #2a1f48;
+  stroke: #6a5a96;
+  stroke-width: 0.08;
+}
+.mv-corner.chosen circle {
+  fill: #6a52b0;
+}
+.mv-corner text {
+  font-size: 1px;
+  font-weight: 900;
+  fill: #b9addc;
+  text-anchor: middle;
+}
+.mv-plan.ghost .mv-flash {
+  opacity: 0.12;
+}
+
+/* --- TV ----------------------------------------------------------------------------------- */
+.mv-tv,
+.mv-stage,
+.mv-canvas,
+.mv-anchors {
+  position: absolute;
+  inset: 0;
+}
+.mv-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mv-stage.fallback .mv-canvas {
+  visibility: hidden;
+}
+.mv-fallback {
+  position: absolute;
+  inset: 120px 300px 70px 30px;
+  width: auto;
+  height: auto;
+}
+.mv-anchors {
+  pointer-events: none;
+  overflow: hidden;
+}
+.mv-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 100%));
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #0d0a1ccc;
+  border: 2px solid var(--seat);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mv-tag.off {
+  border-color: #6a6578;
+  color: #a7a1b8;
+}
+.mv-tag.off::after {
+  content: " · getrennt";
+  font-weight: 600;
+}
+.mv-hpbar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 90px;
+  height: 10px;
+  border-radius: 6px;
+  background: #1a1430;
+  border: 2px solid #e9e1ff;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 100%));
+  display: none;
+  overflow: hidden;
+}
+.mv-hpbar.on {
+  display: block;
+}
+.mv-hpbar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8f6bff, #d9c9ff);
+}
+.mv-hud {
+  position: absolute;
+  inset: 16px 300px auto 24px;
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  pointer-events: none;
+}
+.mv-clock {
+  font-size: 68px;
+  font-weight: 950;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 0 #000a;
+  min-width: 170px;
+}
+.mv-clock.mv-urgent {
+  color: #ff6b7d;
+  animation: mv-pulse 1s ease-in-out infinite;
+}
+.mv-power {
+  flex: 1;
+  max-width: 520px;
+  margin: 6px auto 0;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  font-weight: 900;
+}
+.mv-power small {
+  font-size: 16px;
+  color: #c8b6ff;
+}
+.mv-power strong {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.mv-power .bar {
+  height: 22px;
+  border-radius: 12px;
+  background: #1a1430;
+  border: 2px solid #c8b6ff88;
+  overflow: hidden;
+}
+.mv-power .bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #6b46ff, #c8b6ff);
+  transition: width 0.15s linear;
+}
+.mv-power .bar span.hit {
+  animation: mv-hit 0.4s ease-out infinite alternate;
+}
+.mv-roles {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 268px;
+  display: grid;
+  gap: 8px;
+}
+.mv-roles > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: #0d0a1ccc;
+  border: 3px solid var(--seat, #6a5a96);
+}
+.mv-roles .ghost {
+  border: 3px dashed #e8e0ff;
+  background: #2a1f48cc;
+}
+.mv-roles .ghost .avatar {
+  filter: grayscale(0.6) brightness(1.3);
+  opacity: 0.8;
+}
+.mv-roles span {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.mv-roles strong {
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mv-roles small {
+  font-size: 13px;
+  color: #c8b6ff;
+  font-weight: 800;
+}
+.mv-roles .mv-chip.lit {
+  color: #ffe9a8;
+}
+.mv-roles .mv-chip.off {
+  color: #ff8a9a;
+}
+.mv-roles .battery {
+  display: block;
+  height: 6px;
+  border-radius: 4px;
+  background: #2a2342;
+  overflow: hidden;
+}
+.mv-roles .battery span {
+  display: block;
+  height: 100%;
+  background: #7ee08a;
+}
+.mv-roles em:before {
+  width: 12px;
+  height: 12px;
+}
+.mv-banner {
+  position: absolute;
+  top: 34%;
+  left: 24px;
+  right: 300px;
+  text-align: center;
+  font-size: 60px;
+  font-weight: 950;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow:
+    0 0 30px #8f6bff,
+    0 4px 0 #000c;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.mv-banner.on {
+  opacity: 1;
+}
+.mv-ticker {
+  position: absolute;
+  left: 24px;
+  bottom: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #d8cff5;
+}
+.mv-ticker li {
+  background: #0d0a1caa;
+  border-radius: 10px;
+  padding: 4px 12px;
+  width: fit-content;
+}
+.mv-flash {
+  position: absolute;
+  inset: 0;
+  background: #dfe6ff;
+  opacity: 0;
+  animation: mv-flash 0.5s ease-out;
+  pointer-events: none;
+}
+.mv-stage.ready ~ .mv-flash {
+  display: none;
+}
+.mv-brief,
+.mv-pause,
+.mv-result {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(calc(-50% - 140px), -50%);
+  width: min(720px, 62vw);
+  padding: 22px 28px;
+  border-radius: 24px;
+  background: #110c24ee;
+  border: 3px solid #c8b6ff88;
+  text-align: center;
+}
+.mv-brief {
+  top: auto;
+  bottom: 70px;
+  transform: translateX(calc(-50% - 140px));
+}
+.mv-brief h2,
+.mv-pause h2,
+.mv-result h2 {
+  display: block;
+  font-size: 40px;
+}
+.mv-result.gebannt h2 {
+  color: #ffe9a8;
+}
+.mv-result.ueberstanden h2 {
+  color: #c8b6ff;
+}
+.mv-result .reason {
+  color: #d8cff5;
+}
+.mv-result ol {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 6px;
+}
+.mv-result li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  padding: 6px 10px;
+  background: #1d1638;
+  border-radius: 12px;
+}
+.mv-result .gain {
+  color: #7ee08a;
+  font-weight: 900;
+}
+.mv-result .pts {
+  font-size: 28px;
+  font-weight: 950;
+  min-width: 40px;
+  text-align: right;
+}
+/* Auflösung: Karte unten, Leuchtspur und Geist darüber frei. */
+.mv-result.compact {
+  top: auto;
+  bottom: 14px;
+  transform: translateX(calc(-50% - 140px));
+  padding: 12px 22px;
+  width: min(820px, 66vw);
+}
+.mv-result.compact h2 {
+  font-size: 34px;
+  margin: 0 0 4px;
+}
+.mv-result.compact > small,
+.mv-result.compact .mv-return {
+  display: none;
+}
+.mv-result.compact ol {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 8px 0 0;
+}
+.mv-result.compact li {
+  grid-template-columns: 32px auto auto auto;
+  padding: 4px 10px;
+}
+.mv-result.compact .avatar {
+  width: 32px;
+  height: 32px;
+}
+.mv-result.compact .pts {
+  font-size: 22px;
+  min-width: 0;
+}
+.mv-result button,
+.mv-pause button {
+  margin: 6px auto 0;
+}
+
+/* --- Handys ----------------------------------------------------------------------------- */
+.mansion.phone {
+  touch-action: none;
+}
+.mv-pad {
+  position: absolute;
+  inset: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  height: 100dvh;
+}
+.mv-pad.hunter {
+  box-shadow: inset 0 0 0 6px var(--seat);
+}
+.mv-wait {
+  display: grid;
+  place-content: center;
+  height: 100%;
+  padding: 24px 32px;
+  text-align: center;
+  gap: 8px;
+}
+.mv-wait h1 {
+  font-size: 34px;
+  display: block;
+}
+.mv-wait p {
+  margin: 0;
+  color: #d8cff5;
+  max-width: 640px;
+}
+.mv-wait.win h1 {
+  color: #ffe9a8;
+}
+.mv-count {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-weight: 900;
+  font-size: 22px;
+}
+.mansion header.mv-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: max(10px, env(safe-area-inset-top)) 16px 6px;
+  font-weight: 900;
+  font-size: 18px;
+  z-index: 2;
+  pointer-events: none;
+}
+.mv-top > * {
+  pointer-events: auto;
+}
+.mv-top .time {
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.mv-top .mv-urgent {
+  color: #ff6b7d;
+}
+.mv-top .mv-state {
+  color: #c8b6ff;
+}
+.mv-stick-area {
+  position: absolute;
+  left: 0;
+  top: 48px;
+  bottom: 0;
+  width: 50%;
+  touch-action: none;
+}
+.mv-pad.hunter .mv-stick-area {
+  width: 45%;
+  border-right: 2px dashed #ffffff22;
+}
+.mv-stick-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff55;
+  font-weight: 800;
+  pointer-events: none;
+}
+.mv-stick {
+  position: absolute;
+  width: 140px;
+  height: 140px;
+  margin: -70px 0 0 -70px;
+  border-radius: 50%;
+  border: 3px solid #ffffff55;
+  background: #ffffff10;
+  pointer-events: none;
+}
+.mv-stick span {
+  position: absolute;
+  left: 36px;
+  top: 36px;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: #e9e1ff;
+  box-shadow: 0 2px 8px #0008;
+}
+.mv-right {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  bottom: 0;
+  width: 55%;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+}
+.mansion .mv-lamp {
+  position: relative;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  background: #1a1430;
+  border: 3px solid #ffe9a855;
+  touch-action: none;
+}
+.mv-lamp svg {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  transform: rotate(-90deg);
+}
+.mv-lamp .track {
+  fill: none;
+  stroke: #ffffff18;
+  stroke-width: 6;
+}
+.mv-lamp .level {
+  fill: none;
+  stroke: #7ee08a;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.mv-lamp strong {
+  font-size: 30px;
+  letter-spacing: 0.04em;
+}
+.mv-lamp span {
+  font-size: 18px;
+}
+.mansion .mv-lamp.on {
+  background: radial-gradient(circle, #fff6d6, #ffcf6b);
+  color: #2a1a00;
+  box-shadow: 0 0 40px #ffe9a8aa;
+}
+.mv-lamp.hit {
+  animation: mv-glint 0.35s ease-out infinite alternate;
+}
+.mansion .mv-mode {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 8px 14px;
+}
+.mv-pad.hunter.lit {
+  background: radial-gradient(ellipse at 75% 55%, #ffe9a822, transparent 60%);
+}
+.mv-portrait {
+  display: none;
+}
+.mv-lost {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 10px;
+  text-align: center;
+  background: #ff6b7d;
+  color: #1a0a10;
+  font-weight: 900;
+  z-index: 10;
+}
+
+/* Geist-Handy: Nachtsicht, Text höchstens 55 % Helligkeit. */
+.mv-pad.ghost {
+  background: #050308;
+  color: #8c8c8c;
+}
+.mv-pad.ghost button {
+  background: #0d0a16;
+  border-color: #2a2340;
+  color: #8c8c8c;
+}
+.mv-pad.ghost button[aria-pressed="true"] {
+  background: #2a2046;
+  border-color: #4b3a78;
+  color: #9a9a9a;
+}
+.mv-pad.ghost .mv-wait h1,
+.mv-pad.ghost .mv-wait p {
+  color: #8c8c8c;
+}
+.mv-pad.ghost.play > .mv-plan,
+.mv-pad.ghost.brief > .mv-plan {
+  position: absolute;
+  inset: 44px 8px 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 52px);
+}
+.mv-pad.ghost.brief > .mv-plan {
+  inset: 70px 8px 76px;
+  height: calc(100% - 146px);
+}
+.mv-pad.ghost .mv-top .flash.soon {
+  animation: mv-pulse 0.8s ease-in-out infinite;
+}
+.mv-pad.ghost .mv-stick-area {
+  z-index: 1;
+}
+.mv-pad.ghost .mv-stick {
+  border-color: #3a3050;
+  background: #ffffff06;
+}
+.mv-pad.ghost .mv-stick span {
+  background: #4b3a78;
+}
+.mv-pad.ghost .mv-stick-hint {
+  color: #2a2340;
+}
+.mansion .mv-dim {
+  min-height: 40px;
+  font-size: 14px;
+  padding: 6px 12px;
+}
+.mv-pad.ghost.dim > .mv-plan {
+  opacity: 0.1;
+}
+.mv-pad.ghost.dim.peek > .mv-plan {
+  opacity: 0.3;
+}
+.mv-pad.ghost.dim .mv-top .time,
+.mv-pad.ghost.dim .mv-top .hp,
+.mv-pad.ghost.dim .mv-top .flash {
+  opacity: 0.25;
+}
+.mv-alert {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #2a1f48;
+  color: #9a9a9a;
+  font-weight: 900;
+  z-index: 2;
+}
+.mv-status {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  margin: 0;
+  font-weight: 800;
+}
+.mv-hint {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  z-index: 2;
+}
+.mv-corners {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.mv-corners button {
+  min-height: 60px;
+  justify-content: center;
+}
+.mv-pad.watch > .mv-plan {
+  position: absolute;
+  inset: 70px 8px 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 78px);
+}
+
+/* Hochformat: Hinweis „quer halten“, Layout gestapelt (Stick unten links, Hauptbutton unten rechts). */
+@media (orientation: portrait) {
+  .mv-portrait {
+    display: block;
+    position: absolute;
+    top: max(52px, calc(env(safe-area-inset-top) + 44px));
+    left: 12px;
+    right: 12px;
+    padding: 8px;
+    border-radius: 12px;
+    background: #2a1f48;
+    text-align: center;
+    font-weight: 800;
+    z-index: 3;
+  }
+  .mv-pad.ghost .mv-portrait {
+    background: #120d20;
+  }
+  .mv-top {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  .mv-pad.hunter .mv-stick-area,
+  .mv-pad.ghost .mv-stick-area {
+    top: auto;
+    height: 48%;
+    width: 58%;
+  }
+  .mv-right {
+    top: auto;
+    height: 48%;
+    width: 42%;
+  }
+  .mansion .mv-lamp {
+    width: 140px;
+    height: 140px;
+  }
+  .mv-pad.ghost.play > .mv-plan {
+    inset: 100px 8px auto;
+    height: 46%;
+  }
+  .mv-pad.ghost.brief > .mv-plan {
+    inset: 110px 8px auto;
+    height: 40%;
+  }
+  .mv-corners {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mv-hint {
+    top: 90px;
+  }
+}
+
+@keyframes mv-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes mv-hit {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.8);
+  }
+}
+@keyframes mv-flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes mv-glint {
+  to {
+    box-shadow: 0 0 60px #fff6d6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-clock.mv-urgent,
+  .mv-power .bar span.hit,
+  .mv-lamp.hit,
+  .mv-pad.ghost .mv-top .flash.soon {
+    animation: none;
+  }
+  .mv-flash {
+    animation-duration: 0.9s;
+  }
+}
+
+/* --- Meilenstein 2: Akku, Schreck, Ohnmacht, Hilfe, Näherung, Sprint ------------------------------------ */
+/* Achtung: <i> und <b> sind global gestylt (gelbe, gedrehte Kreise) – hier nur span/div verwenden. */
+.mv-sound {
+  position: absolute;
+  top: 16px;
+  right: 300px;
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 30px;
+  z-index: 3;
+}
+.mv-sound-hint {
+  position: absolute;
+  top: 88px;
+  right: 300px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #0d0a1ccc;
+  border: 2px solid #a48cff88;
+  font-weight: 800;
+  font-size: 16px;
+  animation: mv-pulse 1.6s ease-in-out infinite;
+}
+.mv-roles .hunter.fainted,
+.mv-roles .hunter.shock {
+  background: #1d1630cc;
+  border-style: dashed;
+}
+.mv-roles .hunter.fainted .avatar {
+  filter: grayscale(0.7);
+  transform: rotate(-80deg);
+}
+.mv-roles .mv-chip.faint {
+  color: #ff9fb0;
+}
+.mv-roles .mv-chip.empty {
+  color: #ff6b7d;
+}
+.mv-roles .hunter.low .battery span {
+  background: #ffd05a;
+  animation: mv-pulse 0.7s ease-in-out infinite;
+}
+.mv-roles .hunter.low .battery span[style*="width: 0%"] {
+  background: #ff6b7d;
+}
+.mv-roles .hearts {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+.mv-roles .hearts .heart,
+.mv-top .hearts .heart {
+  display: inline;
+  flex: none;
+  color: #4a4064;
+  font-size: 20px;
+  line-height: 1;
+}
+.mv-roles .hearts .heart.full,
+.mv-top .hearts .heart.full {
+  color: #ff5d7a;
+  text-shadow: 0 0 8px #ff5d7a88;
+}
+.mv-top .hearts {
+  display: inline-flex;
+  gap: 3px;
+}
+.mv-tag.faint::after {
+  content: " · ohnmächtig";
+  font-weight: 600;
+}
+.mv-rev {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 72px;
+  display: none;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%));
+}
+.mv-rev.on {
+  display: block;
+}
+.mv-rev svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.mv-rev circle {
+  fill: #0d0a1c99;
+  stroke-width: 4;
+}
+.mv-rev .t {
+  stroke: #ffffff33;
+}
+.mv-rev .v {
+  fill: none;
+  stroke: #7ee08a;
+  stroke-linecap: round;
+  stroke-dasharray: 0 1;
+}
+.mv-rev span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 950;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 2px 0 #000a;
+}
+
+/* Grundriss: Zustände der Jäger, Packs, Ektoplasma-Spur */
+.mv-hunter.fainted ellipse {
+  fill: var(--seat);
+  stroke: #fff;
+  stroke-width: 0.06;
+  opacity: 0.8;
+}
+.mv-hunter.shock circle {
+  animation: mv-shake 0.12s linear infinite;
+}
+.mv-hunter.targeted circle {
+  stroke: #ff6b7d;
+  stroke-width: 0.18;
+}
+.mv-revive-track {
+  fill: none;
+  stroke: #ffffff33;
+  stroke-width: 0.1;
+}
+.mv-revive {
+  fill: none;
+  stroke: #7ee08a;
+  stroke-width: 0.14;
+  stroke-linecap: round;
+}
+.mv-help {
+  fill: none;
+  stroke: var(--seat);
+  stroke-width: 0.12;
+  animation: mv-ring 0.9s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mv-shield {
+  fill: #bfe6ff22;
+  stroke: #bfe6ff88;
+  stroke-width: 0.05;
+}
+.mv-pack .glow {
+  fill: #4dff8833;
+}
+.mv-pack rect {
+  fill: #7dff9a;
+  stroke: #1b3b27;
+  stroke-width: 0.06;
+}
+.mv-spur {
+  fill: #7dff9a;
+}
+.mv-ghost.schreck circle {
+  fill-opacity: 0.9;
+}
+.mv-ghost.scaring {
+  transform-box: fill-box;
+}
+.mv-ghost.scaring circle {
+  stroke: #b8ff6a;
+  stroke-width: 0.12;
+}
+.mv-plan.ghost .mv-pack .glow {
+  fill: #1f4a2d44;
+}
+.mv-plan.ghost .mv-pack rect {
+  fill: #3f7a52;
+  stroke: #0f2a1a;
+}
+.mv-plan.ghost .mv-spur {
+  fill: #3f7a52;
+}
+.mv-plan.ghost .mv-hunter.fainted ellipse {
+  fill: #3a3448;
+  stroke: #6a6080;
+}
+.mv-plan.ghost .mv-revive {
+  stroke: #3f7a52;
+}
+.mv-plan.ghost .mv-help {
+  stroke: #6a6080;
+}
+.mv-plan.ghost .mv-shield {
+  fill: none;
+  stroke: #3a4a5a;
+}
+
+/* Jäger-Handy: Näherungs-Herzschlag (Randpuls, iOS-tauglich), Schreck-Warnung, Zustände */
+.mv-near {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.mv-near .glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 calc(36px + 110px * var(--p)) calc(8px + 40px * var(--p)) rgba(150, 90, 255, calc(0.5 + 0.5 * var(--p)));
+  animation: mv-beat var(--t) ease-out;
+}
+.mv-near .beat {
+  position: absolute;
+  left: 12px;
+  top: max(52px, calc(env(safe-area-inset-top) + 40px));
+  font-size: calc(26px + 26px * var(--p));
+  line-height: 1;
+  color: #c9a8ff;
+  text-shadow: 0 0 14px #8f6bff;
+  opacity: 0;
+  animation: mv-heart var(--t) ease-out;
+}
+.mv-scare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(255, 40, 70, 0.45));
+  animation: mv-alarm 0.35s ease-in-out infinite alternate;
+}
+.mv-scare strong {
+  font-size: 56px;
+  font-weight: 950;
+  color: #fff;
+  text-shadow: 0 0 24px #ff2846, 0 4px 0 #000a;
+  transform: rotate(-4deg);
+}
+.mv-pad.hunter.down {
+  background: radial-gradient(ellipse at 50% 60%, #2a2046, #0d0a1c 75%);
+}
+.mv-pad.hunter .mv-down {
+  position: absolute;
+  left: 0;
+  top: 48px;
+  bottom: 0;
+  width: 45%;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 0 22px;
+  text-align: center;
+  z-index: 1;
+}
+.mv-pad.hunter .mv-down strong {
+  font-size: 30px;
+  font-weight: 950;
+}
+.mv-pad.hunter .mv-down span {
+  font-weight: 700;
+  color: #d8cff5;
+}
+.mv-top .mv-shield {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #1c3a52;
+  color: #bfe6ff;
+  font-size: 15px;
+}
+.mv-top .mv-sr {
+  color: #c9a8ff;
+  font-size: 15px;
+}
+.mv-top .mv-sr:empty {
+  display: none;
+}
+.mansion .mv-lamp.low:not(.on) {
+  border-color: #ffd05a;
+  animation: mv-pulse 0.8s ease-in-out infinite;
+}
+.mansion .mv-lamp.low.on {
+  animation: mv-flick 0.4s steps(2) infinite;
+}
+.mansion .mv-lamp.empty {
+  border-color: #ff6b7d;
+  background: #2a0f18;
+  color: #ffc1ca;
+}
+.mansion .mv-lamp .revive {
+  fill: none;
+  stroke: #7ee08a;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.mansion .mv-lamp.mv-help {
+  background:
+    conic-gradient(#ffffff22 calc(var(--cool, 0) * 360deg), transparent 0),
+    radial-gradient(circle, #5b3aa8, #2a1f48);
+  border-color: #ff9fb0;
+  color: #fff;
+}
+.mansion .mv-lamp.mv-help.calling {
+  box-shadow: 0 0 40px #ff9fb0aa;
+}
+.mansion .mv-lamp.mv-help:disabled {
+  opacity: 0.85;
+}
+.mv-battery {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  margin: 0;
+  max-width: 55%;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffd05a;
+}
+.mv-battery.empty {
+  color: #ff6b7d;
+}
+.mv-opts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Geist-Handy: Aktionstasten (Nachtsicht: gedämpft, Text höchstens 55 % Helligkeit) */
+.mv-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  z-index: 2;
+}
+.mansion .mv-act {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  touch-action: none;
+  background:
+    conic-gradient(#00000099 calc(var(--cool, 0) * 360deg), transparent 0),
+    #0d0a16;
+}
+.mansion .mv-act.scare {
+  width: 120px;
+  height: 120px;
+}
+.mansion .mv-act.sprint {
+  width: 96px;
+  height: 96px;
+}
+.mv-act strong {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.mv-act span {
+  font-size: 13px;
+}
+.mansion .mv-pad.ghost .mv-act.ready {
+  border-color: #6a52b0;
+  color: #a79bd0;
+  box-shadow: 0 0 22px #4b3a7866;
+}
+.mansion .mv-pad.ghost .mv-act.scare.ready {
+  border-color: #8a4a5a;
+  color: #b88a96;
+  box-shadow: 0 0 26px #6a2a3a88;
+}
+.mansion .mv-pad.ghost .mv-act.going {
+  background: #2a2046;
+}
+.mv-pad.ghost.dim .mv-actions {
+  opacity: 0.45;
+}
+
+@keyframes mv-beat {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  26% {
+    opacity: 0.25;
+  }
+  38% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes mv-heart {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  26% {
+    opacity: 0.4;
+    transform: scale(0.95);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes mv-alarm {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes mv-flick {
+  50% {
+    filter: brightness(0.55);
+  }
+}
+@keyframes mv-shake {
+  0% {
+    transform: translate(0.03px, 0);
+  }
+  50% {
+    transform: translate(-0.05px, 0.03px);
+  }
+}
+@keyframes mv-ring {
+  from {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Herzschlag bleibt sichtbar, aber ohne Blinken: ruhiger Rand mit Stärke nach Nähe. */
+  .mv-near .glow {
+    animation: none;
+    opacity: calc(0.25 + 0.55 * var(--p));
+  }
+  .mv-near .beat,
+  .mv-scare,
+  .mv-sound-hint,
+  .mv-help,
+  .mv-roles .hunter.low .battery span,
+  .mansion .mv-lamp.low,
+  .mv-hunter.shock circle {
+    animation: none;
+  }
+  .mv-near .beat {
+    opacity: 0.8;
+  }
+}
+@media (orientation: portrait) {
+  .mv-pad.hunter .mv-down {
+    top: 120px;
+    bottom: 48%;
+    width: 100%;
+  }
+  .mv-scare strong {
+    font-size: 40px;
+  }
+  .mv-actions {
+    bottom: 10px;
+  }
+}
+
+/* Meilenstein 3: Spiegel, Licht-Flackern, Kartenauswahl, Serie */
+.mv-mirror {
+  fill: #d9b45a;
+  stroke: #fff3c4;
+  stroke-width: 0.05;
+}
+.mv-mirror-mark .ready {
+  fill: none;
+  stroke: #9a8cd0;
+  stroke-width: 0.1;
+  stroke-dasharray: 0.3 0.2;
+}
+.mv-mirror-mark .shimmer {
+  fill: #fff3c455;
+  animation: mv-shimmer 1.2s ease-out forwards;
+}
+@keyframes mv-shimmer {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.mv-plan.ghost .mv-mirror {
+  fill: #4a3f2a;
+  stroke: #7a6a44;
+}
+.mv-plan[data-map="bibliothek"] .mv-room.parkett {
+  fill: #27312f;
+}
+.mv-plan[data-map="bibliothek"] .mv-room.marmor {
+  fill: #2c3a3a;
+}
+.mv-plan[data-map="bibliothek"] .mv-wall {
+  fill: #4f6a6a;
+}
+.mv-plan[data-map="bibliothek"] .mv-furniture {
+  fill: #3f5a4a;
+}
+.mv-plan[data-map="bibliothek"].ghost .mv-wall {
+  fill: #142020;
+}
+.mansion .mv-act.flicker {
+  width: 84px;
+  height: 84px;
+}
+.mansion .mv-pad.ghost .mv-act.flicker.ready {
+  border-color: #6a8a9a;
+  color: #9ab0bc;
+  box-shadow: 0 0 20px #3a5a6a66;
+}
+.mv-glitch {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #1b2638;
+  color: #cfe0ff;
+  font-weight: 900;
+  z-index: 3;
+  animation: mv-glitch 0.25s steps(2) infinite;
+}
+@keyframes mv-glitch {
+  50% {
+    opacity: 0.55;
+  }
+}
+.mv-pad.hunter.glitch .mv-right button {
+  opacity: 0.45;
+}
+.mv-mapchoice {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.mv-mapchoice button {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  text-align: left;
+  padding: 8px 12px;
+  flex: 1 1 240px;
+}
+.mv-mapchoice button .mv-plan {
+  grid-row: 1 / span 2;
+  width: 112px;
+  height: 76px;
+}
+.mv-mapchoice button small {
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+.mv-series {
+  margin: 0.4em 0;
+  font-weight: 800;
+  opacity: 0.9;
+}
+.mv-next {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  font-weight: 800;
+}
+.mv-next .who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffffff18;
+}
+.mv-next .who .mv-avatar,
+.mv-next .who svg {
+  width: 34px;
+  height: 34px;
+}
+.mv-roundno {
+  position: absolute;
+  left: 4px;
+  top: 74px;
+  font-size: 22px;
+  font-weight: 900;
+  opacity: 0.85;
+  text-shadow: 0 2px 0 #000a;
+  white-space: nowrap;
+}
+.mv-result.compact .mv-series,
+.mv-result.compact .reason {
+  display: none;
+}
+/* Schock-Vignette am TV (nur ohne reduzierte Bewegung ausgelöst) */
+.mv-shockfx {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, #8a1230cc 100%);
+}
+.mv-shockfx.on {
+  animation: mv-shock 0.45s ease-out;
+}
+@keyframes mv-shock {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-shockfx.on {
+    animation: none;
+  }
+  .mv-glitch,
+  .mv-mirror-mark .shimmer {
+    animation: none;
+  }
+}

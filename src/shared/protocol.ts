@@ -11,6 +11,7 @@ export type Category = (typeof categories)[number];
 import type { HuntView, Command, Arena } from "./fair.ts";
 import type { BombMove, BombView } from "./bomb.ts";
 import type { HeistCommand, HeistView } from "./heist.ts";
+import type { MansionCommand, MansionView } from "./mansion.ts";
 import type { TavernAction, TavernView } from "./tavern/types.ts";
 export const characters = [
   "Fuchs",
@@ -44,6 +45,7 @@ export type View = {
   platformer?: PlatformerView;
   bomb?: BombView;
   heist?: HeistView;
+  mansion?: MansionView;
   hunt?: HuntView;
   code: string;
   duel?: DuelState;
@@ -63,12 +65,15 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "ghost-mansion" | "lobby",
     topics?: Category[],
     hard?: boolean,
   ) => void;
   defuse: (id: string, stage: number, move: BombMove) => void;
   heist: (id: string, round: number, cmd: HeistCommand) => void;
+  mansion: (id: string, round: number, cmd: MansionCommand) => void;
+  // Stick der Spukvilla: volatile, höchstens 20 Hz. x nach rechts, y nach unten (Handy oben = Norden = −z).
+  mansionStick: (id: string, round: number, x: number, y: number) => void;
   tavern: (id: string, turn: number, action: TavernAction) => void;
   answer: (id: string, round: number, choice: number) => void;
   press: (id: string, round: number) => void;
