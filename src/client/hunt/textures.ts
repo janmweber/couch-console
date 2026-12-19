@@ -194,3 +194,27 @@ export function haloTexture() {
     c.fillRect(0, 0, 64, 64);
   });
 }
+
+// Weicher weißer Punkt für Funken und Staub; die Farbe kommt aus den Eckpunkten.
+export function dotTexture() {
+  return texture(64, (c) => {
+    const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, "#ffffff");
+    g.addColorStop(0.4, "#ffffffb0");
+    g.addColorStop(1, "#ffffff00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+  });
+}
+
+// Lichtsäule über dem Stern: unten hell, nach oben auslaufend.
+export function beamTexture() {
+  return texture(64, (c) => {
+    const g = c.createLinearGradient(0, 64, 0, 0);
+    g.addColorStop(0, "#ffbf5a6b");
+    g.addColorStop(0.35, "#ffb04a38");
+    g.addColorStop(1, "#ffb04a00");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 64, 64);
+  });
+}

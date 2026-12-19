@@ -1,5 +1,5 @@
 // Lampionjagd: Weiche zwischen TV (Host) und den Handy-Rollen Läufer, Fänger und Zuschauer, dazu die Karten am TV.
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { Socket } from "socket.io-client";
 import type { ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
 import {
@@ -17,6 +17,8 @@ import { clock, Hud } from "./hunt/Hud.tsx";
 import { ChaserPad, outcomeText, RunnerPad, WatchPad } from "./hunt/Pads.tsx";
 import { Plan } from "./hunt/Plan.tsx";
 import { Radar } from "./hunt/Radar.tsx";
+import { cheerSeconds, slowMotion } from "./hunt/replay.ts";
+import { useHuntAudio } from "./hunt/sound.ts";
 import "./hunt/hunt.css";
 
 const loadTV = () => import("./hunt/TV.tsx");
@@ -44,8 +46,7 @@ export function HuntGame({ game, view, socket, online }: Props) {
   };
   if (view.role === "host") {
     if (game.role !== "host") return null;
-    const props = { game, view, socket, online, send };
-    return <div className="hunt">{game.phase === "setup" ? <Setup {...props} /> : <Screen {...props} />}</div>;
+    return <HostGame {...{ game, view, socket, online, send }} />;
   }
   const pad = { seat: view.player.seat, available: online };
   return (
@@ -57,6 +58,24 @@ export function HuntGame({ game, view, socket, online }: Props) {
       ) : game.role === "watch" ? (
         <WatchPad game={game} {...pad} />
       ) : null}
+    </div>
+  );
+}
+
+// Der Ton hängt am ganzen Spiel: Schon der Klick auf „Jagd beginnen“ schaltet ihn frei, die Rückkehr zur Auswahl
+// räumt ihn ab.
+function HostGame(props: ScreenProps) {
+  const { game } = props;
+  const audio = useHuntAudio(game);
+  return (
+    <div className="hunt">
+      {game.phase === "setup" ? <Setup {...props} /> : <Screen {...props} />}
+      <div className="hu-sound">
+        <button aria-pressed={!audio.muted} aria-label={audio.muted ? "Ton einschalten" : "Ton ausschalten"} onClick={audio.toggle}>
+          Ton {audio.muted ? "aus" : "an"}
+        </button>
+        {game.phase !== "setup" && audio.locked && !audio.muted && <span>Für Ton hier klicken</span>}
+      </div>
     </div>
   );
 }
@@ -143,6 +162,18 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
               </button>
             ))}
           </div>
+          <h2>Zonen-Hinweise im Endspurt</h2>
+          <div className="hu-options" role="group" aria-label="Zonen-Hinweise im Endspurt">
+            {[true, false].map((on) => (
+              <button key={String(on)} disabled={!online} aria-pressed={game.setup.hints === on} onClick={() => send({ type: "hints", on })}>
+                {on ? "An" : "Aus"}
+              </button>
+            ))}
+            <span className="hu-note">
+              {game.setup.hints ? "Bei 30, 20 und 10 s zeigt der Fernseher die Zone des Läufers." : "Der Endspurt bleibt ohne Hilfe."}
+              {f === 1 && " Zu zweit läutet außerdem alle 15 s die Zonen-Glocke."}
+            </span>
+          </div>
         </div>
       </div>
       <p className="hu-facts">
@@ -164,13 +195,22 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
 function Screen({ game, view, socket, online, send }: ScreenProps) {
   const done = game.phase === "result" || game.phase === "finished";
   const runner = game.members.find((m) => m.runner);
+  const slow = useSlowMotion(game);
   return (
     <div className={"hu-stage " + game.phase}>
       <Suspense fallback={<Radar game={game} />}>
         {/* Neue Runde oder Arena = neue Szene; die alte wird dabei vollständig freigegeben. */}
         <TV key={game.id + ":" + game.round + ":" + game.arena} game={game} />
       </Suspense>
-      {done ? <Result game={game} view={view} socket={socket} online={online} /> : <Hud game={game} />}
+      {slow ? (
+        <div className="hu-caught" role="alert">
+          GEFANGEN!
+        </div>
+      ) : done ? (
+        <Result game={game} view={view} socket={socket} online={online} />
+      ) : (
+        <Hud game={game} />
+      )}
       {game.paused && !done && (
         <div className="hu-pause" role="alert">
           <h2>{game.paused === "host" ? "Pause" : runner?.name + " ist getrennt"}</h2>
@@ -186,6 +226,19 @@ function Screen({ game, view, socket, online, send }: ScreenProps) {
       )}
     </div>
   );
+}
+
+// Solange die Zeitlupe läuft, wartet die Ergebniskarte. Nach dem Neuladen gibt es keine Zeitlupe.
+function useSlowMotion(game: HuntHostView) {
+  const [witnessed] = useState(game.phase === "brief" || game.phase === "chase");
+  const [over, finish] = useState(false);
+  const length = witnessed ? slowMotion(game) : 0;
+  useEffect(() => {
+    if (!length) return;
+    const timer = setTimeout(() => finish(true), (length + cheerSeconds) * 1000);
+    return () => clearTimeout(timer);
+  }, [length]);
+  return length > 0 && !over;
 }
 
 function reason(game: HuntHostView) {

@@ -9,6 +9,7 @@ import {
   type HuntChaserView,
   type HuntHostView,
   type HuntPublic,
+  type HuntReplay,
   type HuntRunnerView,
   type HuntWatchView,
 } from "../shared/hunt.ts";
@@ -24,6 +25,7 @@ export type Secret = {
   wall: boolean; // hat in diesem Takt eine Wand berührt
   stick: { x: number; y: number; at: number };
   route: { x: number; z: number }[]; // Weg der Runde, erst ab "result" öffentlich
+  trail: HuntReplay; // letzte 24 Takte aller Figuren für die Zeitlupe, erst ab "result" und nur am Host
 };
 
 function base(game: Hunt): HuntBase {
@@ -44,7 +46,7 @@ function base(game: Hunt): HuntBase {
       runner: m.seat === game.runnerSeat(),
       points: m.points,
     })),
-    star: { state: "none", left: 0 }, // Stern: Meilenstein 2
+    star: { state: game.star.state, left: game.star.left },
     outcome: game.outcome,
     caught: game.caught,
   };
@@ -64,7 +66,8 @@ function facts(game: Hunt): HuntPublic {
       zone: zoneOf(h.x, h.z),
       online: game.isOnline(h.seat),
     })),
-    events: game.events.map((e) => ({ id: e.id, tick: e.tick, kind: e.kind, seat: e.seat })),
+    events: game.events.map((e) => ({ id: e.id, tick: e.tick, kind: e.kind, seat: e.seat, zone: e.zone })),
+    banner: game.banner && { text: game.banner.text, ticks: game.banner.ticks },
     watchers: game.watchers,
     setup: {
       runner: game.setup.random ? undefined : game.setup.runner,
@@ -72,7 +75,7 @@ function facts(game: Hunt): HuntPublic {
       seconds: game.setup.seconds,
       manual: game.setup.manual,
       rotation: false, // Rotation: Meilenstein 3
-      hints: false, // Zonen-Hinweise: Meilenstein 2
+      hints: game.setup.hints,
     },
     board: game.board(),
     ready: game.ready,
@@ -85,6 +88,7 @@ export function projectHost(game: Hunt): HuntHostView {
   // `by` nur aus verbundenen Fängern, auch wenn jemand zwischen zwei Takten verschwindet.
   const by = (chase && game.seen?.by.filter((seat) => game.isOnline(seat))) || [];
   const s = game.seen;
+  const replay = game.replay();
   return {
     ...facts(game),
     role: "host",
@@ -97,6 +101,10 @@ export function projectHost(game: Hunt): HuntHostView {
           h.meters !== undefined && game.isOnline(h.seat) ? [{ seat: h.seat, m: h.meters }] : [],
         )
       : undefined,
+    replay: replay && {
+      runner: [...replay.runner],
+      chasers: replay.chasers.map((c) => ({ seat: c.seat, at: [...c.at] })),
+    },
   };
 }
 
@@ -118,7 +126,7 @@ export function projectChaser(game: Hunt, seat: number): HuntChaserView | undefi
       zone: zoneOf(h.x, h.z),
       pose: h.pose,
       left: h.left,
-      hereCool: 0, // „HIER!“: Meilenstein 2
+      hereCool: h.cool,
       online,
       meters: game.phase === "chase" && online ? h.meters : undefined,
     },

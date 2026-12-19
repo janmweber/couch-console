@@ -136,10 +136,13 @@ test("Lampionjagd: ab sechs Personen spielen fünf, Rückkehr aus dem Setup, Ein
   await t.waitFor(() => assert(host.view().hunt));
   assert.notEqual(host.view().hunt!.id, first.id);
   host.socket.emit("hunt", host.view().hunt!.id, 1, { type: "seconds", seconds: 120 });
+  ps[0].socket.emit("hunt", host.view().hunt!.id, 1, { type: "runner", seat: 4 }); // nur der Host darf einstellen
+  host.socket.emit("hunt", host.view().hunt!.id, 1, { type: "hints", on: false });
   // Revanche aus dem Setup heraus: nächster Läufer nach Sitz, Dauer bleibt.
   host.socket.emit("start", host.view().hunt!.id, "hunt");
   await t.waitFor(() => assert.equal((host.view().hunt as HuntHostView).setup.runner, 2));
   assert.equal((host.view().hunt as HuntHostView).setup.seconds, 120);
+  assert.equal((host.view().hunt as HuntHostView).setup.hints, false);
   host.socket.emit("start", host.view().hunt!.id, "ghost-mansion");
   await t.waitFor(() => assert(host.view().mansion));
   assert.equal(host.view().hunt, undefined);

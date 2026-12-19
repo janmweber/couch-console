@@ -38,6 +38,8 @@ Commit-Messages auf Deutsch.
   50-ms-Takt, Läufer nur in `#secret`), `src/server/huntView.ts` (einzige Stelle für Projektionen). Der Läufer löst nie
   `notify()` aus. Am TV schneidet `Cover.ts` ihn zusätzlich pixelgenau an Wänden ab, immer aus Sicht der Fängerfigur,
   nie der Kamera. `tests/hunt-maps.test.ts` prüft jede Arena, `tests/hunt-leak.test.ts` die Projektionen.
+  Ton und Effekte (nur TV): `src/client/hunt/cues.ts` leitet alle Klänge rein aus der Host-Ansicht ab, `sound.ts` spielt sie.
+  Teilchen am Läufer nur über `trail()` in `Fx.ts`, also als Mesh unter seiner Figur, sonst greift `Cover.ts` nicht.
 - `src/client/hunt/models.ts` (Baukasten `kit()`) nutzen alle 3D-Szenen des Projekts, nicht nur die Lampionjagd.
 - `src/client/main.tsx`: ein globaler Socket, `App` routet anhand von `view.role` und dem aktiven Spielfeld
   auf Bildschirm- oder Controllerkomponente; enthält auch Host-Lobby und Spielauswahl.

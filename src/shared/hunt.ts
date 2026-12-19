@@ -1,6 +1,6 @@
 // Lampionjagd: Typen, Konstanten und Geometrie, die Server, TV und Handys teilen (Spec Kapitel 1, 2.2, 2.5, 2.8).
-// Sichtlinien kommen unverändert aus dem Museums-Einbruch. Regeln für Stern, Ruf, Zonen-Hinweise (M2) sowie Rutschen
-// und Bodenwirkungen (M3) folgen mit ihren Meilensteinen; ihre Felder stehen schon im Protokoll.
+// Sichtlinien kommen unverändert aus dem Museums-Einbruch. Rutschen und Bodenwirkungen folgen mit Meilenstein 3; ihre
+// Felder stehen schon im Protokoll.
 import { clearLine, type Solid } from "./heist.ts";
 import { maps, type HuntArena, type HuntMapDef } from "./huntMaps.ts";
 export { angleDiff, clearLine, fan, type Beam, type Solid } from "./heist.ts";
@@ -35,7 +35,24 @@ export const leap = {
 export const touch = 0.6;
 export const apart = 0.7; // Mindestabstand zweier Fänger
 export const bump = { ticks: 10, push: 0.6 };
+// Lampion-Stern (Spec 1.7): Dauern in Takten. Er erscheint genau zur Halbzeit.
+export const star = {
+  x: 16,
+  z: 11,
+  reach: 1.1,
+  soon: 5 * tps,
+  stay: 25 * tps,
+  ticks: 6 * tps,
+  speed: 1.25,
+  stun: 20,
+  push: 1,
+};
 export const distEvery = 5;
+export const finalSeconds = 30; // Beginn des Endspurts
+export const hintAt = [30, 20, 10]; // Zonen-Hinweise, Sekunden Rest
+export const bellEvery = 15; // Zonen-Glocke bei nur einem Fänger, Sekunden
+export const hintTicks = 1.5 * tps; // so lange leuchtet ein Zonen-Hinweis am TV
+export const here = { show: 2 * tps, cool: 4 * tps };
 export const runnerLook = { color: "#ff9d1e", mark: "◆" };
 export const chaserLooks = [
   { color: "#f6f3ff", mark: "☾", name: "Weiß" },
@@ -48,6 +65,7 @@ export const durations = [120, 150] as const;
 export const defaultSeconds = (rotation: boolean) => (rotation ? 120 : 150); // solange !setup.manual
 export const briefTicks = 8 * tps,
   resultTicks = 9 * tps,
+  replayTicks = 24,
   revealEvery = 10;
 export const staleTicks = 8, // Stick ohne Update > 0,4 s → Stillstand
   returnShield = 1 * tps; // Rückkehrer fangen erst nach 1 s wieder
@@ -148,6 +166,17 @@ export function heat(m: number): 0 | 1 | 2 | 3 {
   return m >= 16 ? 0 : m >= 9 ? 1 : m >= 5 ? 2 : 3;
 }
 
+// Nähe-Puls am Fänger-Handy: beginnt bei 12 m und ist ab 2 m am schnellsten.
+export const nearOf = (m: number) => Math.max(0, Math.min(1, (13 - m) / 11));
+
+// Restsekunden, bei denen der TV die Zone des Läufers nennt (Spec 1.8). Hängt allein von der Uhr ab: im Endspurt
+// (abschaltbar) und bei nur einem Fänger zusätzlich alle 15 s als Zonen-Glocke bis zum Endspurt.
+export function hintSeconds(total: number, f: number, hints: boolean) {
+  const at = hints ? [...hintAt] : [];
+  if (f === 1) for (let s = total - bellEvery; s > finalSeconds; s -= bellEvery) at.push(s);
+  return at.sort((a, b) => b - a);
+}
+
 // --- Sichtbarkeit des Läufers (Spec 2.5) -------------------------------------------------
 type Spot = { x: number; z: number };
 type Eye = Spot & { yaw: number };
@@ -204,6 +233,10 @@ export type HuntEvent = {
   seat?: number;
   zone?: Zone;
 };
+export type StarState = {
+  state: "none" | "soon" | "on" | "held" | "gone";
+  left: number; // Takte bis zum Erscheinen, Verschwinden bzw. Ende der Wirkung
+};
 export type HuntPhase = "setup" | "brief" | "chase" | "result" | "finished";
 export type HuntMember = { seat: number; name: string; character: number; runner: boolean; points: number };
 export type HuntNext = { round: number; runner: number; cast: number[]; watchers: number[] };
@@ -218,7 +251,7 @@ export type HuntBase = {
   paused?: "host" | "laeufer" | "team";
   waited?: number;
   members: HuntMember[];
-  star: { state: "none" | "soon" | "on" | "held" | "gone"; left: number };
+  star: StarState;
   outcome?: Outcome;
   caught?: number; // Sitz des erfolgreichen Fängers
   next?: HuntNext;
@@ -240,10 +273,13 @@ export type HuntPublic = HuntBase & {
   ready: boolean;
   reveal?: Spot[]; // erst ab "result"
 };
+// Letzte 24 Takte vor dem Fang: flache Listen x, z, yaw je Takt.
+export type HuntReplay = { runner: number[]; chasers: { seat: number; at: number[] }[] };
 export type HuntHostView = HuntPublic & {
   role: "host";
   runner?: { x: number; z: number; yaw: number; speed: number; pose: "run" | "slide"; by: number[] };
   meters?: { seat: number; m: number }[]; // nur "chase"
+  replay?: HuntReplay; // erst ab "result", nur bei "gefangen"
 };
 export type HuntWatchView = HuntPublic & { role: "watch" };
 export type HuntRunnerView = HuntPublic & { role: "runner"; self?: Eye };
@@ -267,7 +303,9 @@ export type HuntCommand =
   | { type: "random" }
   | { type: "arena"; arena: HuntArena }
   | { type: "seconds"; seconds: (typeof durations)[number] }
+  | { type: "hints"; on: boolean }
   | { type: "watch"; seat: number; on: boolean }
   | { type: "begin" }
   | { type: "abort" }
-  | { type: "leap" };
+  | { type: "leap" }
+  | { type: "here" };

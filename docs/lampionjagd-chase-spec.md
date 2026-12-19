@@ -1,6 +1,6 @@
 # Lampionjagd – technische Spec (Neubau, 3D-Split-Screen, 1 gegen 1–4)
 
-Stand: 19.12.2026 · Status: **freigegeben für Meilenstein 1** (Design-Entscheidungen in Kapitel 5).
+Stand: 19.12.2026 · Status: **Meilenstein 1 und 2 umgesetzt** (Design-Entscheidungen in Kapitel 5).
 
 „Lampionjagd“ wird von Grund auf neu gebaut: Ein **Läufer** entkommt 1–4 **Fängern**. Die Fänger teilen
 sich den Fernseher im Split-Screen und müssen sich laut zurufen, wo der Läufer steckt. Alle spielen mit ihrer normalen
@@ -66,7 +66,7 @@ Event `hunt`, Anzeigename „Lampionjagd“. Es gibt nie zwei Jagd-Spiele nebene
 | `setup` | offen | Host wählt am TV: Läufer (Tipp oder „Zufall“), Arena, Dauer, Rotation an/aus, Zonen-Hinweis an/aus, Besetzung bei > 5. Button „Jagd beginnen“. |
 | `brief` | **8 s** | Vorsprung. Der Läufer läuft frei. Die Fänger stehen im Pavillon, das TV zeigt je Kachel die eigene Figur vor dem verschlossenen Gatter und den Countdown. Keine Meterzahl. |
 | `chase` | **2:00** oder **2:30** | Jagd, Server-Takt 50 ms (20 Hz). Vorgabe mit Rotation 2:00, ohne 2:30; eine manuelle Wahl bleibt fest (`manual`, wie in der Spukvilla). |
-| `result` | 9 s, dann bis zur Host-Wahl | Fang-Zeitlupe (2,4 s), dann Gesamtkarte mit der gelaufenen Route, Punkte. Danach `ready`: „Nächste Runde“ / „Serie beenden“. |
+| `result` | 9 s, dann bis zur Host-Wahl | Fang-Zeitlupe (2,4 s) und Jubel (1,3 s), dann Gesamtkarte mit der gelaufenen Route, Punkte. Danach `ready`: „Nächste Runde“ / „Serie beenden“. |
 | `finished` | – | Endstand der Serie, Revanche oder Spielauswahl. |
 
 Alles bleibt **eine** Instanz mit `round`. Eine Revanche ist `start(id, "hunt")`: neue Instanz, Punkte 0, Einstellungen
@@ -167,9 +167,11 @@ Reihenfolge: Sprungradius, Fängertempo, Erholung, Vorsprung (8 → 10 s), zulet
 | Hechtsprung | **0,35 s** (7 Takte) mit **7,5 m/s** geradeaus, etwa 2,6 m; Richtung beim Absprung fest |
 | Fangradius im Sprung | nach Tabelle 1.5 (0,85–1,15 m), wirkt nur während der 7 Flugtakte |
 | Erholung nach Fehlsprung | **0,9 s** (18 Takte): Tempo × 0,25, Drehrate × 0,5, keine Fangwirkung |
-| Wandaufprall im Sprung | Sprung endet, 0,4 m Rückprall, **0,9 s** (18 Takte) benommen, steht still |
+| Wandaufprall im Sprung (Aufprallwinkel über **30°**) | Sprung endet, 0,4 m Rückprall, **0,9 s** (18 Takte) benommen, steht still |
 | Eingabepuffer | Ein Druck in den letzten 3 Takten der Erholung löst direkt danach aus |
 
+- **Aufprallwinkel:** gemessen zwischen Flugrichtung und Wand. Bis 30° streift der Springer die Wand nur und gleitet an ihr entlang
+  weiter. Sonst würde in einem Gang schon ein leicht schräger Sprung mit Benommenheit enden.
 - Jeder Fang verlangt `clearLine` zwischen den Mittelpunkten, damit niemand über eine Mauerecke greift.
 - Springen lohnt sich nicht als Fortbewegung: Ein Zyklus dauert 1,25 s und ergibt 2,7–3,0 m/s statt 3,5–4,8 m/s.
 - Wasser bremst den Sprung nicht. Auf einer Rutsche ist kein Absprung möglich.
@@ -208,7 +210,7 @@ Der Puls nutzt `useHeartbeat(nearOf(m), …)` mit `nearOf(m) = clamp((13 − m) 
 Zonenfarbe, dazu steht groß „BLAU ≈“. Es kommt
 
 - im Endspurt bei 30, 20 und 10 s Rest, abschaltbar im Setup (Vorgabe an),
-- bei `f = 1` zusätzlich als **Zonen-Glocke** alle 15 s bis zum Endspurt (5.3).
+- bei `f = 1` zusätzlich als **Zonen-Glocke** alle 15 s bis zum Endspurt (5.3). Der Schalter im Setup betrifft sie nicht.
 
 Das Läufer-Handy warnt 3 s vorher: „Gleich blitzt deine Zone!“.
 
@@ -599,7 +601,7 @@ die vollständige rollenspezifische Ansicht. Eine Pause hängt nur am Verbindung
 
 `Hunt.tsx` (Weiche TV/Handy, Setup- und Ergebnis-Karten) und unter `hunt/`: `models.ts` (unverändert), `TV.tsx` (lazy,
 `useScene`), `scene.ts` (Renderer, Kacheln, Schleife), `cameras.ts`, `Arena.ts`, `Landmarks.ts`, `textures.ts`, `Figures.ts`,
-`Cover.ts`, `Fx.ts`, `Hud.tsx`, `Plan.tsx` (SVG: Läufer, Zuschauer, Vorschau, Auflösung), `Radar.tsx` (2D-Fallback), `Pads.tsx`,
+`Cover.ts`, `Fx.ts`, `replay.ts` (Zeitlupe), `cues.ts` (Auslöser der Klänge, ohne Web Audio testbar), `Hud.tsx`, `Plan.tsx` (SVG: Läufer, Zuschauer, Vorschau, Auflösung), `Radar.tsx` (2D-Fallback), `Pads.tsx`,
 `sound.ts`, `hunt.css`. Alles CSS liegt unter `.hunt`. Die Klassen `mv-stick*` aus `Stick.tsx` bekommen dort eigene Regeln, damit das
 Spiel nicht von `mansion.css` abhängt.
 
@@ -629,13 +631,17 @@ Wackeln, kein Nachschwingen.
 In den letzten 1,5 s schwenkt sie hinter die Figur.
 
 **`result`:** Bei `gefangen` spielt eine Vollbildkamera die 24 Takte aus `replay` mit halbem Tempo ab (2,4 s), mit Konfetti beim
-Treffer und jubelnden Fängern. Danach folgt die Gesamtkarte aus der Vogelperspektive mit der Route als wachsender Lampionkette.
+Treffer und jubelnden Fängern (1,3 s). Die Kamera schwebt dabei über den Hecken und wählt die Seite mit freier Sicht auf Läufer und
+Fänger. Danach folgt die Gesamtkarte aus der Vogelperspektive mit der Route als wachsender Lampionkette. Bei `prefers-reduced-motion`
+und nach dem Neuladen im Ergebnis entfällt die Zeitlupe, die Gesamtkarte erscheint sofort.
 
 **Leistung:** Ziel 60 Bilder/s bei f ≤ 2 und mindestens 30 bei f = 4 auf einem Laptop mit Grafikbeschleunigung.
 
 - `startLoop(…, { maxFps: 60 })`. Die eingebaute Auflösungsanpassung reagiert erst bei Frames über 80 ms, für eine Verfolgungsjagd zu
   spät. `scene.ts` misst deshalb selbst den Mittelwert über 2 s und startet die Schleife bei Bedarf mit der nächsten Stufe neu:
   `maxPixelRatio` 1,5 → 1,1 → 0,8, danach `maxFps` 30. `loop.ts` bleibt unverändert.
+- **Langsame Bildschirme:** Verkürzt eine niedrigere Stufe die Bildzeit um weniger als 5 %, begrenzt der Bildschirm selbst (z. B. ein
+  Fernseher mit 30 Hz). Dann kehrt `scene.ts` zur vollen Auflösung zurück und regelt in dieser Runde nicht weiter.
 - Statische Welt über `kit().batch()` mit höchstens 45 Draw-Calls je Kachel, dazu höchstens 65 für alle Figuren (3.4). Keine Schattenkarten, Kantenglättung nur bei f ≤ 2, Nebel ab
   22 m, Partikel als `Points` mit festen Puffern.
 

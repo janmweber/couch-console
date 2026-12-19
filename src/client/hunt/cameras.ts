@@ -68,6 +68,36 @@ export function chaserCamera(start: Body) {
   };
 }
 
+// Fang-Zeitlupe: schwebt über den Hecken und sucht die Seite, von der aus Läufer und Fänger unverdeckt sind.
+// `spots` sind die Orte, die man sehen soll, der wichtigste zuerst mit dem größten Gewicht.
+export type Spot = { x: number; z: number; weight: number };
+const hedge = 2.65,
+  chest = 0.75;
+export function catchCamera(camera: T.PerspectiveCamera, x: number, z: number, yaw: number, spots: Spot[], solid: Solid) {
+  const height = 4,
+    dist = 3.6;
+  // Nur der untere Teil des Blickstrahls kann an einer Hecke hängen bleiben.
+  const low = (hedge - chest) / (height - chest);
+  let best = { angle: 0, score: -1 };
+  for (let i = 0; i < 32; i++) {
+    const angle = (i * Math.PI) / 16;
+    const cx = x + Math.cos(angle) * dist,
+      cz = z + Math.sin(angle) * dist;
+    let score = 0.5 * Math.abs(Math.sin(angle - yaw));
+    for (const s of spots) if (clearLine(s.x, s.z, s.x + (cx - s.x) * low, s.z + (cz - s.z) * low, solid)) score += s.weight;
+    if (score > best.score) best = { angle, score };
+  }
+  camera.fov = 50;
+  // zoom: 0 = weit … 1 = nah am Treffer.
+  return (tx: number, tz: number, zoom: number, aspect: number) => {
+    const k = 1.12 - 0.17 * zoom;
+    camera.aspect = aspect;
+    camera.position.set(x + Math.cos(best.angle) * dist * k, height * k, z + Math.sin(best.angle) * dist * k);
+    camera.lookAt(tx, chest, tz);
+    camera.updateProjectionMatrix();
+  };
+}
+
 // Gesamtkarte der Auflösung: Vogelperspektive, links neben der Ergebniskarte eingepasst.
 export function overview(camera: T.PerspectiveCamera, aspect: number) {
   const tilt = (66 * Math.PI) / 180,

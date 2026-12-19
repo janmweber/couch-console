@@ -404,7 +404,7 @@ export function attachLobby(
         delete room.duel;
         delete room.quiz;
         // Höchstens fünf spielen mit, die übrigen schauen zu. Revanche: nächster Läufer nach Sitz,
-        // Arena und Dauer bleiben erhalten.
+        // Arena, Dauer und Zonen-Hinweise bleiben erhalten.
         const cast = players.slice(0, huntMax);
         const last = previousHunt?.runner ?? 0;
         const next = cast.find((p) => p.seat > last) ?? cast[0];
@@ -418,6 +418,7 @@ export function attachLobby(
             arena: previousHunt?.arena,
             seconds: settings?.seconds,
             manual: settings?.manual,
+            hints: settings?.hints,
           },
           players.slice(huntMax).map((p) => p.seat),
           () =>

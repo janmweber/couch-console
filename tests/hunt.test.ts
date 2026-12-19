@@ -1,20 +1,25 @@
-// Lampionjagd: Regeln aus Meilenstein 1 (Spec 1.2, 1.5, 1.6, 1.8, 1.9, 2.3–2.5, 2.9).
+// Lampionjagd: Regeln aus Meilenstein 1 und 2 (Spec 1.2, 1.3, 1.5–1.9, 2.3–2.5, 2.9, 3.7).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { bpmCalm, bpmFinal, cues, mood } from "../src/client/hunt/cues.ts";
 import {
   briefTicks,
   chaserRules,
   chaserStarts,
   heat,
+  here,
+  hintSeconds,
   inView,
   layout,
   leap,
   meters,
+  nearOf,
   opaque,
   grid,
   resultTicks,
   scale,
   sees,
+  star,
   zoneOf,
   type HuntChaserView,
   type HuntHostView,
@@ -60,6 +65,7 @@ function setup(n = 3, options: HuntOptions = {}, extra = 0) {
     chaser: (seat: number) => game.chasers.find((c) => c.seat === seat)!,
     stick: (seat: number, x: number, y: number) => game.stick(seat, game.id, 1, x, y),
     jump: (seat: number) => game.command(seat, game.id, 1, { type: "leap" }),
+    shout: (seat: number) => game.command(seat, game.id, 1, { type: "here" }),
   };
 }
 type Game = ReturnType<typeof setup>;
@@ -535,6 +541,284 @@ test("Gleicher Seed und gleiche Eingaben ergeben dieselben Payloads", () => {
     return out;
   };
   assert.deepEqual(play(), play());
+});
+
+// --- Meilenstein 2 ----------------------------------------------------------------------------------
+// Läufer zur Mitte schicken: Vom Startplatz aus führt der Weg im Garten über die Randwege dorthin.
+function walkToCentre(s: Game) {
+  const g = grid("garten"),
+    solid = opaque(g, true);
+  const key = (c: number, r: number) => r * 32 + c;
+  const next = new Map<number, [number, number]>([[key(16, 11), [16, 11]]]);
+  for (const queue = [[16, 11]]; queue.length; ) {
+    const [c, r] = queue.shift()!;
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const n = [c + dc, r + dr];
+      if (solid(n[0], n[1]) || next.has(key(n[0], n[1]))) continue;
+      next.set(key(n[0], n[1]), [c, r]);
+      queue.push(n);
+    }
+  }
+  let [c, r] = [Math.floor(s.me().x), Math.floor(s.me().z)];
+  for (let i = 0; i < 400; i++) {
+    const p = s.me();
+    let dx = c + 0.5 - p.x,
+      dz = r + 0.5 - p.z;
+    if (Math.hypot(dx, dz) < 0.25) {
+      if (c === 16 && r === 11) break;
+      [c, r] = next.get(key(c, r))!;
+      dx = c + 0.5 - p.x;
+      dz = r + 0.5 - p.z;
+    }
+    const d = Math.hypot(dx, dz);
+    s.stick(1, dx / d, dz / d);
+    s.game.step();
+  }
+  s.stick(1, 0, 0);
+  assert(Math.hypot(star.x - s.me().x, star.z - s.me().z) < star.reach, "Läufer steht nicht in der Mitte");
+}
+// Wartet auf einen Zustand; eine beendete Runde darf den Test nicht endlos laufen lassen.
+function until(s: Game, done: () => boolean) {
+  for (let i = 0; i < 4000 && !done(); i++) s.game.step();
+  assert(done(), "Zustand nicht erreicht, Phase " + s.game.phase + ", Stern " + s.game.star.state);
+}
+// Fänger aus dem Weg: in eine Ecke, in der sie den Läufer nicht berühren.
+const park = (s: Game) => {
+  const me = s.me();
+  for (const h of s.game.chasers) Object.assign(h, { x: me.x < 16 ? 29.5 : 2.5, z: (me.z < 11 ? 17.5 : 1.5) + h.slot * 1.5, yaw: 0 });
+};
+
+test("Stern: Zeitplan hängt nur von der Uhr ab, Ansage 5 s vorher, verschwindet nach 25 s ungenutzt", () => {
+  for (const seconds of [120, 150]) {
+    const s = setup(3, { seconds, manual: true });
+    s.toChase();
+    const half = (seconds / 2) * 20;
+    const seen: Record<string, number> = {};
+    for (let i = 1; s.game.phase === "chase"; i++) {
+      s.game.step();
+      const v = s.tv();
+      const label = v.star.state;
+      seen[label] ??= i;
+      if (label === "soon" || label === "none") assert.equal(v.star.left, v.phase === "chase" ? half - i : 0);
+      if (i === half - star.soon) assert.equal(v.banner?.text, "Gleich erscheint der Stern!");
+      if (i === half) {
+        assert(v.events.some((e) => e.kind === "stern" && e.tick === v.tick));
+        assert.equal(v.seconds, seconds / 2);
+      }
+      if (i === half + star.stay) assert(v.events.some((e) => e.kind === "sternende"));
+    }
+    assert.deepEqual(seen, { none: 1, soon: half - star.soon, on: half, gone: half + star.stay });
+    assert.equal(s.tv().members[0].points, seconds / 20 + 3 - (seconds % 20 ? 0.5 : 0), "ohne Stern kein Extrapunkt");
+  }
+});
+
+test("Stern: Aufnahme unter 1,1 m, Tempo × 1,25 für genau 6 s, danach vorbei; +1 Punkt", () => {
+  const s = setup(3);
+  s.toChase();
+  park(s);
+  walkToCentre(s);
+  assert.equal(s.tv().star.state, "none", "vor der Halbzeit liegt dort nichts");
+  until(s, () => s.game.star.state === "on" || s.game.star.state === "held");
+  const v = s.tv();
+  assert.deepEqual(v.star, { state: "held", left: star.ticks });
+  assert(v.events.some((e) => e.kind === "sternfang" && e.seat === undefined && e.zone === undefined));
+  assert.equal(v.banner?.text, "DER LÄUFER HAT DEN STERN! AUSWEICHEN!");
+  // Auf dem freien Platz hin und her laufen und das Tempo messen.
+  let fast = 0;
+  for (let i = 0; i < 160; i++) {
+    const before = s.me();
+    s.stick(1, i % 20 < 10 ? 1 : -1, 0);
+    s.game.step();
+    const now = s.me();
+    const speed = Math.hypot(now.x - before.x, now.z - before.z) * 20;
+    if (Math.abs(speed - 4.5 * 1.25) < 0.05) fast++;
+    else assert(Math.abs(speed - 4.5) < 0.05, "Tempo " + speed);
+    if (i === star.ticks - 2) assert.equal(s.tv().star.state, "held");
+    if (i === star.ticks - 1) {
+      assert.equal(s.tv().star.state, "gone");
+      assert.equal(s.tv().banner?.text, "STERN VORBEI!");
+      assert(s.tv().events.some((e) => e.kind === "sternende"));
+    }
+  }
+  assert.equal(fast, star.ticks);
+  s.run(150 * 20);
+  assert.equal(s.tv().outcome, "entkommen");
+  assert.equal(s.tv().members[0].points, 7 + 1 + 3);
+});
+
+test("Stern: Unverwundbar, Fänger prallen 1,0 m ab und sind 1,0 s benommen, auch Springer; danach ist er wieder fangbar", () => {
+  const s = setup(3);
+  s.toChase();
+  park(s);
+  walkToCentre(s);
+  until(s, () => s.game.star.state === "held");
+  const me = s.me();
+  Object.assign(s.chaser(2), { x: me.x + 0.5, z: me.z, yaw: Math.PI, pose: "run" });
+  s.game.step();
+  const h = s.chaser(2);
+  assert.equal(s.tv().phase, "chase");
+  assert(Math.abs(h.x - me.x - 1.5) < 0.01, "Rückprall " + (h.x - me.x));
+  assert.deepEqual([h.pose, h.left], ["stun", star.stun]);
+  assert(s.tv().events.some((e) => e.kind === "abprall" && e.seat === 2));
+  assert.equal(s.pad(2).self.left, star.stun);
+  for (let i = 0; i < star.stun; i++) {
+    assert.equal(h.pose, "stun");
+    s.stick(2, 0, -1);
+    s.game.step();
+  }
+  assert.equal(h.pose, "run");
+  // Auch im Sprung: kein Fang und kein Fehlsprung, sondern Abprall.
+  Object.assign(s.chaser(3), { x: me.x, z: me.z + 1.4, yaw: -Math.PI / 2, pose: "run" });
+  s.jump(3);
+  until(s, () => s.chaser(3).pose === "stun");
+  assert.equal(s.tv().phase, "chase");
+  assert(!s.tv().events.some((e) => e.kind === "fehlsprung"));
+  // Läuft die Wirkung ab, zählt Berührung wieder.
+  Object.assign(s.chaser(2), { x: 2.5, z: 2.5 });
+  Object.assign(s.chaser(3), { x: 2.5, z: 4.5 });
+  until(s, () => s.game.star.state !== "held");
+  Object.assign(s.chaser(2), { x: me.x + 0.5, z: me.z, yaw: Math.PI, pose: "run", left: 0 });
+  s.game.step();
+  assert.equal(s.tv().outcome, "gefangen");
+  assert.equal(s.tv().star.state, "none");
+});
+
+test("„HIER!“: eigene Zone am TV, 4 s Abklingzeit, kein eigener Frame, ungültige Rufe bleiben folgenlos", () => {
+  const s = setup(3);
+  s.host({ type: "begin" });
+  s.shout(2);
+  s.run(briefTicks);
+  const calls = () => s.tv().events.filter((e) => e.kind === "hier");
+  assert.equal(calls().length, 0, "im Vorsprung ruft niemand");
+  Object.assign(s.chaser(2), { x: 25.5, z: 5.5 });
+  const frames = s.frames();
+  s.shout(2);
+  s.shout(2);
+  s.shout(1);
+  s.game.command(0, s.game.id, 1, { type: "here" });
+  s.game.command(3, "falsch", 1, { type: "here" });
+  assert.equal(s.frames(), frames);
+  s.game.step();
+  assert.deepEqual(calls().map((e) => [e.seat, e.zone]), [[2, "gelb"]]);
+  assert.equal(s.pad(2).self.hereCool, here.cool);
+  assert.equal(s.pad(3).self.hereCool, 0, "jeder hat seine eigene Abklingzeit");
+  for (let i = 1; i < here.cool; i++) {
+    s.shout(2);
+    s.game.step();
+  }
+  assert.equal(s.pad(2).self.hereCool, 1);
+  assert.equal(calls().length, 0, "alter Ruf ist aus der Liste, neuer war gesperrt");
+  s.game.step();
+  // Ruf und Sprung im selben Takt: höchstens eine Aktion je Takt, der Ruf folgt direkt danach.
+  s.shout(2);
+  s.jump(2);
+  s.game.step();
+  assert.equal(s.chaser(2).pose, "leap");
+  assert.equal(calls().length, 0);
+  s.game.step();
+  assert.equal(calls().length, 1);
+  // Getrennt gibt es keinen Ruf.
+  s.shout(3);
+  s.offline.add(3);
+  s.run(2);
+  assert.equal(calls().length, 1);
+});
+
+test("Zonen-Hinweise genau bei 30, 20 und 10 s, abschaltbar; Zonen-Glocke alle 15 s nur bei einem Fänger", () => {
+  assert.deepEqual(hintSeconds(150, 2, true), [30, 20, 10]);
+  assert.deepEqual(hintSeconds(120, 1, true), [105, 90, 75, 60, 45, 30, 20, 10]);
+  assert.deepEqual(hintSeconds(150, 1, false), [135, 120, 105, 90, 75, 60, 45]);
+  for (const [n, hints] of [[3, true], [3, false], [2, true], [2, false]] as const) {
+    const s = setup(n, { seconds: 120, manual: true });
+    if (!hints) s.host({ type: "hints", on: false });
+    s.host({ type: "hints", on: "nein" });
+    assert.equal(s.tv().setup.hints, hints);
+    s.toChase();
+    park(s);
+    const at: number[] = [];
+    let final = 0;
+    while (s.game.phase === "chase") {
+      s.game.step();
+      const v = s.tv();
+      for (const e of v.events) {
+        if (e.tick !== v.tick) continue;
+        if (e.kind === "endspurt") final = s.game.left;
+        if (e.kind !== "zone") continue;
+        assert.equal(s.game.left % 20, 0, "genau zur vollen Sekunde");
+        at.push(s.game.left / 20);
+        assert.equal(e.zone, zoneOf(s.me().x, s.me().z));
+      }
+    }
+    assert.deepEqual(at, hintSeconds(120, n - 1, hints));
+    assert.equal(final, 600, "Endspurt auch ohne Hinweise");
+  }
+});
+
+test("Zeitlupe: die letzten 24 Takte aller Figuren, nur nach einem Fang", () => {
+  const s = setup(3);
+  s.toChase();
+  const path: number[][] = [];
+  for (let i = 0; i < 40; i++) {
+    s.stick(1, inward(s).x, 0);
+    s.game.step();
+    const me = s.me();
+    path.push([me.x, me.z, me.yaw]);
+  }
+  beside(s, 2, inward(s).x * 0.5, 0);
+  s.game.step();
+  const v = s.tv();
+  const me = s.me();
+  path.push([me.x, me.z, me.yaw]);
+  assert.equal(v.outcome, "gefangen");
+  assert.deepEqual(v.replay!.runner, path.slice(-24).flat());
+  assert.deepEqual(v.replay!.chasers.map((c) => [c.seat, c.at.length]), [[2, 72], [3, 72]]);
+  const r = setup(2);
+  r.toChase();
+  r.run(150 * 20);
+  assert.equal(r.tv().outcome, "entkommen");
+  assert.equal(r.tv().replay, undefined);
+});
+
+test("Pause hält Stern, Abklingzeit und Ansage an", () => {
+  const s = setup(3);
+  s.toChase();
+  s.run(75 * 20 - 40);
+  s.shout(2);
+  s.run(1);
+  const before = JSON.stringify([s.tv().star, s.tv().banner, s.pad(2).self.hereCool]);
+  s.offline.add(1);
+  s.run(50);
+  s.offline.delete(1);
+  assert.equal(JSON.stringify([s.tv().star, s.tv().banner, s.pad(2).self.hereCool]), before);
+  s.run(1);
+  assert.equal(s.tv().star.left, JSON.parse(before)[0].left - 1);
+});
+
+test("Nähe-Puls und Musik: Beginn bei 12 m, Endspurt mit 140 bpm, Trommeln nur nach der kleinsten Meterzahl", () => {
+  assert.deepEqual([40, 13, 2, 1].map(nearOf), [0, 0, 1, 1]);
+  assert(nearOf(12) > 0 && nearOf(12) < nearOf(8));
+  const s = setup(3);
+  s.toChase();
+  const v = s.tv();
+  assert.deepEqual(mood(v), { playing: true, star: false, bpm: bpmCalm, toms: 0 });
+  assert.equal(mood({ ...v, seconds: 30 }).bpm, bpmFinal);
+  assert.equal(mood({ ...v, seconds: 31 }).bpm, bpmCalm);
+  assert.equal(mood({ ...v, meters: [{ seat: 2, m: 9 }, { seat: 3, m: 20 }] }).toms, 0);
+  assert.equal(mood({ ...v, meters: [{ seat: 2, m: 1 }, { seat: 3, m: 20 }] }).toms, 1);
+  assert.equal(mood({ ...v, paused: "laeufer" }).playing, false);
+  assert.equal(mood({ ...v, phase: "result" }).playing, false);
+  // Jedes Ereignis klingt genau einmal, die erste Ansicht holt nichts nach.
+  s.shout(3);
+  let prev = v;
+  let calls = 0;
+  for (let i = 0; i < 60; i++) {
+    s.game.step();
+    const now = s.tv();
+    calls += cues(prev, now).filter((c) => c.kind === "hier" && c.slot === 1).length;
+    assert.deepEqual(cues(undefined, now), []);
+    prev = now;
+  }
+  assert.equal(calls, 1);
 });
 
 // Nur als Typprüfung: Das Secret bleibt ein Implementierungsdetail der Projektion.

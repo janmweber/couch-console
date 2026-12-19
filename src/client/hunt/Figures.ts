@@ -1,8 +1,10 @@
 // Lampionjagd: Lobbyfiguren aus Cast.ts im Rollenkostüm (Spec 3.4). Das Fell sagt nie etwas über die Rolle: Krone,
 // Lampion und Gold-Orange trägt nur der Läufer; Kappe, Umhang, Plakette und Ring in der Fängerfarbe nur die Fänger.
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { chaserLooks, runnerLook, view, type Pose } from "../../shared/hunt.ts";
 import { candidate } from "../studio/Cast.ts";
+import { starShape, trail } from "./Fx.ts";
 import type { Kit } from "./models.ts";
 import { badgeTexture, groundTexture, haloTexture } from "./textures.ts";
 
@@ -20,6 +22,9 @@ export type Motion = {
   pose: Pose;
   online: boolean;
   moving: boolean; // false bei prefers-reduced-motion
+  cheer?: boolean; // Jubel nach der Runde
+  star?: boolean; // Läufer trägt den Stern
+  final?: boolean; // Endspurt
 };
 
 // Umhang: Netz mit 5 × 6 Feldern, an den Schultern fest. Einheiten der Figur (vor dem Maßstab 0,5).
@@ -173,6 +178,16 @@ function body(k: Kit, character: number) {
           head.rotation.z = 0.25 * Math.sin(age * 11);
           lean = 0.12 * Math.sin(age * 8);
         }
+      } else if (m.cheer) {
+        // Jubel: Arme hoch und Hüpfer.
+        const hop = m.moving ? Math.abs(Math.sin(m.t * 6.5 + character)) : 0;
+        want = 0;
+        y = hip + 0.2 * hop;
+        arms.forEach((arm, i) => {
+          arm.rotation.x = -2.75;
+          arm.rotation.z = (i ? 1 : -1) * (m.moving ? 0.2 + 0.2 * Math.sin(m.t * 13) : 0.25);
+        });
+        for (const leg of legs) leg.rotation.x = 0.35 * hop;
       }
       drop += (want - drop) * ease(rate);
       tilt.rotation.set(drop, 0, lean);
@@ -211,17 +226,37 @@ export function runnerFigure(k: Kit, character: number) {
   spot.rotation.x = -Math.PI / 2;
   spot.position.y = 0.02;
   b.root.add(spot);
+  // Heller Schimmer, solange er den Stern trägt; auf der Körperachse, damit er im Zylinder bleibt.
+  const aura = plane(2 * view.ring - 0.06, haloTexture(), { blending: T.AdditiveBlending, fog: false, color: "#fff2c4" });
+  aura.position.y = 0.8;
+  aura.visible = false;
+  b.root.add(aura);
+  const sparks = trail();
+  b.root.add(sparks.mesh);
   return {
     root: b.root,
     update(m: Motion) {
       b.update(m);
       cloak.update(m);
       (halo.material as T.MeshBasicMaterial).opacity = m.moving ? 0.85 + 0.15 * Math.sin(m.t * 7) : 0.9;
+      aura.visible = !!m.star;
+      (aura.material as T.MeshBasicMaterial).opacity = m.moving ? 0.8 + 0.2 * Math.sin(m.t * 16) : 0.8;
+      if (!m.moving) sparks.clear();
+      else
+        sparks.update(m.dt, {
+          sparks: !!(m.star || m.final) && m.speed > 0.5,
+          star: !!m.star,
+          dust: m.speed > 2 && Math.abs(m.turn) > 4,
+        });
     },
-    // Vor jeder Kachel: Lichthof zur Kamera drehen.
+    // Vor jeder Kachel: Lichthof, Schimmer und Funken zur Kamera drehen.
     face(camera: T.Camera) {
       halo.quaternion.copy(b.root.quaternion).invert().multiply(camera.quaternion);
+      aura.quaternion.copy(halo.quaternion);
+      sparks.face(halo.quaternion);
     },
+    // Verschwindet der Läufer, verschwinden auch seine Funken: keine Nachspur beim Wiedererscheinen.
+    clear: sparks.clear,
   };
 }
 
@@ -252,6 +287,20 @@ export function chaserFigure(k: Kit, character: number, slot: number) {
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = 0.025;
   b.root.add(floor);
+  // Kreisende Sternchen, solange die Figur benommen ist.
+  const dizzy = new T.Mesh(
+    mergeGeometries(
+      [0, 1, 2, 3].map((i) =>
+        new T.ShapeGeometry(starShape(0.085))
+          .rotateY((i * Math.PI) / 2)
+          .translate(Math.sin((i * Math.PI) / 2) * 0.34, i % 2 ? 0.05 : 0, Math.cos((i * Math.PI) / 2) * 0.34),
+      ),
+    ),
+    new T.MeshBasicMaterial({ color: "#fff3dc", side: T.DoubleSide }),
+  );
+  dizzy.position.y = 1.62;
+  dizzy.visible = false;
+  b.root.add(dizzy);
   // Getrennt: grau und halbtransparent, Farbring blass.
   const grey = new T.MeshLambertMaterial({ color: "#8b8798", transparent: true, opacity: 0.4, depthWrite: false });
   const meshes: T.Mesh[] = [];
@@ -268,6 +317,8 @@ export function chaserFigure(k: Kit, character: number, slot: number) {
       }
       b.update(m);
       cloak.update(m);
+      dizzy.visible = m.pose === "stun" && m.online;
+      dizzy.rotation.y = m.moving ? m.t * 5 : 0.4;
       const a = cloak.spread * 1.1;
       plate.position.set(0, 1.7 - 0.36 * Math.cos(a), -0.35 - 0.36 * Math.sin(a));
       plate.rotation.set(-a, Math.PI, 0, "YXZ");

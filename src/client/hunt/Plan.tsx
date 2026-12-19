@@ -8,12 +8,14 @@ import {
   grid,
   layout,
   opaque,
+  star,
   tile,
   width,
   zoneOf,
   zones,
   type Chaser,
   type HuntArena,
+  type StarState,
   type Zone,
 } from "../../shared/hunt.ts";
 import { marks } from "./marks.ts";
@@ -85,6 +87,7 @@ export function Plan({
   self,
   route,
   gates = false,
+  shine,
   mode,
   className = "",
 }: {
@@ -93,6 +96,7 @@ export function Plan({
   self?: { x: number; z: number; yaw: number };
   route?: { x: number; z: number }[];
   gates?: boolean; // Gatter noch geschlossen
+  shine?: StarState; // Lampion-Stern in der Mitte
   mode: "phone" | "thumb" | "tv";
   className?: string;
 }) {
@@ -108,6 +112,12 @@ export function Plan({
       aria-label={"Karte " + grid(arena).def.name}
     >
       <Ground arena={arena} gates={gates} />
+      {shine && (shine.state === "soon" || shine.state === "on") && (
+        <g className={"hu-star " + shine.state} transform={`translate(${star.x} ${star.z})`}>
+          <circle r={star.reach} />
+          <Glyph mark="★" size={2} />
+        </g>
+      )}
       {!gates &&
         !route &&
         chasers.map((c) =>

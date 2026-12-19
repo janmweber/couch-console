@@ -62,18 +62,23 @@ Zum Test am Rechner den Beitrittslink in einem zweiten Fenster im Querformat öf
 
 Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die übrigen zu. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Ohne WebGL erscheint statt der 3D-Ansicht ein einfacher Radar. Die Handys brauchen keine 3D-Unterstützung und werden am besten quer gehalten.
 
-1. Am Laptop **Lampionjagd** wählen. Auf der Startkarte legt ihr fest, wer davonläuft (oder **Zufall**), wer bei mehr als fünf Personen mitspielt und ob die Jagd 2:00 oder 2:30 Minuten dauert. Gespielt wird im **Lampion-Garten**.
+1. Am Laptop **Lampionjagd** wählen. Auf der Startkarte legt ihr fest, wer davonläuft (oder **Zufall**), wer bei mehr als fünf Personen mitspielt und ob die Jagd 2:00 oder 2:30 Minuten dauert und ob es im Endspurt Zonen-Hinweise gibt. Gespielt wird im **Lampion-Garten**.
 2. **Jagd beginnen** gibt dem Läufer acht Sekunden Vorsprung. Die Fänger warten so lange im Pavillon hinter geschlossenen Gattern. Der Läufer trägt Lampion, Krone und goldenen Umhang. Nur er sieht eine Karte, und zwar auf seinem Handy: mit der eigenen Position, allen Fängern und ihren Blickfeldern. Oben ist Norden. **Abblenden** verdunkelt die Karte gegen neugierige Nachbarn.
 3. Die Fänger tragen Kappe und Umhang in ihrer Farbe mit eigenem Symbol. Jeder schaut am Fernseher auf seine Kachel. Links auf dem Handy sitzt der Stick: hoch laufen, seitlich lenken, zurück für eine schnelle Kehrtwende.
 4. Eine Karte haben die Fänger nicht. Ihnen helfen die Farben an Boden, Wandstreifen und Wegweisern (Rot, Gelb, Grün, Blau und Mitte), die vier Wahrzeichen und die Meterzahl. Diese sagt, wie weit der Läufer weg ist, aber nie, wo er steckt. Ruft euch zu, was ihr seht!
 5. Wer den Läufer berührt, fängt ihn. Der **Hechtsprung** reicht weiter, fliegt aber nur geradeaus. Ein Fehlsprung oder ein Aufprall an der Wand kostet 0,9 Sekunden. Springt ein Fänger in einen anderen, prallen beide ab.
-6. Läuft die Zeit ab, ist der Läufer entkommen. Danach zeigt der Fernseher seinen ganzen Weg. Punkte: 3 für jeden Fänger bei einem Fang und 2 extra für den, der ihn erwischt hat. Der Läufer bekommt 1 Punkt je volle 20 Sekunden und 3 extra fürs Entkommen. **Revanche mit neuem Läufer** schlägt die nächste Person vor.
+6. **HIER!** auf dem Fänger-Handy meldet die eigene Zone zwei Sekunden lang groß am Fernseher, danach ist der Ruf vier Sekunden gesperrt. Ein Leuchten am Handyrand schlägt schneller, je näher der Läufer ist. Wo der Browser es kann, vibriert das Handy dazu (abschaltbar).
+7. Zur Halbzeit erscheint in der Mitte für höchstens 25 Sekunden der **Lampion-Stern**. Nur der Läufer kann ihn holen: Er ist dann sechs Sekunden lang schneller und unverwundbar, und wer ihn berührt, prallt benommen ab. Der Fernseher warnt alle mit „DER LÄUFER HAT DEN STERN!“.
+8. Die letzten 30 Sekunden sind der **Endspurt** mit schnellerer Musik. Bei 30, 20 und 10 Sekunden zeigt der Fernseher kurz die Zone des Läufers. Im Spiel eins gegen eins läutet zusätzlich vorher alle 15 Sekunden die Zonen-Glocke. Das Handy des Läufers warnt jeweils drei Sekunden vorher.
+9. Ein Fang läuft noch einmal in Zeitlupe, danach zeigt der Fernseher den ganzen Weg des Läufers. Läuft die Zeit ab, ist er entkommen. Punkte: 3 für jeden Fänger bei einem Fang und 2 extra für den, der ihn erwischt hat. Der Läufer bekommt 1 Punkt je volle 20 Sekunden, 1 für den Stern und 3 extra fürs Entkommen. **Revanche mit neuem Läufer** schlägt die nächste Person vor.
 
 Je mehr Fänger mitspielen, desto schneller läuft der Läufer und desto langsamer sind die Fänger. Trennt sich ein Fänger, bleibt seine Figur stehen und die Jagd geht weiter. Fehlt der Läufer oder der Fernseher, pausiert die Runde. Der Gastgeber kann sie dann auch abbrechen, ohne Punkte.
 
 Der Server rechnet mit 20 festen Schritten pro Sekunde und sendet jeder Rolle eine eigene Ansicht. Die Handys der Fänger und Zuschauer erhalten die Position des Läufers nie. Der Fernseher erhält sie nur, solange ihn mindestens eine Fängerfigur wirklich sehen kann, und zeigt ihn auch dann nur in deren Kachel. An Wandkanten wird die Figur genau dort abgeschnitten, wo der Fänger sie nicht mehr sehen könnte.
 
-Dies ist Meilenstein 1 der Spezifikation `docs/lampionjagd-chase-spec.md`. Weitere Arenen, Lampionstern, Zurufe, Ton und die Wiederholung des Fangs folgen.
+Musik und Klänge kommen nur aus dem Fernseher und werden im Browser erzeugt. **Ton an/aus** schaltet sie stumm. Verlangt das Betriebssystem reduzierte Bewegung, entfallen Zeitlupe, Funken und Wackeln.
+
+Umgesetzt sind die Meilensteine 1 und 2 der Spezifikation `docs/lampionjagd-chase-spec.md`. Weitere Arenen und die Serie mit wechselndem Läufer folgen.
 
 ## Quizduell
 
@@ -212,6 +217,20 @@ In der Cloud mit Node.js 24 bestanden:
 - Schätzspieltests für Gleichstand, leere Runden, ungültige und doppelte Eingaben, verdeckte Tipps und Wertung. Zwei simulierte Handys spielten in Chromium alle fünf Runden mit Neuladen nach der Abgabe, Endstand und Start einer Revanche.
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
+
+### Abnahme der Lampionjagd (Meilenstein 2)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (304 Tests) bestanden.
+- Die Regeltests decken zusätzlich den Zeitplan des Sterns, Tempo, Unverwundbarkeit und Abprall, die Abklingzeit von „HIER!“, die Zonen-Hinweise bei 30, 20 und 10 Sekunden, die Zonen-Glocke und die Aufzeichnung für die Zeitlupe ab.
+- `tests/hunt-leak.test.ts` prüft auch die neuen Felder: Hinweise nennen nur die Zone, die Aufzeichnung des Fangs geht erst nach dem Ende und nur an den Fernseher, und jeder Klang lässt sich allein aus der Fernseheransicht ableiten.
+- In Chrome headless je eine Jagd mit einem bis vier Fängern gespielt, gesteuert über die Oberfläche, mit Stern, Abprall, Rufen, Zonen-Hinweisen, Endspurt und Fang mit Zeitlupe. Dazu je ein Durchlauf mit reduzierter Bewegung (keine Zeitlupe) und ohne WebGL (Radar).
+- Nach der Rückkehr zur Spielauswahl lagen 0 Geometrien und 0 Texturen im Grafikspeicher. Der Audiokontext war geschlossen, und es entstanden keine neuen Klänge. Mit WebGL gab es keine Konsolenfehler.
+- Pixelvergleich mit Funken, Stern-Leuchten und Endspurt: In 40 verdeckten Lagen, in denen die Kamera den Läufer sehen könnte, änderte sich kein Pixel. Vier Kontrollbilder mit sichtbarem Läufer unterschieden sich deutlich.
+- Handy-Ansichten bei 390 × 844, 360 × 640, 844 × 390 und 667 × 375: Alle Bedienelemente liegen im Bild.
+- Die Bildrate lag in Chrome headless bei 59 bis 60 Bildern pro Sekunde, auch mit vier Kacheln.
+- Offen: Klangeindruck und Lautstärke am Fernseher sowie Vibration und Randleuchten auf echten Android- und iOS-Geräten.
 
 ### Abnahme der Lampionjagd (Meilenstein 1)
 

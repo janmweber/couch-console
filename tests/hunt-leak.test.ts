@@ -1,7 +1,9 @@
-// Lampionjagd: Zero-Leak-Grundtest (Spec Kapitel 4, M1): Beweis 1 (Sichtbarkeit) und Beweis 5 (Schema), dazu die
-// Frequenzregel und die Nichtinterferenz der Handys. Der vollständige Beweis folgt mit Meilenstein 4.
+// Lampionjagd: Zero-Leak-Grundtest (Spec Kapitel 4, M1 und M2): Beweis 1 (Sichtbarkeit) und Beweis 5 (Schema), dazu die
+// Frequenzregel, die Nichtinterferenz der Handys und die Felder aus Meilenstein 2 (Stern, Ruf, Zonen-Hinweise, Zeitlupe,
+// Klänge). Der vollständige Beweis folgt mit Meilenstein 4.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { cues, mood } from "../src/client/hunt/cues.ts";
 import {
   briefTicks,
   distEvery,
@@ -12,6 +14,7 @@ import {
   type HuntChaserView,
   type HuntHostView,
   type HuntRunnerView,
+  type HuntWatchView,
 } from "../src/shared/hunt.ts";
 import { Hunt } from "../src/server/hunt.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
@@ -25,7 +28,8 @@ const base = {
 const open = {
   ...base,
   chasers: { seat: 1, slot: 1, x: 1, z: 1, yaw: 1, speed: 1, pose: 1, zone: 1, online: 1 },
-  events: { id: 1, tick: 1, kind: 1, seat: 1 },
+  events: { id: 1, tick: 1, kind: 1, seat: 1, zone: 1 },
+  banner: { text: 1, ticks: 1 },
   watchers: 1,
   setup: { runner: 1, random: 1, seconds: 1, manual: 1, rotation: 1, hints: 1 },
   board: { seat: 1, points: 1, round: 1 },
@@ -33,7 +37,12 @@ const open = {
   reveal: { x: 1, z: 1 },
 };
 const schema = {
-  host: { ...open, runner: { x: 1, z: 1, yaw: 1, speed: 1, pose: 1, by: 1 }, meters: { seat: 1, m: 1 } },
+  host: {
+    ...open,
+    runner: { x: 1, z: 1, yaw: 1, speed: 1, pose: 1, by: 1 },
+    meters: { seat: 1, m: 1 },
+    replay: { runner: 1, chasers: { seat: 1, at: 1 } },
+  },
   watch: open,
   runner: { ...open, self: { x: 1, z: 1, yaw: 1 } },
   chaser: {
@@ -53,15 +62,22 @@ function conforms(value: unknown, shape: Shape | number | undefined, path: strin
 }
 const wire = (v: unknown) => JSON.parse(JSON.stringify(v));
 
-type Run = { f: number; team: number; prey: number; still?: boolean };
+type Run = {
+  f: number;
+  team: number;
+  prey: number;
+  still?: boolean;
+  hints?: boolean;
+  star?: boolean; // Läufer steuert ab der Halbzeit zur Mitte
+};
 // Eine Runde mit zufälligen Wegen; jeder Takt wird über `look` geprüft. Sitz 1 läuft, 2..f+1 jagen, der letzte schaut zu.
-function simulate({ f, team, prey, still }: Run, look: (s: { game: Hunt; offline: Set<number>; frames: number }) => void) {
+function simulate({ f, team, prey, still, hints, star }: Run, look: (s: { game: Hunt; offline: Set<number>; frames: number }) => void) {
   const seats = Array.from({ length: f }, (_, i) => i + 2);
   const people = Array.from({ length: f + 2 }, (_, i) => ({ seat: i + 1, name: "S" + (i + 1), character: i % 8 }));
   const offline = new Set<number>();
   const count = { frames: 0 };
   const game = new Hunt(people.slice(0, f + 1), () => count.frames++, (s) => !offline.has(s), {
-    runner: 1, timer: false, rng: seeded(prey), seconds: 120, manual: true,
+    runner: 1, timer: false, rng: seeded(prey), seconds: 120, manual: true, hints,
   }, [f + 2], () => people);
   game.command(0, game.id, 1, { type: "begin" });
   const hunt = seeded(team),
@@ -74,6 +90,7 @@ function simulate({ f, team, prey, still }: Run, look: (s: { game: Hunt; offline
       const a = aims.get(seat);
       if (a) game.stick(seat, game.id, 1, a[0], a[1]);
       if (hunt.int(50) === 0) game.command(seat, game.id, 1, { type: "leap" });
+      if (hunt.int(90) === 0) game.command(seat, game.id, 1, { type: "here" });
       if (!still && hunt.int(600) === 0) offline.has(seat) ? offline.delete(seat) : offline.add(seat);
     }
     if (flee.int(16) === 0) {
@@ -82,8 +99,14 @@ function simulate({ f, team, prey, still }: Run, look: (s: { game: Hunt; offline
     }
     const a = aims.get(1);
     if (a) game.stick(1, game.id, 1, a[0], a[1]);
+    if (star && game.star.state === "on") {
+      const me = (game.view(1) as HuntRunnerView).self!;
+      const d = Math.hypot(16 - me.x, 11 - me.z);
+      game.stick(1, game.id, 1, (16 - me.x) / d, (11 - me.z) / d);
+    }
     game.stick(1, game.id, 1, 5, 5); // Ungültiges bleibt folgenlos
     game.command(1, game.id, 1, { type: "leap" });
+    game.command(1, game.id, 1, { type: "here" });
     assert.equal(count.frames, before, "Eingaben erzeugen keinen Frame");
     game.step();
     assert.equal(count.frames, before + 1, "genau ein Frame je Takt");
@@ -165,8 +188,11 @@ test("Schema: Whitelist je Rolle, Meter nur beim Host und beim Eigentümer, Erei
 test("Handys hängen nicht vom Läufer ab: andere Wege, bytegleiche Fänger- (ohne Meter) und Zuschauer-Payloads", () => {
   const record = (prey: number) => {
     const out: { chasers: string; watch: string; m: string; seen: boolean }[] = [];
-    simulate({ f: 2, team: 3, prey, still: true }, ({ game }) => {
-      if (game.phase !== "chase" && game.phase !== "brief") return;
+    let taken = false;
+    simulate({ f: 2, team: 3, prey, still: true, hints: false }, ({ game }) => {
+      // Ab einer Stern-Aufnahme dürfen sich die Läufe unterscheiden: Sie ist bewusst öffentlich (Spec 1.7).
+      taken ||= game.star.state === "held";
+      if (taken || (game.phase !== "chase" && game.phase !== "brief")) return;
       const pads = [2, 3].map((s) => wire(game.view(s)) as HuntChaserView);
       const m = pads.map((p) => p.self.meters).join();
       for (const p of pads) delete p.self.meters;
@@ -188,4 +214,112 @@ test("Handys hängen nicht vom Läufer ab: andere Wege, bytegleiche Fänger- (oh
     if (a[i].seen !== b[i].seen) seen++;
   }
   assert(differs > 50 && seen > 0, `die Läufe unterscheiden sich wirklich: ${differs} Takte, ${seen} mit anderer Sicht`);
+});
+
+const plainHost = (g: HuntHostView) => {
+  const { runner, meters: m, ...rest } = wire(g);
+  return rest;
+};
+
+test("Host: Stern, Ruf und Ansagen sind ohne Sicht, Kontakt und Aufnahme bytegleich bei verschiedenen Läuferwegen", () => {
+  const record = (prey: number) => {
+    const out: { open: string; seen: boolean; stars: string }[] = [];
+    let free = true;
+    simulate({ f: 2, team: 9, prey, still: true, hints: false }, ({ game }) => {
+      const g = game.view(0) as HuntHostView;
+      if (g.star.state === "held" || g.phase === "result") free = false;
+      if (free) out.push({ open: JSON.stringify(plainHost(g)).replaceAll(g.id, "ID"), seen: !!g.runner, stars: g.star.state });
+    });
+    return out;
+  };
+  let compared = 0,
+    starred = 0,
+    called = 0;
+  for (const [x, y] of [[1, 2], [3, 4], [5, 6], [7, 8]]) {
+    const a = record(x),
+      b = record(y);
+    for (let i = 0; i < Math.min(a.length, b.length); i++) {
+      assert.equal(a[i].open, b[i].open, "Takt " + i);
+      compared++;
+      if (a[i].stars === "soon" || a[i].stars === "on") starred++;
+      if (a[i].open.includes('"hier"')) called++;
+    }
+  }
+  assert(compared > 1000 && starred > 50 && called > 100, [compared, starred, called].join());
+});
+
+test("M2-Felder: Zone nur im Zonen-Hinweis, Ruf nennt die eigene Zone, Zeitlupe erst nach dem Fang und nur am Host", () => {
+  const count = { zone: 0, hier: 0, abprall: 0, held: 0, replay: 0 };
+  for (const f of [1, 2, 3])
+    for (const prey of [2, 11, 17, 23]) {
+      let last = 0;
+      const game = simulate({ f, team: prey * 3, prey, star: true }, ({ game }) => {
+        const host = wire(game.view(0)) as HuntHostView;
+        const chaserPads = host.chasers.map((c) => wire(game.view(c.seat)) as HuntChaserView);
+        // Fänger-Handys erfahren weder Ereignisse noch Ansagen.
+        for (const p of chaserPads) assert(!("events" in p) && !("banner" in p) && !("replay" in p) && !("runner" in p));
+        if (host.phase === "brief" || host.phase === "chase")
+          for (let seat = 0; seat <= f + 2; seat++) assert(!/"(replay|reveal)"/.test(JSON.stringify(game.view(seat))), "zu früh");
+        if (host.star.state === "held") count.held++;
+        for (const e of host.events) {
+          if (e.id <= last) continue;
+          last = e.id;
+          for (const key of Object.keys(e)) assert(["id", "tick", "kind", "seat", "zone"].includes(key));
+          assert.notEqual(e.seat, 1, "Ereignisse nennen nie den Läufer");
+          if (e.kind === "zone") {
+            count.zone++;
+            assert.equal(e.seat, undefined);
+          } else if (e.kind === "hier") {
+            count.hier++;
+            assert.equal(e.zone, host.chasers.find((c) => c.seat === e.seat)!.zone);
+          } else assert.equal(e.zone, undefined, e.kind);
+          if (e.kind === "abprall") count.abprall++;
+        }
+      });
+      if (game.outcome !== "gefangen") continue;
+      const host = wire(game.view(0)) as HuntHostView;
+      count.replay++;
+      conforms(host, schema.host, "host");
+      assert(host.replay!.runner.length <= 24 * 3 && host.replay!.runner.length % 3 === 0);
+      for (let seat = 1; seat <= f + 2; seat++) assert(!("replay" in wire(game.view(seat))), "Zeitlupe nur am Host");
+    }
+  assert(Object.values(count).every((n) => n > 0), JSON.stringify(count));
+});
+
+test("Klänge: Schritte des Läufers nur bei gesendeter Position, alles andere unabhängig vom verborgenen Läufer", () => {
+  let hidden = 0,
+    steps = 0,
+    total = 0;
+  for (const prey of [1, 4, 6, 8]) {
+    let prev: HuntHostView | undefined;
+    simulate({ f: 2, team: prey, prey, star: true }, ({ game }) => {
+      const g = wire(game.view(0)) as HuntHostView;
+      const list = cues(prev, g);
+      total += list.length;
+      const step = list.some((c) => c.kind === "laeuferschritt");
+      if (step) steps++;
+      if (!g.runner) {
+        hidden++;
+        assert(!step, "Schritte eines unsichtbaren Läufers");
+      }
+      // Ohne die Läuferposition ändert sich nur sein eigener Schritt, nie ein anderer Klang oder die Musik.
+      const blind = { ...g };
+      delete blind.runner;
+      assert.deepEqual(cues(prev, blind), list.filter((c) => c.kind !== "laeuferschritt"));
+      assert.deepEqual(mood(blind), mood(g));
+      prev = g;
+    });
+  }
+  assert(hidden > 300 && steps > 20 && total > 500, [hidden, steps, total].join());
+});
+
+test("Zuschauer sehen Stern und Ansagen, aber weder Läufer noch Meter", () => {
+  let stars = 0;
+  simulate({ f: 2, team: 5, prey: 4, star: true }, ({ game }) => {
+    const w = wire(game.view(4)) as HuntWatchView;
+    assert.equal(w.role, "watch");
+    assert(!("runner" in w) && !("meters" in w) && !("self" in w) && !("replay" in w));
+    if (w.star.state !== "none") stars++;
+  });
+  assert(stars > 0);
 });

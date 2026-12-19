@@ -1,4 +1,4 @@
-// Lampionjagd: server-autoritative Simulation (Spec docs/lampionjagd-chase-spec.md, Meilenstein 1).
+// Lampionjagd: server-autoritative Simulation (Spec docs/lampionjagd-chase-spec.md, Meilenstein 2).
 // Der Läufer-Zustand liegt ausschließlich in #secret und verlässt den Server nur über huntView.ts.
 // In brief und chase gibt es genau ein notify() pro Takt am Takt-Ende; Kommandos senden nie selbst.
 import { randomUUID } from "node:crypto";
@@ -15,13 +15,17 @@ import {
   distEvery,
   durations,
   eventTicks,
+  finalSeconds,
   grid,
+  here,
+  hintSeconds,
   leap,
   mapKeys,
   maxEvents,
   maxPlayers,
   meters,
   opaque,
+  replayTicks,
   resultTicks,
   returnShield,
   revealEvery,
@@ -31,9 +35,11 @@ import {
   sees,
   solidFor,
   staleTicks,
+  star,
   touch,
   tps,
   width,
+  zoneOf,
   type HuntArena,
   type HuntEvent,
   type HuntGrid,
@@ -42,6 +48,8 @@ import {
   type Outcome,
   type Pose,
   type Solid,
+  type StarState,
+  type Zone,
 } from "../shared/hunt.ts";
 import { move, turn } from "./mansionPhysics.ts";
 import { projectChaser, projectHost, projectRunner, projectWatch, type Secret } from "./huntView.ts";
@@ -68,6 +76,9 @@ type ChaserState = {
   side: number; // festgehaltene Drehseite der Kehrtwende, 0 = keine
   want: boolean; // Sprungdruck dieses Takts
   buffered: boolean; // Druck kurz vor Ende der Erholung
+  acted: boolean; // hat in diesem Takt schon eine Aktion (Sprungdruck) verbraucht
+  call: boolean; // „HIER!“ gedrückt
+  cool: number; // Restticks bis zum nächsten „HIER!“
   shield: number; // Restticks, in denen ein Rückkehrer nicht fängt
   meters?: number;
   stick: Stick;
@@ -78,6 +89,7 @@ export type HuntOptions = {
   arena?: HuntArena;
   seconds?: number;
   manual?: boolean; // Dauer vom Host gewählt
+  hints?: boolean; // Zonen-Hinweise im Endspurt (Vorgabe an)
   rng?: Rng;
   timer?: boolean; // false: kein eigener Takt (Tests rufen step() selbst auf)
 };
@@ -127,7 +139,7 @@ export class Hunt {
   readonly pool = new Map<number, Member>();
   members: Member[];
   readonly gain = new Map<number, number>();
-  setup: { runner: number; random: boolean; seconds: number; manual: boolean };
+  setup: { runner: number; random: boolean; seconds: number; manual: boolean; hints: boolean };
   runner: number;
   tick = 0;
   left = 0;
@@ -135,6 +147,9 @@ export class Hunt {
   chasers: ChaserState[] = [];
   seen?: { x: number; z: number; yaw: number; speed: number; by: number[] }; // nur in Takten mit Sicht gesetzt
   events: HuntEvent[] = [];
+  banner?: { text: string; ticks: number };
+  star: StarState = { state: "none", left: 0 };
+  private starred = false; // Läufer hat den Stern geholt
   outcome?: Outcome;
   caught?: number;
   ready = false;
@@ -183,6 +198,7 @@ export class Hunt {
       random: false,
       seconds: manual ? options.seconds! : defaultSeconds(false),
       manual,
+      hints: options.hints !== false,
     };
     this.prepare();
   }
@@ -210,6 +226,12 @@ export class Hunt {
   // Weg der Runde: erst ab der Auflösung öffentlich.
   reveal() {
     return this.phase === "result" || this.phase === "finished" ? this.#secret?.route : undefined;
+  }
+  // Letzte Takte vor dem Fang, nur für die Zeitlupe am TV und erst ab der Auflösung.
+  replay() {
+    return (this.phase === "result" || this.phase === "finished") && this.outcome === "gefangen"
+      ? this.#secret?.trail
+      : undefined;
   }
   leavable() {
     return this.phase === "setup" || this.phase === "finished" || (this.phase === "result" && this.ready);
@@ -264,6 +286,9 @@ export class Hunt {
                 side: 0,
                 want: false,
                 buffered: false,
+                acted: false,
+                call: false,
+                cool: 0,
                 shield: 0,
                 stick: still(),
               };
@@ -271,6 +296,9 @@ export class Hunt {
     this.elapsed = this.away = this.left = 0;
     this.seen = undefined;
     this.events = [];
+    this.banner = undefined;
+    this.star = { state: "none", left: 0 };
+    this.starred = false;
     this.outcome = undefined;
     this.caught = undefined;
     this.ready = false;
@@ -290,9 +318,11 @@ export class Hunt {
     if (!cmd || typeof cmd !== "object") return;
     const c = cmd as Record<string, unknown>;
     if (seat === 0) return this.hostCommand(c);
-    if (this.paused || this.phase !== "chase" || c.type !== "leap") return;
+    if (this.paused || this.phase !== "chase" || (c.type !== "leap" && c.type !== "here")) return;
     const h = this.chasers.find((x) => x.seat === seat);
-    if (h) h.want = true;
+    if (!h) return;
+    if (c.type === "leap") h.want = true;
+    else if (h.cool <= 0) h.call = true; // während der Abklingzeit verfällt der Druck
   }
 
   // Stick: x nach rechts, y nach unten. Läufer absolut (oben = Norden = −z), Fänger relativ zur Blickrichtung.
@@ -321,7 +351,8 @@ export class Hunt {
       else if (c.type === "seconds" && (durations as readonly unknown[]).includes(c.seconds)) {
         this.setup.seconds = c.seconds as number;
         this.setup.manual = true;
-      } else if (c.type === "watch" && this.bench(c.seat, c.on)) {
+      } else if (c.type === "hints" && typeof c.on === "boolean") this.setup.hints = c.on;
+      else if (c.type === "watch" && this.bench(c.seat, c.on)) {
         // Besetzung geändert.
       } else if (c.type === "begin") return this.begin();
       else return;
@@ -357,6 +388,7 @@ export class Hunt {
     this.phase = "brief";
     this.prepare();
     this.left = briefTicks;
+    this.star = { state: "none", left: this.half };
     // Genau ein Zufallswurf für den Startplatz, danach braucht die Runde keinen Zufall mehr (Spec 2.6.7).
     const start = this.grid.starts[this.rng.int(this.grid.starts.length)];
     const x = start.col + 0.5,
@@ -371,6 +403,7 @@ export class Hunt {
       wall: false,
       stick: still(),
       route: [{ x, z }],
+      trail: { runner: [], chasers: this.chasers.map((h) => ({ seat: h.seat, at: [] })) },
     };
     if (this.useTimer && !this.timer) {
       this.origin = performance.now();
@@ -403,7 +436,7 @@ export class Hunt {
         if (this.#secret) this.#secret.stick = still();
         for (const h of this.chasers) {
           h.stick = still();
-          h.want = false;
+          h.want = h.call = false;
         }
       }
       if (before !== this.paused || (this.paused === "laeufer" && this.away % tps === 0)) this.notify();
@@ -430,6 +463,7 @@ export class Hunt {
       if (--this.left <= 0) this.startChase();
     } else this.chase();
     this.events = this.events.filter((e) => this.tick - e.tick < eventTicks);
+    if (this.banner && --this.banner.ticks <= 0) this.banner = undefined;
     this.unsent = false;
     this.notify();
   }
@@ -447,7 +481,12 @@ export class Hunt {
     this.elapsed++;
     for (const h of this.chasers) this.moveChaser(h); // 4.
     this.separate(); // 5.
-    const catcher = this.catcher(); // 7.
+    this.calls();
+    this.shine(); // 6.
+    // 7. Mit Stern ist der Läufer unverwundbar: Wer ihn berührt, prallt ab.
+    const held = this.star.state === "held";
+    if (held) this.repel();
+    const catcher = held ? undefined : this.catcher();
     for (const h of this.chasers) {
       if (h.bounce) {
         // Rückprall erst jetzt: Der letzte Flugtakt zählt am Aufprallpunkt.
@@ -461,11 +500,100 @@ export class Hunt {
       }
     }
     this.observe(); // 8.
+    this.hint();
     this.record(); // 9.
     // 10. Ein Fang im selben Takt zählt vor dem Zeitablauf.
     this.left--;
     if (catcher !== undefined) this.end("gefangen", catcher);
     else if (this.left <= 0) this.end("entkommen");
+  }
+
+  // Takte bis zum Erscheinen des Sterns: halbe Rundendauer.
+  private get half() {
+    return (this.setup.seconds * tps) / 2;
+  }
+
+  // 6. Stern: Erscheinen und Verschwinden hängen nur von der Uhr ab, allein die Aufnahme von der Läuferposition.
+  private shine() {
+    const s = this.star;
+    const since = this.elapsed - this.half;
+    if (s.state === "held") {
+      if (--s.left > 0) return;
+      this.star = { state: "gone", left: 0 };
+      this.event("sternende");
+      this.say("STERN VORBEI!", 2 * tps);
+      return;
+    }
+    if (s.state === "gone") return;
+    if (since < 0) {
+      if (since === -star.soon) this.say("Gleich erscheint der Stern!", star.soon);
+      this.star = { state: -since <= star.soon ? "soon" : "none", left: -since };
+      return;
+    }
+    if (since >= star.stay) {
+      this.star = { state: "gone", left: 0 };
+      this.event("sternende");
+      this.say("Der Stern ist verschwunden.", 2 * tps);
+      return;
+    }
+    if (since === 0) {
+      this.event("stern");
+      this.say("Der Stern ist da! In der Mitte!", 3 * tps);
+    }
+    this.star = { state: "on", left: star.stay - since };
+    const me = this.#secret!;
+    if (Math.hypot(me.x - star.x, me.z - star.z) >= star.reach) return;
+    this.star = { state: "held", left: star.ticks };
+    this.starred = true;
+    this.event("sternfang");
+    this.say("DER LÄUFER HAT DEN STERN! AUSWEICHEN!", star.ticks);
+  }
+
+  // Abprall am Stern-Läufer: 1,0 m zurück und 1,0 s benommen (Spec 1.7).
+  private repel() {
+    const s = this.#secret!;
+    for (const h of this.chasers) {
+      if (!this.touching(h)) continue;
+      const d = Math.hypot(h.x - s.x, h.z - s.z);
+      const ux = d > 1e-6 ? (h.x - s.x) / d : -Math.cos(h.yaw),
+        uz = d > 1e-6 ? (h.z - s.z) / d : -Math.sin(h.yaw);
+      const to = move(h.x, h.z, ux * star.push, uz * star.push, body, this.walk);
+      h.x = to.x;
+      h.z = to.z;
+      h.pose = "stun";
+      h.left = star.stun;
+      h.bounce = false;
+      h.buffered = false;
+      this.event("abprall", h.seat);
+    }
+  }
+
+  // „HIER!“: Der Fänger meldet am TV die Zone, in der er selbst steht (Spec 1.8).
+  private calls() {
+    for (const h of this.chasers) {
+      if (h.cool > 0) h.cool--;
+      if (!h.call || h.acted) continue; // je Takt höchstens eine Aktion: Der Ruf wartet auf den nächsten
+      h.call = false;
+      if (!this.online(h.seat)) continue;
+      h.cool = here.cool;
+      this.event("hier", h.seat, zoneOf(h.x, h.z));
+    }
+  }
+
+  // Zonen-Hinweis und Endspurt allein nach der Uhr. Genannt wird nur die Zone, nie eine Koordinate.
+  private hint() {
+    const rest = (this.left - 1) / tps; // Restzeit am Ende dieses Takts
+    if (rest === finalSeconds) {
+      this.event("endspurt");
+      if (this.star.state !== "held") this.say("ENDSPURT!", 2 * tps);
+    }
+    if (!hintSeconds(this.setup.seconds, this.chasers.length, this.setup.hints).includes(rest)) return;
+    const s = this.#secret!;
+    this.event("zone", undefined, zoneOf(round3(s.x), round3(s.z)));
+  }
+
+  private say(text: string, ticks: number) {
+    this.banner = { text, ticks: ticks + 1 }; // gealtert wird schon am Ende dieses Takts
   }
 
   private moveRunner() {
@@ -480,7 +608,7 @@ export class Hunt {
     const k = throttle(m, runnerRules.dead, runnerRules.full);
     if (k <= 0) return;
     s.yaw = Math.atan2(y, x);
-    const v = (scale(this.chasers.length).runner * k) / tps;
+    const v = (scale(this.chasers.length).runner * (this.star.state === "held" ? star.speed : 1) * k) / tps;
     this.walkBy(s, (x / m) * v, (y / m) * v);
   }
 
@@ -501,11 +629,12 @@ export class Hunt {
     h.speed = 0;
     h.bounce = false;
     const want = h.want;
+    h.acted = want;
     h.want = false;
     if (!this.online(h.seat)) {
       // Getrennt: Die Figur friert ein. Nach der Rückkehr fängt sie erst nach 1 s wieder.
       h.stick = still();
-      h.buffered = false;
+      h.buffered = h.call = false;
       h.shield = returnShield;
       return;
     }
@@ -594,15 +723,18 @@ export class Hunt {
 
   // 7. Wer fängt? Kleinster Abstand zählt, bei Gleichstand der kleinere Sitz. Nie durch eine Mauerecke.
   private catcher() {
-    const s = this.#secret!;
     let best: { seat: number; d: number } | undefined;
     for (const h of this.chasers) {
-      if (h.reach <= 0) continue;
-      const c = closest(h, s);
-      if (c.d >= h.reach || (best && best.d <= c.d)) continue;
-      if (clearLine(c.a.x, c.a.z, c.b.x, c.b.z, this.light)) best = { seat: h.seat, d: c.d };
+      const c = this.touching(h);
+      if (c && (!best || c.d < best.d)) best = { seat: h.seat, d: c.d };
     }
     return best?.seat;
+  }
+  // Kleinster Abstand zum Läufer in diesem Takt, sofern er im Fangradius und ohne Mauer dazwischen liegt.
+  private touching(h: ChaserState) {
+    if (h.reach <= 0) return undefined;
+    const c = closest(h, this.#secret!);
+    return c.d < h.reach && clearLine(c.a.x, c.a.z, c.b.x, c.b.z, this.light) ? c : undefined;
   }
 
   // 8. Sichtbarkeit je Fänger und Meterzahl. Gerechnet wird mit den gerundeten Werten, die auch gesendet werden:
@@ -619,14 +751,21 @@ export class Hunt {
       else if (this.elapsed % distEvery === 0) h.meters = meters(Math.hypot(round3(h.x) - p.x, round3(h.z) - p.z));
   }
 
-  // 9. Route für die Auflösung.
+  // 9. Route für die Auflösung und die letzten 24 Takte für die Zeitlupe.
   private record() {
     const s = this.#secret!;
     if (this.tick % revealEvery === 0) s.route.push({ x: s.x, z: s.z });
+    if (this.phase !== "chase") return;
+    const keep = (list: number[], p: { x: number; z: number; yaw: number }) => {
+      list.push(round3(p.x), round3(p.z), round3(p.yaw));
+      if (list.length > replayTicks * 3) list.splice(0, 3);
+    };
+    keep(s.trail.runner, s);
+    this.chasers.forEach((h, i) => keep(s.trail.chasers[i].at, h));
   }
 
-  private event(kind: HuntEvent["kind"], seat?: number) {
-    this.events.push({ id: ++this.eventId, tick: this.tick, kind, seat });
+  private event(kind: HuntEvent["kind"], seat?: number, zone?: Zone) {
+    this.events.push({ id: ++this.eventId, tick: this.tick, kind, seat, zone });
     if (this.events.length > maxEvents) this.events.shift();
   }
 
@@ -640,15 +779,17 @@ export class Hunt {
     this.settleLeft = resultTicks;
     this.unsent = true;
     this.seen = undefined;
+    this.banner = undefined;
+    this.star = { state: "none", left: 0 };
     const last = s.route.at(-1)!;
     if (last.x !== s.x || last.z !== s.z) s.route.push({ x: s.x, z: s.z });
     this.gain.clear();
     if (outcome === "aborted") return;
     for (const m of this.members) {
-      // Läufer: +1 je volle 20 s, +3 bei „entkommen“. Fänger: +3 bei „gefangen“ (nur online), der Fangende +2 (Spec 1.9).
+      // Läufer: +1 je volle 20 s, +1 für den Stern, +3 bei „entkommen“. Fänger: +3 bei „gefangen“ (nur online), der Fangende +2 (Spec 1.9).
       const delta =
         m.seat === this.runner
-          ? (hunted ? Math.floor(this.elapsed / (20 * tps)) : 0) + (outcome === "entkommen" ? 3 : 0)
+          ? (hunted ? Math.floor(this.elapsed / (20 * tps)) : 0) + (this.starred ? 1 : 0) + (outcome === "entkommen" ? 3 : 0)
           : outcome === "gefangen" && this.online(m.seat)
             ? 3 + (m.seat === caught ? 2 : 0)
             : 0;

@@ -9,6 +9,7 @@ import {
   layout,
   opaque,
   runnerLook,
+  star,
   tile,
   width,
   zoneOf,
@@ -57,6 +58,7 @@ function Dial({ game, me }: { game: HuntHostView; me: Chaser }) {
           <g opacity={0.3}>{cells}</g>
           <g clipPath={`url(#${id})`}>
             {cells}
+            {game.star.state === "on" && <Glyph mark="★" x={star.x} y={star.z} size={2} className="hu-radar-star" />}
             {runner && (
               <g transform={`translate(${runner.x} ${runner.z})`} fill={runnerLook.color} className="hu-radar-runner">
                 <circle r={0.75} opacity={0.35} />

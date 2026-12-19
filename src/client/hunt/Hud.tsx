@@ -3,13 +3,17 @@ import { useEffect, useState } from "react";
 import {
   chaserLooks,
   heat,
+  here,
+  hintTicks,
   layout,
   leap,
+  star,
   tps,
   zones,
   type Chaser,
   type HuntHostView,
   type Pose,
+  type StarState,
   type Zone,
 } from "../../shared/hunt.ts";
 import { Avatar } from "../Character.tsx";
@@ -54,6 +58,24 @@ export function Meters({ m }: { m?: number }) {
   );
 }
 
+// Stern-Status in Worten: am TV, beim Läufer und bei den Zuschauern gleich.
+export const inSeconds = (ticks: number) => Math.ceil(ticks / tps);
+export function StarInfo({ shine }: { shine: StarState }) {
+  if (shine.state === "gone") return null;
+  const s = inSeconds(shine.left);
+  const text = {
+    none: "Stern in " + clock(s),
+    soon: "Stern in " + clock(s),
+    on: `IN DER MITTE! (${s} s)`,
+    held: `STERN WIRKT: ${s} s`,
+  }[shine.state];
+  return (
+    <span className={"hu-starinfo " + shine.state}>
+      <Mark mark="★" /> {text}
+    </span>
+  );
+}
+
 const poseText: Record<Pose, string> = {
   run: "Sprung bereit",
   leap: "Hechtsprung!",
@@ -67,9 +89,11 @@ function Tile({ game, me }: { game: HuntHostView; me: Chaser }) {
   const member = game.members.find((m) => m.seat === me.seat);
   const zone = useSteady(me.zone);
   const m = game.meters?.find((x) => x.seat === me.seat)?.m;
+  // Der Ruf nennt die Zone zum Zeitpunkt des Rufs.
+  const call = game.events.filter((e) => e.kind === "hier" && e.seat === me.seat && game.tick - e.tick < here.show).at(-1);
   return (
     <div
-      className={"hu-tile" + (me.online ? "" : " off")}
+      className={"hu-tile" + (me.online ? "" : " off") + (call ? " call" : "")}
       data-seat={me.seat}
       style={{ "--look": look.color } as React.CSSProperties}
     >
@@ -79,6 +103,11 @@ function Tile({ game, me }: { game: HuntHostView; me: Chaser }) {
         <strong>{member?.name}</strong>
       </div>
       <ZonePlate zone={zone} />
+      {call?.zone && (
+        <div className="hu-call" key={call.id} role="status">
+          <strong>{member?.name}: HIER!</strong> <ZonePlate zone={call.zone} />
+        </div>
+      )}
       {!me.online ? (
         <div className="hu-gone">getrennt</div>
       ) : game.phase === "brief" ? (
@@ -139,6 +168,7 @@ function Info({ game }: { game: HuntHostView }) {
           <strong>{game.members.find((m) => m.runner)?.name}</strong>
         </li>
       </ul>
+      {game.phase === "chase" ? <StarInfo shine={game.star} /> : null}
       <p>Ruft euch zu, wo ihr steht!</p>
     </div>
   );
@@ -148,6 +178,8 @@ export function Hud({ game }: { game: HuntHostView }) {
   const f = game.chasers.length;
   const { cols, rows } = layout(f);
   const go = game.events.some((e) => e.kind === "los" && game.tick - e.tick < 1.2 * tps);
+  const hint = game.events.filter((e) => e.kind === "zone" && game.tick - e.tick < hintTicks).at(-1);
+  const held = game.star.state === "held";
   return (
     <div
       className={"hu-grid hu-hud f" + f}
@@ -157,6 +189,27 @@ export function Hud({ game }: { game: HuntHostView }) {
         <Tile key={c.seat} game={game} me={c} />
       ))}
       {f === 3 ? <Info game={game} /> : <Clock game={game} />}
+      {f !== 3 && game.phase === "chase" && game.star.state !== "held" && <StarInfo shine={game.star} />}
+      <div className="hu-banner-slot" aria-live="assertive">
+        {game.banner && (
+          <div className={"hu-banner" + (held ? " held" : "")} key={game.banner.text}>
+            <span>{game.banner.text}</span>
+            {held && (
+              <div className="bar" aria-hidden>
+                <div style={{ width: (100 * game.star.left) / star.ticks + "%" }} />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+      {/* Zonen-Hinweis: der ganze Rand in Zonenfarbe, dazu nur der Name der Zone. */}
+      {hint?.zone && (
+        <div className={"hu-hint " + hint.zone} key={hint.id} role="alert">
+          <span>
+            {zones[hint.zone].name} <Mark mark={zones[hint.zone].mark} />
+          </span>
+        </div>
+      )}
       {go && (
         <div className="hu-go" role="alert">
           LOS!

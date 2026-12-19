@@ -2,14 +2,16 @@
 // Ein Renderer, eine Szene, eine Canvas; je Fänger ein Viewport mit Scissor. `read` liefert die Host-Ansicht,
 // die Szene hält keinen eigenen Spielzustand.
 import * as T from "three";
-import { angleDiff, grid, layout, solidFor, type HuntHostView } from "../../shared/hunt.ts";
+import { angleDiff, finalSeconds, grid, layout, solidFor, type HuntHostView, type Pose } from "../../shared/hunt.ts";
 import { release, track } from "../three/dispose.ts";
 import { startLoop, type Frame } from "../three/loop.ts";
 import { buildArena, fogColor } from "./Arena.ts";
-import { chaserCamera, overview } from "./cameras.ts";
+import { catchCamera, chaserCamera, overview } from "./cameras.ts";
 import { createCover } from "./Cover.ts";
 import { chaserFigure, runnerFigure } from "./Figures.ts";
+import { createFx } from "./Fx.ts";
 import { kit } from "./models.ts";
+import { cheerSeconds, sample, slowMotion } from "./replay.ts";
 
 const gap = 4; // dunkler Steg zwischen den Kacheln in CSS-Pixeln
 const sweep = 1.5; // Schwenk hinter die Figur am Ende der Vorphase, Sekunden
@@ -50,7 +52,10 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
   const chasers = first.chasers.map((c) => {
     const fig = chaserFigure(cast, character(c.seat), c.slot);
     scene.add(fig.root);
-    return { seat: c.seat, slot: c.slot, fig, x: c.x, z: c.z, yaw: c.yaw, turn: 0, cam: chaserCamera(c) };
+    return {
+      seat: c.seat, slot: c.slot, fig, x: c.x, z: c.z, yaw: c.yaw, turn: 0, cam: chaserCamera(c),
+      pose: c.pose as Pose, hitAt: -Infinity, dustAt: 0,
+    };
   });
   const runner = runnerFigure(cast, character(first.members.find((m) => m.runner)?.seat));
   const cover = createCover(g);
@@ -58,6 +63,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
   runner.root.visible = false;
   scene.add(runner.root);
   const fox = { x: 0, z: 0, yaw: 0, shown: false };
+  const fx = createFx(scene);
 
   // Route der Auflösung als wachsende Lampionkette.
   const beads = new T.InstancedMesh(
@@ -77,6 +83,60 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
     secondAt = 0,
     startAt = first.phase === "brief" ? Infinity : -Infinity,
     endAt = -1;
+  // Fang-Zeitlupe: nur, wenn die Szene den Fang miterlebt hat, nicht nach dem Neuladen.
+  const witnessed = first.phase === "brief" || first.phase === "chase";
+  let slow = 0, // Sekunden bis zum Treffer
+    show = 0, // Sekunden bis zur Gesamtkarte
+    burst = false;
+  const close = new T.PerspectiveCamera(52, 16 / 9, 0.1, 160);
+  let aimCatch: ReturnType<typeof catchCamera> | undefined;
+  let clock = 0; // Zeit der Figuren; läuft in der Zeitlupe halb so schnell
+
+  // Zeichnet die letzten 24 Takte aus `replay` im Vollbild, danach Konfetti und Jubel.
+  function replayCatch(s: HuntHostView, time: number, dt: number, moving: boolean) {
+    const replay = s.replay!;
+    const hit = time >= slow;
+    const last = sample(replay.runner, slow);
+    for (const c of chasers) {
+      const at = replay.chasers.find((r) => r.seat === c.seat)?.at;
+      if (!at?.length) continue;
+      const p = sample(at, time);
+      Object.assign(c, { x: p.x, z: p.z, yaw: p.yaw });
+      c.fig.root.position.set(p.x, 0, p.z);
+      c.fig.root.rotation.y = Math.PI / 2 - p.yaw;
+      const online = !!s.chasers.find((x) => x.seat === c.seat)?.online;
+      // 7,5 m/s gibt es nur im Sprung; die Fängertempi liegen darunter.
+      const pose = !hit && p.speed > 6.5 && p.speed < 8.5 ? "leap" : "run";
+      c.fig.update({ t: clock, dt, speed: hit ? 0 : p.speed, turn: 0, pose, online, moving, cheer: hit && online });
+    }
+    const me = sample(replay.runner, time);
+    runner.root.visible = true;
+    runner.root.position.set(me.x, 0, me.z);
+    runner.root.rotation.y = Math.PI / 2 - me.yaw;
+    runner.update({ t: clock, dt, speed: hit ? 0 : me.speed, turn: 0, pose: hit ? "stun" : "run", online: true, moving });
+    if (hit && !burst) {
+      burst = true;
+      fx.confetti(last.x, last.z);
+      fx.puff(last.x, last.z, 14);
+    }
+    cover.off();
+    fx.zoom(1);
+    if (!aimCatch) {
+      const path = replay.chasers.find((r) => r.seat === s.caught)?.at ?? [];
+      const spots = [{ ...last, weight: 3 }];
+      for (let i = path.length - 3; i >= 0; i -= 12)
+        spots.push({ x: path[i], z: path[i + 1], yaw: 0, speed: 0, weight: i === path.length - 3 ? 3 : 0.5 });
+      aimCatch = catchCamera(close, last.x, last.z, last.yaw, spots, open);
+    }
+    const k = Math.min(1, time / slow);
+    // Blickpunkt zwischen Läufer und Fänger, zuletzt auf dem Treffer.
+    const c = chasers.find((c) => c.seat === s.caught) ?? last;
+    aimCatch(me.x + (c.x - me.x) * 0.4, me.z + (c.z - me.z) * 0.4, k * k, canvas.width / canvas.height);
+    close.updateMatrixWorld();
+    runner.face(close);
+    renderer.setScissor(0, 0, canvas.width, canvas.height);
+    renderer.render(scene, close);
+  }
 
   function draw({ now, dt, moving }: Frame) {
     const s = read();
@@ -95,7 +155,16 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
     if (!brief && startAt === Infinity) startAt = t;
     arena.gates(brief ? 0 : moving ? Math.min(1, Math.max(0, (t - startAt) / 0.6)) : 1);
 
-    for (const c of chasers) {
+    if (done && endAt < 0) {
+      endAt = t;
+      slow = witnessed && moving ? slowMotion(s) : 0;
+      show = slow ? slow + cheerSeconds : 0;
+    }
+    const replaying = done && t - endAt < show;
+    const step = replaying && t - endAt < slow ? dt / 2 : dt;
+    clock += step;
+
+    if (!replaying) for (const c of chasers) {
       const now = s.chasers.find((x) => x.seat === c.seat);
       if (!now) continue;
       const before = c.yaw;
@@ -108,9 +177,28 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
       // Nur fürs Auge: In der Vorphase blickt die Figur in die Kamera und dreht sich mit dem Schwenk um.
       const look = front > 0 ? c.yaw + angleDiff(c.cam.front, c.yaw) * front : c.yaw;
       c.fig.root.rotation.y = Math.PI / 2 - look;
-      c.fig.update({ t, dt, speed: live ? now.speed : 0, turn: c.turn, pose: now.pose, online: now.online, moving });
+      const cheer = s.outcome === "gefangen" && now.online;
+      c.fig.update({
+        t: clock, dt, speed: live ? now.speed : 0, turn: c.turn, pose: cheer ? "run" : now.pose, online: now.online, moving, cheer,
+      });
       c.cam.update(c, brief ? shut : open, front, dt, moving);
+      // Staub beim Bauchplatscher und Aufprall, kleine Wölkchen in engen Kurven; der Aufprall rüttelt an der Kamera.
+      if (now.pose !== c.pose) {
+        if (live && moving && now.pose === "recover") fx.puff(c.x, c.z, 16);
+        if (live && moving && now.pose === "stun") {
+          fx.puff(c.x, c.z, 12, 2.2);
+          c.hitAt = t;
+        }
+        c.pose = now.pose;
+      }
+      if (live && moving && now.pose === "run" && now.speed > 2 && Math.abs(c.turn) > 2.4 && t - c.dustAt > 0.09) {
+        c.dustAt = t;
+        fx.puff(c.x, c.z, 2, 0.7);
+      }
+      const jolt = moving ? Math.max(0, 1 - (t - c.hitAt) / 0.35) : 0;
+      if (jolt > 0) c.cam.camera.position.y += 0.14 * jolt * Math.sin((t - c.hitAt) * 55);
     }
+    fx.update(s.star, t, s.paused ? 0 : step, moving);
 
     // Läufer nur aus gesendeten Daten: taucht er wieder auf, springt er ohne Gleiten an seine Position.
     const seen = s.runner;
@@ -123,7 +211,11 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
       runner.root.position.set(fox.x, 0, fox.z);
       runner.root.rotation.y = Math.PI / 2 - fox.yaw;
       const turn = fox.shown && dt > 0 ? angleDiff(fox.yaw, before) / dt : 0;
-      runner.update({ t, dt, speed: s.paused ? 0 : seen.speed, turn, pose: seen.pose, online: true, moving });
+      if (!fox.shown) runner.clear();
+      runner.update({
+        t: clock, dt, speed: s.paused ? 0 : seen.speed, turn, pose: seen.pose, online: true, moving,
+        star: s.star.state === "held", final: s.seconds <= finalSeconds,
+      });
     }
     fox.shown = !!seen;
 
@@ -135,10 +227,13 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
     renderer.setScissorTest(true);
     let calls = 0;
 
-    if (done) {
-      if (endAt < 0) endAt = t;
+    if (replaying) {
+      replayCatch(s, t - endAt, step, moving);
+      calls = renderer.info.render.calls;
+    } else if (done) {
+      const since = t - endAt - show;
       const route = s.reveal ?? [];
-      const n = Math.min(beads.instanceMatrix.count, moving ? Math.ceil(((t - endAt) / 5) * route.length) : route.length, route.length);
+      const n = Math.min(beads.instanceMatrix.count, moving ? Math.ceil((since / 5) * route.length) : route.length, route.length);
       for (; strung < n; strung++) {
         matrix.makeTranslation(route[strung].x, 1.2, route[strung].z);
         beads.setMatrixAt(strung, matrix);
@@ -149,9 +244,13 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
       runner.root.visible = !!last;
       if (last) {
         runner.root.position.set(last.x, 0, last.z);
-        runner.update({ t, dt, speed: strung < route.length ? 4 : 0, turn: 0, pose: "run", online: true, moving });
+        const home = strung >= route.length;
+        runner.update({
+          t: clock, dt, speed: home ? 0 : 4, turn: 0, pose: "run", online: true, moving, cheer: home && s.outcome === "entkommen",
+        });
       }
       cover.off();
+      fx.zoom(1);
       fog.near = 200;
       fog.far = 400;
       overview(top, W / H);
@@ -163,6 +262,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
       const bar = Math.max(2, Math.round((gap * W) / Math.max(1, canvas.clientWidth) / 2) * 2);
       const w = tiles.cols === 1 ? W : Math.floor((W - bar) / 2),
         h = tiles.rows === 1 ? H : Math.floor((H - bar) / 2);
+      fx.zoom(1 / tiles.rows);
       for (const c of chasers) {
         const col = c.slot % tiles.cols,
           row = Math.floor(c.slot / tiles.cols);

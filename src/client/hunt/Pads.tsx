@@ -3,6 +3,9 @@ import { useState } from "react";
 import {
   chaserLooks,
   heat,
+  here,
+  hintSeconds,
+  nearOf,
   tps,
   zoneOf,
   type HuntChaserView,
@@ -11,19 +14,21 @@ import {
   type HuntWatchView,
   type Outcome,
 } from "../../shared/hunt.ts";
+import { canVibrate, useHeartbeat } from "../mansion/heartbeat.ts";
 import { Stick } from "../mansion/Stick.tsx";
-import { clock, heatText, Meters, poseTicks, ZonePlate } from "./Hud.tsx";
+import { clock, heatText, inSeconds, Meters, poseTicks, StarInfo, ZonePlate } from "./Hud.tsx";
 import { Mark, Plan } from "./Plan.tsx";
 
 type Steer = (x: number, y: number, volatile: boolean) => void;
 type Pad<G> = { game: G; seat: number; available: boolean };
 
 const dimKey = "couch:hunt:dim";
-function stored(key: string) {
+const vibrateKey = "couch:hunt:vibrate";
+function stored(key: string, fallback = "off") {
   try {
-    return localStorage.getItem(key) === "on";
+    return (localStorage.getItem(key) ?? fallback) === "on";
   } catch {
-    return false;
+    return fallback === "on";
   }
 }
 function store(key: string, on: boolean) {
@@ -99,6 +104,10 @@ export function RunnerPad({ game, seat, available, steer }: Pad<HuntRunnerView> 
     );
   const me = game.self;
   const brief = game.phase === "brief";
+  // 3 s vor jedem Zonen-Hinweis warnen; die Termine stehen nach der Uhr fest.
+  const warned =
+    !brief &&
+    hintSeconds(game.setup.seconds, game.chasers.length, game.setup.hints).some((s) => game.seconds > s && game.seconds <= s + 3);
   return (
     // Abgeblendet verschwindet der eigene Marker; solange ein Daumen aufliegt, erscheint er gedimmt.
     <div className={"hu-pad runner" + (dim ? " dim" : "")}>
@@ -116,12 +125,27 @@ export function RunnerPad({ game, seat, available, steer }: Pad<HuntRunnerView> 
         <span className={"time" + (!brief && game.seconds <= 30 ? " last" : "")}>
           {brief ? "Vorsprung " + game.seconds : clock(game.seconds)}
         </span>
+        {!brief && <StarInfo shine={game.star} />}
         {me && <ZonePlate zone={zoneOf(me.x, me.z)} />}
       </header>
-      <Plan arena={game.arena} chasers={game.chasers} self={dim && !held ? undefined : me} gates={brief} mode="phone" />
+      <Plan
+        arena={game.arena}
+        chasers={game.chasers}
+        self={dim && !held ? undefined : me}
+        gates={brief}
+        shine={game.star}
+        mode="phone"
+      />
       <Stick send={steer} disabled={!available || !!game.paused} onHold={hold} />
       <p className="hu-status" role="status">
-        {status(available, game) || (brief ? "Lauf los! Die Fänger sind noch eingesperrt." : "")}
+        {status(available, game) ||
+          (brief
+            ? "Lauf los! Die Fänger sind noch eingesperrt."
+            : warned
+              ? "Gleich blitzt deine Zone!"
+              : game.star.state === "held"
+                ? "Unverwundbar und schneller!"
+                : "")}
       </p>
       <Portrait />
     </div>
@@ -138,7 +162,11 @@ export function ChaserPad({
 }: Pad<HuntChaserView> & { send: (cmd: HuntCommand) => void; steer: Steer }) {
   const me = game.self;
   const look = chaserLooks[me.slot];
-  const style = { "--look": look.color } as React.CSSProperties;
+  const [vibrate, setVibrate] = useState(() => stored(vibrateKey, "on"));
+  // Nähe-Puls nur aus der eigenen Meterzahl, die auch am Fernseher steht.
+  const near = me.meters === undefined ? 0 : nearOf(me.meters);
+  const beat = useHeartbeat(near, game.phase === "chase" && available && !game.paused && me.online, vibrate);
+  const style = { "--look": look.color, "--near": near } as React.CSSProperties;
   if (game.phase === "setup")
     return (
       <Message title="Lampionjagd">
@@ -169,8 +197,13 @@ export function ChaserPad({
   const jump = () => {
     if (usable) send({ type: "leap" });
   };
+  const callable = usable && me.hereCool === 0;
+  const shout = () => {
+    if (callable) send({ type: "here" });
+  };
   return (
     <div className="hu-pad chaser" style={style}>
+      {usable && near > 0 && <div className="hu-near" key={beat} aria-hidden />}
       <header>
         <span className="hu-me">
           <Mark mark={look.mark} />
@@ -178,6 +211,18 @@ export function ChaserPad({
         </span>
         <ZonePlate zone={me.zone} />
         <span className={"time" + (game.seconds <= 30 ? " last" : "")}>{clock(game.seconds)}</span>
+        {canVibrate() && (
+          <button
+            className="hu-vibrate"
+            aria-pressed={vibrate}
+            onClick={() => {
+              setVibrate(!vibrate);
+              store(vibrateKey, !vibrate);
+            }}
+          >
+            Vibration {vibrate ? "an" : "aus"}
+          </button>
+        )}
       </header>
       <Stick send={steer} disabled={!usable}>
         <div className="hu-legend" aria-hidden>
@@ -189,6 +234,17 @@ export function ChaserPad({
       <div className="hu-distance">
         <Meters m={me.meters} />
         <span aria-live="polite">{me.meters === undefined ? "" : heatText[heat(me.meters)]}</span>
+        <button
+          className="hu-shout"
+          disabled={!callable}
+          aria-label="HIER! Eigene Zone am Fernseher melden"
+          onPointerDown={shout}
+          onClick={(e) => e.detail === 0 && shout()}
+        >
+          <strong>HIER!</strong>
+          {me.hereCool > 0 && <span>{inSeconds(me.hereCool)} s</span>}
+          <div className="cool" style={{ width: (100 * me.hereCool) / here.cool + "%" }} aria-hidden />
+        </button>
       </div>
       <button
         className={"hu-jump " + me.pose}
@@ -205,14 +261,14 @@ export function ChaserPad({
             r="45"
             pathLength="1"
             className="ring"
-            style={{ strokeDasharray: `${me.pose === "run" ? 1 : me.left / (poseTicks[me.pose] ?? 1)} 1` }}
+            style={{ strokeDasharray: `${me.pose === "run" ? 1 : Math.min(1, me.left / (poseTicks[me.pose] ?? 1))} 1` }}
           />
         </svg>
         <strong>{me.pose === "stun" ? "BENOMMEN" : me.pose === "recover" ? "AUFSTEHEN" : "HECHTSPRUNG"}</strong>
         {(me.pose === "stun" || me.pose === "recover") && <span>{(me.left / tps).toFixed(1).replace(".", ",")} s</span>}
       </button>
       <p className="hu-status" role="status">
-        {text}
+        {text || (game.star.state === "held" ? "Der Läufer hat den Stern: ausweichen!" : "")}
       </p>
       <Portrait />
     </div>
@@ -236,6 +292,7 @@ export function WatchPad({ game, seat, available }: Pad<HuntWatchView>) {
     <div className="hu-pad watch">
       <header>
         <strong>Du schaust zu</strong>
+        {game.phase === "chase" && <StarInfo shine={game.star} />}
         <span className="time">{done && game.outcome ? outcomeText[game.outcome] : clock(game.seconds)}</span>
       </header>
       <Plan
@@ -243,6 +300,7 @@ export function WatchPad({ game, seat, available }: Pad<HuntWatchView>) {
         chasers={game.chasers}
         route={done ? game.reveal : undefined}
         gates={game.phase === "brief"}
+        shine={game.star}
         mode="phone"
       />
       <p className="hu-status" role="status">
