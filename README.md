@@ -76,13 +76,13 @@ Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die �
 
 **Rotation und Zuschauer.** Spielen mehr als fünf Personen mit, ist die Rotation Standard: Jede Person läuft einmal davon, die Punkte laufen über die Serie weiter, und wartende Zuschauer rücken zuerst in die nächste Runde. Nach jeder Runde zeigt der Fernseher den Zwischenstand und, wer als Nächstes läuft (**Nächste Runde**, oder **Serie beenden**); die Handys sagen vorher schon, welche Rolle sie in Runde N haben. Am Ende der Serie gibt es **Neue Serie** mit gleicher Arena. Ohne Rotation bleibt es bei einer einzelnen Runde mit **Revanche**.
 
-Je mehr Fänger mitspielen, desto kleiner ist der Sprungradius der Fänger; Läufer und Fänger sind etwa gleich schnell (zwischen 4,3 und 4,7 m/s), im Moor laufen die Fänger etwas langsamer. Die Werte stammen aus einer Simulation mit Bots (`tests/hunt-sim.test.ts`, Ergebnisse in der Spezifikation). Trennt sich ein Fänger, bleibt seine Figur stehen und die Jagd geht weiter. Fehlt der Läufer oder der Fernseher, pausiert die Runde. Der Gastgeber kann sie dann auch abbrechen, ohne Punkte.
+Je mehr Fänger mitspielen, desto kleiner ist der Sprungradius der Fänger; Läufer und Fänger sind etwa gleich schnell (zwischen 4,3 und 4,7 m/s), im Moor laufen die Fänger etwas langsamer. Die Werte stammen aus einer Simulation mit Bots (`tests/hunt-sim.test.ts`, Ergebnisse in der Spezifikation). **Wenn jemand wegfällt.** Trennt sich ein Fänger, bleibt seine Figur grau stehen, fängt nicht und blockiert nichts; die Jagd geht weiter, und nach der Rückkehr ist er eine Sekunde lang geschützt. Fehlt der Fernseher, friert die Runde ein und läuft nach der Rückkehr genau dort weiter. Fehlt der Läufer, pausiert sie mit einer Warteanzeige: **Weiter warten** startet die Frist von 90 Sekunden neu, **Runde abbrechen** beendet sie sofort. Nach 90 Sekunden ohne Läufer bricht die Runde von selbst ab, ohne Punkte (in einer Serie zählt sie als gelaufen). Sind alle Fänger getrennt, pausiert das Team, bis einer zurück ist, oder der Gastgeber bricht ab. Wer mitten in der Runde beitritt, schaut zu und kommt in der Rotation nach seiner Wartezeit dran.
 
 Der Server rechnet mit 20 festen Schritten pro Sekunde und sendet jeder Rolle eine eigene Ansicht. Die Handys der Fänger und Zuschauer erhalten die Position des Läufers nie. Der Fernseher erhält sie nur, solange ihn mindestens eine Fängerfigur wirklich sehen kann, und zeigt ihn auch dann nur in deren Kachel. An Wandkanten wird die Figur genau dort abgeschnitten, wo der Fänger sie nicht mehr sehen könnte.
 
 Musik und Klänge kommen nur aus dem Fernseher und werden im Browser erzeugt. **Ton an/aus** schaltet sie stumm. Verlangt das Betriebssystem reduzierte Bewegung, entfallen Zeitlupe, Funken und Wackeln.
 
-Umgesetzt sind die Meilensteine 1 bis 3 der Spezifikation `docs/lampionjagd-chase-spec.md`.
+Umgesetzt sind die Meilensteine 1 bis 4 der Spezifikation `docs/lampionjagd-chase-spec.md`.
 
 ## Quizduell
 
@@ -221,6 +221,22 @@ In der Cloud mit Node.js 24 bestanden:
 - Schätzspieltests für Gleichstand, leere Runden, ungültige und doppelte Eingaben, verdeckte Tipps und Wertung. Zwei simulierte Handys spielten in Chromium alle fünf Runden mit Neuladen nach der Abgabe, Endstand und Start einer Revanche.
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
+
+### Abnahme der Lampionjagd (Meilenstein 4)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden (377 Tests, 375 bestanden, 0 fehlgeschlagen, 2 übersprungen wie in Meilenstein 3).
+- `tests/hunt-m4.test.ts` (20 Tests) prüft die Ausfälle mit simulierter Zeit: Fernseher weg (Lauf mit und ohne Ausfall ergibt dieselben Zustände, auch während `result`), Läufer 89 s weg (Rückkehr) und 90 s weg (Abbruch in `brief` und `chase`, in der Serie gewertet als gelaufen, ohne Punkte), *Weiter warten*, Läufer-Ausfall mit Stern und Fänger-Sprung, ein Fänger weg (eingefroren, fängt nicht, blockiert nichts, Rückkehr mit Schutz), alle Fänger weg bei 2, 3 und 5 Fängern, Rückkehr während der Fang-Auflösung, Beitritt in jeder Phase, veraltete Sticks sowie falsche Partie- und Rundennummern.
+- `tests/hunt-leak.test.ts` (12 Tests) und `tests/hunt-proof.ts`: gleicher Seed und gleiche Eingaben ergeben dieselbe Hash-Folge (alle Rollen, alle drei Arenen, 1, 2 und 4 Fänger, anderer Seed ergibt eine andere). Der Zero-Leak-Lauf über alle Arenen mit Rotation, Stern, „HIER!“, Spezialfeldern, späten Zuschauern und Ausfällen prüft in jedem Takt für jede Rolle Schlüssel-Whitelist und Wertsuche der Läuferkoordinaten. Die Nichtinterferenz (verschiedene Läuferwege, gleiche Fänger- und Host-Eingaben) ergibt bytegleiche Payloads. Eingaben erzeugen keinen zusätzlichen Frame. Eine absichtlich eingebaute Leckstelle (Hinweis-Koordinaten in der Zuschauer-Ansicht) ließ die Tests wie erwartet fehlschlagen und wurde wieder entfernt.
+- `tests/hunt-socket.test.ts`: echte Socket.IO-Clients, dabei fallen Fernseher, Läufer und Fänger nacheinander aus, ein Zuschauer tritt spät bei, die Runde bricht ab. Jeder aufgezeichnete Frame besteht dieselben Prüfungen, die Takte laufen ohne Lücken und ohne Dubletten außer unmittelbar nach einem Verbindungswechsel.
+- `node scripts/hunt-browser.mjs` in Chrome headless (Software-WebGL, TV 1280 × 720, Handys 844 × 390 und 390 × 844, Bedienung über die Oberfläche inklusive Stick per Touch): alle drei Arenen mit Rotation, Hafen mit zwei und vier Fängern, „HIER!“, Hechtsprung, Fängerausfall und Rückkehr, später Beitritt hochkant, Läuferausfall mit Warteanzeige und *Weiter warten*, Stern (Fänger gehen per Stick aus der Mitte, der Läufer holt ihn), Fang mit Zeitlupe, Team-Pause samt Abbruch, Fernseher weg und zurück (Szene wird neu aufgebaut), Rückkehr zur Spielauswahl. Letzter Lauf: 57 von 57 Prüfungen bestanden, keine Konsolenfehler.
+- Pixelvergleich der Verdeckung wie in Meilenstein 3, jetzt in allen drei Arenen und mit zwei Fängern: Die Kachel mit vollständig verdecktem Läufer samt Lampion, Stern und Funken war pixelgleich zur Kachel ohne Läufer, die Kontrollbilder mit freiem Läufer unterschieden sich.
+- Speicherfreigabe: nach der Rückkehr zur Spielauswahl 0 Geometrien und 0 Texturen, kein WebGL-Kontext offen, kein AudioContext mehr aktiv.
+- Raum ohne WebGL (Zugriff darauf im Browser gesperrt): Radar statt 3D-Szene, Rückkehr zur Spielauswahl möglich. Im Radar war in den 60 Proben nie ein Läufer in Sicht; die Prüfung bestätigt also, dass ohne Sicht nichts gezeichnet wird, nicht den sichtbaren Fall.
+- Zero-Leak im Browserlauf: 40 073 aufgezeichnete Frames aller Rollen (Fänger 18 756, Zuschauer 10 785, Läufer 5 253, Fernseher 5 279) bestanden Whitelist und Wertsuche. Der Läufer stand dabei in 464 Fernseher-Frames sichtbar im Bild.
+- Der Browserlauf brauchte mehrere Anläufe. Gefunden wurden Fehler im Prüfskript selbst (feste Wartezeit bei der Fänger-Trennung, Läufer lief in die in der Mitte wartenden Fänger, Rückkehr ohne Abwarten der ersten Ansicht, Abfrage des WebGL-Zugriffs), nicht in der Anwendung. Die Laufzeit liegt bei etwa neun Minuten.
+- Nicht geprüft: Bildrate und Renderzeit auf echter Grafik (nur Software-WebGL), echte Handys mit echtem Funkabbruch (Ausfälle wurden durch Schließen der Seite oder des Sockets nachgestellt), ein Browserlauf des Läufer-Ausfalls in Moor und Garten, der Stern und der Fang in Moor und Garten per Oberfläche (dort deckt es nur der Serverlauf ab).
 
 ### Abnahme der Lampionjagd (Meilenstein 3)
 

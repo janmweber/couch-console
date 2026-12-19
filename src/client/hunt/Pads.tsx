@@ -59,6 +59,7 @@ const Portrait = () => <div className="hu-portrait">Für beide Daumen quer halte
 function status(available: boolean, game: { paused?: string }) {
   if (!available) return "Verbinde …";
   if (game.paused === "host") return "Pause – der Fernseher ist getrennt";
+  if (game.paused === "team") return "Pause – alle Fänger sind getrennt";
   if (game.paused) return "Pause – der Läufer ist getrennt";
   return "";
 }

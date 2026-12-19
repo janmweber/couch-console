@@ -1,66 +1,33 @@
 // Lampionjagd: Zero-Leak-Grundtest (Spec Kapitel 4, M1 und M2): Beweis 1 (Sichtbarkeit) und Beweis 5 (Schema), dazu die
 // Frequenzregel, die Nichtinterferenz der Handys und die Felder aus Meilenstein 2 (Stern, Ruf, Zonen-Hinweise, Zeitlupe,
-// Klänge). Der vollständige Beweis folgt mit Meilenstein 4.
+// Klänge). Meilenstein 4 ergänzt Determinismus, Wertsuche über alle Arenen mit Rotation und Zuschauern, die
+// Nichtinterferenz je Arena und die Frequenzprüfung (ab „Meilenstein 4“ unten); Socket-Frames: tests/hunt-socket.test.ts.
 import test from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { cues, mood } from "../src/client/hunt/cues.ts";
 import {
   briefTicks,
   distEvery,
   grid,
+  mapKeys,
   meters,
   opaque,
   sees,
+  star,
   type HuntChaserView,
   type HuntHostView,
+  type HuntArena,
   type HuntRunnerView,
   type HuntWatchView,
 } from "../src/shared/hunt.ts";
 import { Hunt } from "../src/server/hunt.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
+import * as proof from "./hunt-proof.ts";
 
-// Whitelists: Ein neues Feld muss hier bewusst eingetragen werden. Zahl der Ebenen und Namen sind Teil des Beweises.
-const base = {
-  id: 1, arena: 1, phase: 1, round: 1, rounds: 1, tick: 1, seconds: 1, paused: 1, waited: 1, outcome: 1, caught: 1, next: { round: 1, runner: 1, cast: 1, watchers: 1 }, role: 1,
-  members: { seat: 1, name: 1, character: 1, runner: 1, points: 1 },
-  star: { state: 1, left: 1 },
-};
-const open = {
-  ...base,
-  chasers: { seat: 1, slot: 1, x: 1, z: 1, yaw: 1, speed: 1, pose: 1, zone: 1, online: 1 },
-  events: { id: 1, tick: 1, kind: 1, seat: 1, zone: 1 },
-  banner: { text: 1, ticks: 1 },
-  watchers: 1,
-  setup: { runner: 1, random: 1, seconds: 1, manual: 1, rotation: 1, hints: 1 },
-  board: { seat: 1, points: 1, round: 1 },
-  ready: 1,
-  reveal: { x: 1, z: 1 },
-};
-const schema = {
-  host: {
-    ...open,
-    runner: { x: 1, z: 1, yaw: 1, speed: 1, pose: 1, by: 1 },
-    meters: { seat: 1, m: 1 },
-    replay: { runner: 1, chasers: { seat: 1, at: 1 } },
-  },
-  watch: open,
-  runner: { ...open, self: { x: 1, z: 1, yaw: 1 } },
-  chaser: {
-    ...base,
-    self: { seat: 1, slot: 1, zone: 1, pose: 1, left: 1, hereCool: 1, online: 1, meters: 1 },
-  },
-};
-type Shape = { [key: string]: Shape | number };
-function conforms(value: unknown, shape: Shape | number | undefined, path: string) {
-  if (Array.isArray(value)) return value.forEach((v) => conforms(v, shape, path + "[]"));
-  if (!value || typeof value !== "object") return assert.equal(shape, 1, path + ": Wert statt Objekt erlaubt?");
-  assert(typeof shape === "object", "unerwartetes Objekt " + path);
-  for (const [key, child] of Object.entries(value)) {
-    assert(key in shape, "Feld nicht erlaubt: " + path + "." + key);
-    if (child !== undefined) conforms(child, shape[key], path + "." + key);
-  }
-}
-const wire = (v: unknown) => JSON.parse(JSON.stringify(v));
+const wire = proof.wire,
+  conforms = proof.conforms,
+  schema = proof.schema;
 
 type Run = {
   f: number;
@@ -69,15 +36,16 @@ type Run = {
   still?: boolean;
   hints?: boolean;
   star?: boolean; // Läufer steuert ab der Halbzeit zur Mitte
+  arena?: HuntArena;
 };
 // Eine Runde mit zufälligen Wegen; jeder Takt wird über `look` geprüft. Sitz 1 läuft, 2..f+1 jagen, der letzte schaut zu.
-function simulate({ f, team, prey, still, hints, star }: Run, look: (s: { game: Hunt; offline: Set<number>; frames: number }) => void) {
+function simulate({ f, team, prey, still, hints, star, arena }: Run, look: (s: { game: Hunt; offline: Set<number>; frames: number }) => void) {
   const seats = Array.from({ length: f }, (_, i) => i + 2);
   const people = Array.from({ length: f + 2 }, (_, i) => ({ seat: i + 1, name: "S" + (i + 1), character: i % 8 }));
   const offline = new Set<number>();
   const count = { frames: 0 };
   const game = new Hunt(people.slice(0, f + 1), () => count.frames++, (s) => !offline.has(s), {
-    runner: 1, timer: false, rng: seeded(prey), seconds: 120, manual: true, hints,
+    runner: 1, timer: false, rng: seeded(prey), seconds: 120, manual: true, hints, arena,
     rotation: false, // Einzelrunde: Die Serien-Vorschau prüft hunt-m3.test.ts
   }, [f + 2], () => people);
   game.command(0, game.id, 1, { type: "begin" });
@@ -92,7 +60,11 @@ function simulate({ f, team, prey, still, hints, star }: Run, look: (s: { game: 
       if (a) game.stick(seat, game.id, 1, a[0], a[1]);
       if (hunt.int(50) === 0) game.command(seat, game.id, 1, { type: "leap" });
       if (hunt.int(90) === 0) game.command(seat, game.id, 1, { type: "here" });
-      if (!still && hunt.int(600) === 0) offline.has(seat) ? offline.delete(seat) : offline.add(seat);
+      // Einzelne Fänger fallen aus und kehren zurück; sind alle weg, pausiert die Runde (Team-Pause: tests/hunt-m4.test.ts).
+      if (!still && hunt.int(600) === 0) {
+        if (offline.has(seat)) offline.delete(seat);
+        else if (seats.some((o) => o !== seat && !offline.has(o))) offline.add(seat);
+      }
     }
     if (flee.int(16) === 0) {
       const a = flee.int(628) / 100;
@@ -323,4 +295,255 @@ test("Zuschauer sehen Stern und Ansagen, aber weder Läufer noch Meter", () => {
     if (w.star.state !== "none") stars++;
   });
   assert(stars > 0);
+});
+
+// --- Meilenstein 4: Determinismus, vollständiger Zero-Leak-Beweis über alle Arenen, Nichtinterferenz, Frequenz -----------
+
+// Alle Ansichten einer Runde (und der Auflösung bis zum Endstand) als Folge von Prüfsummen.
+function transcript(run: Run) {
+  const digests: string[] = [];
+  const mark = (game: Hunt) => {
+    const h = createHash("sha256");
+    for (let seat = 0; seat <= run.f + 2; seat++) h.update(JSON.stringify(game.view(seat)).replaceAll(game.id, "ID") + "|");
+    digests.push(h.digest("hex"));
+  };
+  const game = simulate(run, ({ game }) => mark(game));
+  while (game.phase !== "finished") {
+    game.step();
+    mark(game);
+  }
+  return digests;
+}
+
+test("Determinismus: gleicher Seed und gleiche Eingaben ergeben über eine komplette Runde dieselbe Payload-Folge, auf jeder Arena", () => {
+  let ticks = 0;
+  for (const arena of mapKeys)
+    for (const f of [1, 2, 4]) {
+      const run = { f, team: 7 + f, prey: 3 * f, star: true, arena };
+      const a = transcript(run),
+        b = transcript(run);
+      assert.deepEqual(a, b, `${arena} f=${f}`);
+      assert(a.length > 200, "Die Runde ist mehr als der Vorsprung: " + a.length);
+      ticks += a.length;
+      // Ein anderer Läuferseed verändert die Folge: Der Test misst wirklich etwas.
+      assert.notDeepEqual(transcript({ ...run, prey: run.prey + 1 }), a);
+    }
+  assert(ticks > 3000, "geprüfte Takte: " + ticks);
+});
+
+// Eine Serie mit Rotation, fünf Spielern und einem Zuschauer, dazu ein später Beitritt in Runde 1. Alle Rollen steuern
+// zufällig; der Läufer holt den Stern, Fänger rufen „HIER!“, springen, fallen kurz aus. Jede Ansicht jedes Takts geht
+// durch `proof.audit`.
+function series(arena: HuntArena, seed: number, rounds: number, tally: proof.Seen & Record<string, number>) {
+  const people = Array.from({ length: 6 }, (_, i) => ({ seat: i + 1, name: "S" + (i + 1), character: i % 8 }));
+  const offline = new Set<number>();
+  const game = new Hunt(people.slice(0, 5), () => {}, (s) => !offline.has(s), { runner: 1, timer: false, rng: seeded(seed), arena, rotation: true }, [6], () => people);
+  const team = seeded(seed * 7),
+    flee = seeded(seed * 11);
+  const aims = new Map<number, [number, number]>();
+  game.command(0, game.id, 1, { type: "begin" });
+  for (let round = 1; round <= rounds; round++) {
+    assert.equal(game.round, round);
+    const runner = game.runner;
+    const seats = people.map((p) => p.seat).filter((s) => game.members.some((m) => m.seat === s) && s !== runner);
+    for (let i = 0; i < 4000 && (game.phase === "brief" || game.phase === "chase"); i++) {
+      for (const seat of seats) {
+        if (team.int(14) === 0) aims.set(seat, [(team.int(160) - 80) / 100, -team.int(60) / 100]);
+        const a = aims.get(seat);
+        if (a) game.stick(seat, game.id, round, a[0], a[1]);
+        if (team.int(40) === 0) game.command(seat, game.id, round, { type: "leap" });
+        if (team.int(70) === 0) game.command(seat, game.id, round, { type: "here" });
+        if (team.int(500) === 0) {
+          if (offline.has(seat)) offline.delete(seat);
+          else if (seats.some((o) => o !== seat && !offline.has(o))) offline.add(seat);
+        }
+      }
+      if (flee.int(16) === 0) {
+        const a = flee.int(628) / 100;
+        aims.set(runner, [Math.cos(a), Math.sin(a)]);
+      }
+      const me = (game.view(runner) as HuntRunnerView).self;
+      if (me && game.star.state === "on") {
+        const d = Math.hypot(star.x - me.x, star.z - me.z);
+        game.stick(runner, game.id, round, (star.x - me.x) / d, (star.z - me.z) / d);
+      } else if (aims.has(runner)) game.stick(runner, game.id, round, ...aims.get(runner)!);
+      if (flee.int(900) === 0) offline.add(runner); // kurzer Ausfall des Läufers …
+      else if (offline.has(runner) && flee.int(60) === 0) offline.delete(runner); // … und Rückkehr
+      if (round === 1 && i === 400) {
+        people.push({ seat: 7, name: "Spät", character: 3 }); // später Beitritt mitten in der Jagd
+        game.sync();
+      }
+      game.step();
+      const self = (game.view(runner) as HuntRunnerView).self;
+      for (let seat = 0; seat <= people.length; seat++) {
+        const v = proof.audit(game.view(seat), self, `${arena} Runde ${round} Takt ${game.tick} Sitz ${seat}`, tally);
+        if (v.role === "host" && v.runner?.pose === "slide") tally.slides++;
+        if (v.role === "host") {
+          tally.paused += v.paused ? 1 : 0;
+          for (const e of v.events) tally[e.kind] = Math.max(tally[e.kind] ?? 0, e.id);
+          if (v.star.state === "held") tally.held++;
+          for (const c of v.chasers) if (c.pose === "slide") tally.slides++;
+        }
+        if (v.role === "watch" && seat === 7) tally.late++;
+      }
+    }
+    offline.clear();
+    for (let i = 0; i < 400 && !game.ready; i++) game.step();
+    for (let seat = 0; seat <= people.length; seat++) proof.audit(game.view(seat), undefined, `${arena} Auflösung ${round} Sitz ${seat}`, tally);
+    assert(game.outcome, "Runde beendet");
+    if (round < rounds) game.command(0, game.id, round, { type: "next" });
+  }
+  return game;
+}
+
+test("Zero-Leak: Whitelist und Wertsuche über alle drei Arenen mit Rotation, Stern, „HIER!“, Spezialfeldern und Zuschauern", () => {
+  const total = { ...proof.tally(), slides: 0, paused: 0, held: 0, late: 0 } as proof.Seen & Record<string, number>;
+  for (const arena of mapKeys)
+    for (const seed of [2, 5]) {
+      const part = { ...proof.tally(), slides: 0, paused: 0, held: 0, late: 0 } as proof.Seen & Record<string, number>;
+      const game = series(arena, seed, 3, part);
+      assert.equal(game.round, 3);
+      // Jede Arena zeigt Sichtlinien-Takte und verborgene Takte; der Läufer wird nur im Host-Payload gesendet.
+      assert(part.shown > 40 && part.hidden > 1000, `${arena}/${seed}: sichtbar ${part.shown}, verborgen ${part.hidden}`);
+      for (const [key, n] of Object.entries(part)) total[key] = (total[key] ?? 0) + n;
+    }
+  const need = ["los", "hier", "zone", "stern", "sternfang", "sternende", "endspurt", "abprall", "boing"];
+  for (const kind of need) assert(total[kind] > 0, "Ereignis nie vorgekommen: " + kind);
+  assert(total.late > 100 && total.paused > 50 && total.held > 100 && total.slides > 0, JSON.stringify(total));
+  assert(total.payloads > 100000, "geprüfte Payloads: " + total.payloads);
+});
+
+test("Nichtinterferenz auf allen Arenen: andere verdeckte Läuferwege, bytegleiche Host-, Fänger- und Zuschauer-Payloads", () => {
+  type Row = { seen: boolean; plain: string; host: string; m: string; pads: string[]; padsM: string[]; padM: string; watch: string };
+  const record = (arena: HuntArena, f: number, prey: number) => {
+    const out: Row[] = [];
+    let free = true;
+    simulate({ f, team: 9, prey, still: true, hints: false, arena }, ({ game }) => {
+      const host = wire(game.view(0)) as HuntHostView;
+      // Ab Stern-Aufnahme und Fang dürfen sich die Läufe unterscheiden: Beides ist bewusst öffentlich oder Kontakt.
+      if (host.star.state === "held" || host.phase === "result") free = false;
+      if (!free) return;
+      const id = (v: unknown) => (JSON.stringify(v) ?? "").replaceAll(game.id, "ID");
+      const { runner, meters: m, ...plain } = host;
+      const pads = host.chasers.map((c) => wire(game.view(c.seat)) as HuntChaserView);
+      const padM = pads.map((p) => p.self.meters).join();
+      for (const p of pads) delete p.self.meters;
+      out.push({ seen: !!runner, plain: id(plain), host: id({ ...plain, runner }), m: id(m), pads: [], padsM: pads.map(id), padM, watch: id(game.view(f + 2)) });
+    });
+    return out;
+  };
+  const count = { unseen: 0, sameM: 0, differM: 0, seen: 0 };
+  for (const arena of mapKeys)
+    for (const f of [2, 3, 4])
+      for (const [x, y] of [[1, 2], [5, 6]]) {
+        const a = record(arena, f, x),
+          b = record(arena, f, y);
+        const n = Math.min(a.length, b.length);
+        assert(n > briefTicks, `${arena} f=${f}: ${n} Takte`);
+        for (let i = 0; i < n; i++) {
+          const at = `${arena} f=${f} Takt ${i}`;
+          assert.equal(a[i].plain, b[i].plain, at + ": Host ohne Läufer und Meter");
+          assert.equal(a[i].watch, b[i].watch, at + ": Zuschauer");
+          assert.deepEqual(a[i].padsM, b[i].padsM, at + ": Fänger ohne Meter");
+          if (!a[i].seen && !b[i].seen) {
+            // Niemand sieht ihn: Nur die Meterzahlen dürfen abweichen; sind sie gleich, ist der Host-Payload bytegleich.
+            assert.equal(a[i].host, b[i].host, at + ": Host");
+            count.unseen++;
+            if (a[i].m === b[i].m) assert.equal(a[i].m + a[i].host, b[i].m + b[i].host);
+          } else count.seen++;
+          if (a[i].m === b[i].m) count.sameM++;
+          else count.differM++;
+          if (a[i].padM === b[i].padM) assert.deepEqual(a[i].padsM, b[i].padsM);
+        }
+      }
+  assert(count.unseen > 3000 && count.seen > 100 && count.sameM > 1000 && count.differM > 500, JSON.stringify(count));
+});
+
+test("Frequenz: Kommandos und Sticks aller Rollen erzeugen nie einen Frame außerhalb des 20-Hz-Takts", () => {
+  const people = Array.from({ length: 6 }, (_, i) => ({ seat: i + 1, name: "S" + (i + 1), character: i }));
+  const offline = new Set<number>();
+  let frames = 0;
+  const game = new Hunt(people.slice(0, 5), () => frames++, (s) => !offline.has(s), { runner: 1, timer: false, rng: seeded(3), rotation: true }, [6], () => people);
+  const commands: unknown[] = [
+    { type: "leap" }, { type: "here" }, { type: "wait" }, { type: "runner", seat: 2 }, { type: "random" }, { type: "arena", arena: "hafen" },
+    { type: "seconds", seconds: 150 }, { type: "rotation", on: false }, { type: "hints", on: false }, { type: "watch", seat: 5, on: true },
+    { type: "begin" }, { type: "next" }, { type: "end" }, null, 5, [], {}, { type: "leap", extra: 1 }, { type: "abort-not" },
+  ];
+  const barrage = (round: number) => {
+    for (let seat = 0; seat <= 8; seat++) {
+      for (const c of commands) game.command(seat, game.id, round, c);
+      game.command(seat, "falsche-id", round, { type: "leap" });
+      game.command(seat, game.id, round + 7, { type: "here" });
+      // Gültige Sticks nur ruhend oder vom Läufer: Die Fänger sollen die Runde nicht zufällig beenden.
+      const valid = seat === game.runner ? [[0.6, -0.8], [1, 0]] : [[0, 0]];
+      for (const [x, y] of [...valid, [5, 5], [NaN, 0], [Infinity, 0], [0, "1"], [undefined, undefined]] as [unknown, unknown][])
+        game.stick(seat, game.id, round, x, y);
+    }
+  };
+  game.command(0, game.id, 1, { type: "begin" });
+  frames = 0;
+  // Vorsprung und Jagd (mit Hinweisen, Stern, „HIER!“): je Takt genau ein Frame, egal wie viele Eingaben davor kommen.
+  for (let i = 0; i < briefTicks + 1400; i++) {
+    const before = frames;
+    barrage(1);
+    assert.equal(frames, before, "Eingaben senden nichts, Takt " + game.tick);
+    game.step();
+    assert.equal(frames, before + 1, "genau ein Frame je Takt " + game.tick);
+    assert.equal(game.round, 1, "Eine Eingabe hat die Runde nicht verändert");
+  }
+  assert.equal(game.phase, "chase");
+  // In jeder Pause sind es nur Wechsel und Sekundenzähler, nie mehr als sonst.
+  for (const gone of [[0], [1], [2, 3, 4, 5]]) {
+    for (const seat of gone) offline.add(seat);
+    game.step();
+    let counted = 0;
+    for (let i = 0; i < 100; i++) {
+      const before = frames;
+      barrage(1);
+      assert.equal(frames, before);
+      game.step();
+      counted += frames - before;
+    }
+    assert(counted <= 6, `Pause ${gone}: ${counted} Frames in 100 Takten, Phase ${game.phase}, ${game.paused}, Läufer ${game.runner}`);
+    offline.clear();
+    game.step();
+  }
+  // Abbruch: kein eigener Frame, die Auflösung geht mit dem nächsten Takt hinaus.
+  const before = frames;
+  game.command(0, game.id, 1, { type: "abort" });
+  assert.equal(frames, before);
+  game.step();
+  assert.equal(frames, before + 1);
+  assert.equal(game.outcome, "aborted");
+  // Auch in der Auflösung erzeugen Läufer-, Fänger- und Zuschauereingaben nichts.
+  for (let i = 0; i < 30; i++) {
+    const was = frames;
+    for (let seat = 1; seat <= 8; seat++) {
+      game.command(seat, game.id, 1, { type: "leap" });
+      game.stick(seat, game.id, 1, 1, 0);
+    }
+    assert.equal(frames, was);
+    game.step();
+  }
+});
+
+test("Frequenz mit echtem Takt: ein Frame je 50 ms trotz Eingabeflut aller Rollen", { timeout: 6000 }, async () => {
+  const people = Array.from({ length: 4 }, (_, i) => ({ seat: i + 1, name: "S" + (i + 1), character: i }));
+  let frames = 0;
+  const game = new Hunt(people, () => frames++, () => true, { runner: 1, rng: seeded(4), rotation: false }, [], () => people);
+  game.command(0, game.id, 1, { type: "begin" });
+  const flood = setInterval(() => {
+    for (let seat = 0; seat <= 4; seat++) {
+      game.stick(seat, game.id, 1, Math.cos(seat), Math.sin(seat));
+      game.command(seat, game.id, 1, { type: "leap" });
+      game.command(seat, game.id, 1, { type: "here" });
+    }
+  }, 1);
+  const started = performance.now();
+  await new Promise((done) => setTimeout(done, 1600));
+  clearInterval(flood);
+  const seconds = (performance.now() - started) / 1000;
+  game.dispose();
+  assert.equal(frames, game.tick + 1, "ein Frame für den Start, danach genau einer je Takt");
+  assert(game.tick >= 20 * seconds - 6 && game.tick <= 20 * seconds + 3, `Takte: ${game.tick} in ${seconds.toFixed(2)} s`);
 });

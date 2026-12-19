@@ -1,6 +1,6 @@
 # Lampionjagd – technische Spec (Neubau, 3D-Split-Screen, 1 gegen 1–4)
 
-Stand: 19.12.2026 · Status: **Meilenstein 1, 2 und 3 umgesetzt** (Design-Entscheidungen in Kapitel 5).
+Stand: 19.12.2026 · Status: **Meilenstein 1 bis 4 umgesetzt** (Design-Entscheidungen in Kapitel 5).
 
 „Lampionjagd“ wird von Grund auf neu gebaut: Ein **Läufer** entkommt 1–4 **Fängern**. Die Fänger teilen
 sich den Fernseher im Split-Screen und müssen sich laut zurufen, wo der Läufer steckt. Alle spielen mit ihrer normalen
@@ -629,12 +629,14 @@ huntStick: (id: string, round: number, x: number, y: number) => void;   // volat
 | Wer fehlt | Verhalten in `brief`/`chase` |
 | --- | --- |
 | **Host** | Pause `host`: alles eingefroren, weiter bei Rückkehr. |
-| **Läufer** | Pause `laeufer` mit *Weiter warten* / *Runde abbrechen*, nach 90 s automatisch `aborted`. *Weiter warten* startet die 90 s neu. |
+| **Läufer** | Pause `laeufer` mit *Weiter warten* (`{type:"wait"}`) / *Runde abbrechen*, nach 90 s (`runnerOfflineTicks`) automatisch `aborted`, in der Serie als gelaufene Runde ohne Punkte. *Weiter warten* startet die 90 s neu. |
 | **ein Fänger** | Die Runde läuft weiter. Die Figur steht grau und durchlässig, fängt nicht, blockiert nicht, hat keine Meterzahl und trägt nichts zu `by` bei. Seine Kachel zeigt „getrennt“. Nach der Rückkehr geht es an derselben Stelle weiter; fangen kann er erst nach 1 s wieder. |
-| **alle Fänger** | Pause `team`, der Host kann abbrechen. Gilt auch bei `f = 1`. |
+| **alle Fänger** | Pause `team`, der Host kann abbrechen. Gilt auch bei `f = 1`. Rückkehr eines einzigen Fängers hebt sie auf. |
 
 Die Skalierung und die Kachelaufteilung bleiben während einer Runde fest, auch wenn ein Fänger wegfällt. Reconnect liefert sofort
 die vollständige rollenspezifische Ansicht. Eine Pause hängt nur am Verbindungsstatus und verrät nichts über den Läufer.
+
+**Umsetzung (M4).** `Hunt.halt()` leitet die Pause in jedem Takt aus dem aktuellen Verbindungsstatus ab (Vorrang Host > Läufer > Team; Läufer- und Team-Pause nur in `brief`/`chase`). `command()` und `stick()` prüfen gegen `halt()`, nicht gegen den zuletzt gesendeten Wert, damit die erste Eingabe nach der Rückkehr zählt. Ein getrennter Fänger durchläuft `drop()`: Stick, Wunsch, Puffer und Ruf werden gelöscht, ein laufender Hechtsprung geht in `recover`, danach gilt `returnShield`. In einer Pause friert alles ein (der Stern-Boost zählt nur nicht pausierte Zeit), es wird nur bei Zustandswechsel und bei vollen Sekunden des Wartezählers gesendet; ein erneutes *Weiter warten* löst höchstens einen Frame pro angezeigtem Zähler aus. Der Abbruch nach 90 s sendet keinen eigenen Frame. Wer mitten in `brief`/`chase` beitritt, ist Zuschauer und bekommt `idle = 1`, rückt in der Rotation also nach Wartezeit nach. Veraltete Sticks (`staleTicks`) und Eingaben mit alter Partie- oder Rundennummer ändern nichts.
 
 ---
 
@@ -910,7 +912,9 @@ Prüfhaken (`window.__probeEnabled`) in `scene.ts` rendert dafür dieselbe Kache
   werden die Werte in 1.5 ersetzt.
 - **Abnahme:** eine komplette Serie mit mindestens drei Personen. Widerspricht deren Eindruck der Bot-Quote, zählt der Eindruck.
 
-### M4: Robustheit, vollständiger Zero-Leak-Beweis, Browserlauf
+### M4: Robustheit, vollständiger Zero-Leak-Beweis, Browserlauf (umgesetzt)
+
+Umsetzung und Testlage: `tests/hunt-m4.test.ts` (Ausfälle), `tests/hunt-leak.test.ts` mit Hilfsfunktionen in `tests/hunt-proof.ts` (Beweise 1–8, Zero-Leak-Serie über alle Arenen, Determinismus, Nichtinterferenz, Frequenz), `tests/hunt-socket.test.ts` (Frames echter Sockets), `scripts/hunt-browser.mjs` (Browserlauf, nutzt dieselbe Prüfung `audit`). Die Details der Abnahme stehen in der README.
 
 - 90-s-Automatik, *Weiter warten*, Team-Pause, Rückkehr mitten in Sprung, Stern und Auflösung, Beitritt während der Runde.
 - **`tests/hunt-leak.test.ts`**:

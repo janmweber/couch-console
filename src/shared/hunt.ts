@@ -70,7 +70,8 @@ export const briefTicks = 8 * tps,
   replayTicks = 24,
   revealEvery = 10;
 export const staleTicks = 8, // Stick ohne Update > 0,4 s → Stillstand
-  returnShield = 1 * tps; // Rückkehrer fangen erst nach 1 s wieder
+  returnShield = 1 * tps, // Rückkehrer fangen erst nach 1 s wieder
+  runnerOfflineTicks = 90 * tps; // fehlt der Läufer so lange, bricht die Runde ab (Spec 2.9)
 export const eventTicks = 3 * tps,
   maxEvents = 24;
 
@@ -368,6 +369,7 @@ export type HuntCommand =
   | { type: "begin" }
   | { type: "next" } // Rotation: nächste Runde der Serie
   | { type: "end" } // Rotation: Serie nach der Auflösung beenden
+  | { type: "wait" } // Läufer getrennt: die 90 s beginnen von vorn
   | { type: "abort" }
   | { type: "leap" }
   | { type: "here" };

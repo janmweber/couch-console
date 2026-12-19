@@ -48,6 +48,7 @@ Commit-Messages auf Deutsch.
   `tiles.ts`. Eine neue Arena braucht: Raster in `huntMaps.ts` (Test `hunt-maps.test.ts`), Look in `looks.ts`, Wahrzeichen in `Landmarks.ts`,
   `arenaTempo` und eine Messreihe mit `tests/hunt-sim.test.ts`. Rotation und Serien: `Hunt.rounds/preview()` über `planRound` aus `heistRotation.ts`;
   Befehle `rotation`, `next`, `end`. Browserprüfung: `node scripts/hunt-browser.mjs` (Prüfhaken `window.__probeEnabled` in `scene.ts`).
+  Ausfälle (Spec 2.9): `Hunt.halt()` leitet die Pause jeden Takt aus dem Verbindungsstatus ab (Host > Läufer > Team), `command`/`stick` prüfen dagegen; getrennte Fänger laufen durch `drop()`. Beweise: `tests/hunt-m4.test.ts`, `tests/hunt-leak.test.ts` mit `tests/hunt-proof.ts` (`audit` prüft jede Ansicht, auch im Browserlauf).
 - `src/client/hunt/models.ts` (Baukasten `kit()`) nutzen alle 3D-Szenen des Projekts, nicht nur die Lampionjagd.
 - `src/client/main.tsx`: ein globaler Socket, `App` routet anhand von `view.role` und dem aktiven Spielfeld
   auf Bildschirm- oder Controllerkomponente; enthält auch Host-Lobby und Spielauswahl.

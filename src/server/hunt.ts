@@ -32,6 +32,7 @@ import {
   returnShield,
   revealEvery,
   round3,
+  runnerOfflineTicks,
   runnerRules,
   scale,
   sees,
@@ -164,8 +165,9 @@ export class Hunt {
   outcome?: Outcome;
   caught?: number;
   ready = false;
-  paused?: "host" | "laeufer";
-  away = 0;
+  paused?: "host" | "laeufer" | "team";
+  away = 0; // Takte, die der Läufer in Folge fehlt (nur in der Pause „laeufer“)
+  private nudge = false; // „Weiter warten“: der nächste Takt der Pause sendet den neuen Zähler
   private settleLeft = 0; // Takte, bis die Auflösung vorbei ist
   private unsent = false; // Auflösung hat begonnen, ist aber noch nicht gesendet (Abbruch zwischen zwei Takten)
   private eventId = 0;
@@ -277,6 +279,8 @@ export class Hunt {
       if (this.pool.has(p.seat)) continue;
       const m: Member = { seat: p.seat, name: p.name, character: p.character, points: 0 };
       this.pool.set(p.seat, m);
+      // Wer mitten in der Runde dazukommt, schaut ihr schon zu und rückt in der Rotation nach Wartezeit nach.
+      if (this.phase === "brief" || this.phase === "chase") this.idle.set(p.seat, 1);
       if (this.phase === "setup" && this.members.length < maxPlayers) {
         this.members = [...this.members, m].sort((a, b) => a.seat - b.seat);
         this.prepare();
@@ -337,6 +341,7 @@ export class Hunt {
     this.caught = undefined;
     this.ready = false;
     this.paused = undefined;
+    this.nudge = false;
     this.gain.clear();
     this.#secret = undefined;
   }
@@ -353,7 +358,7 @@ export class Hunt {
     if (!cmd || typeof cmd !== "object") return;
     const c = cmd as Record<string, unknown>;
     if (seat === 0) return this.hostCommand(c);
-    if (this.paused || this.phase !== "chase" || (c.type !== "leap" && c.type !== "here")) return;
+    if (this.halt() || this.phase !== "chase" || (c.type !== "leap" && c.type !== "here")) return;
     const h = this.chasers.find((x) => x.seat === seat);
     if (!h) return;
     if (c.type === "leap") h.want = true;
@@ -362,7 +367,7 @@ export class Hunt {
 
   // Stick: x nach rechts, y nach unten. Läufer absolut (oben = Norden = −z), Fänger relativ zur Blickrichtung.
   stick(seat: number, id: unknown, round: unknown, x: unknown, y: unknown) {
-    if (id !== this.id || round !== this.round || this.paused) return;
+    if (id !== this.id || round !== this.round || this.halt()) return;
     if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return;
     const len = Math.hypot(x, y);
     if (len > 1.001) return; // Reserve nur für Rundungsfehler
@@ -411,6 +416,11 @@ export class Hunt {
     }
     // Abbruch: kein eigener Frame, der nächste Takt zeigt die Auflösung.
     if (c.type === "abort" && (this.phase === "brief" || this.phase === "chase")) this.end("aborted");
+    // Weiter warten: die 90 s des fehlenden Läufers beginnen von vorn. Auch hier kein eigener Frame (Spec 2.6.3).
+    else if (c.type === "wait" && this.halt() === "laeufer") {
+      this.nudge ||= this.away >= tps; // nur wenn sich der angezeigte Zähler ändert
+      this.away = 0;
+    }
   }
 
   // Setup: Spieler auf die Zuschauerbank setzen (on) oder zurück in die Besetzung holen.
@@ -495,14 +505,34 @@ export class Hunt {
     this.notify();
   }
 
+  // Wer fehlt, hält die Runde an (Spec 2.9). Host (TV) vor Läufer vor Team: Wer die Runde am Laufen hält, entscheidet
+  // auch über das Weiterwarten. Gerechnet wird aus dem Verbindungsstatus von jetzt, damit Eingaben unmittelbar nach
+  // der Rückkehr gelten und unmittelbar nach einem Ausfall nicht mehr.
+  private halt() {
+    const live = this.phase === "brief" || this.phase === "chase";
+    return !this.online(0)
+      ? "host"
+      : live && !this.online(this.runner)
+        ? "laeufer"
+        : live && this.chasers.length > 0 && this.chasers.every((h) => !this.online(h.seat))
+          ? "team"
+          : undefined;
+  }
+
   // --- Takt (Spec 2.3) -------------------------------------------------------------------------
   step() {
     if (this.phase === "setup" || this.phase === "finished") return;
     // 1. Verbindung und Pause: nur öffentlicher Verbindungsstatus.
     const before = this.paused;
-    const live = this.phase === "brief" || this.phase === "chase";
-    this.paused = !this.online(0) ? "host" : live && !this.online(this.runner) ? "laeufer" : undefined;
+    this.paused = this.halt();
     this.away = this.paused === "laeufer" ? this.away + 1 : 0;
+    if (this.paused === "laeufer" && this.away >= runnerOfflineTicks) {
+      // Nach 90 s ohne Läufer endet die Runde ohne Punkte; die Auflösung geht im nächsten Takt hinaus.
+      this.end("aborted");
+      this.notify();
+      this.unsent = false;
+      return;
+    }
     if (this.paused) {
       if (before !== this.paused) {
         // Nach der Pause startet niemand mit einem alten Stickwert.
@@ -512,7 +542,11 @@ export class Hunt {
           h.want = h.call = false;
         }
       }
-      if (before !== this.paused || (this.paused === "laeufer" && this.away % tps === 0)) this.notify();
+      // Wer in der Pause fehlt, gilt schon als getrennt: Der Sprung endet, der Rückkehrer fängt erst nach 1 s wieder.
+      for (const h of this.chasers) if (!this.online(h.seat)) this.drop(h);
+      const wait = this.paused === "laeufer" && this.away % tps === 0;
+      if (before !== this.paused || wait || this.nudge) this.notify();
+      this.nudge = false;
       return;
     }
     if (this.phase === "result") {
@@ -730,13 +764,7 @@ export class Hunt {
     const want = h.want;
     h.acted = want;
     h.want = false;
-    if (!this.online(h.seat)) {
-      // Getrennt: Die Figur friert ein. Nach der Rückkehr fängt sie erst nach 1 s wieder.
-      h.stick = still();
-      h.buffered = h.call = false;
-      h.shield = returnShield;
-      return;
-    }
+    if (!this.online(h.seat)) return this.drop(h);
     const harmless = h.shield > 0;
     if (harmless) h.shield--;
     // Rutsche: kein Absprung, der Stick wirkt nicht. Ein laufender Sprung geht in die Fahrt über.
@@ -781,6 +809,18 @@ export class Hunt {
     if (tired) {
       if (--h.left <= 0) this.rise(h);
     } else if (!harmless) h.reach = touch;
+  }
+  // Getrennt (Spec 2.9): Die Figur friert ein, fängt nicht und blockiert nicht. Ein Sprung in der Luft endet in der
+  // Erholung, damit niemand eingefroren schwebt; nach der Rückkehr fängt sie erst nach 1 s wieder.
+  private drop(h: ChaserState) {
+    h.stick = still();
+    h.want = h.buffered = h.call = false;
+    h.reach = 0;
+    h.shield = returnShield;
+    if (h.pose === "leap") {
+      h.pose = "recover";
+      h.left = leap.recover;
+    }
   }
   private rise(h: ChaserState) {
     h.pose = "run";

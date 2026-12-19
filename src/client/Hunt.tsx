@@ -7,7 +7,9 @@ import {
   grid,
   mapKeys,
   maxPlayers,
+  runnerOfflineTicks,
   scale,
+  tps,
   type HuntCommand,
   type HuntHostView,
   type HuntView,
@@ -226,12 +228,21 @@ function Screen({ game, view, socket, online, send }: ScreenProps) {
       )}
       {game.paused && !done && (
         <div className="hu-pause" role="alert">
-          <h2>{game.paused === "host" ? "Pause" : runner?.name + " ist getrennt"}</h2>
+          <h2>
+            {game.paused === "host" ? "Pause" : game.paused === "team" ? "Alle Fänger sind getrennt" : runner?.name + " ist getrennt"}
+          </h2>
           <p>
             {game.paused === "host"
               ? "Der Fernseher verbindet sich neu."
-              : `Wir warten auf den Läufer (${game.waited ?? 0} s). Danach geht es genau hier weiter.`}
+              : game.paused === "team"
+                ? "Es geht genau hier weiter, sobald wieder jemand verbunden ist."
+                : `Wir warten auf den Läufer (${game.waited ?? 0} s). Nach ${runnerOfflineTicks / tps} s ohne ihn endet die Runde ohne Punkte, sonst geht es genau hier weiter.`}
           </p>
+          {game.paused === "laeufer" && (
+            <button disabled={!online} onClick={() => send({ type: "wait" })}>
+              Weiter warten
+            </button>
+          )}
           <button disabled={!online} onClick={() => send({ type: "abort" })}>
             Runde abbrechen
           </button>

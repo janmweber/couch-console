@@ -407,6 +407,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
+  gap: 12px;
   text-align: center;
   background: #17101fd9;
   border: 0;
