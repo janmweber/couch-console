@@ -56,6 +56,7 @@ export class Quiz {
   private scores: { name: string; seat: number; points: number }[];
   private notify: () => void;
   private timer?: NodeJS.Timeout;
+  private next?: NodeJS.Timeout;
   private deadline = 0;
 
   constructor(
@@ -76,6 +77,11 @@ export class Quiz {
     this.scores = players.map(({ name, seat }) => ({ name, seat, points: 0 }));
     this.notify = notify;
     this.ask();
+  }
+  // Vorzeitiges Ende durch den Host: Frist und Übergang zur nächsten Frage anhalten.
+  dispose() {
+    clearInterval(this.timer);
+    clearTimeout(this.next);
   }
   private get current() {
     return this.deck[this.round - 1];
@@ -147,7 +153,7 @@ export class Quiz {
               .map(([seat]) => seat),
           );
     for (const p of this.scores) if (this.winners.has(p.seat)) p.points++;
-    setTimeout(
+    this.next = setTimeout(
       () => {
         if (this.round === rounds) this.phase = "finished";
         else {

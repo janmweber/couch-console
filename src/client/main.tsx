@@ -9,6 +9,7 @@ import { HeistGame } from "./Heist.tsx";
 import { MansionGame } from "./Mansion.tsx";
 import { TavernGame } from "./tavern/TavernGame.tsx";
 import { unlock } from "./bomb/sound.ts";
+import { GameMenu } from "./GameMenu.tsx";
 import { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
@@ -315,65 +316,89 @@ function App() {
   }, []);
   const match = view?.quiz ?? view?.duel;
   const available = online && !busy;
+  // Einstellungsmenü (Lautstärke, Spiel beenden): nur am TV, solange ein Spiel läuft.
+  const gameId = view?.platformer?.id ?? view?.tavern?.id ?? view?.bomb?.id ?? view?.heist?.id ?? view?.mansion?.id ?? view?.hunt?.id ?? view?.quiz?.id ?? view?.duel?.id;
+  const menu =
+    view?.role === "host" && gameId ? (
+      <GameMenu gameId={gameId} socket={socket} available={available} sound={!(view.quiz || view.duel)} />
+    ) : null;
   if (view?.platformer)
     return (
-      <PlatformerGame
-        key={view.platformer.id}
-        game={view.platformer}
-        view={view}
-        socket={socket}
-        available={available}
-      />
+      <>
+        <PlatformerGame
+          key={view.platformer.id}
+          game={view.platformer}
+          view={view}
+          socket={socket}
+          available={available}
+        />
+        {menu}
+      </>
     );
   if (view?.tavern)
     return (
-      <TavernGame
-        key={view.tavern.id}
-        game={view.tavern}
-        view={view}
-        socket={socket}
-        online={available}
-      />
+      <>
+        <TavernGame
+          key={view.tavern.id}
+          game={view.tavern}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
     );
   if (view?.bomb)
     return (
-      <BombGame
-        key={view.bomb.id}
-        game={view.bomb}
-        view={view}
-        socket={socket}
-        online={available}
-      />
+      <>
+        <BombGame
+          key={view.bomb.id}
+          game={view.bomb}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
     );
   if (view?.heist)
     return (
-      <HeistGame
-        key={view.heist.id}
-        game={view.heist}
-        view={view}
-        socket={socket}
-        online={available}
-      />
+      <>
+        <HeistGame
+          key={view.heist.id}
+          game={view.heist}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
     );
   if (view?.mansion)
     return (
-      <MansionGame
-        key={view.mansion.id}
-        game={view.mansion}
-        view={view}
-        socket={socket}
-        online={available}
-      />
+      <>
+        <MansionGame
+          key={view.mansion.id}
+          game={view.mansion}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
     );
   if (view?.hunt)
     return (
-      <HuntGame
-        key={view.hunt.id}
-        game={view.hunt}
-        view={view}
-        socket={socket}
-        online={available}
-      />
+      <>
+        <HuntGame
+          key={view.hunt.id}
+          game={view.hunt}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
     );
   return (
     <>
@@ -509,6 +534,7 @@ function App() {
             </form>
           </section>
         )}
+        {menu}
         {view?.role === "host" && match?.phase === "finished" && (
           <button
             className="back"

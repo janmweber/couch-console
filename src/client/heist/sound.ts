@@ -1,3 +1,4 @@
+import { output } from "../settings.ts";
 // Prozedurales Heist-Audio (Web Audio) für den TV. Nutzt ausschließlich öffentliche Daten
 // (Spec 2.6.6): Herzschlag-Tempo aus Restzeit und Alarm, Lautstärke aus den Tarnladungen –
 // nie aus der Nähe des verborgenen Diebs zu einem Licht. Handys spielen keine Töne.
@@ -17,7 +18,7 @@ export function createMixer(): Mixer | undefined {
   const audio: AudioContext = ctx;
   const master = audio.createGain();
   master.gain.value = 0.9;
-  master.connect(audio.destination);
+  master.connect(output(audio));
   const stoppable: { stop(): void }[] = [];
   let muted = false;
 

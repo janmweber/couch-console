@@ -1,0 +1,14 @@
+node_modules
+.git
+.github
+dist
+docs
+tests
+scripts
+.env*
+*.log
+repomix-output.md
+Dockerfile
+.dockerignore
+# Keine lokalen Drittanbieter-Assets im Image (getrackte Manifeste wie public/assets/mario/manifest.json bleiben erhalten)
+public/assets/custom-pack

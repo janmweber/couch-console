@@ -1,3 +1,4 @@
+import { output } from "../settings.ts";
 // Prozedurale Kneipenklänge (Web Audio), nur am Fernseher. Erst nach einem Klick des Gastgebers.
 let ctx: AudioContext | undefined;
 let master: GainNode | undefined;
@@ -10,7 +11,7 @@ export function unlock() {
     ctx = new AudioContext();
     master = ctx.createGain();
     master.gain.value = muted ? 0 : 0.9;
-    master.connect(ctx.destination);
+    master.connect(output(ctx));
   }
   void ctx.resume();
   startAmbience();

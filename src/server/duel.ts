@@ -72,6 +72,11 @@ export class Duel {
     }
   }
 
+  // Vorzeitiges Ende durch den Host: alle Timer anhalten.
+  dispose() {
+    clearTimeout(this.timer);
+  }
+
   private finishRound() {
     clearTimeout(this.timer);
     const state = this.state;

@@ -199,6 +199,25 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt
 
 Die Position des Geists bleibt geheim. Fernseher, Jäger und Zuschauer erhalten eigene Projektionen; die öffentliche enthält den Geist nur in Takten, in denen ein Kegel ihn trifft oder ein Blitz leuchtet. Alle Ansichten gehen im festen 50-ms-Takt raus, Eingaben lösen keinen zusätzlichen Frame aus. Der Näherungswert steht ausschließlich in der eigenen Jäger-Ansicht (nie am Fernseher, beim Geist oder bei Zuschauern); Sprint-Spuren und der Schreck sind öffentliche Ereignisse, die nur Daten enthalten, die der Fernseher ohnehin zeigt.
 
+## Einstellungsmenü (in jedem Spiel)
+
+Am Fernseher steht in jedem laufenden Spiel unten links ein Zahnrad (nur beim Gastgeber, nicht auf den Handys). Es öffnet ein Menü mit:
+
+- **Lautstärke** (0–100 %, Schritte von 5): wirkt sofort auf alle Töne am Fernseher und bleibt im Browser gespeichert (`couch:volume`). Sie gilt zusätzlich zu den „Ton“-Schaltern einzelner Spiele. Quizduell, Schätzspiel und Reaktionsduell haben keinen Ton, dort fehlt der Regler.
+- **Spiel beenden**: nach einer Rückfrage beendet der Server das Spiel für alle und die Runde kehrt zur Spielauswahl zurück. Das geht in jeder Phase, auch mitten in der Runde. Der Server prüft, dass die Anfrage vom Gastgeber kommt und zur ID des laufenden Spiels passt; Timer des Spiels werden angehalten.
+
+Das Spiel läuft hinter dem geöffneten Menü weiter.
+
+## Deployment auf Azure Container Apps
+
+Das `Dockerfile` baut die Oberfläche (Stage `builder`) und startet in einem schlanken Image (`runner`, Nutzer `node`, Port 3000) den Server direkt aus `src/server` per Type-Stripping. `GET /health` liefert `{ "ok": true }`. Der Server vertraut den `x-forwarded-*`-Headern des Ingress. Lokale Assets unter `public/assets/custom-pack` kommen nicht ins Image.
+
+Der Workflow `.github/workflows/deploy-azure.yml` baut bei jedem Push auf `main` (oder manuell) das Image `ghcr.io/<besitzer>/<repo>:<commit-sha>`, meldet sich per OIDC bei Azure an und setzt es per `az containerapp update` auf die App `couch-console` in `rg-couch-console`. Benötigte Repository-Secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
+
+- Beitrittslink und QR-Code: `PUBLIC_BASE_URL` (z. B. die eigene Domain mit `https://`) hat Vorrang, sonst nutzt der Server `https://$CONTAINER_APP_HOSTNAME`, den Azure selbst setzt.
+- Räume liegen im Arbeitsspeicher: die App auf genau **eine Replik** begrenzen (`--min-replicas 1 --max-replicas 1`). Ein Neustart beendet alle Räume.
+- Ist das GHCR-Paket privat, muss die Container App die Registry-Zugangsdaten kennen (`az containerapp registry set`).
+
 ## Prüfungen
 
 ```sh
@@ -221,6 +240,16 @@ In der Cloud mit Node.js 24 bestanden:
 - Schätzspieltests für Gleichstand, leere Runden, ungültige und doppelte Eingaben, verdeckte Tipps und Wertung. Zwei simulierte Handys spielten in Chromium alle fünf Runden mit Neuladen nach der Abgabe, Endstand und Start einer Revanche.
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
+
+### Abnahme des Einstellungsmenüs
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden (389 Tests: 387 bestanden, 2 übersprungen, 0 fehlgeschlagen).
+- `tests/leave.test.ts`: echte Socket.IO-Clients starten nacheinander alle neun Spiele; Spieler, falsche IDs und Nicht-Strings beenden nichts, der Host beendet jedes Spiel, danach startet er sofort ein neues mit neuer ID.
+- `tests/settings.test.ts`: Lautstärke wird begrenzt, gerundet und wirkt live auf einen (simulierten) AudioContext, ein geschlossener Context wird nicht mehr angesprochen.
+- Von Hand in der Browservorschau (TV 1280 × 720, zwei simulierte Handys): Menü, Regler (Wert und Speicherung), Rückfrage und Beenden bei Reaktionsduell und Lampionjagd; Zahnrad geöffnet bzw. auf Überdeckung geprüft bei Spukvilla, Museums-Einbruch, Zur letzten Kugel, Bombenentschärfung und Schätzspiel. Dabei kollidierte das Zahnrad mit dem Ton-Knopf der Lampionjagd und mit dem „Zurück“-Knopf und den unteren linken Karten der Kneipe; die Abstände wurden angepasst.
+- Nicht geprüft: Sprungwerk im Browser, die hörbare Wirkung der Lautstärke auf echte Lautsprecher und die Tischkarte der Kneipe in der linken unteren Ecke (die Szene wählte im Durchlauf eine andere Ecke).
 
 ### Abnahme der Lampionjagd (Meilenstein 4)
 

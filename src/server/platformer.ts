@@ -71,6 +71,11 @@ export class Platformer {
     this.timer.unref();
   }
 
+  // Vorzeitiges Ende durch den Host: Takt anhalten.
+  dispose() {
+    this.stop();
+  }
+
   private stop() {
     clearInterval(this.timer);
     this.timer = undefined;
