@@ -189,6 +189,16 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt
 
 Die Position des Geists bleibt geheim. Fernseher, Jäger und Zuschauer erhalten eigene Projektionen; die öffentliche enthält den Geist nur in Takten, in denen ein Kegel ihn trifft oder ein Blitz leuchtet. Alle Ansichten gehen im festen 50-ms-Takt raus, Eingaben lösen keinen zusätzlichen Frame aus. Der Näherungswert steht ausschließlich in der eigenen Jäger-Ansicht (nie am Fernseher, beim Geist oder bei Zuschauern); Sprint-Spuren und der Schreck sind öffentliche Ereignisse, die nur Daten enthalten, die der Fernseher ohnehin zeigt.
 
+## Deployment auf Azure Container Apps
+
+Das `Dockerfile` baut die Oberfläche (Stage `builder`) und startet in einem schlanken Image (`runner`, Nutzer `node`, Port 3000) den Server direkt aus `src/server` per Type-Stripping. `GET /health` liefert `{ "ok": true }`. Der Server vertraut den `x-forwarded-*`-Headern des Ingress. Lokale Assets unter `public/assets/custom-pack` kommen nicht ins Image.
+
+Der Workflow `.github/workflows/deploy-azure.yml` baut bei jedem Push auf `main` (oder manuell) das Image `ghcr.io/<besitzer>/<repo>:<commit-sha>`, meldet sich per OIDC bei Azure an und setzt es per `az containerapp update` auf die App `couch-console` in `rg-couch-console`. Benötigte Repository-Secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`.
+
+- Beitrittslink und QR-Code: `PUBLIC_BASE_URL` (z. B. die eigene Domain mit `https://`) hat Vorrang, sonst nutzt der Server `https://$CONTAINER_APP_HOSTNAME`, den Azure selbst setzt.
+- Räume liegen im Arbeitsspeicher: die App auf genau **eine Replik** begrenzen (`--min-replicas 1 --max-replicas 1`). Ein Neustart beendet alle Räume.
+- Ist das GHCR-Paket privat, muss die Container App die Registry-Zugangsdaten kennen (`az containerapp registry set`).
+
 ## Prüfungen
 
 ```sh
