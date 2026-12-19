@@ -1,169 +1,666 @@
+// Lampionjagd: server-autoritative Simulation (Spec docs/lampionjagd-chase-spec.md, Meilenstein 1).
+// Der Läufer-Zustand liegt ausschließlich in #secret und verlässt den Server nur über huntView.ts.
+// In brief und chase gibt es genau ein notify() pro Takt am Takt-Ende; Kommandos senden nie selbst.
 import { randomUUID } from "node:crypto";
 import {
-  clear,
-  delta,
-  direction,
-  diveTime,
-  move,
-  recovery,
+  apart,
+  body,
+  briefTicks,
+  bump,
+  chaserRules,
+  chaserStarts,
+  clearLine,
+  defaultSeconds,
+  depth,
+  distEvery,
+  durations,
+  eventTicks,
+  grid,
+  leap,
+  mapKeys,
+  maxEvents,
+  maxPlayers,
+  meters,
+  opaque,
+  resultTicks,
+  returnShield,
+  revealEvery,
+  round3,
+  runnerRules,
+  scale,
   sees,
-  type Arena,
-  type Body,
+  solidFor,
+  staleTicks,
+  touch,
+  tps,
+  width,
+  type HuntArena,
+  type HuntEvent,
+  type HuntGrid,
+  type HuntPhase,
   type HuntView,
-} from "../shared/fair.ts";
+  type Outcome,
+  type Pose,
+  type Solid,
+} from "../shared/hunt.ts";
+import { move, turn } from "./mansionPhysics.ts";
+import { projectChaser, projectHost, projectRunner, projectWatch, type Secret } from "./huntView.ts";
+import { cryptoRng, type Rng } from "./tavern/rng.ts";
 
-type Stick = { x: number; z: number; expires: number };
+type Person = { seat: number; name: string; character: number };
+type Member = Person & { points: number };
+type Stick = { x: number; y: number; at: number };
+type ChaserState = {
+  seat: number;
+  slot: number;
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  px: number; // Position zu Beginn des Takts
+  pz: number;
+  wall: boolean; // hat in diesem Takt eine Wand berührt
+  reach: number; // Fangradius dieses Takts, 0 = fängt nicht
+  pose: Pose;
+  left: number; // Restticks der Pose
+  dir: number; // Richtung des laufenden Sprungs
+  bounce: boolean; // in diesem Takt gegen die Wand gesprungen
+  side: number; // festgehaltene Drehseite der Kehrtwende, 0 = keine
+  want: boolean; // Sprungdruck dieses Takts
+  buffered: boolean; // Druck kurz vor Ende der Erholung
+  shield: number; // Restticks, in denen ein Rückkehrer nicht fängt
+  meters?: number;
+  stick: Stick;
+};
+
+export type HuntOptions = {
+  runner?: number;
+  arena?: HuntArena;
+  seconds?: number;
+  manual?: boolean; // Dauer vom Host gewählt
+  rng?: Rng;
+  timer?: boolean; // false: kein eigener Takt (Tests rufen step() selbst auf)
+};
+
+const still = (): Stick => ({ x: 0, y: 0, at: -Infinity });
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const throttle = (m: number, dead: number, full: number) =>
+  m < dead ? 0 : Math.min(1, (m - dead) / (full - dead));
+
+// Fängerstick (Spec 1.5): hoch = laufen, seitlich = lenken, zurück = Kehrtwende. theta = 0 heißt „hoch“, rechts positiv.
+export function drive(x: number, y: number) {
+  const m = Math.hypot(x, y);
+  if (m < chaserRules.dead) return { speed: 0, turn: 0, theta: 0, uturn: false };
+  const theta = Math.atan2(x, -y);
+  const a = Math.abs(theta);
+  const uturn = a > rad(140);
+  const pace =
+    a <= rad(45) ? 1 : a <= rad(100) ? 1 - ((a - rad(45)) / rad(55)) * (1 - chaserRules.slow) : chaserRules.slow;
+  return {
+    speed: pace * throttle(m, chaserRules.dead, chaserRules.full),
+    turn: uturn ? chaserRules.uturn : chaserRules.turn * Math.min(1, a / rad(60)),
+    theta,
+    uturn,
+  };
+}
+
+type Track = { px: number; pz: number; x: number; z: number; wall: boolean };
+// Kleinster Abstand zweier Bewegungen innerhalb eines Takts (Spec 2.4). Nach Wandkontakt zählt nur der Endpunkt.
+export function closest(a: Track, b: Track) {
+  const rx = b.px - a.px,
+    rz = b.pz - a.pz;
+  const vx = b.x - a.x - rx,
+    vz = b.z - a.z - rz;
+  const vv = vx * vx + vz * vz;
+  const t = a.wall || b.wall || vv < 1e-12 ? 1 : Math.max(0, Math.min(1, -(rx * vx + rz * vz) / vv));
+  const at = (p: Track) => ({ x: p.px + (p.x - p.px) * t, z: p.pz + (p.z - p.pz) * t });
+  return { d: Math.hypot(rx + vx * t, rz + vz * t), a: at(a), b: at(b) };
+}
+
 export class Hunt {
   readonly id = randomUUID();
-  phase: HuntView["phase"] = "brief";
-  arena: Arena;
-  members: HuntView["members"];
-  bodies: Body[] = [];
-  private controls = new Map<number, Stick>();
-  private time = 0;
-  private caught?: number;
-  private notify: () => void;
+  arena: HuntArena = "garten";
+  grid: HuntGrid = grid("garten");
+  phase: HuntPhase = "setup";
+  round = 1;
+  readonly rounds = 1; // Rotation: Meilenstein 3
+  readonly pool = new Map<number, Member>();
+  members: Member[];
+  readonly gain = new Map<number, number>();
+  setup: { runner: number; random: boolean; seconds: number; manual: boolean };
+  runner: number;
+  tick = 0;
+  left = 0;
+  elapsed = 0; // Takte seit Beginn der Jagd
+  chasers: ChaserState[] = [];
+  seen?: { x: number; z: number; yaw: number; speed: number; by: number[] }; // nur in Takten mit Sicht gesetzt
+  events: HuntEvent[] = [];
+  outcome?: Outcome;
+  caught?: number;
+  ready = false;
+  paused?: "host" | "laeufer";
+  away = 0;
+  private settleLeft = 0; // Takte, bis die Auflösung vorbei ist
+  private unsent = false; // Auflösung hat begonnen, ist aber noch nicht gesendet (Abbruch zwischen zwei Takten)
+  private eventId = 0;
+  private timer?: NodeJS.Timeout;
+  private origin = 0;
+  private done = 0;
+  private readonly useTimer: boolean;
+  private readonly rng: Rng;
+  private readonly notify: () => void;
+  private readonly online: (seat: number) => boolean;
+  private readonly directory?: () => Person[];
+  private walk: Solid = solidFor(grid("garten"), false);
+  private light: Solid = opaque(grid("garten"), false);
+  #secret?: Secret;
+
   constructor(
-    players: HuntView["members"],
+    players: Person[],
     notify: () => void,
-    runner = players[0].seat,
-    arena: Arena = "market",
+    online: (seat: number) => boolean,
+    options: HuntOptions = {},
+    watchers: number[] = [],
+    directory?: () => Person[],
   ) {
-    this.arena = arena;
     this.notify = notify;
-    this.members = players.map(({ seat, name }) => ({ seat, name }));
-    this.select(runner);
+    this.online = online;
+    this.directory = directory;
+    this.rng = options.rng ?? cryptoRng;
+    this.useTimer = options.timer !== false;
+    for (const { seat, name, character } of players) this.pool.set(seat, { seat, name, character, points: 0 });
+    const known = directory?.() ?? [];
+    for (const seat of watchers) {
+      const p = known.find((k) => k.seat === seat);
+      this.pool.set(seat, { seat, name: p?.name ?? "Zuschauer " + seat, character: p?.character ?? 0, points: 0 });
+    }
+    this.members = players.map((p) => this.pool.get(p.seat)!);
+    if (options.arena && mapKeys.includes(options.arena)) this.arena = options.arena;
+    this.runner = this.members.some((m) => m.seat === options.runner) ? options.runner! : this.members[0].seat;
+    const manual = options.manual === true && (durations as readonly unknown[]).includes(options.seconds);
+    this.setup = {
+      runner: this.runner,
+      random: false,
+      seconds: manual ? options.seconds! : defaultSeconds(false),
+      manual,
+    };
+    this.prepare();
   }
-  select(seat: number) {
-    if (this.phase !== "brief") return;
-    const i = this.members.findIndex((p) => p.seat === seat);
-    if (i < 0) return;
-    this.members.push(...this.members.splice(0, i));
-    this.bodies = this.members.map(({ seat }, index) => ({
-      seat,
-      x: [0, 0, -1.7, 1.7, 3.4][index],
-      z: index ? 11.7 : 5.7,
-      yaw: 0,
-      speed: 0,
-      dive: 0,
-    }));
+
+  // --- Öffentliche Hilfen ------------------------------------------------------------------
+  get watchers() {
+    return [...this.pool.values()]
+      .filter((m) => !this.members.includes(m) && this.online(m.seat))
+      .map((m) => m.seat)
+      .sort((a, b) => a - b);
   }
-  begin() {
-    if (this.phase !== "brief") return;
-    this.phase = "lead";
-    const origin = performance.now();
-    const timer = setInterval(() => {
-      this.advance((performance.now() - origin) / 1000);
+  // Wer gerade Läufer ist (im Setup: Vorschlag des Hosts, bei Zufall noch niemand).
+  runnerSeat() {
+    if (this.phase === "setup") return this.setup.random ? undefined : this.setup.runner;
+    return this.runner;
+  }
+  isOnline(seat: number) {
+    return this.online(seat);
+  }
+  board() {
+    return [...this.pool.values()]
+      .sort((a, b) => a.seat - b.seat)
+      .map((m) => ({ seat: m.seat, points: m.points, round: this.gain.get(m.seat) ?? 0 }));
+  }
+  // Weg der Runde: erst ab der Auflösung öffentlich.
+  reveal() {
+    return this.phase === "result" || this.phase === "finished" ? this.#secret?.route : undefined;
+  }
+  leavable() {
+    return this.phase === "setup" || this.phase === "finished" || (this.phase === "result" && this.ready);
+  }
+  // Neue Spieler im Raum: im Setup rücken sie in freie Plätze nach, sonst schauen sie zu.
+  sync() {
+    if (!this.directory) return;
+    for (const p of this.directory()) {
+      if (this.pool.has(p.seat)) continue;
+      const m: Member = { seat: p.seat, name: p.name, character: p.character, points: 0 };
+      this.pool.set(p.seat, m);
+      if (this.phase === "setup" && this.members.length < maxPlayers) {
+        this.members = [...this.members, m].sort((a, b) => a.seat - b.seat);
+        this.prepare();
+      }
+    }
+  }
+  dispose() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = undefined;
+  }
+
+  // Karte, Startplätze und Rundenzustand zurücksetzen (Setup-Änderung und Rundenbeginn).
+  private prepare() {
+    this.grid = grid(this.arena);
+    this.gates(false);
+    const runner = this.runnerSeat();
+    // Bei „Zufall“ steht die Rollenverteilung noch nicht fest, also gibt es noch keine Fänger.
+    this.chasers =
+      runner === undefined
+        ? []
+        : this.members
+            .filter((m) => m.seat !== runner)
+            .sort((a, b) => a.seat - b.seat)
+            .map((m, slot) => {
+              const start = chaserStarts[slot];
+              return {
+                seat: m.seat,
+                slot,
+                x: start.x,
+                z: start.z,
+                yaw: start.yaw,
+                speed: 0,
+                px: start.x,
+                pz: start.z,
+                wall: false,
+                reach: 0,
+                pose: "run" as const,
+                left: 0,
+                dir: 0,
+                bounce: false,
+                side: 0,
+                want: false,
+                buffered: false,
+                shield: 0,
+                stick: still(),
+              };
+            });
+    this.elapsed = this.away = this.left = 0;
+    this.seen = undefined;
+    this.events = [];
+    this.outcome = undefined;
+    this.caught = undefined;
+    this.ready = false;
+    this.paused = undefined;
+    this.gain.clear();
+    this.#secret = undefined;
+  }
+  private gates(open: boolean) {
+    this.walk = solidFor(this.grid, open);
+    this.light = opaque(this.grid, open);
+  }
+
+  // --- Eingaben -------------------------------------------------------------------------------
+  // Ungültiges wird still verworfen. In der Runde gibt es kein notify(): Rückmeldung kommt im Takt (Spec 2.6.3).
+  command(seat: number, id: unknown, round: unknown, cmd: unknown) {
+    if (id !== this.id || round !== this.round) return;
+    if (!cmd || typeof cmd !== "object") return;
+    const c = cmd as Record<string, unknown>;
+    if (seat === 0) return this.hostCommand(c);
+    if (this.paused || this.phase !== "chase" || c.type !== "leap") return;
+    const h = this.chasers.find((x) => x.seat === seat);
+    if (h) h.want = true;
+  }
+
+  // Stick: x nach rechts, y nach unten. Läufer absolut (oben = Norden = −z), Fänger relativ zur Blickrichtung.
+  stick(seat: number, id: unknown, round: unknown, x: unknown, y: unknown) {
+    if (id !== this.id || round !== this.round || this.paused) return;
+    if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y)) return;
+    const len = Math.hypot(x, y);
+    if (len > 1.001) return; // Reserve nur für Rundungsfehler
+    const k = len > 1 ? 1 / len : 1;
+    const value = { x: x * k, y: y * k, at: this.tick };
+    if (seat === this.runner) {
+      if (this.#secret && (this.phase === "brief" || this.phase === "chase")) this.#secret.stick = value;
+      return;
+    }
+    const h = this.phase === "chase" && this.chasers.find((c) => c.seat === seat);
+    if (h) h.stick = value;
+  }
+
+  private hostCommand(c: Record<string, unknown>) {
+    if (this.phase === "setup") {
+      if (c.type === "runner" && this.members.some((m) => m.seat === c.seat)) {
+        this.setup.runner = this.runner = c.seat as number;
+        this.setup.random = false;
+      } else if (c.type === "random") this.setup.random = true;
+      else if (c.type === "arena" && (mapKeys as unknown[]).includes(c.arena)) this.arena = c.arena as HuntArena;
+      else if (c.type === "seconds" && (durations as readonly unknown[]).includes(c.seconds)) {
+        this.setup.seconds = c.seconds as number;
+        this.setup.manual = true;
+      } else if (c.type === "watch" && this.bench(c.seat, c.on)) {
+        // Besetzung geändert.
+      } else if (c.type === "begin") return this.begin();
+      else return;
+      this.prepare();
       this.notify();
-      if (this.phase === "finished") clearInterval(timer);
-    }, 40);
-    timer.unref();
+      return;
+    }
+    // Abbruch: kein eigener Frame, der nächste Takt zeigt die Auflösung.
+    if (c.type === "abort" && (this.phase === "brief" || this.phase === "chase")) this.end("aborted");
+  }
+
+  // Setup: Spieler auf die Zuschauerbank setzen (on) oder zurück in die Besetzung holen.
+  private bench(seat: unknown, on: unknown) {
+    if (!Number.isInteger(seat) || typeof on !== "boolean") return false;
+    const p = this.pool.get(seat as number);
+    if (!p) return false;
+    const playing = this.members.includes(p);
+    if (on && playing) {
+      if (p.seat === this.setup.runner || this.members.length <= 2) return false;
+      this.members = this.members.filter((m) => m !== p);
+    } else if (!on && !playing) {
+      if (this.members.length >= maxPlayers || !this.online(p.seat)) return false;
+      this.members = [...this.members, p].sort((a, b) => a.seat - b.seat);
+    } else return false;
+    return true;
+  }
+
+  private begin() {
+    if (this.members.length < 2 || !this.members.every((m) => this.online(m.seat))) return;
+    if (this.setup.random) this.runner = this.members[this.rng.int(this.members.length)].seat;
+    this.setup.runner = this.runner;
+    this.setup.random = false;
+    this.phase = "brief";
+    this.prepare();
+    this.left = briefTicks;
+    // Genau ein Zufallswurf für den Startplatz, danach braucht die Runde keinen Zufall mehr (Spec 2.6.7).
+    const start = this.grid.starts[this.rng.int(this.grid.starts.length)];
+    const x = start.col + 0.5,
+      z = start.row + 0.5;
+    this.#secret = {
+      x,
+      z,
+      yaw: round3(Math.atan2(depth / 2 - z, width / 2 - x)),
+      speed: 0,
+      px: x,
+      pz: z,
+      wall: false,
+      stick: still(),
+      route: [{ x, z }],
+    };
+    if (this.useTimer && !this.timer) {
+      this.origin = performance.now();
+      this.done = 0;
+      // Fester 50-ms-Takt; verspätete Intervalle holen bis zu 5 Takte nach, älterer Rückstand verfällt.
+      this.timer = setInterval(() => {
+        const due = Math.floor((performance.now() - this.origin) / (1000 / tps));
+        for (let n = 0; n < 5 && this.done < due && this.timer; n++) {
+          this.done++;
+          this.step();
+        }
+        if (this.done < due) this.done = due;
+      }, 1000 / tps);
+      this.timer.unref();
+    }
     this.notify();
   }
-  input(seat: number, x: number, z: number, jump: boolean) {
-    if (
-      !Number.isFinite(x) ||
-      !Number.isFinite(z) ||
-      Math.abs(x) > 1 ||
-      Math.abs(z) > 1
-    )
-      return;
-    const p = this.bodies.find((p) => p.seat === seat);
-    if (
-      !p ||
-      !(
-        this.phase === "chase" ||
-        (this.phase === "lead" && p === this.bodies[0])
-      )
-    )
-      return;
-    const scale = Math.max(1, Math.hypot(x, z));
-    this.controls.set(seat, {
-      x: x / scale,
-      z: z / scale,
-      expires: this.time + 0.32,
-    });
-    if (jump === true && p !== this.bodies[0] && !p.dive)
-      p.dive = diveTime + recovery;
-  }
-  // Substeps keep a dive shorter than the collision radius even during a late tick.
-  advance(to: number) {
-    if (this.phase === "finished" || this.phase === "brief") return;
-    while (this.time < Math.min(98, to)) {
-      const end = Math.min(to, this.time + 1 / 100, this.time < 8 ? 8 : 98);
-      const dt = end - this.time;
-      for (const p of this.bodies) {
-        const runner = p === this.bodies[0];
-        if (!runner && this.time < 8) continue;
-        const stick = this.controls.get(p.seat);
-        const { x, z } =
-          stick && stick.expires > this.time ? stick : { x: 0, z: 0 };
-        if (p.dive > 0) {
-          if (p.dive > recovery) {
-            const dir = direction(p.yaw);
-            const distance = 10 * Math.min(dt, p.dive - recovery);
-            move(p, dir.x * distance, dir.z * distance, this.arena);
-            const fox = this.bodies[0];
-            if (
-              Math.hypot(fox.x - p.x, fox.z - p.z) < 0.98 &&
-              clear(p, fox, 0.1, this.arena)
-            ) {
-              this.caught = p.seat;
-              this.time = end;
-              this.phase = "finished";
-              return;
-            }
-          }
-          p.speed = 0;
-          p.dive = Math.max(0, p.dive - dt);
-          continue;
-        }
-        if (runner) {
-          if (x || z)
-            p.yaw += delta(Math.atan2(x, -z), p.yaw) * (1 - Math.exp(-22 * dt));
-          move(p, x * 4.45 * dt, z * 4.45 * dt, this.arena);
-          p.speed = Math.hypot(x, z) * 4.45;
-        } else {
-          p.yaw += x * dt * 3.35;
-          const forward = direction(p.yaw);
-          const speed = -z * (z > 0 ? 3 : 5.05);
-          const side = x * 1.6;
-          move(
-            p,
-            (forward.x * speed - forward.z * side) * dt,
-            (forward.z * speed + forward.x * side) * dt,
-            this.arena,
-          );
-          p.speed = Math.hypot(speed, side);
+
+  // --- Takt (Spec 2.3) -------------------------------------------------------------------------
+  step() {
+    if (this.phase === "setup" || this.phase === "finished") return;
+    // 1. Verbindung und Pause: nur öffentlicher Verbindungsstatus.
+    const before = this.paused;
+    const live = this.phase === "brief" || this.phase === "chase";
+    this.paused = !this.online(0) ? "host" : live && !this.online(this.runner) ? "laeufer" : undefined;
+    this.away = this.paused === "laeufer" ? this.away + 1 : 0;
+    if (this.paused) {
+      if (before !== this.paused) {
+        // Nach der Pause startet niemand mit einem alten Stickwert.
+        if (this.#secret) this.#secret.stick = still();
+        for (const h of this.chasers) {
+          h.stick = still();
+          h.want = false;
         }
       }
-      this.time = end;
-      if (end >= 8) this.phase = "chase";
+      if (before !== this.paused || (this.paused === "laeufer" && this.away % tps === 0)) this.notify();
+      return;
     }
-    if (this.time >= 98) this.phase = "finished";
+    if (this.phase === "result") {
+      // Die Auflösung ändert sich nicht mehr: senden nur bei Zustandswechseln, sonst ginge die Route ständig mit.
+      if (this.unsent) {
+        this.unsent = false;
+        this.notify();
+      } else if (--this.settleLeft <= 0) {
+        this.ready = true;
+        this.phase = "finished"; // ohne Rotation ist die Serie nach einer Runde zu Ende
+        this.dispose();
+        this.notify();
+      } else if (before) this.notify();
+      return;
+    }
+    this.tick++;
+    // 3. Läufer. In der Vorphase bewegt sich nur er, bei geschlossenen Gattern.
+    this.moveRunner();
+    if (this.phase === "brief") {
+      this.record();
+      if (--this.left <= 0) this.startChase();
+    } else this.chase();
+    this.events = this.events.filter((e) => this.tick - e.tick < eventTicks);
+    this.unsent = false;
+    this.notify();
   }
+
+  private startChase() {
+    this.gates(true);
+    this.phase = "chase";
+    this.left = this.setup.seconds * tps;
+    this.elapsed = 0;
+    this.event("los");
+    this.observe();
+  }
+
+  private chase() {
+    this.elapsed++;
+    for (const h of this.chasers) this.moveChaser(h); // 4.
+    this.separate(); // 5.
+    const catcher = this.catcher(); // 7.
+    for (const h of this.chasers) {
+      if (h.bounce) {
+        // Rückprall erst jetzt: Der letzte Flugtakt zählt am Aufprallpunkt.
+        const to = move(h.x, h.z, -Math.cos(h.dir) * leap.rebound, -Math.sin(h.dir) * leap.rebound, body, this.walk);
+        h.x = to.x;
+        h.z = to.z;
+      } else if (h.pose === "leap" && h.left <= 0) {
+        h.pose = "recover";
+        h.left = leap.recover;
+        if (catcher === undefined) this.event("fehlsprung", h.seat);
+      }
+    }
+    this.observe(); // 8.
+    this.record(); // 9.
+    // 10. Ein Fang im selben Takt zählt vor dem Zeitablauf.
+    this.left--;
+    if (catcher !== undefined) this.end("gefangen", catcher);
+    else if (this.left <= 0) this.end("entkommen");
+  }
+
+  private moveRunner() {
+    const s = this.#secret!;
+    s.px = s.x;
+    s.pz = s.z;
+    s.wall = false;
+    s.speed = 0;
+    if (this.tick - s.stick.at > staleTicks) return;
+    const { x, y } = s.stick;
+    const m = Math.hypot(x, y);
+    const k = throttle(m, runnerRules.dead, runnerRules.full);
+    if (k <= 0) return;
+    s.yaw = Math.atan2(y, x);
+    const v = (scale(this.chasers.length).runner * k) / tps;
+    this.walkBy(s, (x / m) * v, (y / m) * v);
+  }
+
+  // Bewegt eine Figur, merkt Wandkontakt und das tatsächliche Tempo.
+  private walkBy(p: Track & { speed: number }, dx: number, dz: number) {
+    const to = move(p.x, p.z, dx, dz, body, this.walk);
+    if (Math.hypot(to.x - p.x - dx, to.z - p.z - dz) > 1e-9) p.wall = true;
+    p.speed = Math.hypot(to.x - p.x, to.z - p.z) * tps;
+    p.x = to.x;
+    p.z = to.z;
+  }
+
+  private moveChaser(h: ChaserState) {
+    h.px = h.x;
+    h.pz = h.z;
+    h.wall = false;
+    h.reach = 0;
+    h.speed = 0;
+    h.bounce = false;
+    const want = h.want;
+    h.want = false;
+    if (!this.online(h.seat)) {
+      // Getrennt: Die Figur friert ein. Nach der Rückkehr fängt sie erst nach 1 s wieder.
+      h.stick = still();
+      h.buffered = false;
+      h.shield = returnShield;
+      return;
+    }
+    const harmless = h.shield > 0;
+    if (harmless) h.shield--;
+    if (h.pose === "recover" && want && h.left <= leap.buffer) h.buffered = true;
+    if (h.pose === "run" && (want || h.buffered)) {
+      h.pose = "leap";
+      h.left = leap.ticks;
+      h.dir = h.yaw;
+      h.side = 0;
+      h.buffered = false;
+    }
+    if (h.pose === "leap") {
+      this.fly(h);
+      if (!harmless) h.reach = scale(this.chasers.length).leap;
+      return;
+    }
+    if (h.pose === "stun") {
+      if (--h.left <= 0) this.rise(h);
+      return;
+    }
+    const tired = h.pose === "recover";
+    const fresh = this.tick - h.stick.at <= staleTicks;
+    const d = drive(fresh ? h.stick.x : 0, fresh ? h.stick.y : 0);
+    // Kehrtwende: Die Drehseite bleibt ab dem Eintritt fest, damit sie bei ±180° nicht springt.
+    h.side = d.uturn ? h.side || (d.theta < 0 ? -1 : 1) : 0;
+    const rate = d.turn * (tired ? leap.recoverTurn : 1);
+    h.yaw = turn(h.yaw, h.yaw + (h.side || Math.sign(d.theta)) * rate, rate);
+    const v = (scale(this.chasers.length).chaser * d.speed * (tired ? leap.recoverSpeed : 1)) / tps;
+    if (v > 0) this.walkBy(h, Math.cos(h.yaw) * v, Math.sin(h.yaw) * v);
+    if (tired) {
+      if (--h.left <= 0) this.rise(h);
+    } else if (!harmless) h.reach = touch;
+  }
+  private rise(h: ChaserState) {
+    h.pose = "run";
+    h.left = 0;
+  }
+
+  // Ein Flugtakt geradeaus. Frontal gegen die Wand (mehr als 30° Aufprallwinkel) endet der Sprung, streifend gleitet
+  // die Figur entlang.
+  private fly(h: ChaserState) {
+    const step = leap.speed / tps;
+    const dx = Math.cos(h.dir),
+      dz = Math.sin(h.dir);
+    this.walkBy(h, dx * step, dz * step);
+    h.left--;
+    if ((h.x - h.px) * dx + (h.z - h.pz) * dz >= step * 0.75) return;
+    h.pose = "stun";
+    h.left = leap.wall;
+    h.bounce = true;
+    this.event("wand", h.seat);
+  }
+
+  // 5. Fänger untereinander: Laufende schieben sich weich auseinander, ein Springer prallt ab (Spec 1.6).
+  private separate() {
+    const up = this.chasers.filter((h) => this.online(h.seat));
+    for (let i = 0; i < up.length; i++)
+      for (let j = i + 1; j < up.length; j++) {
+        const a = up[i],
+          b = up[j];
+        const d = Math.hypot(b.x - a.x, b.z - a.z);
+        if (d >= apart - 1e-6) continue;
+        const ux = d > 1e-6 ? (b.x - a.x) / d : 1,
+          uz = d > 1e-6 ? (b.z - a.z) / d : 0;
+        const jumper = a.pose === "leap" ? a : b.pose === "leap" ? b : undefined;
+        const push = jumper ? bump.push : (apart - d) / 2;
+        for (const [h, s] of [
+          [a, -1],
+          [b, 1],
+        ] as const) {
+          const to = move(h.x, h.z, ux * s * push, uz * s * push, body, this.walk);
+          h.x = to.x;
+          h.z = to.z;
+          if (!jumper) continue;
+          // Eine noch laufende Erholung verkürzt der Zusammenstoß nicht.
+          h.left = Math.max(bump.ticks, h.pose === "recover" || h.pose === "stun" ? h.left : 0);
+          h.pose = "stun";
+          h.buffered = false;
+          h.reach = 0;
+        }
+        if (jumper) this.event("boing", jumper.seat);
+      }
+  }
+
+  // 7. Wer fängt? Kleinster Abstand zählt, bei Gleichstand der kleinere Sitz. Nie durch eine Mauerecke.
+  private catcher() {
+    const s = this.#secret!;
+    let best: { seat: number; d: number } | undefined;
+    for (const h of this.chasers) {
+      if (h.reach <= 0) continue;
+      const c = closest(h, s);
+      if (c.d >= h.reach || (best && best.d <= c.d)) continue;
+      if (clearLine(c.a.x, c.a.z, c.b.x, c.b.z, this.light)) best = { seat: h.seat, d: c.d };
+    }
+    return best?.seat;
+  }
+
+  // 8. Sichtbarkeit je Fänger und Meterzahl. Gerechnet wird mit den gerundeten Werten, die auch gesendet werden:
+  // TV und Server entscheiden so über dieselben Fakten.
+  private observe() {
+    const s = this.#secret!;
+    const p = { x: round3(s.x), z: round3(s.z) };
+    const spot = (h: ChaserState) => ({ x: round3(h.x), z: round3(h.z), yaw: round3(h.yaw) });
+    const up = this.chasers.filter((h) => this.online(h.seat));
+    const by = up.filter((h) => sees(spot(h), p, this.chasers.length, this.light)).map((h) => h.seat);
+    this.seen = by.length ? { ...p, yaw: s.yaw, speed: s.speed, by } : undefined;
+    for (const h of this.chasers)
+      if (!up.includes(h)) h.meters = undefined;
+      else if (this.elapsed % distEvery === 0) h.meters = meters(Math.hypot(round3(h.x) - p.x, round3(h.z) - p.z));
+  }
+
+  // 9. Route für die Auflösung.
+  private record() {
+    const s = this.#secret!;
+    if (this.tick % revealEvery === 0) s.route.push({ x: s.x, z: s.z });
+  }
+
+  private event(kind: HuntEvent["kind"], seat?: number) {
+    this.events.push({ id: ++this.eventId, tick: this.tick, kind, seat });
+    if (this.events.length > maxEvents) this.events.shift();
+  }
+
+  private end(outcome: Outcome, caught?: number) {
+    const s = this.#secret!;
+    const hunted = this.phase === "chase";
+    this.outcome = outcome;
+    this.caught = caught;
+    this.paused = undefined;
+    this.phase = "result";
+    this.settleLeft = resultTicks;
+    this.unsent = true;
+    this.seen = undefined;
+    const last = s.route.at(-1)!;
+    if (last.x !== s.x || last.z !== s.z) s.route.push({ x: s.x, z: s.z });
+    this.gain.clear();
+    if (outcome === "aborted") return;
+    for (const m of this.members) {
+      // Läufer: +1 je volle 20 s, +3 bei „entkommen“. Fänger: +3 bei „gefangen“ (nur online), der Fangende +2 (Spec 1.9).
+      const delta =
+        m.seat === this.runner
+          ? (hunted ? Math.floor(this.elapsed / (20 * tps)) : 0) + (outcome === "entkommen" ? 3 : 0)
+          : outcome === "gefangen" && this.online(m.seat)
+            ? 3 + (m.seat === caught ? 2 : 0)
+            : 0;
+      m.points += delta;
+      this.gain.set(m.seat, delta);
+    }
+  }
+
+  // --- Projektion ------------------------------------------------------------------------------
   view(seat: number): HuntView {
-    const [fox, ...hunters] = this.bodies;
-    const show =
-      (this.phase === "lead" || this.phase === "chase") &&
-      hunters.some((h) => sees(h, fox, this.arena));
-    const bodies =
-      seat === fox.seat
-        ? this.bodies
-        : seat === 0
-          ? show
-            ? this.bodies
-            : hunters
-          : hunters.filter((h) => h.seat === seat);
-    return {
-      id: this.id,
-      arena: this.arena,
-      members: this.members,
-      phase: this.phase,
-      tick: this.time,
-      seconds: Math.ceil((this.time < 8 ? 8 : 98) - this.time),
-      caught: this.caught,
-      bodies,
-    };
+    if (seat === 0) return projectHost(this);
+    if (seat === this.runnerSeat()) return projectRunner(this, this.#secret);
+    return projectChaser(this, seat) ?? projectWatch(this);
   }
 }

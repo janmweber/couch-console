@@ -25,15 +25,20 @@ Commit-Messages auf Deutsch.
   Kein Spiel im Raum = Lobby/Spielauswahl.
 - Nach jeder Änderung ruft das Spiel `notify()` → `update(room)` → jede Verbindung erhält `view` mit der
   vollständigen, rollenspezifischen `View` (`role: "host" | "player"`). Clients halten keinen eigenen Spielzustand.
-- `src/shared/protocol.ts`: `View`, `ClientEvents`, `ServerEvents`, Spielzustandstypen. `src/shared/fair.ts`:
-  Lampionjagd-Geometrie, die Server, TV und Handy gemeinsam nutzen. `src/shared/bomb.ts`: Typen, Konstanten
-  und `ruleText()` der Bombenentschärfung.
+- `src/shared/protocol.ts`: `View`, `ClientEvents`, `ServerEvents`, Spielzustandstypen. `src/shared/bomb.ts`: Typen,
+  Konstanten und `ruleText()` der Bombenentschärfung.
 - Bombenentschärfung: `src/server/bombGen.ts` (Seed-PRNG, `generate`, `accepts` als einzige Wertung, `check`
   zählt alle Bestätigungen durch), `src/server/bomb.ts` (Zustandsautomat mit 100-ms-Takt, `online(seat)`-Callback
   für Überbrücken und Host-Pause). Neue Regelvorlagen immer über `check` absichern, siehe `tests/bomb-gen.test.ts`.
 - Museums-Einbruch (Spec `docs/museum-heist-3d-spec.md`): `src/shared/heist.ts` (Typen, Sichtlinien, Stationen),
   `src/server/heist.ts` (100-ms-Takt, geheimer Dieb-Zustand nur in `#secret`), `src/server/heistView.ts` (einzige
   Stelle für Projektionen). Der Dieb löst nie `notify()` aus; `tests/heist.test.ts` prüft Nichtinterferenz.
+- Lampionjagd (Spec `docs/lampionjagd-chase-spec.md`): `src/shared/huntMaps.ts` (Arenen als ASCII-Raster),
+  `src/shared/hunt.ts` (Typen, Konstanten, Zonen, `sees` als einzige Sichtregel), `src/server/hunt.ts` (fester
+  50-ms-Takt, Läufer nur in `#secret`), `src/server/huntView.ts` (einzige Stelle für Projektionen). Der Läufer löst nie
+  `notify()` aus. Am TV schneidet `Cover.ts` ihn zusätzlich pixelgenau an Wänden ab, immer aus Sicht der Fängerfigur,
+  nie der Kamera. `tests/hunt-maps.test.ts` prüft jede Arena, `tests/hunt-leak.test.ts` die Projektionen.
+- `src/client/hunt/models.ts` (Baukasten `kit()`) nutzen alle 3D-Szenen des Projekts, nicht nur die Lampionjagd.
 - `src/client/main.tsx`: ein globaler Socket, `App` routet anhand von `view.role` und dem aktiven Spielfeld
   auf Bildschirm- oder Controllerkomponente; enthält auch Host-Lobby und Spielauswahl.
 
@@ -87,6 +92,8 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
   verwenden (wird gedreht und gelb). Klassennamen wie `.finale` nicht für Phase und Modul doppelt vergeben.
 - Quelldateien haben im Arbeitsverzeichnis CRLF (`core.autocrlf=true`); beim Skript-Editieren erhalten.
 - Farbe je Spielerplatz konsistent zwischen TV und Handy (siehe `colors` in `src/client/duel/Booths.tsx`).
+  Ausnahme Lampionjagd: Dort zählt die Rolle, weil die Platzfarben den Zonenfarben gleichen. Farbe und Symbol der
+  Fänger kommen aus `chaserLooks` in `src/shared/hunt.ts`, ebenfalls gleich auf TV und Handy.
 - Figuren über `Avatar`/`Face` aus `src/client/Character.tsx`.
 - 3D (Three.js) nur auf dem TV: per dynamischem `import()` laden, bei Fehler oder `webglcontextlost` auf
   SVG/2D-Fallback wechseln, `dispose()` beim Unmount, `prefers-reduced-motion` respektieren. Handys laden kein 3D.
@@ -95,7 +102,9 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
 - Kein Spiel-Registry/Interface: jedes Spiel erfordert Änderungen in `lobby.ts`, `protocol.ts` und `main.tsx`.
 - `start` hat den Default-`kind` `"duel"`; die Duel-Revanche verlässt sich darauf. Der 4. Parameter `hard`
   gilt nur für die Bombe.
-- Quiz und Schätzspiel teilen sich `Quiz` (`mode`), Hunt hat ein eigenes `hunt`-Event für die Vorphase.
+- Quiz und Schätzspiel teilen sich `Quiz` (`mode`), Hunt hat mit `hunt` und
+  `huntStick` zwei eigene Events.
 - Räume/Sitzungen werden nie aufgeräumt; Plätze verlassener Spieler bleiben belegt.
 - Geht der Host-Token im Browser verloren, ist der Raum verwaist (nur der ursprüngliche Host-Browser kann fortsetzen).
-- `update(room)` sendet stets alle Views an alle; Lampionjagd tut das mit 25 Hz. Für Echtzeitspiele Payload klein halten.
+- `update(room)` sendet stets alle Views an alle; Lampionjagd und Spukvilla tun das mit
+  20 Hz. Für Echtzeitspiele Payload klein halten.

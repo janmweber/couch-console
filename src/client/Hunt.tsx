@@ -1,0 +1,231 @@
+// Lampionjagd: Weiche zwischen TV (Host) und den Handy-Rollen Läufer, Fänger und Zuschauer, dazu die Karten am TV.
+import { lazy, Suspense, useEffect } from "react";
+import type { Socket } from "socket.io-client";
+import type { ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
+import {
+  durations,
+  grid,
+  mapKeys,
+  maxPlayers,
+  scale,
+  type HuntCommand,
+  type HuntHostView,
+  type HuntView,
+} from "../shared/hunt.ts";
+import { Avatar } from "./Character.tsx";
+import { clock, Hud } from "./hunt/Hud.tsx";
+import { ChaserPad, outcomeText, RunnerPad, WatchPad } from "./hunt/Pads.tsx";
+import { Plan } from "./hunt/Plan.tsx";
+import { Radar } from "./hunt/Radar.tsx";
+import "./hunt/hunt.css";
+
+const loadTV = () => import("./hunt/TV.tsx");
+const TV = lazy(loadTV);
+type Props = {
+  game: HuntView;
+  view: View;
+  socket: Socket<ServerEvents, ClientEvents>;
+  online: boolean;
+};
+type ScreenProps = {
+  game: HuntHostView;
+  view: Extract<View, { role: "host" }>;
+  socket: Props["socket"];
+  online: boolean;
+  send: (cmd: HuntCommand) => void;
+};
+
+export function HuntGame({ game, view, socket, online }: Props) {
+  const send = (cmd: HuntCommand) => {
+    if (socket.connected) socket.emit("hunt", game.id, game.round, cmd);
+  };
+  const steer = (x: number, y: number, volatile: boolean) => {
+    if (socket.connected) (volatile ? socket.volatile : socket).emit("huntStick", game.id, game.round, x, y);
+  };
+  if (view.role === "host") {
+    if (game.role !== "host") return null;
+    const props = { game, view, socket, online, send };
+    return <div className="hunt">{game.phase === "setup" ? <Setup {...props} /> : <Screen {...props} />}</div>;
+  }
+  const pad = { seat: view.player.seat, available: online };
+  return (
+    <div className="hunt phone" onContextMenu={(e) => e.preventDefault()}>
+      {game.role === "runner" ? (
+        <RunnerPad game={game} {...pad} steer={steer} />
+      ) : game.role === "chaser" ? (
+        <ChaserPad game={game} {...pad} send={send} steer={steer} />
+      ) : game.role === "watch" ? (
+        <WatchPad game={game} {...pad} />
+      ) : null}
+    </div>
+  );
+}
+
+const speed = (v: number) => v.toFixed(1).replace(".", ",") + " m/s";
+
+function Setup({ game, view, socket, online, send }: ScreenProps) {
+  useEffect(() => void loadTV(), []);
+  const player = (seat: number) => view.players.find((p) => p.seat === seat);
+  const ready = game.members.length >= 2 && game.members.every((m) => player(m.seat)?.online);
+  const f = Math.max(1, game.members.length - 1);
+  const s = scale(f);
+  const pool = game.board.map((b) => b.seat);
+  return (
+    <div className="hu-card">
+      <h1>Lampionjagd</h1>
+      <p>
+        Eine Person läuft mit dem Lampion davon und sieht als Einzige eine Karte. Die anderen jagen sie hier im geteilten
+        Bild, mit Augen, Meterzahl und Zurufen.
+      </p>
+      <div className="hu-setup">
+        <div className="hu-arenas" role="group" aria-label="Arena">
+          {mapKeys.map((key) => {
+            const { name, blurb } = grid(key).def;
+            return (
+              <button key={key} disabled={!online} aria-pressed={game.arena === key} onClick={() => send({ type: "arena", arena: key })}>
+                <Plan arena={key} mode="thumb" gates />
+                <strong>{name}</strong>
+                <span>{blurb}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div>
+          <h2>Wer läuft davon?</h2>
+          <div className="hu-cast" role="group" aria-label="Läufer">
+            {game.members.map((m) => {
+              const picked = game.setup.runner === m.seat;
+              return (
+                <button key={m.seat} disabled={!online} aria-pressed={picked} onClick={() => send({ type: "runner", seat: m.seat })}>
+                  <Avatar id={m.character} />
+                  <strong>{m.name}</strong>
+                  <span>{picked ? "Läufer" : game.setup.random ? "?" : "Fänger"}</span>
+                </button>
+              );
+            })}
+            <button disabled={!online} aria-pressed={game.setup.random} onClick={() => send({ type: "random" })}>
+              <span className="dice">?</span>
+              <strong>Zufall</strong>
+              <span>wird gelost</span>
+            </button>
+          </div>
+          {pool.length > maxPlayers && (
+            <>
+              <h2>Wer spielt mit?</h2>
+              <div className="hu-cast bench" role="group" aria-label="Besetzung">
+                {pool.map((seat) => {
+                  const playing = game.members.some((m) => m.seat === seat);
+                  const p = player(seat);
+                  const locked = playing
+                    ? game.setup.runner === seat || game.members.length <= 2
+                    : game.members.length >= maxPlayers || !p?.online;
+                  return (
+                    <button
+                      key={seat}
+                      disabled={!online || locked}
+                      aria-pressed={playing}
+                      onClick={() => send({ type: "watch", seat, on: playing })}
+                    >
+                      <Avatar id={p?.character ?? 0} />
+                      <strong>{p?.name}</strong>
+                      <span>{playing ? "spielt mit" : "schaut zu"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          <h2>Wie lange dauert die Jagd?</h2>
+          <div className="hu-options" role="group" aria-label="Dauer">
+            {durations.map((d) => (
+              <button key={d} disabled={!online} aria-pressed={game.setup.seconds === d} onClick={() => send({ type: "seconds", seconds: d })}>
+                {clock(d)} min
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <p className="hu-facts">
+        1 Läufer mit {speed(s.runner)} gegen {f} Fänger mit {speed(s.chaser)} · 8 Sekunden Vorsprung
+        {game.watchers.length > 0 && " · " + game.watchers.length + (game.watchers.length === 1 ? " schaut zu" : " schauen zu")}
+      </p>
+      <div className="hu-actions">
+        <button className="hu-start" disabled={!online || !ready} onClick={() => send({ type: "begin" })}>
+          {ready ? "Jagd beginnen" : "Warte auf Verbindung …"}
+        </button>
+        <button className="hu-leave" disabled={!online} onClick={() => socket.emit("start", game.id, "lobby")}>
+          Zur Spielauswahl
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Screen({ game, view, socket, online, send }: ScreenProps) {
+  const done = game.phase === "result" || game.phase === "finished";
+  const runner = game.members.find((m) => m.runner);
+  return (
+    <div className={"hu-stage " + game.phase}>
+      <Suspense fallback={<Radar game={game} />}>
+        {/* Neue Runde oder Arena = neue Szene; die alte wird dabei vollständig freigegeben. */}
+        <TV key={game.id + ":" + game.round + ":" + game.arena} game={game} />
+      </Suspense>
+      {done ? <Result game={game} view={view} socket={socket} online={online} /> : <Hud game={game} />}
+      {game.paused && !done && (
+        <div className="hu-pause" role="alert">
+          <h2>{game.paused === "host" ? "Pause" : runner?.name + " ist getrennt"}</h2>
+          <p>
+            {game.paused === "host"
+              ? "Der Fernseher verbindet sich neu."
+              : `Wir warten auf den Läufer (${game.waited ?? 0} s). Danach geht es genau hier weiter.`}
+          </p>
+          <button disabled={!online} onClick={() => send({ type: "abort" })}>
+            Runde abbrechen
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function reason(game: HuntHostView) {
+  const name = (seat?: number) => game.members.find((m) => m.seat === seat)?.name;
+  const runner = game.members.find((m) => m.runner)?.name;
+  if (game.outcome === "gefangen")
+    return `${name(game.caught)} hat ${runner} nach ${clock(game.setup.seconds - game.seconds)} min erwischt.`;
+  if (game.outcome === "entkommen") return `${runner} ist allen Fängern entwischt.`;
+  return "Es gibt keine Punkte.";
+}
+
+function Result({ game, view, socket, online }: Omit<ScreenProps, "send">) {
+  const ready = online && game.phase === "finished";
+  const board = [...game.board].sort((a, b) => b.points - a.points || a.seat - b.seat);
+  const runner = game.members.find((m) => m.runner)?.seat;
+  return (
+    <div className={"hu-result " + game.outcome}>
+      <h2>{game.outcome ? outcomeText[game.outcome] : ""}</h2>
+      <p>{reason(game)}</p>
+      <ol>
+        {board.map((b) => {
+          const p = view.players.find((x) => x.seat === b.seat);
+          const role = b.seat === runner ? "Läufer" : game.members.some((m) => m.seat === b.seat) ? "Fänger" : "Zuschauer";
+          return (
+            <li key={b.seat}>
+              <Avatar id={p?.character ?? 0} />
+              <strong>{p?.name}</strong>
+              <span>{role}</span>
+              <span className="points">{b.points}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="hint">Die Lampionkette zeigt den Weg des Läufers.</p>
+      <button disabled={!ready} onClick={() => socket.emit("start", game.id, "hunt")}>
+        Revanche mit neuem Läufer
+      </button>
+      <button className="hu-leave" disabled={!ready} onClick={() => socket.emit("start", game.id, "lobby")}>
+        Zur Spielauswahl
+      </button>
+    </div>
+  );
+}

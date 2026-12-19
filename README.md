@@ -60,19 +60,20 @@ Zum Test am Rechner den Beitrittslink in einem zweiten Fenster im Querformat öf
 
 ## Lampionjagd
 
-![Der Fuchs vor dem Karussell, aus Sicht eines Dachses](docs/lampionjagd/tv.png)
+Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die übrigen zu. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Ohne WebGL erscheint statt der 3D-Ansicht ein einfacher Radar. Die Handys brauchen keine 3D-Unterstützung und werden am besten quer gehalten.
 
-[Polarlichthafen](docs/lampionjagd/hafen.png) · [Hafenplan](docs/lampionjagd/hafenplan.png) · [Vier TV-Kameras](docs/lampionjagd/split.png) · [Privater Jahrmarktplan](docs/lampionjagd/plan.png) · [Dachs-Controller](docs/lampionjagd/dachs.png)
+1. Am Laptop **Lampionjagd** wählen. Auf der Startkarte legt ihr fest, wer davonläuft (oder **Zufall**), wer bei mehr als fünf Personen mitspielt und ob die Jagd 2:00 oder 2:30 Minuten dauert. Gespielt wird im **Lampion-Garten**.
+2. **Jagd beginnen** gibt dem Läufer acht Sekunden Vorsprung. Die Fänger warten so lange im Pavillon hinter geschlossenen Gattern. Der Läufer trägt Lampion, Krone und goldenen Umhang. Nur er sieht eine Karte, und zwar auf seinem Handy: mit der eigenen Position, allen Fängern und ihren Blickfeldern. Oben ist Norden. **Abblenden** verdunkelt die Karte gegen neugierige Nachbarn.
+3. Die Fänger tragen Kappe und Umhang in ihrer Farbe mit eigenem Symbol. Jeder schaut am Fernseher auf seine Kachel. Links auf dem Handy sitzt der Stick: hoch laufen, seitlich lenken, zurück für eine schnelle Kehrtwende.
+4. Eine Karte haben die Fänger nicht. Ihnen helfen die Farben an Boden, Wandstreifen und Wegweisern (Rot, Gelb, Grün, Blau und Mitte), die vier Wahrzeichen und die Meterzahl. Diese sagt, wie weit der Läufer weg ist, aber nie, wo er steckt. Ruft euch zu, was ihr seht!
+5. Wer den Läufer berührt, fängt ihn. Der **Hechtsprung** reicht weiter, fliegt aber nur geradeaus. Ein Fehlsprung oder ein Aufprall an der Wand kostet 0,9 Sekunden. Springt ein Fänger in einen anderen, prallen beide ab.
+6. Läuft die Zeit ab, ist der Läufer entkommen. Danach zeigt der Fernseher seinen ganzen Weg. Punkte: 3 für jeden Fänger bei einem Fang und 2 extra für den, der ihn erwischt hat. Der Läufer bekommt 1 Punkt je volle 20 Sekunden und 3 extra fürs Entkommen. **Revanche mit neuem Läufer** schlägt die nächste Person vor.
 
-Für zwei bis fünf Personen. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Die Handys brauchen keine 3D-Unterstützung.
+Je mehr Fänger mitspielen, desto schneller läuft der Läufer und desto langsamer sind die Fänger. Trennt sich ein Fänger, bleibt seine Figur stehen und die Jagd geht weiter. Fehlt der Läufer oder der Fernseher, pausiert die Runde. Der Gastgeber kann sie dann auch abbrechen, ohne Punkte.
 
-1. Alle treten wie oben beschrieben bei. Am Laptop **Lampionjagd starten** wählen und vor dem Start zwischen **Mondscheinmarkt** und **Polarlichthafen** wechseln. Über die Figurenliste bestimmt ihr, wer den Fuchs spielt. Die anderen spielen Dachse. Die Lobbyfiguren bleiben für die nächsten Spiele erhalten.
-2. **Jagd beginnen** gibt dem Fuchs acht Sekunden Vorsprung. Nur er sieht die vollständige Karte auf seinem Handy. Ziehe auf der Karte oder im freien Bereich darunter, damit der Daumen den Plan frei lässt. Oben bleibt Norden. Die Pfeile markieren die Blickrichtungen.
-3. Die Dachse schauen auf das TV-Feld mit ihrer Farbe und ihrem Symbol. Ein Finger startet den Stick dort, wo er aufsetzt. Nach oben laufen, nach links oder rechts lenken, nach unten zurücksetzen. Diagonal läuft der Dachs eine Kurve. Beim Loslassen bleibt die Blickrichtung stehen.
-4. Zum Fangen mit dem zweiten Daumen **Spring!** drücken. Der Dachs springt in Blickrichtung und kann in der Luft nicht nachlenken. Ein Fehlsprung kostet 0,82 Sekunden Erholungszeit. Bloßes Berühren zählt nicht. Auf dem Mondscheinmarkt könnt ihr euch über die Querwege am Karussell aufteilen. Im Polarlichthafen führt die breite Mittelgasse zum Leuchtturm. Weicht zwischen Tannen und Buden aus oder lauft am Schneemann entlang zum äußeren Rundweg.
-5. Die letzten zehn Sekunden werden rot und mit Tonsignalen angekündigt. Nach 90 Jagdsekunden gewinnt der Fuchs, bei einem Treffer sofort das Dachs-Team. **Revanche mit Rollenwechsel** schlägt den nächsten Fuchs vor. Die Karte bleibt vorausgewählt. Ihr könnt vor dem Start die Karte und die Rollen wechseln oder zur Spielauswahl zurückkehren.
+Der Server rechnet mit 20 festen Schritten pro Sekunde und sendet jeder Rolle eine eigene Ansicht. Die Handys der Fänger und Zuschauer erhalten die Position des Läufers nie. Der Fernseher erhält sie nur, solange ihn mindestens eine Fängerfigur wirklich sehen kann, und zeigt ihn auch dann nur in deren Kachel. An Wandkanten wird die Figur genau dort abgeschnitten, wo der Fänger sie nicht mehr sehen könnte.
 
-Der Node-Host simuliert die Welt in Schritten bis 10 ms und sendet 25-mal pro Sekunde rollenabhängige Ansichten. Kollisionen, TV und Handyplan verwenden dieselben Hindernispositionen aus `src/shared/fair.ts`. Die Jäger-Handys empfangen nur den eigenen Bewegungszustand. Jede TV-Ansicht zeigt bei teilweiser Deckung nur den sichtbaren Teil der Figur. Der Tiefentest der Kamera und eine zusätzliche Sichtprüfung vom Dachs aus verhindern Einblicke hinter Wände. Bei wenig Platz hinter dem Dachs hebt sich die Kamera über seine Schulter. Auch während des Vorsprungs bleibt der Fuchs im Kamerabild sichtbar, solange kein Hindernis die Sicht versperrt. Das gilt auch direkt neben dem Dachs und zwischen Dachs und Kamera. Die Uhr läuft bei einer kurzen Trennung weiter. Bei ausbleibenden Eingaben stoppt die Figur automatisch.
+Dies ist Meilenstein 1 der Spezifikation `docs/lampionjagd-chase-spec.md`. Weitere Arenen, Lampionstern, Zurufe, Ton und die Wiederholung des Fangs folgen.
 
 ## Quizduell
 
@@ -212,14 +213,18 @@ In der Cloud mit Node.js 24 bestanden:
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
 
-### Abnahme der Lampionjagd
+### Abnahme der Lampionjagd (Meilenstein 1)
 
-- In Chromium am blauen Stand teilweise und vollständige Deckung geprüft. Im Polarlichthafen mit zwei simulierten Handys über die Kartenauswahl bis zum Fang und zur Revanche mit Rollenwechsel gespielt.
+Lokal unter Windows mit Node.js 26 ausgeführt:
 
-- Regel- und Socket.IO-Tests decken Vorsprung, Ablauf, Fang, Erholung, Ausweichen, Kollisionen, freie Wege, Sichtschutz am Stand und an der Ecke, Rollenwahl, späten Beitritt und Wiederverbinden ab.
-- In Chromium über Raum erstellen und Handy-Beitritt mit simulierten Controllern durchgespielt. Nach 8 + 90 Sekunden gewann der Fuchs. Eine Revanche mit getauschten Rollen endete durch Fang. Die letzte Warnphase löste die rote Anzeige und Web-Audio-Töne aus. Der Fuchs hinter dem blauen Stand blieb auf dem Plan sichtbar und auf dem TV verborgen.
-- Gerenderte Ansichten für einen bis vier Dachse bei 1280 × 720 und den privaten Plan bei 390 × 844 geprüft. Die 3D-Ansicht lädt nur am TV. Sie nutzt einen WebGL-Kontext, räumlich gebündelte Modelle, vorberechnete Beleuchtung, vereinfachte Fernmodelle und adaptive Auflösung.
-- In einer 6,5-sekündigen Stichprobe mit vier bewegten Kameras erreichte Chromium in der Cloud mit SwiftShader rund 16 Bilder pro Sekunde bei reduzierter interner Auflösung. Das ist noch nicht flüssig. Die Leistung auf einem Laptop mit Grafikbeschleunigung und die Steuerung im echten WLAN sind offen.
+- `npm run typecheck`, `npm run build` und `npm test` (292 Tests) bestanden.
+- `tests/hunt-maps.test.ts` prüft den Lampion-Garten: Raster und Markierungen, Symmetrie, Zusammenhang, Rundwege ohne Sackgassen, Wegbreite, Sichtweiten, Zonengrößen und Laufwege mit echter Kollision.
+- Die Regeltests decken alle Phasen, Stickkurve und Kehrtwende, Hechtsprung mit Eingabepuffer, Wandaufprall, Zusammenstöße, Fang im letzten Takt, keinen Fang durch Mauerecken, Skalierung, Meterzahl, Pause und Abbruch ab.
+- `tests/hunt-leak.test.ts` simuliert vollständige Runden mit einem bis vier Fängern. Der Fernseher erhält den Läufer genau dann, wenn eine verbundene Fängerfigur ihn sehen kann. Jede Rolle erhält nur die Felder ihrer Whitelist. Bei unterschiedlichen Läuferwegen bleiben die Ansichten der Fänger (bis auf die Meterzahl) und Zuschauer bytegleich.
+- In Chrome headless mit zwei bis fünf Handys je eine Runde bis zum Fang und eine bis zum Entkommen gespielt, gesteuert über die Oberfläche. Ansichten bei 1280 × 720, 844 × 390 und 390 × 844 angesehen. Dazu acht Personen mit drei Zuschauern, getrennter Fänger, getrennter Läufer mit Pause und Abbruch sowie der Radar nach verlorenem WebGL-Kontext.
+- Pixelvergleich der 3D-Ansicht mit und ohne Läufer: In 29 zufälligen verdeckten Lagen erschien kein Pixel von ihm, obwohl die Filterung des Servers dafür umgangen war. Alle acht Figuren bleiben als Läufer im vorgesehenen Radius von 0,8 m. Die Fuchs-Figur ist als Fänger klar vom Läufer zu unterscheiden.
+- Nach jeder Runde und nach der Rückkehr zur Spielauswahl lagen 0 Geometrien und 0 Texturen im Grafikspeicher. Alle übrigen 3D-Spiele laden ihre Szene weiterhin.
+- Renderzeit je Bild mit vier Kacheln auf einer integrierten AMD-Grafik: 7,7 ms bei 1280 × 720 und 11,8 ms bei 1920 × 1080. Die angezeigte Bildrate war in Chrome headless auf rund 30 begrenzt. Ein Test mit echten Handys im WLAN steht aus.
 
 ### Abnahme der Bombenentschärfung
 

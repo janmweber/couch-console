@@ -1,55 +1,105 @@
+// Lampionjagd: pixelgenaue Verdeckung des Läufers (Spec 3.5, dritte Schicht).
+// Alle Materialien der Läuferfigur werden geklont und verfolgen im Fragment-Shader die Strecke von der Fängerfigur
+// zum Fragment (nur x/z) durch eine 32 × 22-Textur der undurchsichtigen Kacheln – dieselbe Rastertraversierung wie
+// clearLine() am Server. Was die Fängerfigur nicht sieht, erscheint auch nicht, selbst wenn die Kamera es könnte.
 import * as T from "three";
-import { walls, type Arena } from "../../shared/fair.ts";
+import { depth, opaque, width, type HuntGrid } from "../../shared/hunt.ts";
 
-// The ordinary depth buffer clips the fox against everything the camera sees.
-// The camera sits behind the badger, so additionally mask only those fragments
-// that the badger cannot see past a wall. Never mask a whole mesh by its origin.
-export function foxCover(group: T.Group, arena: Arena) {
-  const rectangles = walls(arena).map(
-    ({ x, z, w, d }) =>
-      new T.Vector4(x - w / 2, z - d / 2, x + w / 2, z + d / 2),
-  );
-  const hunter = new T.Vector2();
-  const materials = new Map<T.Material, T.Material>();
-  group.traverse((mesh) => {
-    if (!(mesh instanceof T.Mesh)) return;
-    const source: T.Material = mesh.material;
-    if (!materials.has(source)) {
-      const mat = source.clone();
-      mat.onBeforeCompile = (shader) => {
-        shader.uniforms.badger = { value: hunter };
-        shader.uniforms.walls = { value: rectangles };
-        shader.vertexShader =
-          "varying vec2 worldXZ;\n" +
-          shader.vertexShader.replace(
-            "#include <project_vertex>",
-            `#include <project_vertex>
-      worldXZ = (modelMatrix * vec4(transformed, 1.)).xz;`,
-          );
-        shader.fragmentShader =
-          `
-     varying vec2 worldXZ;
-     uniform vec2 badger;
-     uniform vec4 walls[${rectangles.length}];
-    ` +
-          shader.fragmentShader.replace(
-            "#include <clipping_planes_fragment>",
-            `
-     #include <clipping_planes_fragment>
-     vec2 ray = worldXZ - badger;
-     vec2 inv = mix(vec2(-1.),vec2(1.),step(vec2(0.),ray)) / max(abs(ray),vec2(.000001));
-     for(int i=0;i<${rectangles.length};i++){
-       vec2 a=(walls[i].xy-badger)*inv;
-       vec2 b=(walls[i].zw-badger)*inv;
-       vec2 entry=min(a,b), exitAt=max(a,b);
-       if(max(0.,max(entry.x,entry.y)) <= min(1.,min(exitAt.x,exitAt.y))) discard;
-     }
-    `,
-          );
-      };
-      materials.set(source, mat);
-    }
-    mesh.material = materials.get(source);
-  });
-  return hunter;
+const pars = /* glsl */ `
+varying vec2 vHuntXZ;
+uniform highp sampler2D huntWalls;
+uniform highp vec2 huntEye;
+uniform bool huntCover;
+bool huntSolid(ivec2 c) {
+  if (c.x < 0 || c.y < 0 || c.x >= ${width} || c.y >= ${depth}) return true;
+  return texelFetch(huntWalls, c, 0).r > 0.5;
 }
+bool huntHidden(highp vec2 a, highp vec2 b) {
+  ivec2 c = ivec2(floor(a)), e = ivec2(floor(b));
+  highp vec2 d = b - a;
+  ivec2 s = ivec2(sign(d));
+  highp vec2 td = vec2(d.x != 0.0 ? abs(1.0 / d.x) : 1e9, d.y != 0.0 ? abs(1.0 / d.y) : 1e9);
+  highp vec2 tm = vec2(
+    d.x != 0.0 ? (s.x > 0 ? float(c.x + 1) - a.x : a.x - float(c.x)) * td.x : 1e9,
+    d.y != 0.0 ? (s.y > 0 ? float(c.y + 1) - a.y : a.y - float(c.y)) * td.y : 1e9);
+  for (int i = 0; i < ${width + depth + 2}; i++) {
+    if (c == e || min(tm.x, tm.y) > 1.0) return false;
+    if (abs(tm.x - tm.y) < 1e-6) {
+      if (huntSolid(c + ivec2(s.x, 0)) || huntSolid(c + ivec2(0, s.y))) return true;
+      c += s;
+      tm += td;
+    } else if (tm.x < tm.y) {
+      c.x += s.x;
+      tm.x += td.x;
+    } else {
+      c.y += s.y;
+      tm.y += td.y;
+    }
+    if (huntSolid(c)) return true;
+  }
+  return false;
+}
+`;
+
+export function createCover(g: HuntGrid) {
+  const solid = opaque(g, true);
+  const data = new Uint8Array(width * depth);
+  for (let row = 0; row < depth; row++)
+    for (let col = 0; col < width; col++) data[row * width + col] = solid(col, row) ? 255 : 0;
+  const walls = new T.DataTexture(data, width, depth, T.RedFormat, T.UnsignedByteType);
+  walls.magFilter = walls.minFilter = T.NearestFilter;
+  walls.unpackAlignment = 1;
+  walls.needsUpdate = true;
+  const uniforms = {
+    huntWalls: { value: walls },
+    huntEye: { value: new T.Vector2() },
+    huntCover: { value: true },
+  };
+  return {
+    // Standpunkt der Fängerfigur, deren Kachel gerade gezeichnet wird.
+    eye(x: number, z: number) {
+      uniforms.huntEye.value.set(x, z);
+      uniforms.huntCover.value = true;
+    },
+    // Auflösung: Gesamtkarte ohne Verdeckung.
+    off() {
+      uniforms.huntCover.value = false;
+    },
+    // Muss für jedes Mesh der Läuferfigur gelten. Das Klonen ist nötig, weil kit() seine Materialien mit allen
+    // anderen Figuren teilt.
+    apply(root: T.Object3D) {
+      const clones = new Map<T.Material, T.Material>();
+      root.traverse((o) => {
+        const mesh = o as T.Mesh;
+        if (!mesh.isMesh) return;
+        const source = mesh.material as T.Material;
+        let m = clones.get(source);
+        if (!m) {
+          m = source.clone();
+          m.onBeforeCompile = (shader) => {
+            Object.assign(shader.uniforms, uniforms);
+            shader.vertexShader =
+              "varying vec2 vHuntXZ;\n" +
+              shader.vertexShader.replace(
+                "#include <project_vertex>",
+                "#include <project_vertex>\n  vHuntXZ = (modelMatrix * vec4(transformed, 1.0)).xz;",
+              );
+            shader.fragmentShader =
+              pars +
+              shader.fragmentShader.replace(
+                "#include <clipping_planes_fragment>",
+                "#include <clipping_planes_fragment>\n  if (huntCover && huntHidden(huntEye, vHuntXZ)) discard;",
+              );
+          };
+          m.customProgramCacheKey = () => "hunt-cover";
+          clones.set(source, m);
+        }
+        mesh.material = m;
+      });
+    },
+    dispose() {
+      walls.dispose();
+    },
+  };
+}
+export type Cover = ReturnType<typeof createCover>;
