@@ -54,7 +54,7 @@ const additive = {
 
 export type LampLook = { x: number; z: number; yaw: number; on: number; color: T.Color; pts: { x: number; z: number }[] };
 
-export function createLightMap(windows: { x: number; z: number }[]) {
+export function createLightMap(windows: { x: number; z: number }[], pool = "#3d4f9a") {
   const target = new T.WebGLRenderTarget(512, 344, { depthBuffer: false });
   target.texture.colorSpace = T.NoColorSpace;
   const scene = new T.Scene();
@@ -119,15 +119,29 @@ export function createLightMap(windows: { x: number; z: number }[]) {
     m.position.set(w.x, 0, w.z + 0.9);
     const u = (m.material as T.ShaderMaterial).uniforms;
     u.origin.value.set(w.x, w.z + 0.9);
-    u.color.value.set("#3d4f9a");
+    u.color.value.set(pool);
     return m;
   });
   const lamps = new Map<number, { cone: T.Mesh; near: T.Mesh }>();
+  // Pack-Glühen: grüne Pfütze unter jeder Batterie-Laterne.
+  const glows: T.Mesh[] = [];
 
   return {
     texture: target.texture,
     // Lampen dieses Frames: interpolierte Position, Kegelpolygon, Helligkeit 0..1.
-    update(list: Map<number, LampLook>, flash: number, moonGain: number) {
+    update(list: Map<number, LampLook>, flash: number, moonGain: number, packs: { x: number; z: number }[] = []) {
+      packs.forEach((p, i) => {
+        let m = glows[i];
+        if (!m) {
+          m = disc(1.7);
+          (m.material as T.ShaderMaterial).uniforms.color.value.set("#2fbf63");
+          glows[i] = m;
+        }
+        m.visible = true;
+        m.position.set(p.x, 0, p.z);
+        (m.material as T.ShaderMaterial).uniforms.origin.value.set(p.x, p.z);
+      });
+      for (let i = packs.length; i < glows.length; i++) glows[i].visible = false;
       for (const [seat, look] of list) {
         let l = lamps.get(seat);
         if (!l) {

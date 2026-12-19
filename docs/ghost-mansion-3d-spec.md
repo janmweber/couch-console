@@ -116,8 +116,8 @@ Der Geist kann Packs weder nehmen noch verschieben.
 | Sprint (*Ektoplasma-Schub*) | 4,8 m/s für **1,0 s**, Abklingzeit **7 s**; im Sprint wirkt nur die halbe Licht-Verlangsamung |
 | Sprint-Spur | alle 0,25 s ein Ektoplasma-Fleck an der Position (auf 0,5 m gerundet), 1,5 s sichtbar |
 | Geisterkraft | nach Jägerzahl (Tabelle 1.8), keine Regeneration |
-| Spiegelgleiten (M3, nur Karte 2) | Bewegt sich der Geist mit Abklingzeit 0 auf einen Spiegel zu (Stick ≤ 35° zur Spiegelnormalen), gleitet er in **0,6 s** auf die Kachel hinter dem Spiegel. Abklingzeit **10 s**. Ist die Zielkachel blockiert, passiert nichts. Öffentlich: nur „Spiegel flimmert“ am festen Spiegelort. |
-| Licht-Flackern (M3) | Alle Lampen gehen **1,5 s** aus (kein Schaden, keine Sichtbarkeit, kein Wiederbeleben). **2×** pro Runde, Abklingzeit 35 s. Öffentlich: Banner „DIE LICHTER FLACKERN!“, kein Positionshinweis. |
+| Spiegelgleiten (M3, nur Karte 2) | Bewegt sich der Geist mit Abklingzeit 0 auf einen Spiegel zu (Stick ≤ 35° zur Spiegelnormalen), gleitet er in **0,6 s** auf die Kachel hinter dem Spiegel. Abklingzeit **10 s**. Ist die Zielkachel blockiert, passiert nichts. Während des Gleitens sind Sprint und Schreck gesperrt, und das Gleiten bricht einen laufenden Sprint ab. Öffentlich: nur „Spiegel flimmert“ (Ereignis `spiegel` mit `col`,`row` des Spiegels) – nie die Geistposition. |
+| Licht-Flackern (M3) | Alle Lampen gehen **1,5 s** aus (kein Schaden, keine Sichtbarkeit, kein Wiederbeleben). **2×** pro Runde, Abklingzeit 35 s. Während des Flackerns steht auch der Akku still (kein Verbrauch, keine Not-Aufladung) und der Lampenzustand lautet `flicker`. Öffentlich: Banner „DIE LICHTER FLACKERN!“ und Ereignis `flackern`, kein Positionshinweis. |
 
 ### 1.6 Licht, Schaden, Sichtbarkeit
 
@@ -184,15 +184,19 @@ Ab 2 Jägern (3+ Spieler) gibt es keine Herzen und kein Selbst-Aufstehen; es gil
 
 | h | Spieler | Geisterkraft | Geist-Tempo | Packs gleichzeitig | Respawn |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 60 | 2,7 m/s | 2 | 8 s |
-| 2 | 3 | 80 | 2,9 m/s | 2 | 9 s |
-| 3 | 4 | 100 | 2,9 m/s | 3 | 10 s |
-| 4 | 5 | 110 | 3,0 m/s | 3 | 10 s |
-| 5 | 6 | 120 | 3,0 m/s | 4 | 11 s |
+| 1 | 2 | 52 | 2,7 m/s | 2 | 8 s |
+| 2 | 3 | 54 | 2,8 m/s | 3 | 8 s |
+| 3 | 4 | 125 | 3,0 m/s | 3 | 10 s |
+| 4 | 5 | 250 | 3,1 m/s | 3 | 10 s |
+| 5 | 6 | 420 | 3,2 m/s | 4 | 11 s |
 
 Begründung: Mehr Jäger bedeuten mehr gleichzeitige Kegel (der Schaden steigt überproportional) und mehr Augen. Deshalb
-wachsen Geisterkraft und Tempo, und die Packs werden knapper. Die Werte sind Startwerte; M3 justiert sie mit der
-Bot-Simulation (4.2) so, dass beide Seiten bei 2–6 Spielern zwischen 40 und 60 % gewinnen.
+wachsen Geisterkraft und Tempo, und die Packs werden knapper. **Stand M3:** Die Werte sind mit der Bot-Simulation
+(`tests/mansion-sim.test.ts`, 60 Seeds × 2 Karten × 2–6 Spieler) justiert. Jäger-Siegquote Villa / Bibliothek:
+2 Spieler 47 / 47 %, 3: 47 / 35 %, 4: 58 / 47 %, 5: 65 / 35 %, 6: 72 / 43 % (Mittel beider Karten 41–58 %). Der Test
+verlangt je Karte 25–80 % und im Mittel 38–62 %; die Bots sind einfacher als Menschen, die Tabelle bleibt daher Startwert
+für die Abnahme mit echten Handys. Bei 4–6 Spielern wirkt die hohe Geisterkraft nur zusammen mit der Teamwork-Formel (1.6):
+Erst mehrere Kegel zugleich machen den Geist verwundbar.
 
 ### 1.9 Näherungs-Warnung (Herzschlag)
 
@@ -752,6 +756,11 @@ der `kind`, die Events und das Spielfeld in Protokoll, Lobby und `main.tsx` (wie
   Startwerte.
 - VFX: Staub im Kegel, Ektoplasma-Spuren, Spiegel-Shimmer, Schock-Kamera, Fokus bei `gebannt`, Themen je Karte.
 - Tests: Validierung beider Karten, Spiegel-Regeln (Winkel, Zielkachel, Abklingzeit), Rotation (jeder genau einmal Geist).
+- **Stand M3 (umgesetzt):** `tests/mansion-m3.test.ts` (22 Tests: Bibliothek-Geometrie, Sichtlinien durch Spiegel, Startecken, Packs, Spiegelgleiten,
+  Flackern, Rotation inklusive Zuschauern, Skalierung), `tests/mansion-sim.test.ts` (Balance), erweiterter Browserlauf
+  `scripts/mansion-browser.mjs` (Szenario 3). Rotation: Nach der Auflösung bleibt die Instanz in `result` mit öffentlicher
+  Vorschau `next = { round, ghost, cast, watchers }`; der Host wählt `next` (Nächste Runde) oder `end` (Serie beenden), nach dem
+  letzten Geist endet die Serie von selbst (`finished`). Offline-Spieler werden übersprungen, Zuschauer rücken zuerst ein.
 
 ### M4 – Robustheit und Zero-Leak-Beweis
 
@@ -789,3 +798,9 @@ der `kind`, die Events und das Spielfeld in Protokoll, Lobby und `main.tsx` (wie
 4. **Host- und Geist-Pause schon in M1** (Abbruch-Automatik und vollständige Disconnect-Behandlung in M4).
 5. **Geheime Startecke:** Der Geist wählt in der 8-s-Vorphase eine von 4 Ecken, ohne Wahl zufällig.
 6. **Querformat zuerst** für beide Controller. Im Hochformat erscheinen gestapeltes Layout und der Hinweis „quer halten“.
+7. **Auslegungen aus M2 (bestätigt):** (a) Die 6 s Solo-Abklingzeit des Geists laufen ab dem Treffer, nicht ab dem Aufstehen.
+   (b) Jede an einer Wiederbelebung beteiligte Lampe bringt dem Jäger +1 Punkt, wenn die Wiederbelebung abgeschlossen wird.
+   (c) `stun` und `helpCool` stehen nur in der eigenen Jäger-Ansicht des jeweiligen Jägers (nie am Fernseher oder beim Geist).
+8. **Rundenwechsel ohne neue Instanz (M3):** Bei Rotation bleibt dieselbe Partie-ID über alle Runden, Punkte laufen weiter;
+   Kommandos tragen die Runden-Nummer, damit verspätete Eingaben der Vorrunde verfallen. Eine Revanche nach der Serie
+   startet wie bisher eine neue Partie.

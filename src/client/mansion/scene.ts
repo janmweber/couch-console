@@ -11,7 +11,8 @@ import { createBeams } from "./Beams.ts";
 import { ghostFigure, hunterFigure } from "./Figures.ts";
 import { createFx, flashLevel } from "./Fx.ts";
 import { createLightMap, patchTree, type LampLook } from "./LightMap.ts";
-import { buildVilla, theme, windows } from "./Villa.ts";
+import { createPacks } from "./Packs.ts";
+import { buildVilla, themeOf } from "./Villa.ts";
 
 const elevation = (52 * Math.PI) / 180;
 const fov = 32;
@@ -32,6 +33,9 @@ function frame(camera: T.PerspectiveCamera, w: number, h: number, focus: T.Vecto
 }
 
 export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, layer: HTMLElement) {
+  // Karte und Besetzung stehen je Runde fest (neue Runde oder Kartenwechsel = neue Szene, siehe Key in Mansion.tsx).
+  const first = read();
+  const theme = themeOf(first.map);
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.localClippingEnabled = true;
@@ -43,7 +47,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
   const fog = new T.FogExp2(theme.fog, theme.fogDensity);
   scene.fog = fog;
   const fogBase = new T.Color(theme.fog),
-    fogFlash = new T.Color("#5c6aa8");
+    fogFlash = new T.Color(theme.flash);
   const camera = new T.PerspectiveCamera(fov, 16 / 9, 0.5, 120);
   const focus = new T.Vector3();
   const hemi = new T.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiIntensity);
@@ -51,7 +55,6 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
   moon.position.set(-4, 14, -10);
   scene.add(hemi, moon);
 
-  const first = read();
   const g = grid(first.map);
   const solid = opaque(g);
   const k = kit(true);
@@ -59,10 +62,16 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
   scene.add(villa.root);
   const glassBase = villa.glass.color.clone(),
     glassFlash = new T.Color("#ffffff");
-  const lights = createLightMap(windows);
+  const lights = createLightMap(theme.windows, theme.pool);
   const beams = createBeams();
   scene.add(beams.group);
-  const fx = createFx(scene);
+  const fx = createFx(scene, theme.windows);
+  // Schock-Vignette (DOM): kurzes rotes Randaufleuchten beim Ohnmachtsschock; entfällt bei reduzierter Bewegung.
+  const shockEl = document.createElement("div");
+  shockEl.className = "mv-shockfx";
+  layer.append(shockEl);
+  const mirrorAt = new Map<string, number>();
+  const packs = createPacks(scene);
 
   // Figuren: Besetzung steht je Runde fest (neue Runde = neue Szene).
   const member = (seat: number) => first.members.find((m) => m.seat === seat);
@@ -75,10 +84,19 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
     tag.style.setProperty("--seat", color);
     tag.textContent = member(h.seat)?.name ?? "";
     layer.append(tag);
+    // Revive-Ring über dem Ohnmächtigen (SVG als DOM-Anker, Spec 3.1).
+    const rev = document.createElement("div");
+    rev.className = "mv-rev";
+    rev.style.setProperty("--seat", color);
+    rev.innerHTML =
+      '<svg viewBox="0 0 44 44"><circle class="t" cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" pathLength="1"/></svg><span>HILFE</span>';
+    layer.append(rev);
     return {
       seat: h.seat,
       fig,
       tag,
+      rev,
+      bar: rev.querySelector(".v") as SVGElement,
       x: h.x,
       z: h.z,
       yaw: h.yaw,
@@ -97,9 +115,13 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
   const fill = bar.firstElementChild as HTMLElement;
   patchTree(scene, lights.texture);
 
-  const ghost = { x: 0, z: 0, yaw: 0, shown: false, lastAt: -1e9, why: "" };
+  const ghost = { x: 0, z: 0, yaw: 0, shown: false, lastAt: -1e9, why: "", scare: 0 };
   let lastFlash = Math.max(0, ...first.events.filter((e) => e.kind === "blitz").map((e) => e.id));
+  let lastEvent = Math.max(0, ...first.events.map((e) => e.id));
   let flashAt = -1e9;
+  const shake = { at: -1e9, dur: 0.3, amp: 0.05, zoom: 0.04 };
+  let focusAt = -1; // Beginn des 1,2-s-Fokus auf den gebannten Geist
+  const cam = new T.Vector3();
   const v = new T.Vector3();
   const lamps = new Map<number, LampLook>();
 
@@ -117,10 +139,69 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
           flashAt = t;
         }
       if (s.flash > 0 && flashAt < t - 0.6) flashAt = t; // z. B. nach Reconnect mitten im Blitz
+      // Übrige Ereignisse genau einmal (höchste gezeigte id): Spur, Aufsammeln, Schreck-Wackeln.
+      for (const e of s.events) {
+        if (e.id <= lastEvent) continue;
+        lastEvent = e.id;
+        if (e.kind === "spur" && e.x !== undefined && e.z !== undefined) fx.spur(e.id, e.x, e.z, t, !moving || reduced.matches);
+        else if (e.kind === "aufgesammelt" && e.col !== undefined && e.row !== undefined)
+          fx.pickup(e.col + 0.5, e.row + 0.5, t);
+        else if (e.kind === "schreck") Object.assign(shake, { at: t, dur: 0.3, amp: 0.05, zoom: 0.04 });
+        else if (e.kind === "ohnmacht") {
+          // Der eigentliche Schock: kräftigeres, kurzes Wackeln und Vignette.
+          Object.assign(shake, { at: t, dur: 0.45, amp: 0.09, zoom: 0.06 });
+          if (moving && !reduced.matches) {
+            shockEl.classList.remove("on");
+            void shockEl.offsetWidth;
+            shockEl.classList.add("on");
+          }
+        } else if (e.kind === "spiegel" && e.col !== undefined && e.row !== undefined) mirrorAt.set(e.col + ":" + e.row, t);
+      }
+      const still = !moving || reduced.matches;
+      for (const [key, at] of mirrorAt) {
+        const [mc, mr] = key.split(":").map(Number);
+        const age = t - at;
+        // Wellen-Shimmer 0,9 s; bei reduzierter Bewegung ein ruhiges Aufhellen.
+        const k = age > 0.9 ? 0 : still ? 0.6 : (1 - age / 0.9) * (0.65 + 0.35 * Math.sin(age * 28));
+        villa.shimmer(mc, mr, Math.max(0, k));
+        if (age > 0.9) mirrorAt.delete(key);
+      }
+      fx.sweep(t);
       const flash = flashLevel(t - flashAt, !moving || reduced.matches);
-      hemi.intensity = theme.hemiIntensity + flash * 2.0;
+      // Licht-Flackern des Geists: Lampen aus, Grundlicht dimmt, Fenster zucken (höchstens ~1,6 Hz).
+      const out = s.flicker > 0 && s.phase === "hunt";
+      const dim = out ? (still ? 0.7 : 0.58 + 0.2 * Math.sin(t * 8) ** 2) : 1;
+      hemi.intensity = theme.hemiIntensity * dim + flash * 2.0;
       fog.color.copy(fogBase).lerp(fogFlash, flash * 0.5);
       villa.glass.color.copy(glassBase).lerp(glassFlash, flash);
+      if (out) villa.glass.color.multiplyScalar(still ? 0.6 : Math.sin(t * 10) > 0 ? 1 : 0.4);
+      // Schreck: 0,3 s Wackeln (Amplitude 0,05) und Ruck-Zoom 4 %; bei reduzierter Bewegung nur ein harter Zoom-Schnitt.
+      const age = t - shake.at;
+      camera.zoom = 1;
+      if (age >= 0 && age < shake.dur) {
+        const fade = 1 - age / shake.dur;
+        camera.zoom = 1 + shake.zoom * (still ? 1 : fade);
+        if (!still) {
+          camera.position.x += Math.sin(t * 91) * shake.amp * fade;
+          camera.position.y += Math.sin(t * 77) * shake.amp * fade;
+          camera.lookAt(focus);
+        }
+      }
+      // Bann: 1,2 s Fokus auf die letzte Position des Geists (Kamera schiebt sich ran, bei reduzierter Bewegung harter Schnitt).
+      const endAt = (s.phase === "result" || s.phase === "finished") && s.outcome === "gebannt" ? s.reveal?.at(-1) : undefined;
+      if (endAt && focusAt < 0) focusAt = t;
+      else if (!endAt) focusAt = -1;
+      const fa = focusAt < 0 ? 99 : t - focusAt;
+      if (endAt && fa < 1.2) {
+        const f = still ? 1 : Math.min(1, fa / 0.3) * Math.min(1, (1.2 - fa) / 0.3);
+        const pull = (still ? 0.5 : 0.7) * f;
+        cam.set(endAt.x, 0, endAt.z);
+        camera.position.x += (cam.x - focus.x) * pull;
+        camera.position.z += (cam.z - focus.z) * pull * 0.6;
+        camera.lookAt(focus.x + (cam.x - focus.x) * pull, 0, focus.z + (cam.z - focus.z) * pull);
+        camera.zoom *= 1 + (still ? 0.12 : 0.28) * f;
+      }
+      camera.updateProjectionMatrix();
 
       // Jäger: weich interpoliert, Lampe schaltet sichtbar, Kegel aus fan().
       lamps.clear();
@@ -132,23 +213,44 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
         look.x += (hs.x - look.x) * ease;
         look.z += (hs.z - look.z) * ease;
         look.yaw += Math.atan2(Math.sin(hs.yaw - look.yaw), Math.cos(hs.yaw - look.yaw)) * ease;
-        const lit = hs.online && hs.lamp === "on" && s.phase === "hunt" ? 1 : 0;
+        // "flicker" (schwacher Akku, dieser Tick aus) und "empty" leuchten nicht: Das Flackern ist am TV sichtbar.
+        const lit = hs.online && hs.lamp === "on" && s.phase === "hunt" && !out ? 1 : 0;
         look.on += (lit - look.on) * (moving ? Math.min(1, dt * 30) : 1);
         look.fig.root.position.set(look.x, 0, look.z);
         look.fig.root.rotation.y = Math.PI / 2 - look.yaw;
-        look.fig.update(t, walking && live && moving, look.on, hs.online);
+        look.fig.update(t, moving ? dt : 1, {
+          state: hs.state,
+          shield: hs.shield && s.phase === "hunt",
+          help: hs.help,
+          walking: walking && live && moving,
+          lamp: out && hs.lamp !== "off" ? (still ? 0.12 : 0.1 + 0.14 * Math.abs(Math.sin(t * 23 + look.seat))) : look.on,
+          online: hs.online,
+        });
         look.tag.classList.toggle("off", !hs.online);
+        look.tag.classList.toggle("faint", hs.online && hs.state !== "active");
         look.tag.dataset.state = hs.online ? "" : "getrennt";
         if (look.on > 0.01) {
           const pts = cone(look, solid);
           beams.update(look.seat, look.x, look.z, look.yaw, pts, look.on, look.tint);
+          fx.dust(look.seat, look, pts, t, still);
           lamps.set(look.seat, { x: look.x, z: look.z, yaw: look.yaw, on: look.on, color: look.tint, pts });
         } else {
           beams.hide(look.seat);
+          fx.dustOff(look.seat);
           lamps.set(look.seat, { x: look.x, z: look.z, yaw: look.yaw, on: 0, color: look.tint, pts: [] });
         }
+        // Revive-Fortschritt: Ring wächst, solange eine fremde Lampe den Ohnmächtigen trifft.
+        const down = hs.online && hs.state === "fainted" && s.phase === "hunt";
+        look.rev.classList.toggle("on", down);
+        if (down) look.bar.style.strokeDasharray = hs.revive.toFixed(3) + " 1";
       }
-      lights.update(lamps, flash, 1 + flash * 1.5);
+      packs.update(s.phase === "hunt" ? s.packs : [], t);
+      lights.update(
+        lamps,
+        flash,
+        (1 + flash * 1.5) * dim,
+        (s.phase === "hunt" ? s.packs : []).map((p) => ({ x: p.col + 0.5, z: p.row + 0.5 })),
+      );
 
       // Geist: nur aus gesendeten Daten. Beim Wiedererscheinen springt er, sonst folgt er weich.
       const done = s.phase === "result" || s.phase === "finished";
@@ -168,24 +270,33 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
       // Nachglühen 0,4 s an der letzten gesendeten Position.
       const after = seen ? 1 : Math.max(0, 1 - (t - ghost.lastAt) / 0.4);
       const inLight = ghost.why === "licht";
+      const scaring = ghost.why === "schreck";
+      ghost.scare += ((scaring && seen ? 1 : 0) - ghost.scare) * (moving ? Math.min(1, dt * 14) : 1);
       const opacity =
         ghost.why === "ende"
           ? 0.85
           : inLight
             ? 0.55 + 0.3 * (moving ? 0.5 + 0.5 * Math.sin(t * 37) * Math.sin(t * 11) : 0.5)
-            : 0.28;
+            : scaring
+              ? 0.82
+              : 0.28;
       spook.root.visible = after > 0.01;
       spook.root.position.set(ghost.x, 0, ghost.z);
       spook.root.rotation.y = Math.PI / 2 - ghost.yaw;
-      spook.update(t, opacity * after, inLight ? 1 + 0.22 * (s.ghost?.beams ?? 1) : 1, moving);
+      spook.update(t, opacity * after, inLight ? 1 + 0.22 * (s.ghost?.beams ?? 1) : scaring ? 1.5 : 1, moving, ghost.scare);
       fx.silhouette(ghost.x, ghost.z, ghost.why === "blitz" ? 0.85 * after : 0);
       fx.trail(done ? s.reveal : undefined);
 
       lights.render(renderer);
       renderer.render(scene, camera);
 
-      // DOM-Anker: Namensschilder und Geisterkraft-Balken über dem Geist im Licht.
-      for (const look of looks) place(look.tag, project(v.set(look.x, 1.45, look.z), camera, w, h));
+      // DOM-Anker: Namensschilder, Revive-Ringe und Geisterkraft-Balken über dem Geist im Licht.
+      for (const look of looks) {
+        const lying = s.hunters.find((x) => x.seat === look.seat)?.state === "fainted";
+        // Liegend: Revive-Ring über dem Körper, Namensschild darüber – so verdecken sie weder die Figur noch einander.
+        place(look.tag, project(v.set(look.x, lying ? 2.05 : 1.45, look.z), camera, w, h));
+        place(look.rev, project(v.set(look.x, 1.0, look.z), camera, w, h));
+      }
       const showBar = spook.root.visible && inLight && s.phase === "hunt";
       bar.classList.toggle("on", showBar);
       if (showBar) {
@@ -200,10 +311,12 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
     stop();
     for (const look of looks) {
       look.tag.remove();
+      look.rev.remove();
       look.fig.dispose();
     }
     bar.remove();
+    shockEl.remove();
     spook.dispose();
-    release(renderer, scene, [k, villa, lights, beams, fx], report);
+    release(renderer, scene, [k, villa, lights, beams, fx, packs], report);
   };
 }

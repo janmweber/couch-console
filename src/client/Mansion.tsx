@@ -4,7 +4,9 @@ import type { Socket } from "socket.io-client";
 import type { ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
 import {
   durations,
+  defaultSeconds,
   grid,
+  mapKeys,
   maxPlayers,
   scale,
   type MansionCommand,
@@ -15,6 +17,7 @@ import { Avatar } from "./Character.tsx";
 import { Plan } from "./mansion/Plan.tsx";
 import { Banner, clock, outcomeText, Power, Roles, Ticker } from "./mansion/Hud.tsx";
 import { GhostPad, HunterPad, WatchPad } from "./mansion/Pads.tsx";
+import { useMansionAudio } from "./mansion/sound.ts";
 import "./mansion/mansion.css";
 
 const loadTV = () => import("./mansion/TV.tsx");
@@ -44,9 +47,9 @@ export function MansionGame({ game, view, socket, online }: Props) {
       {game.role === "hunter" ? (
         <HunterPad game={game} available={online} send={send} steer={steer} />
       ) : game.role === "ghost" ? (
-        <GhostPad game={game} available={online} send={send} steer={steer} />
+        <GhostPad game={game} seat={view.player.seat} available={online} send={send} steer={steer} />
       ) : (
-        <WatchPad game={game} />
+        <WatchPad game={game} seat={view.player.seat} />
       )}
       {!online && <div className="mv-lost">Verbindung unterbrochen</div>}
     </div>
@@ -76,6 +79,8 @@ function MansionScreen({
 }) {
   const player = (seat: number) => view.players.find((p) => p.seat === seat);
   const isOnline = (seat: number) => !!player(seat)?.online;
+  // Ton nur am TV, nur aus öffentlichen Daten; wird beim Verlassen des Spiels wieder geschlossen.
+  const audio = useMansionAudio(game);
   useEffect(() => {
     if (game.phase === "setup") void loadTV();
   }, [game.phase]);
@@ -102,6 +107,16 @@ function MansionScreen({
             <span>{def.blurb}</span>
           </div>
           <div>
+            <h2>Welche Villa?</h2>
+            <div className="mv-mapchoice" role="group" aria-label="Grundriss">
+              {mapKeys.map((key) => (
+                <button key={key} disabled={!online} aria-pressed={game.map === key} onClick={() => send({ type: "map", map: key })}>
+                  <Plan map={key} hunters={[]} mode="thumb" starts />
+                  <strong>{grid(key).def.name}</strong>
+                  <small>{key === "villa" ? "Möbel als Abkürzung" : "Spiegel nur für den Geist"}</small>
+                </button>
+              ))}
+            </div>
             <h2>Wer ist der Geist?</h2>
             <div className="mv-cast">
               {game.members.map((m) => (
@@ -177,8 +192,10 @@ function MansionScreen({
             <p className="mv-note">
               {game.setup.manual
                 ? "Dauer fest gewählt."
-                : "Dauer folgt der Rotation: 2:30 mit, 3:30 ohne."}{" "}
-              Diese Ausbaustufe spielt eine Spuknacht pro Partie.
+                : `Dauer folgt der Rotation: ${clock(defaultSeconds(true))} mit, ${clock(defaultSeconds(false))} ohne.`}{" "}
+              {game.setup.rotation
+                ? `Rotation: Jeder wird einmal Geist (${game.rounds} ${game.rounds === 1 ? "Runde" : "Runden"}), Zuschauer rücken fair nach.`
+                : "Ohne Rotation spielt ihr eine einzelne Spuknacht."}
             </p>
           </div>
         </div>
@@ -201,7 +218,22 @@ function MansionScreen({
   const sorted = [...game.board].sort((a, b) => b.points - a.points || a.seat - b.seat);
   return (
     <div className="mv-tv">
-      <Suspense fallback={<Plan map={game.map} hunters={game.hunters} ghost={game.ghost} flash={game.flash} mode="tv" className="mv-fallback" />}>
+      <Suspense
+        fallback={
+          <Plan
+            map={game.map}
+            hunters={game.hunters}
+            ghost={game.ghost}
+            flash={game.flash}
+            packs={game.packs}
+            events={game.events}
+            tick={game.tick}
+            scare={game.scare}
+            mode="tv"
+            className="mv-fallback"
+          />
+        }
+      >
         {/* Runden- und Kartenwechsel bauen die Szene neu auf (sauberes dispose der alten). */}
         <TV key={game.id + ":" + game.round + ":" + game.map} game={game} />
       </Suspense>
@@ -210,11 +242,25 @@ function MansionScreen({
           {game.phase === "brief" ? "Start " + game.seconds : clock(game.seconds)}
         </div>
         <Power game={game} />
+        {game.rounds > 1 && (
+          <div className="mv-roundno" aria-label={"Runde " + game.round + " von " + game.rounds}>
+            Runde {game.round}/{game.rounds}
+          </div>
+        )}
       </div>
       <Roles game={game} online={isOnline} />
       {game.flash > 0 && <div className="mv-flash" aria-hidden />}
       <Banner game={game} />
       {!done && <Ticker game={game} />}
+      <button
+        className="mv-sound"
+        aria-label={audio.muted ? "Ton einschalten" : "Ton ausschalten"}
+        aria-pressed={audio.muted}
+        onClick={audio.toggle}
+      >
+        {audio.muted ? "🔇" : "🔊"}
+      </button>
+      {audio.locked && !audio.muted && <div className="mv-sound-hint">Zum Aktivieren des Tons tippen</div>}
       {game.phase === "brief" && (
         <div className="mv-brief">
           <h2>Die Nacht bricht herein …</h2>
@@ -240,8 +286,8 @@ function MansionScreen({
       {done && (
         // In der Auflösung bleibt die Leuchtspur sichtbar (Karte unten), im Endstand Vollbild-Karte.
         <div className={"mv-result " + (game.outcome ?? "") + (game.phase === "result" ? " compact" : "")}>
-          <small>Villa Mondschein</small>
-          <h2>{game.outcome ? outcomeText[game.outcome] : ""}</h2>
+          <small>{grid(game.map).def.name}</small>
+          <h2>{game.phase === "finished" && game.rounds > 1 ? "Endstand der Serie" : game.outcome ? outcomeText[game.outcome] : ""}</h2>
           <p className="reason">{reason(game)}</p>
           <ol>
             {sorted.map((b) => {
@@ -260,6 +306,33 @@ function MansionScreen({
               );
             })}
           </ol>
+          {game.rounds > 1 && (
+            <p className="mv-series">
+              Runde {game.round} von {game.rounds}
+            </p>
+          )}
+          {game.phase === "result" && game.ready && game.next && (
+            <>
+              <div className="mv-next" aria-live="polite">
+                <span>Als Nächstes:</span>
+                <span className="who">
+                  <Avatar id={player(game.next.ghost)?.character ?? 0} />
+                  {player(game.next.ghost)?.name} ist der Geist
+                </span>
+                {game.next.watchers.length > 0 && (
+                  <span>
+                    Zuschauer: {game.next.watchers.map((s) => player(s)?.name).join(", ")}
+                  </span>
+                )}
+              </div>
+              <button disabled={!online} onClick={() => send({ type: "next" })}>
+                Nächste Runde
+              </button>
+              <button className="mv-end" disabled={!online} onClick={() => send({ type: "end" })}>
+                Serie beenden
+              </button>
+            </>
+          )}
           {game.phase === "finished" && (
             <button disabled={!online} onClick={() => socket.emit("start", game.id, "ghost-mansion")}>
               Revanche mit neuem Geist
@@ -267,7 +340,7 @@ function MansionScreen({
           )}
           <button
             className="mv-return"
-            disabled={!online || game.phase !== "finished"}
+            disabled={!online || (game.phase !== "finished" && !(game.phase === "result" && game.ready))}
             onClick={() => socket.emit("start", game.id, "lobby")}
           >
             Zur Spielauswahl

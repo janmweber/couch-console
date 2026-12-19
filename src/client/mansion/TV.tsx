@@ -31,6 +31,10 @@ export default function TV({ game }: { game: MansionPublic }) {
           hunters={game.hunters}
           ghost={game.ghost}
           flash={game.flash}
+          packs={game.packs}
+          events={game.events}
+          tick={game.tick}
+          scare={game.scare}
           reveal={done ? game.reveal : undefined}
           mode="tv"
           className="mv-fallback"

@@ -155,7 +155,8 @@
   border-color: #c8b6ff;
   color: white;
 }
-.mansion .mv-return {
+.mansion .mv-return,
+.mansion .mv-end {
   margin: 6px auto 0;
   background: transparent;
 }
@@ -1017,5 +1018,663 @@
   }
   .mv-flash {
     animation-duration: 0.9s;
+  }
+}
+
+/* --- Meilenstein 2: Akku, Schreck, Ohnmacht, Hilfe, Näherung, Sprint ------------------------------------ */
+/* Achtung: <i> und <b> sind global gestylt (gelbe, gedrehte Kreise) – hier nur span/div verwenden. */
+.mv-sound {
+  position: absolute;
+  top: 16px;
+  right: 300px;
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 30px;
+  z-index: 3;
+}
+.mv-sound-hint {
+  position: absolute;
+  top: 88px;
+  right: 300px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #0d0a1ccc;
+  border: 2px solid #a48cff88;
+  font-weight: 800;
+  font-size: 16px;
+  animation: mv-pulse 1.6s ease-in-out infinite;
+}
+.mv-roles .hunter.fainted,
+.mv-roles .hunter.shock {
+  background: #1d1630cc;
+  border-style: dashed;
+}
+.mv-roles .hunter.fainted .avatar {
+  filter: grayscale(0.7);
+  transform: rotate(-80deg);
+}
+.mv-roles .mv-chip.faint {
+  color: #ff9fb0;
+}
+.mv-roles .mv-chip.empty {
+  color: #ff6b7d;
+}
+.mv-roles .hunter.low .battery span {
+  background: #ffd05a;
+  animation: mv-pulse 0.7s ease-in-out infinite;
+}
+.mv-roles .hunter.low .battery span[style*="width: 0%"] {
+  background: #ff6b7d;
+}
+.mv-roles .hearts {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+.mv-roles .hearts .heart,
+.mv-top .hearts .heart {
+  display: inline;
+  flex: none;
+  color: #4a4064;
+  font-size: 20px;
+  line-height: 1;
+}
+.mv-roles .hearts .heart.full,
+.mv-top .hearts .heart.full {
+  color: #ff5d7a;
+  text-shadow: 0 0 8px #ff5d7a88;
+}
+.mv-top .hearts {
+  display: inline-flex;
+  gap: 3px;
+}
+.mv-tag.faint::after {
+  content: " · ohnmächtig";
+  font-weight: 600;
+}
+.mv-rev {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 72px;
+  display: none;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 50%));
+}
+.mv-rev.on {
+  display: block;
+}
+.mv-rev svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.mv-rev circle {
+  fill: #0d0a1c99;
+  stroke-width: 4;
+}
+.mv-rev .t {
+  stroke: #ffffff33;
+}
+.mv-rev .v {
+  fill: none;
+  stroke: #7ee08a;
+  stroke-linecap: round;
+  stroke-dasharray: 0 1;
+}
+.mv-rev span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 950;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 2px 0 #000a;
+}
+
+/* Grundriss: Zustände der Jäger, Packs, Ektoplasma-Spur */
+.mv-hunter.fainted ellipse {
+  fill: var(--seat);
+  stroke: #fff;
+  stroke-width: 0.06;
+  opacity: 0.8;
+}
+.mv-hunter.shock circle {
+  animation: mv-shake 0.12s linear infinite;
+}
+.mv-hunter.targeted circle {
+  stroke: #ff6b7d;
+  stroke-width: 0.18;
+}
+.mv-revive-track {
+  fill: none;
+  stroke: #ffffff33;
+  stroke-width: 0.1;
+}
+.mv-revive {
+  fill: none;
+  stroke: #7ee08a;
+  stroke-width: 0.14;
+  stroke-linecap: round;
+}
+.mv-help {
+  fill: none;
+  stroke: var(--seat);
+  stroke-width: 0.12;
+  animation: mv-ring 0.9s ease-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mv-shield {
+  fill: #bfe6ff22;
+  stroke: #bfe6ff88;
+  stroke-width: 0.05;
+}
+.mv-pack .glow {
+  fill: #4dff8833;
+}
+.mv-pack rect {
+  fill: #7dff9a;
+  stroke: #1b3b27;
+  stroke-width: 0.06;
+}
+.mv-spur {
+  fill: #7dff9a;
+}
+.mv-ghost.schreck circle {
+  fill-opacity: 0.9;
+}
+.mv-ghost.scaring {
+  transform-box: fill-box;
+}
+.mv-ghost.scaring circle {
+  stroke: #b8ff6a;
+  stroke-width: 0.12;
+}
+.mv-plan.ghost .mv-pack .glow {
+  fill: #1f4a2d44;
+}
+.mv-plan.ghost .mv-pack rect {
+  fill: #3f7a52;
+  stroke: #0f2a1a;
+}
+.mv-plan.ghost .mv-spur {
+  fill: #3f7a52;
+}
+.mv-plan.ghost .mv-hunter.fainted ellipse {
+  fill: #3a3448;
+  stroke: #6a6080;
+}
+.mv-plan.ghost .mv-revive {
+  stroke: #3f7a52;
+}
+.mv-plan.ghost .mv-help {
+  stroke: #6a6080;
+}
+.mv-plan.ghost .mv-shield {
+  fill: none;
+  stroke: #3a4a5a;
+}
+
+/* Jäger-Handy: Näherungs-Herzschlag (Randpuls, iOS-tauglich), Schreck-Warnung, Zustände */
+.mv-near {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.mv-near .glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  box-shadow: inset 0 0 calc(36px + 110px * var(--p)) calc(8px + 40px * var(--p)) rgba(150, 90, 255, calc(0.5 + 0.5 * var(--p)));
+  animation: mv-beat var(--t) ease-out;
+}
+.mv-near .beat {
+  position: absolute;
+  left: 12px;
+  top: max(52px, calc(env(safe-area-inset-top) + 40px));
+  font-size: calc(26px + 26px * var(--p));
+  line-height: 1;
+  color: #c9a8ff;
+  text-shadow: 0 0 14px #8f6bff;
+  opacity: 0;
+  animation: mv-heart var(--t) ease-out;
+}
+.mv-scare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(255, 40, 70, 0.45));
+  animation: mv-alarm 0.35s ease-in-out infinite alternate;
+}
+.mv-scare strong {
+  font-size: 56px;
+  font-weight: 950;
+  color: #fff;
+  text-shadow: 0 0 24px #ff2846, 0 4px 0 #000a;
+  transform: rotate(-4deg);
+}
+.mv-pad.hunter.down {
+  background: radial-gradient(ellipse at 50% 60%, #2a2046, #0d0a1c 75%);
+}
+.mv-pad.hunter .mv-down {
+  position: absolute;
+  left: 0;
+  top: 48px;
+  bottom: 0;
+  width: 45%;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 0 22px;
+  text-align: center;
+  z-index: 1;
+}
+.mv-pad.hunter .mv-down strong {
+  font-size: 30px;
+  font-weight: 950;
+}
+.mv-pad.hunter .mv-down span {
+  font-weight: 700;
+  color: #d8cff5;
+}
+.mv-top .mv-shield {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #1c3a52;
+  color: #bfe6ff;
+  font-size: 15px;
+}
+.mv-top .mv-sr {
+  color: #c9a8ff;
+  font-size: 15px;
+}
+.mv-top .mv-sr:empty {
+  display: none;
+}
+.mansion .mv-lamp.low:not(.on) {
+  border-color: #ffd05a;
+  animation: mv-pulse 0.8s ease-in-out infinite;
+}
+.mansion .mv-lamp.low.on {
+  animation: mv-flick 0.4s steps(2) infinite;
+}
+.mansion .mv-lamp.empty {
+  border-color: #ff6b7d;
+  background: #2a0f18;
+  color: #ffc1ca;
+}
+.mansion .mv-lamp .revive {
+  fill: none;
+  stroke: #7ee08a;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.mansion .mv-lamp.mv-help {
+  background:
+    conic-gradient(#ffffff22 calc(var(--cool, 0) * 360deg), transparent 0),
+    radial-gradient(circle, #5b3aa8, #2a1f48);
+  border-color: #ff9fb0;
+  color: #fff;
+}
+.mansion .mv-lamp.mv-help.calling {
+  box-shadow: 0 0 40px #ff9fb0aa;
+}
+.mansion .mv-lamp.mv-help:disabled {
+  opacity: 0.85;
+}
+.mv-battery {
+  position: absolute;
+  top: 6px;
+  right: 14px;
+  margin: 0;
+  max-width: 55%;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffd05a;
+}
+.mv-battery.empty {
+  color: #ff6b7d;
+}
+.mv-opts {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Geist-Handy: Aktionstasten (Nachtsicht: gedämpft, Text höchstens 55 % Helligkeit) */
+.mv-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  z-index: 2;
+}
+.mansion .mv-act {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  touch-action: none;
+  background:
+    conic-gradient(#00000099 calc(var(--cool, 0) * 360deg), transparent 0),
+    #0d0a16;
+}
+.mansion .mv-act.scare {
+  width: 120px;
+  height: 120px;
+}
+.mansion .mv-act.sprint {
+  width: 96px;
+  height: 96px;
+}
+.mv-act strong {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+}
+.mv-act span {
+  font-size: 13px;
+}
+.mansion .mv-pad.ghost .mv-act.ready {
+  border-color: #6a52b0;
+  color: #a79bd0;
+  box-shadow: 0 0 22px #4b3a7866;
+}
+.mansion .mv-pad.ghost .mv-act.scare.ready {
+  border-color: #8a4a5a;
+  color: #b88a96;
+  box-shadow: 0 0 26px #6a2a3a88;
+}
+.mansion .mv-pad.ghost .mv-act.going {
+  background: #2a2046;
+}
+.mv-pad.ghost.dim .mv-actions {
+  opacity: 0.45;
+}
+
+@keyframes mv-beat {
+  0% {
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  26% {
+    opacity: 0.25;
+  }
+  38% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes mv-heart {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  26% {
+    opacity: 0.4;
+    transform: scale(0.95);
+  }
+  38% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+@keyframes mv-alarm {
+  to {
+    opacity: 0.55;
+  }
+}
+@keyframes mv-flick {
+  50% {
+    filter: brightness(0.55);
+  }
+}
+@keyframes mv-shake {
+  0% {
+    transform: translate(0.03px, 0);
+  }
+  50% {
+    transform: translate(-0.05px, 0.03px);
+  }
+}
+@keyframes mv-ring {
+  from {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Herzschlag bleibt sichtbar, aber ohne Blinken: ruhiger Rand mit Stärke nach Nähe. */
+  .mv-near .glow {
+    animation: none;
+    opacity: calc(0.25 + 0.55 * var(--p));
+  }
+  .mv-near .beat,
+  .mv-scare,
+  .mv-sound-hint,
+  .mv-help,
+  .mv-roles .hunter.low .battery span,
+  .mansion .mv-lamp.low,
+  .mv-hunter.shock circle {
+    animation: none;
+  }
+  .mv-near .beat {
+    opacity: 0.8;
+  }
+}
+@media (orientation: portrait) {
+  .mv-pad.hunter .mv-down {
+    top: 120px;
+    bottom: 48%;
+    width: 100%;
+  }
+  .mv-scare strong {
+    font-size: 40px;
+  }
+  .mv-actions {
+    bottom: 10px;
+  }
+}
+
+/* Meilenstein 3: Spiegel, Licht-Flackern, Kartenauswahl, Serie */
+.mv-mirror {
+  fill: #d9b45a;
+  stroke: #fff3c4;
+  stroke-width: 0.05;
+}
+.mv-mirror-mark .ready {
+  fill: none;
+  stroke: #9a8cd0;
+  stroke-width: 0.1;
+  stroke-dasharray: 0.3 0.2;
+}
+.mv-mirror-mark .shimmer {
+  fill: #fff3c455;
+  animation: mv-shimmer 1.2s ease-out forwards;
+}
+@keyframes mv-shimmer {
+  from {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.mv-plan.ghost .mv-mirror {
+  fill: #4a3f2a;
+  stroke: #7a6a44;
+}
+.mv-plan[data-map="bibliothek"] .mv-room.parkett {
+  fill: #27312f;
+}
+.mv-plan[data-map="bibliothek"] .mv-room.marmor {
+  fill: #2c3a3a;
+}
+.mv-plan[data-map="bibliothek"] .mv-wall {
+  fill: #4f6a6a;
+}
+.mv-plan[data-map="bibliothek"] .mv-furniture {
+  fill: #3f5a4a;
+}
+.mv-plan[data-map="bibliothek"].ghost .mv-wall {
+  fill: #142020;
+}
+.mansion .mv-act.flicker {
+  width: 84px;
+  height: 84px;
+}
+.mansion .mv-pad.ghost .mv-act.flicker.ready {
+  border-color: #6a8a9a;
+  color: #9ab0bc;
+  box-shadow: 0 0 20px #3a5a6a66;
+}
+.mv-glitch {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #1b2638;
+  color: #cfe0ff;
+  font-weight: 900;
+  z-index: 3;
+  animation: mv-glitch 0.25s steps(2) infinite;
+}
+@keyframes mv-glitch {
+  50% {
+    opacity: 0.55;
+  }
+}
+.mv-pad.hunter.glitch .mv-right button {
+  opacity: 0.45;
+}
+.mv-mapchoice {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+}
+.mv-mapchoice button {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  text-align: left;
+  padding: 8px 12px;
+  flex: 1 1 240px;
+}
+.mv-mapchoice button .mv-plan {
+  grid-row: 1 / span 2;
+  width: 112px;
+  height: 76px;
+}
+.mv-mapchoice button small {
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+.mv-series {
+  margin: 0.4em 0;
+  font-weight: 800;
+  opacity: 0.9;
+}
+.mv-next {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  font-weight: 800;
+}
+.mv-next .who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #ffffff18;
+}
+.mv-next .who .mv-avatar,
+.mv-next .who svg {
+  width: 34px;
+  height: 34px;
+}
+.mv-roundno {
+  position: absolute;
+  left: 4px;
+  top: 74px;
+  font-size: 22px;
+  font-weight: 900;
+  opacity: 0.85;
+  text-shadow: 0 2px 0 #000a;
+  white-space: nowrap;
+}
+.mv-result.compact .mv-series,
+.mv-result.compact .reason {
+  display: none;
+}
+/* Schock-Vignette am TV (nur ohne reduzierte Bewegung ausgelöst) */
+.mv-shockfx {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, #8a1230cc 100%);
+}
+.mv-shockfx.on {
+  animation: mv-shock 0.45s ease-out;
+}
+@keyframes mv-shock {
+  0% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-shockfx.on {
+    animation: none;
+  }
+  .mv-glitch,
+  .mv-mirror-mark .shimmer {
+    animation: none;
   }
 }

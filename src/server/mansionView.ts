@@ -1,6 +1,8 @@
 // Spukvilla: einzige Stelle, an der Views entstehen (Spec 2.6).
 // facts() baut das öffentliche Objekt Feld für Feld (Whitelist statt Spread). projectPublic und projectHunter
 // bekommen den geheimen Geist-Zustand gar nicht; nur projectGhost erhält ihn als Parameter.
+// Einzige Verbindung vom Geist zu den Jägern ist `proximity` (Spec 1.9): Das Mansion berechnet sie je Jäger im
+// Takt, und nur projectHunter liest sie – für den Eigentümer, nie für Host, Zuschauer oder andere Jäger.
 import {
   round3,
   tps,
@@ -20,6 +22,19 @@ export type Secret = {
   storm: number; // Ticks bis zum nächsten Blitz
   trail: { x: number; z: number }[]; // Weg der Runde, erst in result öffentlich
   stick: { x: number; y: number; at: number };
+  queue: Record<string, unknown>[]; // Geist-Aktionen (Sprint, Schreck), höchstens eine je Tick
+  want?: { target?: number }; // Schreck-Wunsch dieses Ticks, wird in Schritt 10 ausgewertet
+  sprintLeft: number; // verbleibende Sprint-Ticks
+  sprintCool: number; // Abklingzeit des Sprints (ab Start)
+  scareCool: number; // Abklingzeit des Erschreckens (ab Ende des Ausholens)
+  windup?: { seat: number; left: number }; // laufendes Ausholen
+  after: number; // Ticks, die der Geist nach dem Ausholen sichtbar bleibt
+  scares: number; // erfolgreiche Schrecks (Punkte)
+  canScare: number[]; // Jäger, die der Geist jetzt erschrecken könnte
+  mirrorCool: number; // Abklingzeit des Spiegelgleitens (ab Start)
+  glide?: { x0: number; z0: number; x1: number; z1: number; left: number }; // laufendes Spiegelgleiten
+  flickers: number; // übrige Ladungen des Licht-Flackerns
+  flickerCool: number;
 };
 
 type Public = Omit<MansionPublic, "role">;
@@ -30,13 +45,14 @@ function hunterFacts(game: Mansion, h: Mansion["hunters"][number]): Hunter {
     x: round3(h.x),
     z: round3(h.z),
     yaw: round3(h.yaw),
-    lamp: h.lamp ? "on" : "off",
+    lamp: game.lampState(h),
     battery: Math.round(h.battery),
-    state: "active",
+    state: h.state,
     online: game.isOnline(h.seat),
-    revive: 0,
-    shield: game.shielded(),
-    help: false,
+    revive: round3(h.revive / 100),
+    shield: game.shielded() || h.shield > 0,
+    help: h.help > 0,
+    hearts: game.solo ? h.hearts : undefined,
   };
 }
 
@@ -55,9 +71,9 @@ function facts(game: Mansion): Public {
     hp: round3(game.hp),
     maxHp: game.maxHp,
     hunters: game.hunters.map((h) => hunterFacts(game, h)),
-    packs: [],
+    packs: game.packs.map((p) => ({ id: p.id, col: p.col, row: p.row })),
     flash: game.flash,
-    flicker: 0,
+    flicker: game.flicker,
     ghost: seen && {
       x: round3(seen.x),
       z: round3(seen.z),
@@ -65,7 +81,7 @@ function facts(game: Mansion): Public {
       why: seen.why,
       beams: seen.beams,
     },
-    scare: undefined,
+    scare: game.scare && { target: game.scare.target, ticks: game.scare.ticks },
     events: game.events.map((e) => ({ ...e })),
     banner: game.banner && { text: game.banner.text, ticks: game.banner.ticks },
     members: game.members.map((m) => ({
@@ -86,7 +102,7 @@ function facts(game: Mansion): Public {
     board: game.board(),
     ready: game.ready,
     timeLeft: game.endLeft ?? 0,
-    next: undefined,
+    next: game.preview(),
     outcome: game.outcome,
     reveal: game.reveal()?.map((p) => ({ x: round3(p.x), z: round3(p.z) })),
   };
@@ -112,13 +128,15 @@ export function projectHunter(game: Mansion, seat: number): MansionHunterView | 
     hp: round3(game.hp),
     maxHp: game.maxHp,
     flash: game.flash,
-    flicker: 0,
+    flicker: game.flicker,
     self: {
       ...hunterFacts(game, h),
-      proximity: 0, // Herzschlag folgt mit Meilenstein 2
+      proximity: game.phase === "hunt" && game.isOnline(seat) ? h.near : 0,
       hitting: game.hitting.has(seat),
-      targeted: false,
+      targeted: game.scare?.target === seat,
       color: (seat - 1) % 8,
+      stun: h.stun,
+      helpCool: h.helpCool,
     },
     members: game.members.map((m) => ({
       seat: m.seat,
@@ -128,13 +146,14 @@ export function projectHunter(game: Mansion, seat: number): MansionHunterView | 
       points: m.points,
     })),
     outcome: game.outcome,
-    next: undefined,
+    next: game.preview(),
   };
 }
 
 export function projectGhost(game: Mansion, secret?: Secret): MansionGhostView {
   const base = facts(game);
   const live = game.phase === "hunt" || game.phase === "result" || game.phase === "finished";
+  const hunting = game.phase === "hunt";
   return {
     ...base,
     role: "ghost",
@@ -146,17 +165,17 @@ export function projectGhost(game: Mansion, secret?: Secret): MansionGhostView {
             yaw: round3(secret.yaw),
             visible: !!game.seen,
             slow: secret.slow,
-            gliding: false,
+            gliding: !!secret.glide,
           }
         : undefined,
     corners: game.phase === "brief" ? game.grid.corners.map((c, id) => ({ id, col: c.col, row: c.row })) : undefined,
     corner: secret?.corner,
-    sprint: { left: 0, cool: 0 },
-    scareCool: 0,
-    canScare: [],
-    mirrorCool: 0,
-    flickers: 0,
-    flickerCool: 0,
-    nextFlash: secret && game.phase === "hunt" ? secret.storm : 0,
+    sprint: { left: secret && hunting ? secret.sprintLeft : 0, cool: secret && hunting ? secret.sprintCool : 0 },
+    scareCool: secret && hunting ? secret.scareCool : 0,
+    canScare: secret && hunting ? [...secret.canScare] : [],
+    mirrorCool: secret && hunting ? secret.mirrorCool : 0,
+    flickers: secret ? secret.flickers : 0,
+    flickerCool: secret && hunting ? secret.flickerCool : 0,
+    nextFlash: secret && hunting ? secret.storm : 0,
   };
 }

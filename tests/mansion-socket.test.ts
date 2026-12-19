@@ -97,6 +97,12 @@ test("Spukvilla über Socket.IO: Setup, Vorphase, Jagd und geheime Felder nur be
     assert((again.view().mansion as MansionGhostView).self!.x > 2.2);
   }, { timeout: 3000, interval: 50 });
   clearInterval(push);
+  // M2: Sprint, Schreck, Hilfe und Lampe über den Socket; Rückmeldung nur im Takt, kein Zusatz-Frame.
+  again.socket.emit("mansion", id, 1, { type: "sprint" });
+  again.socket.emit("mansion", id, 1, { type: "scare" });
+  hunter.socket.emit("mansion", id, 1, { type: "help" });
+  await t.waitFor(() => assert((again.view().mansion as MansionGhostView).sprint.cool > 0));
+  assert.equal((hunter.view().mansion as MansionHunterView).self.state, "active");
   // Fremde Stick-Werte und falsche IDs ändern nichts.
   host.socket.emit("mansionStick", id, 1, 1, 0);
   hunter.socket.emit("mansionStick", "falsch", 1, -1, 0);
@@ -108,15 +114,21 @@ test("Spukvilla über Socket.IO: Setup, Vorphase, Jagd und geheime Felder nur be
   let checked = 0;
   for (const f of frames) {
     const v = f.view.mansion;
-    if (!v || v.role === "ghost") continue;
+    if (!v) continue;
+    // Auch der Geist bekommt nie einen Näherungswert, und nur der Eigentümer sieht seinen eigenen.
+    if (v.role === "ghost") {
+      assert(!JSON.stringify(v).includes("proximity"), f.who + " (Geist) erhielt proximity");
+      continue;
+    }
     const json = JSON.stringify(v);
     // Jäger haben ein eigenes self mit eigenem proximity-Wert; alles andere ist Geist-exklusiv.
     const own = v.role === "hunter" ? ['"self"', '"proximity"'] : [];
     for (const key of secret) assert(!json.includes(key) || own.includes(key), f.who + " erhielt " + key);
     if (v.role === "hunter") {
       assert(!json.includes('"hunters"') && !json.includes('"why"'), f.who + " sieht andere Jäger oder den Geist");
-      assert.equal(v.self.proximity, 0);
-    }
+      assert(v.self.proximity >= 0 && v.self.proximity <= 1 && v.self.proximity * 8 === Math.round(v.self.proximity * 8));
+      assert.equal(json.split('"proximity"').length - 1, 1);
+    } else assert(!json.includes("proximity"), f.who + " erhielt proximity");
     if (v.role !== "hunter" && v.phase !== "hunt") assert.equal(v.ghost, undefined, f.who);
     checked++;
   }

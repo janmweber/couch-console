@@ -126,7 +126,7 @@ test("Rundendauer: 2:30 mit Rotation, 3:30 ohne, manuelle Wahl bleibt fest", () 
 test("Schaden: Teamwork-Formel für 1 bis 4 Kegel, Gutschrift je Jäger, Sichtbarkeit licht", () => {
   assert.deepEqual([1, 2, 3, 4, 5].map(dps), [10, 25, 45, 70, 100]);
   for (let k = 1; k <= 4; k++) {
-    const { m } = setup(5); // 4 Jäger → Geisterkraft 110
+    const { m } = setup(5); // 4 Jäger → Geisterkraft nach Tabelle 1.8
     begin(m, 0);
     assert.equal(m.maxHp, scale(4).hp);
     surround(m);
@@ -134,7 +134,7 @@ test("Schaden: Teamwork-Formel für 1 bis 4 Kegel, Gutschrift je Jäger, Sichtba
     for (const h of lamps) m.command(h.seat, m.id, 1, { type: "lamp", on: true });
     for (let i = 0; i < 10; i++) m.step();
     const v = host(m);
-    assert(Math.abs(v.hp - (110 - (10 * dps(k)) / tps)) < 1e-6, `k=${k}: ${v.hp}`);
+    assert(Math.abs(v.hp - (scale(4).hp - (10 * dps(k)) / tps)) < 1e-6, `k=${k}: ${v.hp}`);
     assert.deepEqual(v.ghost && [v.ghost.why, v.ghost.beams, v.ghost.x, v.ghost.z], ["licht", k, 1.5, 1.5]);
     for (const h of m.hunters) {
       const own = hunterView(m, h.seat).self;
@@ -221,7 +221,7 @@ test("Geist: Verlangsamung im Licht ab dem Folgetick, schwebt über Möbel", () 
 });
 
 test("Sieg gebannt: Geisterkraft 0, Punkte für Treffer-Schaden und Bann", () => {
-  const { m } = setup(2);
+  const { m } = setup(2, { rotation: false });
   begin(m, 0);
   const h = m.hunters[0];
   place(m, h.seat, 4.5, 1.5, Math.PI);
@@ -231,16 +231,18 @@ test("Sieg gebannt: Geisterkraft 0, Punkte für Treffer-Schaden und Bann", () =>
     m.step();
     ticks++;
   }
-  assert.equal(ticks, (60 / dps(1)) * tps); // 60 Geisterkraft bei 10/s
+  const hp = scale(1).hp;
+  assert.equal(ticks, Math.ceil(((hp / dps(1)) * tps) - 1e-9)); // Geisterkraft nach Tabelle bei 10/s
   const v = host(m);
   assert.equal(v.outcome, "gebannt");
   assert.equal(v.phase, "result");
   assert.equal(v.hp, 0);
   assert.equal(v.ghost, undefined);
-  // 60 HP eigener Schaden = 3 Punkte, +2 für den Bann. Der Geist bekommt nichts.
+  // Eigener Schaden = 1 Punkt je 20 HP (abgerundet), +2 für den Bann. Der Geist bekommt nichts.
+  const points = Math.floor(hp / 20) + 2;
   assert.deepEqual(v.board, [
     { seat: 1, points: 0, round: 0 },
-    { seat: 2, points: 5, round: 5 },
+    { seat: 2, points, round: points },
   ]);
   // Erst jetzt öffentlich: Weg der Runde inklusive Startecke.
   assert.deepEqual(v.reveal?.[0], { x: 1.5, z: 1.5 });

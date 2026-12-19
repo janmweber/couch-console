@@ -109,11 +109,11 @@ export function carpet(color: string) {
 }
 
 // Mondfenster: Sprossenfenster mit kaltem Verlauf.
-export function windowPane() {
+export function windowPane(top = "#c9d2ff", bottom = "#5c6bc8") {
   return texture(64, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 64);
-    g.addColorStop(0, "#c9d2ff");
-    g.addColorStop(1, "#5c6bc8");
+    g.addColorStop(0, top);
+    g.addColorStop(1, bottom);
     c.fillStyle = g;
     c.fillRect(0, 0, 64, 64);
     c.fillStyle = "#1a1328";
@@ -122,5 +122,99 @@ export function windowPane() {
     c.strokeStyle = "#1a1328";
     c.lineWidth = 6;
     c.strokeRect(0, 0, 64, 64);
+  });
+}
+
+// Gerade Dielen in dunklem Nussbaum (Spiegel-Bibliothek): bewusst anders als das Fischgrät der Villa.
+export function boards(base = "#5a4028") {
+  const t = texture(256, (c) => {
+    c.fillStyle = base;
+    c.fillRect(0, 0, 256, 256);
+    const tones = ["#6a4b30", "#5a4028", "#745236", "#4e3622", "#654630"];
+    for (let i = 0; i < 8; i++) {
+      c.fillStyle = tones[i % tones.length];
+      c.fillRect(0, i * 32, 256, 31);
+      // versetzte Stöße
+      c.fillStyle = "rgba(10,6,3,0.7)";
+      c.fillRect(((i * 83) % 200) + 20, i * 32, 2, 31);
+      c.fillStyle = "rgba(255,230,190,0.06)";
+      for (let g = 0; g < 4; g++) c.fillRect(0, i * 32 + 5 + g * 6, 256, 1);
+    }
+    c.fillStyle = "rgba(0,0,0,0.6)";
+    for (let i = 0; i < 8; i++) c.fillRect(0, i * 32 + 31, 256, 1);
+  });
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+// Kompassrose als Bodenmedaillon der Rotunde.
+export function medallion() {
+  return texture(256, (c) => {
+    c.clearRect(0, 0, 256, 256);
+    const g = c.createRadialGradient(128, 128, 10, 128, 128, 126);
+    g.addColorStop(0, "#1f3a3c");
+    g.addColorStop(0.7, "#17302f");
+    g.addColorStop(1, "#0f2222");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(128, 128, 124, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "#d6b36a";
+    c.lineWidth = 6;
+    c.beginPath();
+    c.arc(128, 128, 118, 0, Math.PI * 2);
+    c.stroke();
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(128, 128, 100, 0, Math.PI * 2);
+    c.stroke();
+    c.fillStyle = "#d6b36a";
+    for (let i = 0; i < 8; i++) {
+      c.save();
+      c.translate(128, 128);
+      c.rotate((i * Math.PI) / 4);
+      const len = i % 2 ? 62 : 96;
+      c.beginPath();
+      c.moveTo(0, -len);
+      c.lineTo(11, -12);
+      c.lineTo(0, 0);
+      c.lineTo(-11, -12);
+      c.closePath();
+      c.globalAlpha = i % 2 ? 0.55 : 0.95;
+      c.fill();
+      c.restore();
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = "#f2e2b0";
+    c.beginPath();
+    c.arc(128, 128, 9, 0, Math.PI * 2);
+    c.fill();
+  });
+}
+
+// Spiegelglas: kalter Verlauf mit diagonalen Glanzstreifen (keine echte Spiegelung).
+export function mirrorGlass() {
+  return texture(128, (c) => {
+    const g = c.createLinearGradient(0, 0, 128, 128);
+    g.addColorStop(0, "#6c8a9e");
+    g.addColorStop(0.5, "#a9c4d4");
+    g.addColorStop(1, "#5a7488");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+    c.fillStyle = "rgba(255,255,255,0.22)";
+    for (const x of [18, 54, 86]) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      c.lineTo(x + 12, 0);
+      c.lineTo(x - 28, 128);
+      c.lineTo(x - 40, 128);
+      c.closePath();
+      c.fill();
+    }
+    for (let i = 0; i < 160; i++) {
+      c.fillStyle = `rgba(${i % 2 ? "255,255,255" : "30,50,70"},${0.03 + (i % 5) * 0.012})`;
+      c.fillRect((i * 37) % 128, (i * 91) % 128, 2, 2);
+    }
   });
 }

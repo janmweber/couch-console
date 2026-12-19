@@ -63,11 +63,11 @@ export const revealEvery = 10; // Spur für die Auflösung: alle 10 Ticks ein Pu
 
 // Tabelle 1.8: h = Zahl der Jäger dieser Runde.
 const scaling = [
-  { hp: 60, speed: 2.7, packs: 2, respawn: 8 },
-  { hp: 80, speed: 2.9, packs: 2, respawn: 9 },
-  { hp: 100, speed: 2.9, packs: 3, respawn: 10 },
-  { hp: 110, speed: 3.0, packs: 3, respawn: 10 },
-  { hp: 120, speed: 3.0, packs: 4, respawn: 11 },
+  { hp: 52, speed: 2.7, packs: 2, respawn: 8 },
+  { hp: 54, speed: 2.8, packs: 3, respawn: 8 },
+  { hp: 125, speed: 3.0, packs: 3, respawn: 10 },
+  { hp: 250, speed: 3.1, packs: 3, respawn: 10 },
+  { hp: 420, speed: 3.2, packs: 4, respawn: 11 },
 ];
 export function scale(h: number) {
   return scaling[Math.min(scaling.length, Math.max(1, Math.floor(h))) - 1];
@@ -87,6 +87,24 @@ export function proximityOf(d: number) {
 }
 
 export const round3 = (n: number) => Math.round(n * 1000) / 1000;
+
+// Herzschlag am Handy (Spec 1.9): Periode 1,2 s − 0,85 s · proximity, also 1,2 s … 0,35 s; erst ab proximity > 0.
+export function beatPeriod(proximity: number) {
+  return 1.2 - 0.85 * Math.min(1, Math.max(0, proximity));
+}
+// Herzschlag am TV (Spec 3.4): 60 bpm + 15 je ohnmächtigem Jäger, +20 in den letzten 30 s, höchstens 130.
+// Hängt nur an öffentlichen Daten, nie an der Nähe des Geists.
+export function tvBpm(fainted: number, secondsLeft: number) {
+  return Math.min(130, 60 + 15 * fainted + (secondsLeft <= 30 ? 20 : 0));
+}
+
+// Schwacher Akku: Die Lampe fällt in 2 von 8 Ticks aus (deterministisch aus tick, Spec 1.4).
+export function lampFlickers(battery: number, tick: number) {
+  return battery < lamp.low && tick % 8 < 2;
+}
+// Sprint-Spur: Rundung auf das 0,5-m-Raster (Spec 1.5).
+export const snap = (n: number) => Math.round(n * 2) / 2;
+export const packSpawnMin = 3; // Packs erscheinen mindestens 3 m von jedem Jäger entfernt
 
 // --- Karte -------------------------------------------------------------------------------
 export type Cell = { col: number; row: number };
@@ -123,6 +141,28 @@ export function roomOf(g: MansionGrid, col: number, row: number) {
 export function solidFor(g: MansionGrid, role: "hunter" | "ghost"): Solid {
   const block = role === "hunter" ? "#o:t" : "#o:";
   return (col, row) => block.includes(tile(g, col, row));
+}
+// Spiegelgleiten (Spec 1.5): Steht der Geist an einem Spiegel und zeigt der Stick höchstens 35° neben dessen Normale,
+// gleitet er auf die Kachel dahinter. Gibt Spiegel und Zielkachel zurück, sonst undefined (auch bei blockiertem Ziel).
+const sides = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+] as const;
+export function mirrorGlide(g: MansionGrid, x: number, z: number, aim: number): { mirror: Cell; target: Cell } | undefined {
+  const col = Math.floor(x),
+    row = Math.floor(z);
+  for (const [dc, dr] of sides) {
+    if (tile(g, col + dc, row + dr) !== ":") continue;
+    // Berührt der Geist die Spiegelfläche (Abstand Mitte–Fläche ≤ Radius + 0,12 m)?
+    const gap = dc > 0 ? col + 1 - x : dc < 0 ? x - col : dr > 0 ? row + 1 - z : z - row;
+    if (gap > ghostRules.radius + 0.12) continue;
+    if (Math.abs(angleDiff(aim, Math.atan2(dr, dc))) > mirrorRules.cone) continue;
+    const target = { col: col + 2 * dc, row: row + 2 * dr };
+    if (!solidFor(g, "ghost")(target.col, target.row)) return { mirror: { col: col + dc, row: row + dr }, target };
+  }
+  return undefined;
 }
 // Licht: Wände, Säulen und Spiegel blockieren, Möbel und Boden nicht (Spec 2.5).
 export function opaque(g: MansionGrid): Solid {
@@ -191,6 +231,8 @@ export type MansionEvent = {
 export type MansionMember = { seat: number; name: string; character: number; ghost: boolean; points: number };
 export type MansionNext = { round: number; ghost: number; cast: number[]; watchers: number[] };
 
+export type MansionPack = { id: number; col: number; row: number };
+
 export type MansionPublic = {
   id: string;
   role: "host" | "spectator";
@@ -205,7 +247,7 @@ export type MansionPublic = {
   hp: number;
   maxHp: number;
   hunters: Hunter[];
-  packs: { id: number; col: number; row: number }[];
+  packs: MansionPack[];
   flash: number; // verbleibende Blitz-Ticks, sonst 0
   flicker: number; // verbleibende Flacker-Ticks, sonst 0
   ghost?: GhostSeen; // NUR in Sichtbarkeits-Ticks
@@ -236,8 +278,17 @@ export type MansionHunterView = {
   maxHp: number;
   flash: number;
   flicker: number;
-  // hitting: eigene Lampe trifft (Geist dann ohnehin sichtbar); targeted: Geist holt gegen mich aus
-  self: Hunter & { proximity: number; hitting: boolean; targeted: boolean; color: number };
+  // hitting: eigene Lampe trifft (Geist dann ohnehin sichtbar); targeted: Geist holt gegen mich aus;
+  // proximity: nur dieser Jäger erhält seinen Wert (Spec 1.9); stun/helpCool: eigene Restticks
+  // (Betäubung im Solo, Abklingzeit des Hilfe-Rufs).
+  self: Hunter & {
+    proximity: number;
+    hitting: boolean;
+    targeted: boolean;
+    color: number;
+    stun: number;
+    helpCool: number;
+  };
   members: MansionPublic["members"];
   outcome?: Outcome;
   next?: MansionPublic["next"];
