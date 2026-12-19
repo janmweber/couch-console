@@ -54,7 +54,9 @@ export function trail() {
   g.setDrawRange(0, 0);
   const mesh = new T.Mesh(
     g,
-    new T.MeshBasicMaterial({ map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, fog: false }),
+    new T.MeshBasicMaterial({
+      map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, fog: false, toneMapped: false,
+    }),
   );
   mesh.frustumCulled = false;
   const sparks: Bit[] = [],
@@ -140,7 +142,7 @@ function cloud(max: number, size: number, map: T.Texture | null) {
   g.setAttribute("position", pos);
   g.setAttribute("color", col);
   g.setDrawRange(0, 0);
-  const material = new T.PointsMaterial({ size, map, vertexColors: true, transparent: true, depthWrite: false });
+  const material = new T.PointsMaterial({ size, map, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false });
   const points = new T.Points(g, material);
   points.frustumCulled = false;
   const bits: Bit[] = [];
@@ -187,7 +189,7 @@ export function createFx(scene: T.Scene) {
   const lantern = new T.Group();
   const paperStar = new T.Mesh(
     new T.ExtrudeGeometry(starShape(0.62, 0.32), { depth: 0.16, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.1, bevelSegments: 2 }),
-    new T.MeshLambertMaterial({ color: "#ffc557", emissive: "#ff9d1e", emissiveIntensity: 0.55 }),
+    new T.MeshLambertMaterial({ color: "#ffb52e", emissive: "#ff9410", emissiveIntensity: 0.42 }),
   );
   paperStar.position.z = -0.08;
   const dark = new T.MeshLambertMaterial({ color: "#5c2c12" });
@@ -199,12 +201,12 @@ export function createFx(scene: T.Scene) {
   const beam = new T.Mesh(
     new T.CylinderGeometry(star.reach, star.reach, 1, 28, 1, true),
     new T.MeshBasicMaterial({
-      map: beamTexture(), transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false,
+      map: beamTexture(), transparent: true, depthWrite: false, fog: false, toneMapped: false,
     }),
   );
   const ring = new T.Mesh(
     new T.RingGeometry(star.reach - 0.12, star.reach, 40),
-    new T.MeshBasicMaterial({ color: "#ffe9b8", transparent: true, depthWrite: false }),
+    new T.MeshBasicMaterial({ color: "#ffd667", transparent: true, depthWrite: false, toneMapped: false }),
   );
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.03;

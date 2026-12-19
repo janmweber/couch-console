@@ -5,11 +5,12 @@ import * as T from "three";
 import { angleDiff, finalSeconds, grid, layout, solidFor, type HuntHostView, type Pose } from "../../shared/hunt.ts";
 import { release, track } from "../three/dispose.ts";
 import { startLoop, type Frame } from "../three/loop.ts";
-import { buildArena, fogColor } from "./Arena.ts";
+import { buildArena } from "./Arena.ts";
 import { catchCamera, chaserCamera, overview } from "./cameras.ts";
 import { createCover } from "./Cover.ts";
 import { chaserFigure, runnerFigure } from "./Figures.ts";
 import { createFx } from "./Fx.ts";
+import { applyLook, lookFor } from "./looks.ts";
 import { kit } from "./models.ts";
 import { cheerSeconds, sample, slowMotion } from "./replay.ts";
 
@@ -34,18 +35,15 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
   renderer.shadowMap.enabled = false;
   renderer.setClearColor("#0d0a16");
   const scene = new T.Scene();
-  const fog = new T.Fog(fogColor, 22, 62);
-  scene.fog = fog;
-  const sun = new T.DirectionalLight("#ffd3a1", 1.9);
-  sun.position.set(-9, 12, 6);
-  scene.add(new T.HemisphereLight("#fff0e0", "#6a5268", 2.1), sun);
+  const look = lookFor(first.arena);
+  const fog = applyLook(renderer, scene, look);
 
   const g = grid(first.arena);
   const shut = solidFor(g, false),
     open = solidFor(g, true);
   const world = kit(),
     cast = kit(f <= 2);
-  const arena = buildArena(world, g);
+  const arena = buildArena(world, g, look);
   scene.add(arena.root);
   const character = (seat?: number) => first.members.find((m) => m.seat === seat)?.character ?? 0;
 
@@ -126,7 +124,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
       const spots = [{ ...last, weight: 3 }];
       for (let i = path.length - 3; i >= 0; i -= 12)
         spots.push({ x: path[i], z: path[i + 1], yaw: 0, speed: 0, weight: i === path.length - 3 ? 3 : 0.5 });
-      aimCatch = catchCamera(close, last.x, last.z, last.yaw, spots, open);
+      aimCatch = catchCamera(close, last.x, last.z, last.yaw, spots, open, arena.tall);
     }
     const k = Math.min(1, time / slow);
     // Blickpunkt zwischen Läufer und Fänger, zuletzt auf dem Treffer.

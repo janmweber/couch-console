@@ -218,6 +218,16 @@ In der Cloud mit Node.js 24 bestanden:
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
 
+### Abnahme der Lampionjagd (Grafik des Lampion-Gartens)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (306 Tests) bestanden. Neu geprüft wird, dass Torbögen nirgends in den Weg ragen und dass die Fang-Zeitlupe überall einen Blick ohne Hecke und Torbogen davor findet.
+- In Chrome headless je eine Jagd mit einem, zwei und vier Fängern bis zum Fang gespielt, mit Stern, „HIER!“, Endspurt, Zeitlupe und Konfetti. Die Handys waren dabei simulierte Verbindungen. Dazu je ein Durchlauf mit reduzierter Bewegung (keine Zeitlupe) und mit verlorenem WebGL-Kontext (Radar). Die Bildrate lag bei 59 bis 60 Bildern pro Sekunde. Nach der Rückkehr zur Spielauswahl lagen 0 Geometrien und 0 Texturen im Grafikspeicher.
+- Danach wurde die Geometrie noch vereinfacht. Dieser Endstand ist mit der echten Szene im Prüfaufbau geprüft, aber nicht mehr in einer ganzen Runde.
+- Pixelvergleich mit Stern-Leuchten, Funken und Endspurt bei umgangenem Serverfilter: In 80 Bildern mit 260 verdeckten Kacheln und nach der Vereinfachung in weiteren 16 Bildern mit 52 Kacheln änderte sich kein Pixel. Alle Kontrollbilder mit sichtbarem Läufer unterschieden sich deutlich.
+- Renderzeit mit vier Kacheln bei 1280 × 720 auf einer integrierten AMD-Grafik: 7,3 bis 7,7 ms, gemessen vor der Vereinfachung. Der Endstand brauchte im Akkubetrieb unter Nebenlast 11 bis 13 ms, die alte Grafik unter denselben Bedingungen 7 bis 8 ms. Eine Messung des Endstands im Netzbetrieb steht aus.
+
 ### Abnahme der Lampionjagd (Meilenstein 2)
 
 Lokal unter Windows mit Node.js ausgeführt:

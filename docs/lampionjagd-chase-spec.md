@@ -600,8 +600,9 @@ die vollständige rollenspezifische Ansicht. Eine Pause hängt nur am Verbindung
 ### 3.1 Dateien (`src/client/`)
 
 `Hunt.tsx` (Weiche TV/Handy, Setup- und Ergebnis-Karten) und unter `hunt/`: `models.ts` (unverändert), `TV.tsx` (lazy,
-`useScene`), `scene.ts` (Renderer, Kacheln, Schleife), `cameras.ts`, `Arena.ts`, `Landmarks.ts`, `textures.ts`, `Figures.ts`,
-`Cover.ts`, `Fx.ts`, `replay.ts` (Zeitlupe), `cues.ts` (Auslöser der Klänge, ohne Web Audio testbar), `Hud.tsx`, `Plan.tsx` (SVG: Läufer, Zuschauer, Vorschau, Auflösung), `Radar.tsx` (2D-Fallback), `Pads.tsx`,
+`useScene`), `scene.ts` (Renderer, Kacheln, Schleife), `cameras.ts`, `looks.ts` (Licht und Farben je Arena), `Arena.ts` (setzt die
+Welt zusammen) mit `Walls.ts`, `portals.ts` (Lage der Torbögen, ohne Three.js), `Portals3d.ts`, `Lanterns.ts`, `Backdrop.ts`,
+`Landmarks.ts`, `geometry.ts` und `textures.ts`, dazu `Figures.ts`, `Cover.ts`, `Fx.ts`, `replay.ts` (Zeitlupe), `cues.ts` (Auslöser der Klänge, ohne Web Audio testbar), `Hud.tsx`, `Plan.tsx` (SVG: Läufer, Zuschauer, Vorschau, Auflösung), `Radar.tsx` (2D-Fallback), `Pads.tsx`,
 `sound.ts`, `hunt.css`. Alles CSS liegt unter `.hunt`. Die Klassen `mv-stick*` aus `Stick.tsx` bekommen dort eigene Regeln, damit das
 Spiel nicht von `mansion.css` abhängt.
 
@@ -632,7 +633,7 @@ In den letzten 1,5 s schwenkt sie hinter die Figur.
 
 **`result`:** Bei `gefangen` spielt eine Vollbildkamera die 24 Takte aus `replay` mit halbem Tempo ab (2,4 s), mit Konfetti beim
 Treffer und jubelnden Fängern (1,3 s). Die Kamera schwebt dabei über den Hecken und wählt die Seite mit freier Sicht auf Läufer und
-Fänger. Danach folgt die Gesamtkarte aus der Vogelperspektive mit der Route als wachsender Lampionkette. Bei `prefers-reduced-motion`
+Fänger, ohne Pfeiler oder Torbogen davor. Danach folgt die Gesamtkarte aus der Vogelperspektive mit der Route als wachsender Lampionkette. Bei `prefers-reduced-motion`
 und nach dem Neuladen im Ergebnis entfällt die Zeitlupe, die Gesamtkarte erscheint sofort.
 
 **Leistung:** Ziel 60 Bilder/s bei f ≤ 2 und mindestens 30 bei f = 4 auf einem Laptop mit Grafikbeschleunigung.
@@ -642,16 +643,29 @@ und nach dem Neuladen im Ergebnis entfällt die Zeitlupe, die Gesamtkarte ersche
   `maxPixelRatio` 1,5 → 1,1 → 0,8, danach `maxFps` 30. `loop.ts` bleibt unverändert.
 - **Langsame Bildschirme:** Verkürzt eine niedrigere Stufe die Bildzeit um weniger als 5 %, begrenzt der Bildschirm selbst (z. B. ein
   Fernseher mit 30 Hz). Dann kehrt `scene.ts` zur vollen Auflösung zurück und regelt in dieser Runde nicht weiter.
-- Statische Welt über `kit().batch()` mit höchstens 45 Draw-Calls je Kachel, dazu höchstens 65 für alle Figuren (3.4). Keine Schattenkarten, Kantenglättung nur bei f ≤ 2, Nebel ab
-  22 m, Partikel als `Points` mit festen Puffern.
+- Statische Welt über `kit().batch()` mit höchstens 45 Draw-Calls je Kachel, dazu höchstens 65 für alle Figuren (3.4). Keine Schattenkarten, Kantenglättung nur bei f ≤ 2, Dunst in
+  Horizontfarbe ab 26 m, Partikel als `Points` mit festen Puffern.
 
 ### 3.3 Arena
 
-- **Böden** in gedeckter Zonenfarbe mit dem Muster aus 1.4 als `CanvasTexture`. Die Mitte ist hell und neutral.
-- **Wandstreifen:** Jede Wandfläche trägt auf 1,5 m Höhe ein 0,4 m breites Band in der Farbe der Zone, die **vor** dieser Fläche liegt.
-- **Wegweiser** an den Zonenübergängen mit Farbe, Symbol und Pfeil. Lampionketten in Zonenfarbe hängen über 3 m Höhe.
+Alles entsteht im Code, ohne Bild- oder Modelldateien. Farben, Sonne, Himmel und Dunst stehen je Arena in `looks.ts`. Eine neue Arena
+braucht dort einen Eintrag und ihre Wahrzeichen; Wände, Böden, Torbögen und Himmel entstehen aus dem Raster.
+
+- **Licht:** ACES-Tonwertkurve, schräge warme Sonne, schwaches kühles Gegenlicht, Himmelslicht mit warmem Rückschein vom Boden. Der
+  Dunst hat die Horizontfarbe der Himmelskuppel. Dahinter liegen Wolken, Hügel und Bäume, alles außerhalb des Spielfelds.
+- **Farbtreue:** ACES entsättigt. Böden, Rollenfarben (Umhang, Krone, Lampion, Ring), Funken und der Lichtstrahl des Sterns tragen
+  deshalb `toneMapped: false`. `sunlit()` gleicht die Böden so ab, dass die gemalte Zonenfarbe auf dem Schirm ankommt.
+- **Böden:** je Zone eine `CanvasTexture` mit 512 × 512 Pixeln, `anisotropy` und passender `bumpMap`: Fliesen mit Fugen und Fase im
+  Muster aus 1.4. Die Mitte ist Sandstein mit einem Kompass-Mosaik.
+- **Wände:** gemauerter Sockel bis 0,54 m mit Fliesenband in der Farbe der Zone, die **vor** der Fläche liegt, darüber eine Zierhecke
+  mit runder Oberkante. Pfeiler an Ecken und in langen Wänden, einige mit Papierlampion. Wände füllen ihre Kacheln bis zum Rand. Nichts
+  ragt unter 2,6 m mehr als 8 cm (`proud`) in den Weg, sonst widersprächen sich Bild, Kollision und `Cover.ts`.
+- **Torbögen** an den Zonenübergängen tragen Schilder mit Farbe, Symbol, Name und Pfeil sowie Lampionketten. `findPortals()` leitet
+  sie aus dem Raster ab. Querbalken und Schilder hängen ab 3 m Höhe, also über Figuren und Kamera.
+- **Schatten ohne Schattenkarten:** Wandtexturen werden nach unten dunkler, eine Bodentextur dunkelt den Saum um alle Wände ab, Figuren
+  stehen auf einem weichen runden Schatten unter ihrem Farbring.
 - **Wahrzeichen** sind 4–6 m hoch und ragen über die 2,6 m hohen Wände, damit sie aus der Ferne Orientierung geben.
-- **Stimmung:** `garten` warmer Sommerabend, `moor` Dämmerung mit Bodennebel bis 0,3 m, `hafen` Schnee und Polarlicht.
+- **Stimmung:** `garten` sonniger Sommertag, `moor` Dämmerung mit Bodennebel bis 0,3 m, `hafen` Schnee und Polarlicht.
 
 ### 3.4 Figuren (`Figures.ts`)
 

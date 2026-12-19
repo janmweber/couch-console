@@ -39,7 +39,10 @@ function cape(color: string, length: number, top: number, bottom: number) {
       colors.push(v.r, v.g, v.b);
     }
   g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-  const mesh = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+  // Ohne Tone Mapping, dafür etwas gedimmt: Der Umhang trägt die Rolle und soll genau deren Farbe zeigen.
+  const cloth = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, toneMapped: false });
+  cloth.color.setScalar(0.85);
+  const mesh = new T.Mesh(g, cloth);
   mesh.frustumCulled = false;
   const p = g.attributes.position as T.BufferAttribute;
   let spread = 0.3;
@@ -87,11 +90,17 @@ function lampion(k: Kit, g: T.Object3D, x: number, y: number, z: number, r: numb
   }
   for (const s of [-1, 1]) k.tube(g, "#5c2c12", x, y + s * (h / 2 + 0.015), z, r * 0.42, 0.04, r * 0.42, 10);
 }
+// Bündelt Selbstleuchtendes; es zeigt genau seine Farbe, auch unter dem Tone Mapping der Arena.
+function shining(k: Kit, g: T.Group) {
+  k.batch(g, true);
+  ((g.children[0] as T.Mesh).material as T.Material).toneMapped = false;
+  return g;
+}
 
 function plane(size: number, map: T.Texture, options: T.MeshBasicMaterialParameters = {}) {
   return new T.Mesh(
     new T.PlaneGeometry(size, size),
-    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, ...options }),
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, ...options }),
   );
 }
 
@@ -207,7 +216,7 @@ export function runnerFigure(k: Kit, character: number) {
     k.tube(crown, "#ffce4a", Math.cos(a) * 0.37, 0.58, Math.sin(a) * 0.37, 0.07, 0.15, 0.01, 6);
   }
   lampion(k, crown, 0, 0.76, 0, 0.19, 0.34);
-  head.add(k.batch(crown, true));
+  head.add(shining(k, crown));
   const cloak = cape(runnerLook.color, 1.05, 0.72, 0.96);
   torso.add(cloak.mesh);
   // Lampion auf dem Rücken an einem kurzen Tragebügel, über dem Umhang.
@@ -217,7 +226,7 @@ export function runnerFigure(k: Kit, character: number) {
   torso.add(k.batch(frame));
   const lamp = new T.Group();
   lampion(k, lamp, 0, 1.74, -0.82, 0.27, 0.42);
-  torso.add(k.batch(lamp, true));
+  torso.add(shining(k, lamp));
   // Lichthof: blickt zur Kamera, bleibt aber im 0,8-m-Zylinder (Lampion 0,41 m hinter der Achse, Radius 0,36 m).
   const halo = plane(0.72, haloTexture(), { blending: T.AdditiveBlending, fog: false });
   halo.position.set(0, 0.87, -0.41);
@@ -296,7 +305,7 @@ export function chaserFigure(k: Kit, character: number, slot: number) {
           .translate(Math.sin((i * Math.PI) / 2) * 0.34, i % 2 ? 0.05 : 0, Math.cos((i * Math.PI) / 2) * 0.34),
       ),
     ),
-    new T.MeshBasicMaterial({ color: "#fff3dc", side: T.DoubleSide }),
+    new T.MeshBasicMaterial({ color: "#fff3dc", side: T.DoubleSide, toneMapped: false }),
   );
   dizzy.position.y = 1.62;
   dizzy.visible = false;

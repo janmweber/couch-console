@@ -17,6 +17,9 @@ import {
   type Zone,
 } from "../src/shared/hunt.ts";
 import { move } from "../src/server/mansionPhysics.ts";
+import { catchAngle } from "../src/client/hunt/cameras.ts";
+import { findPortals, postsOf } from "../src/client/hunt/portals.ts";
+import { tallOf } from "../src/client/hunt/Portals3d.ts";
 
 const steps = [
   [1, 0],
@@ -196,6 +199,49 @@ for (const key of mapKeys) {
         const p = move(c.col + 0.5, c.row + 0.5, Math.cos(a) * v, Math.sin(a) * v, body, solid);
         assert(!solid(Math.floor(p.x), Math.floor(p.z)));
         assert(clearLine(c.col + 0.5, c.row + 0.5, p.x, p.z, solid), `durch die Wand bei (${c.col},${c.row})`);
+      }
+  });
+  test(`${key}: Torbögen stehen an Wänden, frei begehbar, und führen in eine andere Zone`, () => {
+    const thick = 0.28,
+      proud = 0.08;
+    const portals = findPortals(solid);
+    assert(portals.length >= 8, `nur ${portals.length} Torbögen`);
+    for (const p of portals) {
+      const name = `Torbogen (${p.x}, ${p.z})`;
+      for (const sign of p.signs) assert.notEqual(sign.ahead, sign.back, name);
+      // Der Weg selbst bleibt frei: beide Kacheln vor und hinter dem Bogen über die ganze lichte Weite.
+      for (let s = -p.span / 2 + 0.5; s < p.span / 2; s++)
+        for (const d of [-0.5, 0.5])
+          assert(!solid(Math.floor(p.x + p.dx * d + p.dz * s), Math.floor(p.z + p.dz * d + p.dx * s)), `${name}: Wand im Weg`);
+      for (const post of postsOf(p, thick, proud)) {
+        // Auf allen vier Seiten höchstens 8 cm Überstand: Der um 8 cm geschrumpfte Pfosten steckt ganz in der Wand.
+        const r = thick / 2 - proud - 1e-6;
+        for (const [x, z] of [[-r, -r], [r, -r], [-r, r], [r, r]])
+          assert(solid(Math.floor(post.x + x), Math.floor(post.z + z)), `${name}: Pfosten ragt in den Weg`);
+      }
+    }
+    // Jede äußere Zone ist von außen über mindestens ein Schild angekündigt.
+    const told = new Set(portals.flatMap((p) => p.signs.flatMap((s) => [s.ahead, s.back])));
+    for (const zone of outer) assert(told.has(zone), `kein Schild für ${zone}`);
+  });
+  test(`${key}: Die Fang-Zeitlupe findet überall einen Blick ohne Hecke und Torbogen davor`, () => {
+    const tall = findPortals(solid).flatMap(tallOf);
+    for (const c of cells)
+      for (let yaw = 0; yaw < 6; yaw += Math.PI / 2) {
+        const x = c.col + 0.5,
+          z = c.row + 0.5;
+        const angle = catchAngle(x, z, yaw, [{ x, z, weight: 3 }], solid, tall);
+        // Kamera 3,6 m entfernt auf 4 m Höhe, Ziel ist die Brust auf 0,75 m; bis 2,65 m Höhe reichen die Hecken.
+        const at = (y: number) => {
+          const d = (3.6 * (y - 0.75)) / 3.25;
+          return [x + Math.cos(angle) * d, z + Math.sin(angle) * d] as const;
+        };
+        assert(clearLine(x, z, ...at(2.65), solid), `Hecke vor (${c.col},${c.row})`);
+        for (let y = 0.75; y <= 4; y += 0.05) {
+          const [px, pz] = at(y);
+          for (const o of tall)
+            assert(y < o.from || y > o.to || Math.hypot(px - o.x, pz - o.z) > o.r, `Torbogen vor (${c.col},${c.row})`);
+        }
       }
   });
 }

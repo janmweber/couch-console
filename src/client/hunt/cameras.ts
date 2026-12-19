@@ -71,11 +71,14 @@ export function chaserCamera(start: Body) {
 // Fang-Zeitlupe: schwebt über den Hecken und sucht die Seite, von der aus Läufer und Fänger unverdeckt sind.
 // `spots` sind die Orte, die man sehen soll, der wichtigste zuerst mit dem größten Gewicht.
 export type Spot = { x: number; z: number; weight: number };
+// Was über die Hecken ragt und die Sicht verstellt: stehende Zylinder von `from` bis `to` mit Radius `r`.
+export type Tall = { x: number; z: number; r: number; from: number; to: number };
 const hedge = 2.65,
-  chest = 0.75;
-export function catchCamera(camera: T.PerspectiveCamera, x: number, z: number, yaw: number, spots: Spot[], solid: Solid) {
-  const height = 4,
-    dist = 3.6;
+  chest = 0.75,
+  height = 4,
+  dist = 3.6;
+export function catchAngle(x: number, z: number, yaw: number, spots: Spot[], solid: Solid, tall: Tall[]) {
+  const near = tall.filter((o) => Math.hypot(o.x - x, o.z - z) < dist + 1);
   // Nur der untere Teil des Blickstrahls kann an einer Hecke hängen bleiben.
   const low = (hedge - chest) / (height - chest);
   let best = { angle: 0, score: -1 };
@@ -84,15 +87,30 @@ export function catchCamera(camera: T.PerspectiveCamera, x: number, z: number, y
     const cx = x + Math.cos(angle) * dist,
       cz = z + Math.sin(angle) * dist;
     let score = 0.5 * Math.abs(Math.sin(angle - yaw));
-    for (const s of spots) if (clearLine(s.x, s.z, s.x + (cx - s.x) * low, s.z + (cz - s.z) * low, solid)) score += s.weight;
+    for (const s of spots) {
+      const dx = cx - s.x,
+        dz = cz - s.z;
+      if (!clearLine(s.x, s.z, s.x + dx * low, s.z + dz * low, solid)) continue;
+      // Pfeilerköpfe und Torbögen verdecken nur einen Teil der Figur und zählen deshalb halb.
+      const hidden = near.some((o) => {
+        const t = Math.max(0, Math.min(1, ((o.x - s.x) * dx + (o.z - s.z) * dz) / (dx * dx + dz * dz)));
+        const y = chest + (height - chest) * t;
+        return Math.hypot(s.x + dx * t - o.x, s.z + dz * t - o.z) < o.r + 0.3 && y > o.from - 0.3 && y < o.to + 0.3;
+      });
+      score += hidden ? s.weight / 2 : s.weight;
+    }
     if (score > best.score) best = { angle, score };
   }
+  return best.angle;
+}
+export function catchCamera(camera: T.PerspectiveCamera, x: number, z: number, yaw: number, spots: Spot[], solid: Solid, tall: Tall[]) {
+  const angle = catchAngle(x, z, yaw, spots, solid, tall);
   camera.fov = 50;
   // zoom: 0 = weit … 1 = nah am Treffer.
   return (tx: number, tz: number, zoom: number, aspect: number) => {
     const k = 1.12 - 0.17 * zoom;
     camera.aspect = aspect;
-    camera.position.set(x + Math.cos(best.angle) * dist * k, height * k, z + Math.sin(best.angle) * dist * k);
+    camera.position.set(x + Math.cos(angle) * dist * k, height * k, z + Math.sin(angle) * dist * k);
     camera.lookAt(tx, chest, tz);
     camera.updateProjectionMatrix();
   };
