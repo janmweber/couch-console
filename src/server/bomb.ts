@@ -284,6 +284,11 @@ export class Bomb {
     return true;
   }
 
+  // Vorzeitiges Ende durch den Host: Takt anhalten, nichts mehr melden.
+  dispose() {
+    clearInterval(this.timer);
+  }
+
   private finish(outcome: NonNullable<BombView["outcome"]>, now: number) {
     this.phase = "finished";
     this.outcome = outcome;

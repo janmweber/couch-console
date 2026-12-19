@@ -1,3 +1,4 @@
+import { output } from "../settings.ts";
 // Web-Audio-Töne für den TV. Erst nach einem Klick des Gastgebers freigeschaltet.
 let ctx: AudioContext | undefined;
 
@@ -35,7 +36,7 @@ export function tone(
     osc.frequency.value = f;
     gain.gain.setValueAtTime(volume, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + length * 1.8);
-    osc.connect(gain).connect(audio.destination);
+    osc.connect(gain).connect(output(audio));
     osc.start(t);
     osc.stop(t + length * 2);
   });
@@ -56,7 +57,7 @@ export function boom() {
   filter.frequency.value = 700;
   gain.gain.value = 0.5;
   source.buffer = buffer;
-  source.connect(filter).connect(gain).connect(audio.destination);
+  source.connect(filter).connect(gain).connect(output(audio));
   source.start();
 }
 

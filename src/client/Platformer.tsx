@@ -1,3 +1,4 @@
+import { output } from "./settings.ts";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Socket } from "socket.io-client";
 import type { View, ClientEvents, ServerEvents } from "../shared/protocol.ts";
@@ -135,7 +136,7 @@ function chime(audio: AudioContext, id: "jump" | "fall" | "goal", notes: number[
     osc.frequency.value = frequency;
     gain.gain.setValueAtTime(0.035, start);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.12);
-    osc.connect(gain).connect(audio.destination);
+    osc.connect(gain).connect(output(audio));
     osc.start(start);
     osc.stop(start + 0.13);
   });

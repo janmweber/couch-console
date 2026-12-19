@@ -1,3 +1,4 @@
+import { output } from "../settings.ts";
 // Spukvilla: prozedurales Spuk-Audio (Web Audio) für den TV (Spec 3.4). Handys spielen keine Töne.
 // Alle Auslöser sind öffentliche Daten (Ereignisse, `ghost`, Zustände, Restzeit). Der Herzschlag folgt dem Spielstand
 // (ohnmächtige Jäger, Restzeit) und nie der Nähe des Geists – sie ist am TV gar nicht bekannt.
@@ -20,7 +21,7 @@ export function createMixer(): Mixer | undefined {
   const audio: AudioContext = ctx;
   const master = audio.createGain();
   master.gain.value = 0.9;
-  master.connect(audio.destination);
+  master.connect(output(audio));
   const stoppable: { stop(): void }[] = [];
   const timers = new Set<number>();
   let muted = false;

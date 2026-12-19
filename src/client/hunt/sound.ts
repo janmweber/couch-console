@@ -1,3 +1,4 @@
+import { output } from "../settings.ts";
 // Lampionjagd: prozedurales Audio für den TV (Web Audio, Spec 3.7). Handys spielen keine Töne. Alle Auslöser kommen aus
 // cues.ts und damit allein aus der Host-Ansicht. Freigeschaltet über unlock() nach einem Klick; beim Verlassen wird
 // alles gestoppt und der Context geschlossen.
@@ -35,7 +36,7 @@ export function createMixer() {
   const audio: AudioContext = ctx;
   const master = audio.createGain();
   master.gain.value = level;
-  master.connect(audio.destination);
+  master.connect(output(audio));
   // Die Musik hat einen eigenen Regler: Sie endet sofort mit der Jagd, auch wenn schon Noten vorgeplant sind.
   const music = audio.createGain();
   music.gain.value = 0;

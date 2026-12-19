@@ -444,6 +444,31 @@ export function attachLobby(
       else room.duel = new Duel(players, () => update(room));
       update(room);
     });
+    // Einstellungsmenü: Der Host beendet das laufende Spiel jederzeit und kehrt zur Spielauswahl zurück.
+    socket.on("leave", (id) => {
+      if (active?.connection !== socket || active.seat !== 0) return;
+      const room = active.room;
+      const current =
+        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion;
+      if (!current || typeof id !== "string" || current.id !== id) return;
+      room.platformer?.dispose();
+      room.duel?.dispose();
+      room.quiz?.dispose();
+      room.hunt?.dispose();
+      room.bomb?.dispose();
+      room.tavern?.dispose();
+      room.heist?.dispose();
+      room.mansion?.dispose();
+      delete room.platformer;
+      delete room.duel;
+      delete room.quiz;
+      delete room.hunt;
+      delete room.bomb;
+      delete room.tavern;
+      delete room.heist;
+      delete room.mansion;
+      update(room);
+    });
     socket.on("platformer", (id, command) => {
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;

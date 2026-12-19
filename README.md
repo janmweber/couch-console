@@ -38,11 +38,13 @@ Nach einem WLAN-Wechsel die Lobby auf dem Laptop unter `http://localhost:3000` o
 Auf den Handys verweist localhost auf das jeweilige Handy. Der Server wählt automatisch eine externe IPv4-Adresse und bevorzugt erkennbare WLAN-Schnittstellen. Bei mehreren Adaptern oder VPN die WLAN-IP des Laptops in den Netzwerkeinstellungen nachsehen und die Basisadresse beim Start vorgeben.
 
 **macOS / Linux**
+
 ```sh
 PUBLIC_BASE_URL=http://192.168.1.42:3000 npm start
 ```
 
 **Windows PowerShell**
+
 ```powershell
 $env:PUBLIC_BASE_URL = "http://192.168.1.42:3000"
 npm start
@@ -126,6 +128,7 @@ Kooperativ für zwei bis acht Personen, jede bekommt ein Modul. Der Fernseher ze
    - **Tastenfeld** (ab Zünder 2): vier Symboltasten in der richtigen Reihenfolge antippen und **Eingeben**. Die Regel sagt etwa „Drücke die Symbole von Ben und Cem, kleinere Zahl zuerst.“ Nochmals Antippen nimmt eine Taste heraus, **Löschen** leert die Folge.
 
    Nur das Bestätigen zählt. Vorher dürft ihr beliebig umstellen.
+
 3. Jede falsche Bestätigung leuchtet rot, kostet fünf Sekunden und zündet eine von drei Fehlerlampen. Die dritte Lampe oder eine abgelaufene Zeit lässt die Bombe als Konfettiwolke platzen. Der Fernseher zeigt dann für jedes offene Modul die richtige Lösung.
 4. Nach Zünder 3 kommt das Finale: Alle halten den großen Knopf zwei Sekunden lang gleichzeitig gedrückt. Danach gibt es je nach Fehlerzahl bis zu drei Sterne. **Neue Bombe** erzeugt mit denselben Regeln eine frische Bombe.
 5. Geht ein Handy offline, erscheint seine Plakette sofort am Fernseher, damit alle Regeln lösbar bleiben. Nach fünf Sekunden offline wird sein Modul für den aktuellen Zünder überbrückt. Verliert der Fernseher die Verbindung oder sind alle Handys getrennt, pausiert die Bombe, bis jemand zurück ist. Später Beitretende spielen ab der nächsten Bombe mit.
@@ -159,9 +162,9 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online,
 3. **Dieb:** Auf dem dunklen Grundriss tippen, um hinzuschleichen (2 Kacheln/s). Halten hängt einen Wegpunkt an. Ein Tipp auf eine Vitrine läuft hin und knackt sie in 3 Sekunden. Sprinten ist schneller, hinterlässt aber alle drei Kacheln einen Fußabdruck am Fernseher und löst Bodensensoren aus. **Abblenden** dunkelt das Handy ab, damit niemand vom Nachbarplatz mitliest. Ist das Beuteziel erreicht, öffnen sich die Fluchtschächte.
 4. **Sicherheit:** Die Stationen werden automatisch verteilt, und auf dem Handy zeigt eine Teamleiste, wer welche Stationen steuert. Bei zwei bis drei Spielern übernimmt eine Person mehrere Stationen und wechselt über Tabs, ab fünf Personen gibt es zwei Wachen. Die Suchscheinwerfer werden durch Ziehen auf der Karte geschwenkt, drehen aber nur 45° pro Sekunde. Mit den Sicherheitstüren schließt ihr einzelne Durchgänge für 9 Sekunden. Höchstens zwei Türen dürfen gleichzeitig zu sein, danach kühlt jede Tür 12 Sekunden ab. Eine Tür, die einen Ausgang oder eine Vitrine abschneiden würde, bleibt offen.
 5. Am Fernseher ist der Dieb unsichtbar. Er blitzt nur kurz als Silhouette mit Sonar-Ring auf, wenn Glas bricht, er sprintet oder ein Sensor anschlägt. Live sichtbar ist er nur, solange ein Lichtkegel ihn trifft. Hält ein Scheinwerfer ihn 2 Sekunden lang, verliert er eine Tarnladung (2 bei zwei Personen, 3 bei drei bis vier, 4 bei fünf bis sechs). Ohne Ladung führt der nächste solche Treffer zur Festnahme.
-   - **Laser-Schranken** (Station *Laser*): Zwei Gruppen A und B sichern Kronsaal und Skulpturenhof (A) beziehungsweise Gemäldegalerie und Eingangshalle (B). Sie sind nie gleichzeitig scharf. Das Muster `A`, `B` oder `Takt` (A und B wechseln alle 2,5 Sekunden) wählt das Team. Eine neue Gruppe flackert erst 0,8 Sekunden ungefährlich, danach kühlt die Umschaltung 4 Sekunden ab. Streift der Dieb einen scharfen Laser, gibt es einen Ping auf der Kantenmitte, 5 Sekunden Alarm mit Sirene, rotem Blinklicht und Ticker, und die Scheinwerfer drehen 1,5-mal so schnell.
-   - **Kameras** (Station *Kameras*): Zwei Kameras in den Mittelräumen schwenken automatisch ±45° (Reichweite 6, halber Winkel 22°, höchstens 40°/s). Ein Tipp auf die Karte richtet eine Kamera für 6 Sekunden aus (bis ±60° um ihre Grundrichtung), danach kühlt sie 10 Sekunden ab. Wände und geschlossene Türen blockieren die Sicht. Eine Kamera macht den Dieb sichtbar, baut aber keinen Lock auf.
-   - **Wachen** (Station *Wachen*): Eine Wache bei zwei bis vier Personen, zwei ab fünf. Ein Tipp auf die Karte schickt sie über A* zur Kachel (2,2 Kacheln/s, gesperrte Türen sind Wand), danach patrouilliert sie auf den Nachbarkacheln. Ihre Laterne (Reichweite 3, 25°) macht den Dieb sichtbar. Steht sie höchstens eine Kachel entfernt und hat freie Sicht, gilt: Ist der Dieb erfasst oder hat keine Ladung mehr, ist es eine **Festnahme**. Sonst kostet es eine Ladung, es gibt einen Ping, und die Wache ist 3 Sekunden betäubt. Wachen reagieren nie von selbst auf den verborgenen Dieb.
+   - **Laser-Schranken** (Station _Laser_): Zwei Gruppen A und B sichern Kronsaal und Skulpturenhof (A) beziehungsweise Gemäldegalerie und Eingangshalle (B). Sie sind nie gleichzeitig scharf. Das Muster `A`, `B` oder `Takt` (A und B wechseln alle 2,5 Sekunden) wählt das Team. Eine neue Gruppe flackert erst 0,8 Sekunden ungefährlich, danach kühlt die Umschaltung 4 Sekunden ab. Streift der Dieb einen scharfen Laser, gibt es einen Ping auf der Kantenmitte, 5 Sekunden Alarm mit Sirene, rotem Blinklicht und Ticker, und die Scheinwerfer drehen 1,5-mal so schnell.
+   - **Kameras** (Station _Kameras_): Zwei Kameras in den Mittelräumen schwenken automatisch ±45° (Reichweite 6, halber Winkel 22°, höchstens 40°/s). Ein Tipp auf die Karte richtet eine Kamera für 6 Sekunden aus (bis ±60° um ihre Grundrichtung), danach kühlt sie 10 Sekunden ab. Wände und geschlossene Türen blockieren die Sicht. Eine Kamera macht den Dieb sichtbar, baut aber keinen Lock auf.
+   - **Wachen** (Station _Wachen_): Eine Wache bei zwei bis vier Personen, zwei ab fünf. Ein Tipp auf die Karte schickt sie über A\* zur Kachel (2,2 Kacheln/s, gesperrte Türen sind Wand), danach patrouilliert sie auf den Nachbarkacheln. Ihre Laterne (Reichweite 3, 25°) macht den Dieb sichtbar. Steht sie höchstens eine Kachel entfernt und hat freie Sicht, gilt: Ist der Dieb erfasst oder hat keine Ladung mehr, ist es eine **Festnahme**. Sonst kostet es eine Ladung, es gibt einen Ping, und die Wache ist 3 Sekunden betäubt. Wachen reagieren nie von selbst auf den verborgenen Dieb.
    - **Köder** (Dieb, 2× pro Runde): Auf einen Raum tippen, und es entstehen drei Schritt-Pings im Sprint-Takt. Für Fernseher und Sicherheit sind sie von echten Sprint-Schritten nicht zu unterscheiden.
    - **Störsender** (Dieb, 1× pro Runde): Eine Kamera oder ein Laser fällt 6 Sekunden aus. Der Ticker meldet nur „KAMERA 2 GESTÖRT“, ohne Positionshinweis.
    - **Ton** (nur am Fernseher, aus öffentlichen Daten): Herzschlag (schneller bei knapper Zeit und im Alarm, kräftiger bei wenig Ladungen), Laser-Brummen, Tür-Hydraulik, Glas-Klicken, Sonar, EMP-Zischen, Sirene und Fanfare. Der Ton startet nach einem Klick des Gastgebers, der Knopf unten rechts schaltet ihn stumm, und beim Verlassen in die Spielauswahl wird der Audio-Kontext geschlossen.
@@ -199,6 +202,15 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt
 
 Die Position des Geists bleibt geheim. Fernseher, Jäger und Zuschauer erhalten eigene Projektionen; die öffentliche enthält den Geist nur in Takten, in denen ein Kegel ihn trifft oder ein Blitz leuchtet. Alle Ansichten gehen im festen 50-ms-Takt raus, Eingaben lösen keinen zusätzlichen Frame aus. Der Näherungswert steht ausschließlich in der eigenen Jäger-Ansicht (nie am Fernseher, beim Geist oder bei Zuschauern); Sprint-Spuren und der Schreck sind öffentliche Ereignisse, die nur Daten enthalten, die der Fernseher ohnehin zeigt.
 
+## Einstellungsmenü (in jedem Spiel)
+
+Am Fernseher steht in jedem laufenden Spiel unten links ein Zahnrad (nur beim Gastgeber, nicht auf den Handys). Es öffnet ein Menü mit:
+
+- **Lautstärke** (0–100 %, Schritte von 5): wirkt sofort auf alle Töne am Fernseher und bleibt im Browser gespeichert (`couch:volume`). Sie gilt zusätzlich zu den „Ton“-Schaltern einzelner Spiele. Quizduell, Schätzspiel und Reaktionsduell haben keinen Ton, dort fehlt der Regler.
+- **Spiel beenden**: nach einer Rückfrage beendet der Server das Spiel für alle und die Runde kehrt zur Spielauswahl zurück. Das geht in jeder Phase, auch mitten in der Runde. Der Server prüft, dass die Anfrage vom Gastgeber kommt und zur ID des laufenden Spiels passt; Timer des Spiels werden angehalten.
+
+Das Spiel läuft hinter dem geöffneten Menü weiter.
+
 ## Deployment auf Azure Container Apps
 
 Das `Dockerfile` baut die Oberfläche (Stage `builder`) und startet in einem schlanken Image (`runner`, Nutzer `node`, Port 3000) den Server direkt aus `src/server` per Type-Stripping. `GET /health` liefert `{ "ok": true }`. Der Server vertraut den `x-forwarded-*`-Headern des Ingress. Lokale Assets unter `public/assets/custom-pack` kommen nicht ins Image.
@@ -232,15 +244,25 @@ In der Cloud mit Node.js 24 bestanden:
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
 
+### Abnahme des Einstellungsmenüs
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden (389 Tests: 387 bestanden, 2 übersprungen, 0 fehlgeschlagen).
+- `tests/leave.test.ts`: echte Socket.IO-Clients starten nacheinander alle neun Spiele; Spieler, falsche IDs und Nicht-Strings beenden nichts, der Host beendet jedes Spiel, danach startet er sofort ein neues mit neuer ID.
+- `tests/settings.test.ts`: Lautstärke wird begrenzt, gerundet und wirkt live auf einen (simulierten) AudioContext, ein geschlossener Context wird nicht mehr angesprochen.
+- Von Hand in der Browservorschau (TV 1280 × 720, zwei simulierte Handys): Menü, Regler (Wert und Speicherung), Rückfrage und Beenden bei Reaktionsduell und Lampionjagd; Zahnrad geöffnet bzw. auf Überdeckung geprüft bei Spukvilla, Museums-Einbruch, Zur letzten Kugel, Bombenentschärfung und Schätzspiel. Dabei kollidierte das Zahnrad mit dem Ton-Knopf der Lampionjagd und mit dem „Zurück“-Knopf und den unteren linken Karten der Kneipe; die Abstände wurden angepasst.
+- Nicht geprüft: Sprungwerk im Browser, die hörbare Wirkung der Lautstärke auf echte Lautsprecher und die Tischkarte der Kneipe in der linken unteren Ecke (die Szene wählte im Durchlauf eine andere Ecke).
+
 ### Abnahme der Lampionjagd (Meilenstein 4)
 
 Lokal unter Windows mit Node.js ausgeführt:
 
 - `npm run typecheck`, `npm run build` und `npm test` bestanden (377 Tests, 375 bestanden, 0 fehlgeschlagen, 2 übersprungen wie in Meilenstein 3).
-- `tests/hunt-m4.test.ts` (20 Tests) prüft die Ausfälle mit simulierter Zeit: Fernseher weg (Lauf mit und ohne Ausfall ergibt dieselben Zustände, auch während `result`), Läufer 89 s weg (Rückkehr) und 90 s weg (Abbruch in `brief` und `chase`, in der Serie gewertet als gelaufen, ohne Punkte), *Weiter warten*, Läufer-Ausfall mit Stern und Fänger-Sprung, ein Fänger weg (eingefroren, fängt nicht, blockiert nichts, Rückkehr mit Schutz), alle Fänger weg bei 2, 3 und 5 Fängern, Rückkehr während der Fang-Auflösung, Beitritt in jeder Phase, veraltete Sticks sowie falsche Partie- und Rundennummern.
+- `tests/hunt-m4.test.ts` (20 Tests) prüft die Ausfälle mit simulierter Zeit: Fernseher weg (Lauf mit und ohne Ausfall ergibt dieselben Zustände, auch während `result`), Läufer 89 s weg (Rückkehr) und 90 s weg (Abbruch in `brief` und `chase`, in der Serie gewertet als gelaufen, ohne Punkte), _Weiter warten_, Läufer-Ausfall mit Stern und Fänger-Sprung, ein Fänger weg (eingefroren, fängt nicht, blockiert nichts, Rückkehr mit Schutz), alle Fänger weg bei 2, 3 und 5 Fängern, Rückkehr während der Fang-Auflösung, Beitritt in jeder Phase, veraltete Sticks sowie falsche Partie- und Rundennummern.
 - `tests/hunt-leak.test.ts` (12 Tests) und `tests/hunt-proof.ts`: gleicher Seed und gleiche Eingaben ergeben dieselbe Hash-Folge (alle Rollen, alle drei Arenen, 1, 2 und 4 Fänger, anderer Seed ergibt eine andere). Der Zero-Leak-Lauf über alle Arenen mit Rotation, Stern, „HIER!“, Spezialfeldern, späten Zuschauern und Ausfällen prüft in jedem Takt für jede Rolle Schlüssel-Whitelist und Wertsuche der Läuferkoordinaten. Die Nichtinterferenz (verschiedene Läuferwege, gleiche Fänger- und Host-Eingaben) ergibt bytegleiche Payloads. Eingaben erzeugen keinen zusätzlichen Frame. Eine absichtlich eingebaute Leckstelle (Hinweis-Koordinaten in der Zuschauer-Ansicht) ließ die Tests wie erwartet fehlschlagen und wurde wieder entfernt.
 - `tests/hunt-socket.test.ts`: echte Socket.IO-Clients, dabei fallen Fernseher, Läufer und Fänger nacheinander aus, ein Zuschauer tritt spät bei, die Runde bricht ab. Jeder aufgezeichnete Frame besteht dieselben Prüfungen, die Takte laufen ohne Lücken und ohne Dubletten außer unmittelbar nach einem Verbindungswechsel.
-- `node scripts/hunt-browser.mjs` in Chrome headless (Software-WebGL, TV 1280 × 720, Handys 844 × 390 und 390 × 844, Bedienung über die Oberfläche inklusive Stick per Touch): alle drei Arenen mit Rotation, Hafen mit zwei und vier Fängern, „HIER!“, Hechtsprung, Fängerausfall und Rückkehr, später Beitritt hochkant, Läuferausfall mit Warteanzeige und *Weiter warten*, Stern (Fänger gehen per Stick aus der Mitte, der Läufer holt ihn), Fang mit Zeitlupe, Team-Pause samt Abbruch, Fernseher weg und zurück (Szene wird neu aufgebaut), Rückkehr zur Spielauswahl. Letzter Lauf: 57 von 57 Prüfungen bestanden, keine Konsolenfehler.
+- `node scripts/hunt-browser.mjs` in Chrome headless (Software-WebGL, TV 1280 × 720, Handys 844 × 390 und 390 × 844, Bedienung über die Oberfläche inklusive Stick per Touch): alle drei Arenen mit Rotation, Hafen mit zwei und vier Fängern, „HIER!“, Hechtsprung, Fängerausfall und Rückkehr, später Beitritt hochkant, Läuferausfall mit Warteanzeige und _Weiter warten_, Stern (Fänger gehen per Stick aus der Mitte, der Läufer holt ihn), Fang mit Zeitlupe, Team-Pause samt Abbruch, Fernseher weg und zurück (Szene wird neu aufgebaut), Rückkehr zur Spielauswahl. Letzter Lauf: 57 von 57 Prüfungen bestanden, keine Konsolenfehler.
 - Pixelvergleich der Verdeckung wie in Meilenstein 3, jetzt in allen drei Arenen und mit zwei Fängern: Die Kachel mit vollständig verdecktem Läufer samt Lampion, Stern und Funken war pixelgleich zur Kachel ohne Läufer, die Kontrollbilder mit freiem Läufer unterschieden sich.
 - Speicherfreigabe: nach der Rückkehr zur Spielauswahl 0 Geometrien und 0 Texturen, kein WebGL-Kontext offen, kein AudioContext mehr aktiv.
 - Raum ohne WebGL (Zugriff darauf im Browser gesperrt): Radar statt 3D-Szene, Rückkehr zur Spielauswahl möglich. Im Radar war in den 60 Proben nie ein Läufer in Sicht; die Prüfung bestätigt also, dass ohne Sicht nichts gezeichnet wird, nicht den sichtbaren Fall.
@@ -309,7 +331,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Mit Chrome headless und mehreren Browserprofilen durchgespielt, das TV bei 1280 × 720 und die Handys bei 390 × 844. Die Eingaben liefen über die Oberfläche:
   - drei Handys mit Namensregeln über drei Zünder, einen Fehler, Finale, Entschärfung und Revanche,
   - acht Handys mit Merkmal-Regeln und einem 16-stelligen Namen bis zur Explosion durch drei Fehler.
-  
+
   Es gab keine Konsolenfehler und keinen Überlauf.
 
   Der Lauf ist als Skript nachvollziehbar. Er braucht einen laufenden Server und Chrome:
@@ -321,6 +343,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   ```
 
   `BASE_URL` setzt eine andere Serveradresse, `CHROME` den Pfad zur Chrome-Binary. Ein optionales zweites Argument wählt den Ordner für die Screenshots. Bei Konsolenfehlern, Überlauf oder Abbruch endet das Skript mit Exit-Code 1.
+
 - Noch offen sind der Test mit echten Handys im WLAN, die Lautstärke der Töne und die Vibration (nur Android).
 
 #### Meilenstein 1 der Version 2.0 (Tastenfeld, Garantie bei Disconnects)
@@ -371,7 +394,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - `npm run typecheck`, `npm run build` und `npm test` (85 Tests) bestanden.
-- Neue Regeltests (`tests/heist-m3.test.ts`, 24 Tests): Stationsverteilung und Wachen (1 oder 2) für 2 bis 6 Spieler auf beiden Karten, 7 und 8 Spieler mit Zuschauern (Sicht gleich der Host-Sicht, keine geheimen Schlüssel, Befehle wirkungslos), Zuschauerbank im Setup, Nachzügler. Zum Juwelen-Tresor: Geometrie und Räume, A*-Erreichbarkeit aller Vitrinen und Ausgänge von beiden Einstiegen, Sichtlinien, Kamerafächer und Scheinwerferkegel, Laserkanten und -gruppen, Anti-Camping der Türen, Umgehen gesperrter Türen durch die Wachen und ein vollständiger Durchlauf (zwei Vitrinen, Flucht). Zur Rotation: `planRound` und `pendingThieves`, vier Spieler je einmal Dieb mit Serienpunkten, Rotation aus, acht Spieler mit Zuschauern, Nachzügler und offline gegangener Dieb, Serienende durch den Host und Rundenzusammenfassung.
+- Neue Regeltests (`tests/heist-m3.test.ts`, 24 Tests): Stationsverteilung und Wachen (1 oder 2) für 2 bis 6 Spieler auf beiden Karten, 7 und 8 Spieler mit Zuschauern (Sicht gleich der Host-Sicht, keine geheimen Schlüssel, Befehle wirkungslos), Zuschauerbank im Setup, Nachzügler. Zum Juwelen-Tresor: Geometrie und Räume, A\*-Erreichbarkeit aller Vitrinen und Ausgänge von beiden Einstiegen, Sichtlinien, Kamerafächer und Scheinwerferkegel, Laserkanten und -gruppen, Anti-Camping der Türen, Umgehen gesperrter Türen durch die Wachen und ein vollständiger Durchlauf (zwei Vitrinen, Flucht). Zur Rotation: `planRound` und `pendingThieves`, vier Spieler je einmal Dieb mit Serienpunkten, Rotation aus, acht Spieler mit Zuschauern, Nachzügler und offline gegangener Dieb, Serienende durch den Host und Rundenzusammenfassung.
 - `tests/heist-socket.test.ts` prüft zusätzlich Kartenwahl und Rotation über Socket.IO sowie die Zuschauer-Frames ohne geheime Felder.
 - `scripts/heist-browser.mjs` (Chrome headless, TV 1280 × 720, sieben Handys 390 × 844): Klassik-Galerie mit allen M2-Schritten bis zur Festnahme, Rotation mit dem Zuschauer als nächstem Dieb, Abbruch durch Schließen des Dieb-Tabs, neue Serie, Kartenwechsel zum Juwelen-Tresor mit Laser-, Glas- und Tür-Prüfung, Rückkehr in die Lobby. Alle Prüfungen bestanden, es gab keine Konsolenfehler, bei Runden- und Kartenwechsel lebte immer genau ein WebGL-Kontext mit einem Canvas, nach der Lobby keiner mehr, und 9135 öffentliche Frames (davon 1305 an Zuschauer) enthielten kein geheimes Feld.
 - Noch offen sind die Bildrate auf einem Laptop mit Grafikbeschleunigung, die Beurteilung der Kamerafahrten per Auge und der Test mit echten Handys im WLAN.
@@ -395,7 +418,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - `npm run typecheck`, `npm run build` und `npm test` (42 Tests) bestanden.
-- Regeltests (`tests/heist.test.ts`) prüfen Kartenvalidierung, deterministisches A* ohne Eckenschnitt und Sichtlinien durch Wand, Glas, Tür und Ecke. Außerdem prüfen sie Ladungen und Stationsverteilung für 2–6 Personen, Setup-Rechte, Schleichtempo, Knacken, Flucht und Punkte. Abgedeckt sind auch Spot-Lock bis zur Festnahme, alle Tür-Regeln samt stillem Zurücksetzen aus der Tür sowie Pause, Abbruch und Umverteilung nach 8 Sekunden.
+- Regeltests (`tests/heist.test.ts`) prüfen Kartenvalidierung, deterministisches A\* ohne Eckenschnitt und Sichtlinien durch Wand, Glas, Tür und Ecke. Außerdem prüfen sie Ladungen und Stationsverteilung für 2–6 Personen, Setup-Rechte, Schleichtempo, Knacken, Flucht und Punkte. Abgedeckt sind auch Spot-Lock bis zur Festnahme, alle Tür-Regeln samt stillem Zurücksetzen aus der Tür sowie Pause, Abbruch und Umverteilung nach 8 Sekunden.
 - Anti-Cheat: Der Nichtinterferenz-Test lässt zwei Partien mit gleichen Eingaben der Sicherheit, aber verschiedenen verborgenen Routen laufen. Die Ansichten von Host, Sicherheit und Zuschauern sind in jedem Takt bytegleich, und die Anzahl der Frames stimmt überein. Eine Fuzz-Simulation mit sechs Personen findet in keiner öffentlichen Ansicht geheime Felder oder Koordinaten. Ausgenommen sind die Takte, in denen ein Kegel den Dieb trifft.
 - Der Socket.IO-Test (`tests/heist-socket.test.ts`) prüft sieben Online-Spieler: sechs spielen, eine Person schaut zu. Geprüft werden außerdem Setup-Rechte, Rollen, die Wahl des Einstiegs, das Wiederverbinden des Diebs und späte Beitritte. Kein öffentlicher Frame enthält geheime Felder.
 - Mit Chrome headless (SwiftShader) durchgespielt, das TV bei 1280 × 720 und drei Handys bei 390 × 844. Eingaben liefen über Pointer-Events auf dem Grundriss: Einstieg, Knacken mit Glas-Ping, Tür schließen, Verfolgen mit dem Scheinwerfer bis zur Festnahme und Revanche mit neuem Dieb. 1275 öffentliche Frames enthielten kein geheimes Feld. Es gab keine Konsolenfehler und keinen Überlauf.
@@ -404,6 +427,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   npm start
   node scripts/heist-browser.mjs
   ```
+
 - Noch offen waren der Test mit echten Handys im WLAN und die Bildrate auf einem Laptop mit Grafikbeschleunigung (siehe Meilenstein 3).
 
 ### Abnahme von Zur letzten Kugel (Meilenstein 1: Kartenbluff Klassisch)
@@ -423,6 +447,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   ```
 
   `BASE_URL` und `CHROME` wirken wie beim Skript der Bombe.
+
 - Noch offen sind echte Handys im WLAN, die Lautstärke von Ambiente und Effekten, die Vibration (nur Android) und die Bildrate auf einem Fernseher-Laptop. Speicher beim häufigen Wechsel zwischen Lobby und Spiel ist nur über `dispose()` im Code abgesichert, nicht gemessen.
 
 ### Abnahme von Zur letzten Kugel (Meilenstein 2: Teufelskarte und Chaos)

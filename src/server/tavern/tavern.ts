@@ -169,6 +169,12 @@ export class Tavern {
     this.game.begin();
   }
 
+  // Vorzeitiges Ende durch den Host: Anwesenheitstakt und Zeitleiste anhalten.
+  dispose() {
+    clearInterval(this.presence);
+    this.director.cancel();
+  }
+
   private tick() {
     const game = this.game;
     if (!game) return;

@@ -1,3 +1,4 @@
+import { output } from "../settings.ts";
 type Frame = {
   sheet: string; sx: number; sy: number; sw: number; sh: number; flipX?: boolean;
 };
@@ -79,7 +80,7 @@ export function play(ctx: AudioContext, name: Sound) {
   if (!buffer) return false;
   const source = ctx.createBufferSource();
   source.buffer = buffer;
-  source.connect(ctx.destination);
+  source.connect(output(ctx));
   source.start();
   return true;
 }

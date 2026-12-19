@@ -69,6 +69,8 @@ export interface ClientEvents {
     topics?: Category[],
     hard?: boolean,
   ) => void;
+  // Nur Host: laufendes Spiel (Spiel-ID) vorzeitig beenden, zurück zur Spielauswahl.
+  leave: (id: string) => void;
   defuse: (id: string, stage: number, move: BombMove) => void;
   heist: (id: string, round: number, cmd: HeistCommand) => void;
   mansion: (id: string, round: number, cmd: MansionCommand) => void;
