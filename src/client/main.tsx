@@ -1,6 +1,6 @@
 import { categories, type Category } from "../shared/protocol.ts";
 import { PlatformerGame } from "./Platformer.tsx";
-import { HuntGame } from "./hunt/HuntGame.tsx";
+import { HuntGame } from "./Hunt.tsx";
 import { Avatar, Picker } from "./Character.tsx";
 import { QuizScreen, QuizPad } from "./Quiz.tsx";
 import { DuelScreen, DuelPad } from "./Duel.tsx";
@@ -226,7 +226,7 @@ function Host({
           {(
             [
               ["platformer", "Sprungwerk", "Windwiese · 1 Person"],
-              ["hunt", "Lampionjagd", "3D-Fangspiel · 2–5 Personen"],
+              ["hunt", "Lampionjagd", "3D-Split-Screen · 1 gegen alle · 2–5 Personen"],
               ["quiz", "Quizduell", "Kategorien wählen · 15 Sekunden"],
               ["estimate", "Schätzspiel", "Wer am nächsten liegt, punktet"],
               ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
@@ -240,8 +240,7 @@ function Host({
               key={kind}
               disabled={
                 !available ||
-                (kind === "platformer" ? onlineCount !== 1 : onlineCount < 2) ||
-                (kind === "hunt" && onlineCount > 5)
+                (kind === "platformer" ? onlineCount !== 1 : onlineCount < 2)
               }
               onClick={() =>
                 kind === "quiz"

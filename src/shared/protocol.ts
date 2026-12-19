@@ -8,7 +8,7 @@ export const categories = [
   "Küche",
 ] as const;
 export type Category = (typeof categories)[number];
-import type { HuntView, Command, Arena } from "./fair.ts";
+import type { HuntCommand, HuntView } from "./hunt.ts";
 import type { BombMove, BombView } from "./bomb.ts";
 import type { HeistCommand, HeistView } from "./heist.ts";
 import type { MansionCommand, MansionView } from "./mansion.ts";
@@ -59,9 +59,9 @@ export type Reply = { error: string } | { token: string; view: View };
 export interface ClientEvents {
   platformer: (id: string, command: "begin" | "back") => void;
   platformerInput: (id: string, attempt: string, mask: number) => void;
-  hunt: (id: string, cmd: Command, value?: number | Arena) => void;
-  steer: (id: string, x: number, z: number, jump: boolean) => void;
-
+  hunt: (id: string, round: number, cmd: HuntCommand) => void;
+  // Stick der Lampionjagd: volatile, höchstens 20 Hz. x nach rechts, y nach unten.
+  huntStick: (id: string, round: number, x: number, y: number) => void;
   character: (value: number) => void;
   start: (
     previousId: string | null,

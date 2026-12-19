@@ -60,19 +60,29 @@ Zum Test am Rechner den Beitrittslink in einem zweiten Fenster im Querformat öf
 
 ## Lampionjagd
 
-![Der Fuchs vor dem Karussell, aus Sicht eines Dachses](docs/lampionjagd/tv.png)
+Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die übrigen zu. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Ohne WebGL erscheint statt der 3D-Ansicht ein einfacher Radar. Die Handys brauchen keine 3D-Unterstützung und werden am besten quer gehalten.
 
-[Polarlichthafen](docs/lampionjagd/hafen.png) · [Hafenplan](docs/lampionjagd/hafenplan.png) · [Vier TV-Kameras](docs/lampionjagd/split.png) · [Privater Jahrmarktplan](docs/lampionjagd/plan.png) · [Dachs-Controller](docs/lampionjagd/dachs.png)
+1. Am Laptop **Lampionjagd** wählen. Auf der Startkarte legt ihr fest, wer davonläuft (oder **Zufall**), wer bei mehr als fünf Personen mitspielt und ob die Jagd 2:00 oder 2:30 Minuten dauert, ob es im Endspurt Zonen-Hinweise gibt und ob die **Rollen-Rotation** läuft. Die Arena wählt ihr mit der Kartenvorschau: **Lampion-Garten**, **Moor- & Brückenpark** oder **Winter-Hafen**.
+2. **Jagd beginnen** gibt dem Läufer acht Sekunden Vorsprung. Die Fänger warten so lange im Pavillon hinter geschlossenen Gattern. Der Läufer trägt Lampion, Krone und goldenen Umhang. Nur er sieht eine Karte, und zwar auf seinem Handy: mit der eigenen Position, allen Fängern und ihren Blickfeldern. Oben ist Norden. **Abblenden** verdunkelt die Karte gegen neugierige Nachbarn.
+3. Die Fänger tragen Kappe und Umhang in ihrer Farbe mit eigenem Symbol. Jeder schaut am Fernseher auf seine Kachel. Links auf dem Handy sitzt der Stick: hoch laufen, seitlich lenken, zurück für eine schnelle Kehrtwende.
+4. Eine Karte haben die Fänger nicht. Ihnen helfen die Farben an Boden, Wandstreifen und Wegweisern (Rot, Gelb, Grün, Blau und Mitte), die vier Wahrzeichen und die Meterzahl. Diese sagt, wie weit der Läufer weg ist, aber nie, wo er steckt. Ruft euch zu, was ihr seht!
+5. Wer den Läufer berührt, fängt ihn. Der **Hechtsprung** reicht weiter, fliegt aber nur geradeaus. Ein Fehlsprung oder ein Aufprall an der Wand kostet 0,9 Sekunden. Springt ein Fänger in einen anderen, prallen beide ab.
+6. **HIER!** auf dem Fänger-Handy meldet die eigene Zone zwei Sekunden lang groß am Fernseher, danach ist der Ruf vier Sekunden gesperrt. Ein Leuchten am Handyrand schlägt schneller, je näher der Läufer ist. Wo der Browser es kann, vibriert das Handy dazu (abschaltbar).
+7. Zur Halbzeit erscheint in der Mitte für höchstens 25 Sekunden der **Lampion-Stern**. Nur der Läufer kann ihn holen: Er ist dann sechs Sekunden lang schneller und unverwundbar, und wer ihn berührt, prallt benommen ab. Der Fernseher warnt alle mit „DER LÄUFER HAT DEN STERN!“.
+8. Die letzten 30 Sekunden sind der **Endspurt** mit schnellerer Musik. Bei 30, 20 und 10 Sekunden zeigt der Fernseher kurz die Zone des Läufers. Im Spiel eins gegen eins läutet zusätzlich vorher alle 15 Sekunden die Zonen-Glocke. Das Handy des Läufers warnt jeweils drei Sekunden vorher.
+9. Ein Fang läuft noch einmal in Zeitlupe, danach zeigt der Fernseher den ganzen Weg des Läufers. Läuft die Zeit ab, ist er entkommen. Punkte: 3 für jeden Fänger bei einem Fang und 2 extra für den, der ihn erwischt hat. Der Läufer bekommt 1 Punkt je volle 20 Sekunden, 1 für den Stern und 3 extra fürs Entkommen. **Revanche mit neuem Läufer** schlägt die nächste Person vor.
 
-Für zwei bis fünf Personen. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Die Handys brauchen keine 3D-Unterstützung.
+**Arenen und Spezialfelder.** Im **Moor- & Brückenpark** (Dämmerung mit Bodennebel) bremst **Schlamm und Wasser** beide Rollen auf 65 % des Tempos, **Turbo-Streifen** beschleunigen sie auf 135 %. Der Hechtsprung bleibt davon unberührt. Im **Winter-Hafen** (Schnee und Polarlicht) führen vier **Einbahn-Rutschen** hinter einem Torbogen durch eine enge Gasse: Wer hineingeht, rutscht drei Felder mit 6,5 m/s bis zum Ende, kann dabei nicht lenken und nicht springen und nicht mehr zurück. Fänger rutschen durcheinander hindurch, ohne abzuprallen. Betreten lässt sich nur der Anfang der Rutsche; die Gasse dahinter ist von der Seite oder vom Ende her gesperrt.
 
-1. Alle treten wie oben beschrieben bei. Am Laptop **Lampionjagd starten** wählen und vor dem Start zwischen **Mondscheinmarkt** und **Polarlichthafen** wechseln. Über die Figurenliste bestimmt ihr, wer den Fuchs spielt. Die anderen spielen Dachse. Die Lobbyfiguren bleiben für die nächsten Spiele erhalten.
-2. **Jagd beginnen** gibt dem Fuchs acht Sekunden Vorsprung. Nur er sieht die vollständige Karte auf seinem Handy. Ziehe auf der Karte oder im freien Bereich darunter, damit der Daumen den Plan frei lässt. Oben bleibt Norden. Die Pfeile markieren die Blickrichtungen.
-3. Die Dachse schauen auf das TV-Feld mit ihrer Farbe und ihrem Symbol. Ein Finger startet den Stick dort, wo er aufsetzt. Nach oben laufen, nach links oder rechts lenken, nach unten zurücksetzen. Diagonal läuft der Dachs eine Kurve. Beim Loslassen bleibt die Blickrichtung stehen.
-4. Zum Fangen mit dem zweiten Daumen **Spring!** drücken. Der Dachs springt in Blickrichtung und kann in der Luft nicht nachlenken. Ein Fehlsprung kostet 0,82 Sekunden Erholungszeit. Bloßes Berühren zählt nicht. Auf dem Mondscheinmarkt könnt ihr euch über die Querwege am Karussell aufteilen. Im Polarlichthafen führt die breite Mittelgasse zum Leuchtturm. Weicht zwischen Tannen und Buden aus oder lauft am Schneemann entlang zum äußeren Rundweg.
-5. Die letzten zehn Sekunden werden rot und mit Tonsignalen angekündigt. Nach 90 Jagdsekunden gewinnt der Fuchs, bei einem Treffer sofort das Dachs-Team. **Revanche mit Rollenwechsel** schlägt den nächsten Fuchs vor. Die Karte bleibt vorausgewählt. Ihr könnt vor dem Start die Karte und die Rollen wechseln oder zur Spielauswahl zurückkehren.
+**Rotation und Zuschauer.** Spielen mehr als fünf Personen mit, ist die Rotation Standard: Jede Person läuft einmal davon, die Punkte laufen über die Serie weiter, und wartende Zuschauer rücken zuerst in die nächste Runde. Nach jeder Runde zeigt der Fernseher den Zwischenstand und, wer als Nächstes läuft (**Nächste Runde**, oder **Serie beenden**); die Handys sagen vorher schon, welche Rolle sie in Runde N haben. Am Ende der Serie gibt es **Neue Serie** mit gleicher Arena. Ohne Rotation bleibt es bei einer einzelnen Runde mit **Revanche**.
 
-Der Node-Host simuliert die Welt in Schritten bis 10 ms und sendet 25-mal pro Sekunde rollenabhängige Ansichten. Kollisionen, TV und Handyplan verwenden dieselben Hindernispositionen aus `src/shared/fair.ts`. Die Jäger-Handys empfangen nur den eigenen Bewegungszustand. Jede TV-Ansicht zeigt bei teilweiser Deckung nur den sichtbaren Teil der Figur. Der Tiefentest der Kamera und eine zusätzliche Sichtprüfung vom Dachs aus verhindern Einblicke hinter Wände. Bei wenig Platz hinter dem Dachs hebt sich die Kamera über seine Schulter. Auch während des Vorsprungs bleibt der Fuchs im Kamerabild sichtbar, solange kein Hindernis die Sicht versperrt. Das gilt auch direkt neben dem Dachs und zwischen Dachs und Kamera. Die Uhr läuft bei einer kurzen Trennung weiter. Bei ausbleibenden Eingaben stoppt die Figur automatisch.
+Je mehr Fänger mitspielen, desto kleiner ist der Sprungradius der Fänger; Läufer und Fänger sind etwa gleich schnell (zwischen 4,3 und 4,7 m/s), im Moor laufen die Fänger etwas langsamer. Die Werte stammen aus einer Simulation mit Bots (`tests/hunt-sim.test.ts`, Ergebnisse in der Spezifikation). **Wenn jemand wegfällt.** Trennt sich ein Fänger, bleibt seine Figur grau stehen, fängt nicht und blockiert nichts; die Jagd geht weiter, und nach der Rückkehr ist er eine Sekunde lang geschützt. Fehlt der Fernseher, friert die Runde ein und läuft nach der Rückkehr genau dort weiter. Fehlt der Läufer, pausiert sie mit einer Warteanzeige: **Weiter warten** startet die Frist von 90 Sekunden neu, **Runde abbrechen** beendet sie sofort. Nach 90 Sekunden ohne Läufer bricht die Runde von selbst ab, ohne Punkte (in einer Serie zählt sie als gelaufen). Sind alle Fänger getrennt, pausiert das Team, bis einer zurück ist, oder der Gastgeber bricht ab. Wer mitten in der Runde beitritt, schaut zu und kommt in der Rotation nach seiner Wartezeit dran.
+
+Der Server rechnet mit 20 festen Schritten pro Sekunde und sendet jeder Rolle eine eigene Ansicht. Die Handys der Fänger und Zuschauer erhalten die Position des Läufers nie. Der Fernseher erhält sie nur, solange ihn mindestens eine Fängerfigur wirklich sehen kann, und zeigt ihn auch dann nur in deren Kachel. An Wandkanten wird die Figur genau dort abgeschnitten, wo der Fänger sie nicht mehr sehen könnte.
+
+Musik und Klänge kommen nur aus dem Fernseher und werden im Browser erzeugt. **Ton an/aus** schaltet sie stumm. Verlangt das Betriebssystem reduzierte Bewegung, entfallen Zeitlupe, Funken und Wackeln.
+
+Umgesetzt sind die Meilensteine 1 bis 4 der Spezifikation `docs/lampionjagd-chase-spec.md`.
 
 ## Quizduell
 
@@ -222,14 +232,71 @@ In der Cloud mit Node.js 24 bestanden:
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
 
-### Abnahme der Lampionjagd
+### Abnahme der Lampionjagd (Meilenstein 4)
 
-- In Chromium am blauen Stand teilweise und vollständige Deckung geprüft. Im Polarlichthafen mit zwei simulierten Handys über die Kartenauswahl bis zum Fang und zur Revanche mit Rollenwechsel gespielt.
+Lokal unter Windows mit Node.js ausgeführt:
 
-- Regel- und Socket.IO-Tests decken Vorsprung, Ablauf, Fang, Erholung, Ausweichen, Kollisionen, freie Wege, Sichtschutz am Stand und an der Ecke, Rollenwahl, späten Beitritt und Wiederverbinden ab.
-- In Chromium über Raum erstellen und Handy-Beitritt mit simulierten Controllern durchgespielt. Nach 8 + 90 Sekunden gewann der Fuchs. Eine Revanche mit getauschten Rollen endete durch Fang. Die letzte Warnphase löste die rote Anzeige und Web-Audio-Töne aus. Der Fuchs hinter dem blauen Stand blieb auf dem Plan sichtbar und auf dem TV verborgen.
-- Gerenderte Ansichten für einen bis vier Dachse bei 1280 × 720 und den privaten Plan bei 390 × 844 geprüft. Die 3D-Ansicht lädt nur am TV. Sie nutzt einen WebGL-Kontext, räumlich gebündelte Modelle, vorberechnete Beleuchtung, vereinfachte Fernmodelle und adaptive Auflösung.
-- In einer 6,5-sekündigen Stichprobe mit vier bewegten Kameras erreichte Chromium in der Cloud mit SwiftShader rund 16 Bilder pro Sekunde bei reduzierter interner Auflösung. Das ist noch nicht flüssig. Die Leistung auf einem Laptop mit Grafikbeschleunigung und die Steuerung im echten WLAN sind offen.
+- `npm run typecheck`, `npm run build` und `npm test` bestanden (377 Tests, 375 bestanden, 0 fehlgeschlagen, 2 übersprungen wie in Meilenstein 3).
+- `tests/hunt-m4.test.ts` (20 Tests) prüft die Ausfälle mit simulierter Zeit: Fernseher weg (Lauf mit und ohne Ausfall ergibt dieselben Zustände, auch während `result`), Läufer 89 s weg (Rückkehr) und 90 s weg (Abbruch in `brief` und `chase`, in der Serie gewertet als gelaufen, ohne Punkte), *Weiter warten*, Läufer-Ausfall mit Stern und Fänger-Sprung, ein Fänger weg (eingefroren, fängt nicht, blockiert nichts, Rückkehr mit Schutz), alle Fänger weg bei 2, 3 und 5 Fängern, Rückkehr während der Fang-Auflösung, Beitritt in jeder Phase, veraltete Sticks sowie falsche Partie- und Rundennummern.
+- `tests/hunt-leak.test.ts` (12 Tests) und `tests/hunt-proof.ts`: gleicher Seed und gleiche Eingaben ergeben dieselbe Hash-Folge (alle Rollen, alle drei Arenen, 1, 2 und 4 Fänger, anderer Seed ergibt eine andere). Der Zero-Leak-Lauf über alle Arenen mit Rotation, Stern, „HIER!“, Spezialfeldern, späten Zuschauern und Ausfällen prüft in jedem Takt für jede Rolle Schlüssel-Whitelist und Wertsuche der Läuferkoordinaten. Die Nichtinterferenz (verschiedene Läuferwege, gleiche Fänger- und Host-Eingaben) ergibt bytegleiche Payloads. Eingaben erzeugen keinen zusätzlichen Frame. Eine absichtlich eingebaute Leckstelle (Hinweis-Koordinaten in der Zuschauer-Ansicht) ließ die Tests wie erwartet fehlschlagen und wurde wieder entfernt.
+- `tests/hunt-socket.test.ts`: echte Socket.IO-Clients, dabei fallen Fernseher, Läufer und Fänger nacheinander aus, ein Zuschauer tritt spät bei, die Runde bricht ab. Jeder aufgezeichnete Frame besteht dieselben Prüfungen, die Takte laufen ohne Lücken und ohne Dubletten außer unmittelbar nach einem Verbindungswechsel.
+- `node scripts/hunt-browser.mjs` in Chrome headless (Software-WebGL, TV 1280 × 720, Handys 844 × 390 und 390 × 844, Bedienung über die Oberfläche inklusive Stick per Touch): alle drei Arenen mit Rotation, Hafen mit zwei und vier Fängern, „HIER!“, Hechtsprung, Fängerausfall und Rückkehr, später Beitritt hochkant, Läuferausfall mit Warteanzeige und *Weiter warten*, Stern (Fänger gehen per Stick aus der Mitte, der Läufer holt ihn), Fang mit Zeitlupe, Team-Pause samt Abbruch, Fernseher weg und zurück (Szene wird neu aufgebaut), Rückkehr zur Spielauswahl. Letzter Lauf: 57 von 57 Prüfungen bestanden, keine Konsolenfehler.
+- Pixelvergleich der Verdeckung wie in Meilenstein 3, jetzt in allen drei Arenen und mit zwei Fängern: Die Kachel mit vollständig verdecktem Läufer samt Lampion, Stern und Funken war pixelgleich zur Kachel ohne Läufer, die Kontrollbilder mit freiem Läufer unterschieden sich.
+- Speicherfreigabe: nach der Rückkehr zur Spielauswahl 0 Geometrien und 0 Texturen, kein WebGL-Kontext offen, kein AudioContext mehr aktiv.
+- Raum ohne WebGL (Zugriff darauf im Browser gesperrt): Radar statt 3D-Szene, Rückkehr zur Spielauswahl möglich. Im Radar war in den 60 Proben nie ein Läufer in Sicht; die Prüfung bestätigt also, dass ohne Sicht nichts gezeichnet wird, nicht den sichtbaren Fall.
+- Zero-Leak im Browserlauf: 40 073 aufgezeichnete Frames aller Rollen (Fänger 18 756, Zuschauer 10 785, Läufer 5 253, Fernseher 5 279) bestanden Whitelist und Wertsuche. Der Läufer stand dabei in 464 Fernseher-Frames sichtbar im Bild.
+- Der Browserlauf brauchte mehrere Anläufe. Gefunden wurden Fehler im Prüfskript selbst (feste Wartezeit bei der Fänger-Trennung, Läufer lief in die in der Mitte wartenden Fänger, Rückkehr ohne Abwarten der ersten Ansicht, Abfrage des WebGL-Zugriffs), nicht in der Anwendung. Die Laufzeit liegt bei etwa neun Minuten.
+- Nicht geprüft: Bildrate und Renderzeit auf echter Grafik (nur Software-WebGL), echte Handys mit echtem Funkabbruch (Ausfälle wurden durch Schließen der Seite oder des Sockets nachgestellt), ein Browserlauf des Läufer-Ausfalls in Moor und Garten, der Stern und der Fang in Moor und Garten per Oberfläche (dort deckt es nur der Serverlauf ab).
+
+### Abnahme der Lampionjagd (Meilenstein 3)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden (350 Tests, 348 bestanden, 0 fehlgeschlagen, 2 übersprungen: die Regel „Wege mindestens zwei Kacheln breit“ gilt nur für den Garten, Moor und Hafen haben bewusst enge Gassen). Neu: Kartenregeln für alle drei Arenen und die Spezialfelder (`hunt-maps`), Kachelwirkungen, Einbahn-Rutschen und Rotation mit 6 bis 8 Personen (`hunt-m3`), Rotation und Revanche über Socket.IO (`hunt-socket`) und die Bot-Balance-Simulation `tests/hunt-sim.test.ts` (60 Seeds × 3 Arenen × 1 bis 4 Fänger). Ihre Fangquoten stehen in der Spezifikation (Kapitel 1.5). Im Hafen liegen sie bei drei und vier Fängern mit 28 bis 30 % am unteren Rand des Ziels von 30 bis 70 %.
+- `node scripts/hunt-browser.mjs` in Chrome headless (Software-WebGL, TV 1280 × 720, sechs Handys 844 × 390, Bedienung über die Oberfläche): alle drei Arenen mit vier Fängern, den Hafen zusätzlich mit zwei Fängern, Kartenwechsel im Setup, zwei Runden mit Rotation (Läufer wechselt, Vorschau, „Nächste Runde“, „Serie beenden“, „Neue Serie“). Alle Prüfungen bestanden, keine Konsolenfehler.
+- Pixelvergleich der Verdeckung (Prüfhaken in `scene.ts`): In allen vier Läufen war die Kachel mit einem vollständig hinter Mauerwerk stehenden Läufer samt Lampion, Stern und Funken pixelgleich zur Kachel ohne Läufer. Die Kontrollbilder mit frei stehendem Läufer unterschieden sich. Die Prüfung nutzt je eine Lage je Lauf, nicht die Fuzz-Menge früherer Meilensteine.
+- Speicherfreigabe: fünf aufgebaute 3D-Szenen, fünf abgebaut, nach der Rückkehr zur Spielauswahl 0 Geometrien und 0 Texturen, kein WebGL-Kontext mehr offen.
+- Bildkosten pro Frame mit vier Kacheln: 68 Draw-Calls (Garten), 69 (Hafen) und 71 (Moor) bei 154 000 bis 169 000 Dreiecken. Die Renderzeit selbst ließ sich nur mit Software-WebGL messen (rund 2 ms je Durchgang, in allen Arenen gleich) und sagt über eine echte Grafikkarte nichts aus.
+- Ansichten angesehen: Setup mit Kartenwahl und Rotation, alle drei Arenen am TV in 1, 2 und 4 Kacheln, Handy-Karten von Läufer und Fänger, Ergebniskarte der Serie, Rutschen von vorn und von innen (Standbilder).
+- Zero-Leak: In 12 445 aufgezeichneten Frames an Fänger und Zuschauer kam nie eine Läuferposition, Aufzeichnung oder vorzeitige Route vor.
+- Nicht geprüft: Bildrate auf echter Grafik (nur Software-WebGL), ein echter Fang samt Zeitlupe in Moor und Hafen (die Runden wurden per Abbruch beendet), die Rutsche in einer laufenden Runde mit Figur auf der Rutsche (nur Standbilder), reduzierte Bewegung und verlorener WebGL-Kontext (Code unverändert, in M3 nicht erneut durchlaufen), eine ganze Serie mit echten Personen.
+
+### Abnahme der Lampionjagd (Grafik des Lampion-Gartens)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (306 Tests) bestanden. Neu geprüft wird, dass Torbögen nirgends in den Weg ragen und dass die Fang-Zeitlupe überall einen Blick ohne Hecke und Torbogen davor findet.
+- In Chrome headless je eine Jagd mit einem, zwei und vier Fängern bis zum Fang gespielt, mit Stern, „HIER!“, Endspurt, Zeitlupe und Konfetti. Die Handys waren dabei simulierte Verbindungen. Dazu je ein Durchlauf mit reduzierter Bewegung (keine Zeitlupe) und mit verlorenem WebGL-Kontext (Radar). Die Bildrate lag bei 59 bis 60 Bildern pro Sekunde. Nach der Rückkehr zur Spielauswahl lagen 0 Geometrien und 0 Texturen im Grafikspeicher.
+- Danach wurde die Geometrie noch vereinfacht. Dieser Endstand ist mit der echten Szene im Prüfaufbau geprüft, aber nicht mehr in einer ganzen Runde.
+- Pixelvergleich mit Stern-Leuchten, Funken und Endspurt bei umgangenem Serverfilter: In 80 Bildern mit 260 verdeckten Kacheln und nach der Vereinfachung in weiteren 16 Bildern mit 52 Kacheln änderte sich kein Pixel. Alle Kontrollbilder mit sichtbarem Läufer unterschieden sich deutlich.
+- Renderzeit mit vier Kacheln bei 1280 × 720 auf einer integrierten AMD-Grafik: 7,3 bis 7,7 ms, gemessen vor der Vereinfachung. Der Endstand brauchte im Akkubetrieb unter Nebenlast 11 bis 13 ms, die alte Grafik unter denselben Bedingungen 7 bis 8 ms. Eine Messung des Endstands im Netzbetrieb steht aus.
+
+### Abnahme der Lampionjagd (Meilenstein 2)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (304 Tests) bestanden.
+- Die Regeltests decken zusätzlich den Zeitplan des Sterns, Tempo, Unverwundbarkeit und Abprall, die Abklingzeit von „HIER!“, die Zonen-Hinweise bei 30, 20 und 10 Sekunden, die Zonen-Glocke und die Aufzeichnung für die Zeitlupe ab.
+- `tests/hunt-leak.test.ts` prüft auch die neuen Felder: Hinweise nennen nur die Zone, die Aufzeichnung des Fangs geht erst nach dem Ende und nur an den Fernseher, und jeder Klang lässt sich allein aus der Fernseheransicht ableiten.
+- In Chrome headless je eine Jagd mit einem bis vier Fängern gespielt, gesteuert über die Oberfläche, mit Stern, Abprall, Rufen, Zonen-Hinweisen, Endspurt und Fang mit Zeitlupe. Dazu je ein Durchlauf mit reduzierter Bewegung (keine Zeitlupe) und ohne WebGL (Radar).
+- Nach der Rückkehr zur Spielauswahl lagen 0 Geometrien und 0 Texturen im Grafikspeicher. Der Audiokontext war geschlossen, und es entstanden keine neuen Klänge. Mit WebGL gab es keine Konsolenfehler.
+- Pixelvergleich mit Funken, Stern-Leuchten und Endspurt: In 40 verdeckten Lagen, in denen die Kamera den Läufer sehen könnte, änderte sich kein Pixel. Vier Kontrollbilder mit sichtbarem Läufer unterschieden sich deutlich.
+- Handy-Ansichten bei 390 × 844, 360 × 640, 844 × 390 und 667 × 375: Alle Bedienelemente liegen im Bild.
+- Die Bildrate lag in Chrome headless bei 59 bis 60 Bildern pro Sekunde, auch mit vier Kacheln.
+- Offen: Klangeindruck und Lautstärke am Fernseher sowie Vibration und Randleuchten auf echten Android- und iOS-Geräten.
+
+### Abnahme der Lampionjagd (Meilenstein 1)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` (292 Tests) bestanden.
+- `tests/hunt-maps.test.ts` prüft den Lampion-Garten: Raster und Markierungen, Symmetrie, Zusammenhang, Rundwege ohne Sackgassen, Wegbreite, Sichtweiten, Zonengrößen und Laufwege mit echter Kollision.
+- Die Regeltests decken alle Phasen, Stickkurve und Kehrtwende, Hechtsprung mit Eingabepuffer, Wandaufprall, Zusammenstöße, Fang im letzten Takt, keinen Fang durch Mauerecken, Skalierung, Meterzahl, Pause und Abbruch ab.
+- `tests/hunt-leak.test.ts` simuliert vollständige Runden mit einem bis vier Fängern. Der Fernseher erhält den Läufer genau dann, wenn eine verbundene Fängerfigur ihn sehen kann. Jede Rolle erhält nur die Felder ihrer Whitelist. Bei unterschiedlichen Läuferwegen bleiben die Ansichten der Fänger (bis auf die Meterzahl) und Zuschauer bytegleich.
+- In Chrome headless mit zwei bis fünf Handys je eine Runde bis zum Fang und eine bis zum Entkommen gespielt, gesteuert über die Oberfläche. Ansichten bei 1280 × 720, 844 × 390 und 390 × 844 angesehen. Dazu acht Personen mit drei Zuschauern, getrennter Fänger, getrennter Läufer mit Pause und Abbruch sowie der Radar nach verlorenem WebGL-Kontext.
+- Pixelvergleich der 3D-Ansicht mit und ohne Läufer: In 29 zufälligen verdeckten Lagen erschien kein Pixel von ihm, obwohl die Filterung des Servers dafür umgangen war. Alle acht Figuren bleiben als Läufer im vorgesehenen Radius von 0,8 m. Die Fuchs-Figur ist als Fänger klar vom Läufer zu unterscheiden.
+- Nach jeder Runde und nach der Rückkehr zur Spielauswahl lagen 0 Geometrien und 0 Texturen im Grafikspeicher. Alle übrigen 3D-Spiele laden ihre Szene weiterhin.
+- Renderzeit je Bild mit vier Kacheln auf einer integrierten AMD-Grafik: 7,7 ms bei 1280 × 720 und 11,8 ms bei 1920 × 1080. Die angezeigte Bildrate war in Chrome headless auf rund 30 begrenzt. Ein Test mit echten Handys im WLAN steht aus.
 
 ### Abnahme der Bombenentschärfung
 
