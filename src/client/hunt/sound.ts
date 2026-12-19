@@ -8,7 +8,6 @@ import { context, release, unlock } from "../bomb/sound.ts";
 import { slowMotion } from "./replay.ts";
 import { cues, mood, type Cue } from "./cues.ts";
 
-export const muteKey = "couch:hunt:mute";
 const level = 0.8;
 
 // Pentatonik auf C. Marimba-Läufe je Takt (Achtel), dazu ein Bass.
@@ -272,21 +271,11 @@ export function useHuntAudio(game: HuntHostView) {
   const mixer = useRef<Mixer>(undefined);
   const latest = useRef(game);
   latest.current = game;
-  const [muted, setMuted] = useState(() => {
-    try {
-      return localStorage.getItem(muteKey) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const quiet = useRef(muted);
-  quiet.current = muted;
   const [locked, setLocked] = useState(() => !context());
   useEffect(() => {
     const ensure = () => {
       if (!mixer.current) {
         mixer.current = createMixer();
-        mixer.current?.setMuted(quiet.current);
         mixer.current?.update(latest.current);
       }
       setLocked(!mixer.current);
@@ -314,17 +303,5 @@ export function useHuntAudio(game: HuntHostView) {
     };
   }, []);
   useEffect(() => mixer.current?.update(game), [game]);
-  useEffect(() => mixer.current?.setMuted(muted), [muted]);
-  return {
-    muted,
-    locked,
-    toggle() {
-      try {
-        localStorage.setItem(muteKey, muted ? "0" : "1");
-      } catch {
-        // Privater Modus: gilt nur für diese Sitzung.
-      }
-      setMuted(!muted);
-    },
-  };
+  return { locked };
 }

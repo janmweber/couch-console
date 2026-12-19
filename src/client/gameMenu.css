@@ -24,6 +24,13 @@
 .gm-open:focus-visible {
   opacity: 1;
 }
+/* Kneipe: unten links liegen Zurück-Knopf, Tischkarte und Aufdeck-Streifen, oben rechts ist frei. */
+body:has(.tavern) .gm-open {
+  left: auto;
+  bottom: auto;
+  right: max(16px, env(safe-area-inset-right));
+  top: max(16px, env(safe-area-inset-top));
+}
 .gm {
   width: min(94vw, 460px);
   background: var(--cream, #fffaf0);
@@ -79,4 +86,12 @@
 .gm-confirm p {
   margin: 0 0 6px;
   font-weight: 700;
+}
+.gm .gm-mute {
+  margin: 0 0 8px;
+  gap: 10px;
+  font-weight: 800;
+}
+.gm .gm-mute[aria-pressed="true"] {
+  background: #c9b8ff;
 }

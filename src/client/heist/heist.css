@@ -864,17 +864,6 @@
   text-align: center;
   pointer-events: none;
 }
-.hud-sound {
-  position: absolute;
-  right: 16px;
-  bottom: 18px;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  border-radius: 50%;
-  font-size: 24px;
-  opacity: 0.8;
-}
 @keyframes heist-flicker {
   50% {
     opacity: 0.25;

@@ -21,6 +21,7 @@ import { Plan } from "./hunt/Plan.tsx";
 import { Radar } from "./hunt/Radar.tsx";
 import { cheerSeconds, slowMotion } from "./hunt/replay.ts";
 import { useHuntAudio } from "./hunt/sound.ts";
+import { useMuted } from "./settings.ts";
 import "./hunt/hunt.css";
 
 const loadTV = () => import("./hunt/TV.tsx");
@@ -69,14 +70,12 @@ export function HuntGame({ game, view, socket, online }: Props) {
 function HostGame(props: ScreenProps) {
   const { game } = props;
   const audio = useHuntAudio(game);
+  const muted = useMuted();
   return (
     <div className="hunt">
       {game.phase === "setup" ? <Setup {...props} /> : <Screen {...props} />}
       <div className="hu-sound">
-        <button aria-pressed={!audio.muted} aria-label={audio.muted ? "Ton einschalten" : "Ton ausschalten"} onClick={audio.toggle}>
-          Ton {audio.muted ? "aus" : "an"}
-        </button>
-        {game.phase !== "setup" && audio.locked && !audio.muted && <span>Für Ton hier klicken</span>}
+        {game.phase !== "setup" && audio.locked && !muted && <span>Für Ton hier klicken</span>}
       </div>
     </div>
   );

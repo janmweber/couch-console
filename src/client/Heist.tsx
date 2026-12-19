@@ -299,14 +299,6 @@ function HeistScreen({
       <div className="hud-ticker" aria-live="assertive">
         {ticker?.text}
       </div>
-      <button
-        className="hud-sound"
-        aria-label={audio.muted ? "Ton einschalten" : "Ton ausschalten"}
-        aria-pressed={audio.muted}
-        onClick={audio.toggle}
-      >
-        {audio.muted ? "🔇" : "🔊"}
-      </button>
       <aside className="hud-roles">
         {thief && (
           <div className="thief">

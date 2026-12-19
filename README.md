@@ -82,7 +82,7 @@ Je mehr Fänger mitspielen, desto kleiner ist der Sprungradius der Fänger; Läu
 
 Der Server rechnet mit 20 festen Schritten pro Sekunde und sendet jeder Rolle eine eigene Ansicht. Die Handys der Fänger und Zuschauer erhalten die Position des Läufers nie. Der Fernseher erhält sie nur, solange ihn mindestens eine Fängerfigur wirklich sehen kann, und zeigt ihn auch dann nur in deren Kachel. An Wandkanten wird die Figur genau dort abgeschnitten, wo der Fänger sie nicht mehr sehen könnte.
 
-Musik und Klänge kommen nur aus dem Fernseher und werden im Browser erzeugt. **Ton an/aus** schaltet sie stumm. Verlangt das Betriebssystem reduzierte Bewegung, entfallen Zeitlupe, Funken und Wackeln.
+Musik und Klänge kommen nur aus dem Fernseher und werden im Browser erzeugt. Der Schalter **Ton an/aus** im Einstellungsmenü schaltet sie stumm. Verlangt das Betriebssystem reduzierte Bewegung, entfallen Zeitlupe, Funken und Wackeln.
 
 Umgesetzt sind die Meilensteine 1 bis 4 der Spezifikation `docs/lampionjagd-chase-spec.md`.
 
@@ -198,7 +198,7 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt
 16. **Licht-Flackern:** Der Geist-Knopf **FLACKERN** schaltet 1,5 Sekunden lang alle Lampen aus (kein Schaden, keine Sichtbarkeit, kein Wiederbeleben, der Akku steht still), zweimal pro Runde mit 35 Sekunden Abklingzeit. Am Fernseher steht „DIE LICHTER FLACKERN!“, die Jäger-Handys zeigen „Licht gestört!“.
 17. **Skalierung:** Geisterkraft, Geist-Tempo und Packs hängen von der Jägerzahl ab (Tabelle 1.8 der Spec, mit einer Bot-Simulation justiert: 52 bis 420 Geisterkraft, 2,7 bis 3,2 m/s, 2 bis 4 Packs gleichzeitig).
 18. **Atmosphäre am Fernseher:** Staubkörner im Lichtkegel, Ektoplasma-Spuren mit wachsendem Fleck und aufsteigenden Schleiern, Kamerawackeln und rote Vignette beim Schreck und bei der Ohnmacht, sanfter Fokus auf den gebannten Geist. Mit „Bewegung reduzieren“ im System entfallen Wackeln und Kamerafahrt (harter Schnitt statt Kamerafahrt).
-19. **Ton am Fernseher** (Web Audio, ohne Dateien): Wind, Dielenknarren, Donner nach dem Blitz, Lampenklicken, Brutzeln im Licht, Kichern beim Schreck, Schock-Akkord, Hilferuf, Revive-Klang, Batterie und ein Herzschlag, der mit Ohnmächtigen und Restzeit schneller wird. Der Ton-Schalter oben rechts merkt sich die Stummschaltung; bis zur ersten Berührung zeigt der Fernseher „Zum Aktivieren des Tons tippen“. Der Ton pausiert, wenn der Tab im Hintergrund liegt.
+19. **Ton am Fernseher** (Web Audio, ohne Dateien): Wind, Dielenknarren, Donner nach dem Blitz, Lampenklicken, Brutzeln im Licht, Kichern beim Schreck, Schock-Akkord, Hilferuf, Revive-Klang, Batterie und ein Herzschlag, der mit Ohnmächtigen und Restzeit schneller wird. Die Stummschaltung steht im Einstellungsmenü; bis zur ersten Berührung zeigt der Fernseher „Zum Aktivieren des Tons tippen“. Der Ton pausiert, wenn der Tab im Hintergrund liegt.
 
 Die Position des Geists bleibt geheim. Fernseher, Jäger und Zuschauer erhalten eigene Projektionen; die öffentliche enthält den Geist nur in Takten, in denen ein Kegel ihn trifft oder ein Blitz leuchtet. Alle Ansichten gehen im festen 50-ms-Takt raus, Eingaben lösen keinen zusätzlichen Frame aus. Der Näherungswert steht ausschließlich in der eigenen Jäger-Ansicht (nie am Fernseher, beim Geist oder bei Zuschauern); Sprint-Spuren und der Schreck sind öffentliche Ereignisse, die nur Daten enthalten, die der Fernseher ohnehin zeigt.
 
@@ -206,10 +206,10 @@ Die Position des Geists bleibt geheim. Fernseher, Jäger und Zuschauer erhalten 
 
 Am Fernseher steht in jedem laufenden Spiel unten links ein Zahnrad (nur beim Gastgeber, nicht auf den Handys). Es öffnet ein Menü mit:
 
-- **Lautstärke** (0–100 %, Schritte von 5): wirkt sofort auf alle Töne am Fernseher und bleibt im Browser gespeichert (`couch:volume`). Sie gilt zusätzlich zu den „Ton“-Schaltern einzelner Spiele. Quizduell, Schätzspiel und Reaktionsduell haben keinen Ton, dort fehlt der Regler.
+- **Ton an/aus** und **Lautstärke** (0–100 %, Schritte von 5): wirken sofort auf alle Töne am Fernseher und bleiben im Browser gespeichert (`couch:muted`, `couch:volume`). Die früheren Ton-Knöpfe in Lampionjagd, Spukvilla, Museums-Einbruch und Kneipe sind entfallen; die Stummschaltung gilt für alle Spiele gemeinsam. Quizduell, Schätzspiel und Reaktionsduell haben keinen Ton, dort fehlt der Regler.
 - **Spiel beenden**: nach einer Rückfrage beendet der Server das Spiel für alle und die Runde kehrt zur Spielauswahl zurück. Das geht in jeder Phase, auch mitten in der Runde. Der Server prüft, dass die Anfrage vom Gastgeber kommt und zur ID des laufenden Spiels passt; Timer des Spiels werden angehalten.
 
-Das Spiel läuft hinter dem geöffneten Menü weiter.
+Das Zahnrad sitzt unten links, in der Kneipe oben rechts. Das Spiel läuft hinter dem geöffneten Menü weiter.
 
 ## Deployment auf Azure Container Apps
 
@@ -251,7 +251,7 @@ Lokal unter Windows mit Node.js ausgeführt:
 - `npm run typecheck`, `npm run build` und `npm test` bestanden (389 Tests: 387 bestanden, 2 übersprungen, 0 fehlgeschlagen).
 - `tests/leave.test.ts`: echte Socket.IO-Clients starten nacheinander alle neun Spiele; Spieler, falsche IDs und Nicht-Strings beenden nichts, der Host beendet jedes Spiel, danach startet er sofort ein neues mit neuer ID.
 - `tests/settings.test.ts`: Lautstärke wird begrenzt, gerundet und wirkt live auf einen (simulierten) AudioContext, ein geschlossener Context wird nicht mehr angesprochen.
-- Von Hand in der Browservorschau (TV 1280 × 720, zwei simulierte Handys): Menü, Regler (Wert und Speicherung), Rückfrage und Beenden bei Reaktionsduell und Lampionjagd; Zahnrad geöffnet bzw. auf Überdeckung geprüft bei Spukvilla, Museums-Einbruch, Zur letzten Kugel, Bombenentschärfung und Schätzspiel. Dabei kollidierte das Zahnrad mit dem Ton-Knopf der Lampionjagd und mit dem „Zurück“-Knopf und den unteren linken Karten der Kneipe; die Abstände wurden angepasst.
+- Von Hand in der Browservorschau (TV 1280 × 720, zwei simulierte Handys): Menü, Regler (Wert und Speicherung), Rückfrage und Beenden bei Reaktionsduell und Lampionjagd; Zahnrad geöffnet bzw. auf Überdeckung geprüft bei Spukvilla, Museums-Einbruch, Zur letzten Kugel, Bombenentschärfung und Schätzspiel. Dabei kollidierte das Zahnrad unten links mit dem Ton-Knopf der Lampionjagd und mit Zurück-Knopf und Karten der Kneipe; die Ton-Knöpfe sind nun im Menü, und in der Kneipe sitzt das Zahnrad oben rechts. Der Schalter „Ton an/aus“ wurde in der Kneipe umgeschaltet und das gespeicherte `couch:muted` geprüft.
 - Nicht geprüft: Sprungwerk im Browser, die hörbare Wirkung der Lautstärke auf echte Lautsprecher und die Tischkarte der Kneipe in der linken unteren Ecke (die Szene wählte im Durchlauf eine andere Ecke).
 
 ### Abnahme der Lampionjagd (Meilenstein 4)

@@ -268,14 +268,6 @@
   left: auto;
   right: 2vw;
 }
-/* Unten links sitzt das Einstellungs-Zahnrad (GameMenu): Karte darüber. */
-.bar-hud:not(.hud-flat) .table-card[data-corner="bl"] {
-  bottom: calc(4vh + 60px);
-}
-.bar-top .mute {
-  grid-column: 3;
-  grid-row: 1;
-}
 .hud-title {
   font: 900 1.3em Georgia, serif;
   color: var(--amber);
@@ -304,12 +296,6 @@
   font: 900 2.6em/1 Georgia, serif;
   color: var(--amber);
   letter-spacing: 0.04em;
-}
-.mute {
-  font-size: 1.4em;
-  padding: 0.2em 0.4em;
-  border-radius: 10px;
-  background: #0008;
 }
 .bar-plates {
   position: absolute;
@@ -460,7 +446,7 @@
 /* Mit 3D-Szene in die linke untere Ecke: in Nahaufnahmen steht die Figur in der Bildmitte. */
 .bar-hud:not(.hud-flat) .reveal-strip {
   left: 2vw;
-  bottom: calc(4vh + 60px);
+  bottom: 4vh;
   transform: none;
 }
 .bar-hud:not(.hud-flat) .reveal-strip[data-corner="br"],
@@ -1108,8 +1094,6 @@
 .setup-actions {
   align-items: center;
   gap: 1em;
-  /* Platz für das Einstellungs-Zahnrad (GameMenu) unten links. */
-  padding-left: 64px;
 }
 .setup-actions .clock-label {
   align-self: center;

@@ -18,6 +18,7 @@ import { Plan } from "./mansion/Plan.tsx";
 import { Banner, clock, outcomeText, Power, Roles, Ticker } from "./mansion/Hud.tsx";
 import { GhostPad, HunterPad, WatchPad } from "./mansion/Pads.tsx";
 import { useMansionAudio } from "./mansion/sound.ts";
+import { useMuted } from "./settings.ts";
 import "./mansion/mansion.css";
 
 const loadTV = () => import("./mansion/TV.tsx");
@@ -81,6 +82,7 @@ function MansionScreen({
   const isOnline = (seat: number) => !!player(seat)?.online;
   // Ton nur am TV, nur aus öffentlichen Daten; wird beim Verlassen des Spiels wieder geschlossen.
   const audio = useMansionAudio(game);
+  const muted = useMuted();
   useEffect(() => {
     if (game.phase === "setup") void loadTV();
   }, [game.phase]);
@@ -252,15 +254,7 @@ function MansionScreen({
       {game.flash > 0 && <div className="mv-flash" aria-hidden />}
       <Banner game={game} />
       {!done && <Ticker game={game} />}
-      <button
-        className="mv-sound"
-        aria-label={audio.muted ? "Ton einschalten" : "Ton ausschalten"}
-        aria-pressed={audio.muted}
-        onClick={audio.toggle}
-      >
-        {audio.muted ? "🔇" : "🔊"}
-      </button>
-      {audio.locked && !audio.muted && <div className="mv-sound-hint">Zum Aktivieren des Tons tippen</div>}
+      {audio.locked && !muted && <div className="mv-sound-hint">Zum Aktivieren des Tons tippen</div>}
       {game.phase === "brief" && (
         <div className="mv-brief">
           <h2>Die Nacht bricht herein …</h2>

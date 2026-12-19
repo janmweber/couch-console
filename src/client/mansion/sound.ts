@@ -13,7 +13,6 @@ export type Mixer = {
   dispose(): void;
 };
 
-export const muteKey = "couch:mansion:mute";
 
 export function createMixer(): Mixer | undefined {
   const ctx = context();
@@ -354,21 +353,11 @@ export function useMansionAudio(game: MansionPublic) {
   const mixer = useRef<Mixer | undefined>(undefined);
   const latest = useRef(game);
   latest.current = game;
-  const [muted, setMuted] = useState(() => {
-    try {
-      return localStorage.getItem(muteKey) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const mutedRef = useRef(muted);
-  mutedRef.current = muted;
   const [locked, setLocked] = useState(() => !context());
   useEffect(() => {
     const ensure = () => {
       if (!mixer.current) {
         mixer.current = createMixer();
-        mixer.current?.setMuted(mutedRef.current);
         mixer.current?.update(latest.current);
       }
       setLocked(!mixer.current);
@@ -399,19 +388,5 @@ export function useMansionAudio(game: MansionPublic) {
   useEffect(() => {
     mixer.current?.update(game);
   }, [game]);
-  useEffect(() => {
-    mixer.current?.setMuted(muted);
-  }, [muted]);
-  return {
-    muted,
-    locked,
-    toggle() {
-      try {
-        localStorage.setItem(muteKey, muted ? "0" : "1");
-      } catch {
-        // Privater Modus: gilt nur für diese Sitzung.
-      }
-      setMuted(!muted);
-    },
-  };
+  return { locked };
 }

@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type RefObject } from "react";
+import { type CSSProperties, type RefObject } from "react";
 import { matchesFace } from "../../shared/tavern/dice.ts";
 import type { DiceVariant, TavernView } from "../../shared/tavern/types.ts";
 import { count, rankPlurals, title } from "../../shared/tavern/text.ts";
@@ -6,7 +6,6 @@ import { Avatar } from "../Character.tsx";
 import { CardBack, CardFace } from "./Cards.tsx";
 import { Bottles, Cup, Die } from "./Dice.tsx";
 import { Drum, odds } from "./Drum.tsx";
-import { isMuted, setMuted, unlock } from "./sound.ts";
 import { streetNames } from "../../shared/tavern/poker.ts";
 import { bullets, headline, seatColor, seatName, tableWord } from "./util.ts";
 
@@ -28,7 +27,6 @@ export function Hud({
   lobby: () => void;
   forfeit: (seat: number) => void;
 }) {
-  const [muted, mute] = useState(isMuted());
   const news = headline(game);
   const deck = game.deck;
   const reveal = deck?.reveal;
@@ -46,17 +44,6 @@ export function Hud({
     <div className={"bar-hud" + (flat ? " hud-flat" : "")}>
       <div className="bar-top">
         <span className="hud-title">{title}</span>
-        <button
-          className="mute"
-          onClick={() => {
-            unlock();
-            setMuted(!muted);
-            mute(!muted);
-          }}
-          aria-label={muted ? "Ton an" : "Ton aus"}
-        >
-          {muted ? "🔇" : "🔊"}
-        </button>
       </div>
 
       {deck && (

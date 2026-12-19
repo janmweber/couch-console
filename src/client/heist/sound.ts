@@ -2,7 +2,7 @@ import { output } from "../settings.ts";
 // Prozedurales Heist-Audio (Web Audio) für den TV. Nutzt ausschließlich öffentliche Daten
 // (Spec 2.6.6): Herzschlag-Tempo aus Restzeit und Alarm, Lautstärke aus den Tarnladungen –
 // nie aus der Nähe des verborgenen Diebs zu einem Licht. Handys spielen keine Töne.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { laserLive, tps, grid, type HeistPublic } from "../../shared/heist.ts";
 import { context, release, unlock } from "../bomb/sound.ts";
 
@@ -284,14 +284,10 @@ export function useHeistAudio(game: HeistPublic) {
   const mixer = useRef<Mixer | undefined>(undefined);
   const latest = useRef(game);
   latest.current = game;
-  const [muted, setMuted] = useState(() => localStorage.getItem("couch:heist-mute") === "1");
-  const mutedRef = useRef(muted);
-  mutedRef.current = muted;
   useEffect(() => {
     const ensure = () => {
       if (!mixer.current) {
         mixer.current = createMixer();
-        mixer.current?.setMuted(mutedRef.current);
         mixer.current?.update(latest.current);
       }
     };
@@ -313,14 +309,5 @@ export function useHeistAudio(game: HeistPublic) {
   useEffect(() => {
     mixer.current?.update(game);
   }, [game]);
-  useEffect(() => {
-    mixer.current?.setMuted(muted);
-  }, [muted]);
-  return {
-    muted,
-    toggle() {
-      localStorage.setItem("couch:heist-mute", muted ? "0" : "1");
-      setMuted(!muted);
-    },
-  };
+  return {};
 }

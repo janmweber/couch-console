@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
 import type { ClientEvents, ServerEvents } from "../shared/protocol.ts";
-import { setVolume, useVolume } from "./settings.ts";
+import { setMuted, setVolume, useMuted, useVolume } from "./settings.ts";
 import "./gameMenu.css";
 
 // Einstellungsmenü für den TV, in jedem Spiel erreichbar: Lautstärke und vorzeitiges Beenden.
@@ -21,6 +21,7 @@ export function GameMenu({
   const dialog = useRef<HTMLDialogElement>(null);
   const [asking, ask] = useState(false);
   const volume = useVolume();
+  const muted = useMuted();
   const percent = Math.round(volume * 100);
   return (
     <>
@@ -44,6 +45,17 @@ export function GameMenu({
         }}
       >
         <h2 id="gm-title">Einstellungen</h2>
+        {sound && (
+          <button
+            type="button"
+            className="gm-mute"
+            aria-pressed={!muted}
+            onClick={() => setMuted(!muted)}
+          >
+            <span aria-hidden="true">{muted ? "🔇" : "🔊"}</span>
+            Ton {muted ? "aus" : "an"}
+          </button>
+        )}
         {sound && (
           <label className="gm-volume">
             <span>

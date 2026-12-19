@@ -50,11 +50,11 @@ Commit-Messages auf Deutsch.
   Befehle `rotation`, `next`, `end`. Browserprüfung: `node scripts/hunt-browser.mjs` (Prüfhaken `window.__probeEnabled` in `scene.ts`).
   Ausfälle (Spec 2.9): `Hunt.halt()` leitet die Pause jeden Takt aus dem Verbindungsstatus ab (Host > Läufer > Team), `command`/`stick` prüfen dagegen; getrennte Fänger laufen durch `drop()`. Beweise: `tests/hunt-m4.test.ts`, `tests/hunt-leak.test.ts` mit `tests/hunt-proof.ts` (`audit` prüft jede Ansicht, auch im Browserlauf).
 - Einstellungsmenü (TV, jedes Spiel): `src/client/GameMenu.tsx` + `gameMenu.css`, in `main.tsx` für den Host eingebunden,
-  sobald ein Spiel läuft (`sound={false}` bei Quiz/Duell). Lautstärke zentral in `src/client/settings.ts`: Web-Audio-Code
+  sobald ein Spiel läuft (`sound={false}` bei Quiz/Duell). Lautstärke und Stummschaltung (`couch:volume`, `couch:muted`) zentral in `src/client/settings.ts`; die Spiele haben keine eigenen Ton-Knöpfe mehr: Web-Audio-Code
   verbindet mit `output(ctx)` statt `ctx.destination`, sonst wirkt der Regler nicht. „Spiel beenden“ = Event `leave(id)`
   (nur Host, ID muss zum laufenden Spiel passen) → `dispose()` aller Spiele und Rückkehr zur Auswahl. Neue Spiele brauchen
   `dispose()`, das alle Timer stoppt, und einen Eintrag in `lobby.ts` (`leave`) und der ID-Liste in `main.tsx`.
-  Das Zahnrad liegt unten links (48 px): eigene HUD-Elemente dort freihalten (siehe Abstand bei `.hu-sound`, Kneipe).
+  Das Zahnrad liegt unten links (48 px), in der Kneipe oben rechts (`body:has(.tavern)` in `gameMenu.css`): eigene HUD-Elemente dort freihalten.
 - `src/client/hunt/models.ts` (Baukasten `kit()`) nutzen alle 3D-Szenen des Projekts, nicht nur die Lampionjagd.
 - `src/client/main.tsx`: ein globaler Socket, `App` routet anhand von `view.role` und dem aktiven Spielfeld
   auf Bildschirm- oder Controllerkomponente; enthält auch Host-Lobby und Spielauswahl.

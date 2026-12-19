@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gainOf, getVolume, output, setVolume } from "../src/client/settings.ts";
+import { gainOf, getMuted, getVolume, output, setMuted, setVolume } from "../src/client/settings.ts";
 
 // Minimaler AudioContext-Ersatz: genügt, um den Hauptregler zu prüfen.
 function fakeContext() {
@@ -54,5 +54,21 @@ test("output() hängt einen Regler vor den Ausgang und folgt der Lautstärke liv
   const before = calls.length;
   setVolume(0.8);
   assert.equal(calls.length, before);
+  setVolume(1);
+});
+
+test("Stummschaltung: Ausgang geht auf 0, die Lautstärke bleibt erhalten", () => {
+  const { ctx, gain, calls } = fakeContext();
+  setVolume(0.6);
+  setMuted(true);
+  assert.equal(getMuted(), true);
+  output(ctx);
+  assert.equal(gain.gain.value, 0, "neuer Context startet stumm");
+  setMuted(false);
+  assert.equal(calls.at(-1), gainOf(0.6));
+  assert.equal(getVolume(), 0.6);
+  setMuted(true);
+  assert.equal(calls.at(-1), 0);
+  setMuted(false);
   setVolume(1);
 });
