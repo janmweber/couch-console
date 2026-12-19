@@ -10,6 +10,7 @@ import {
   zoneOf,
   type HuntChaserView,
   type HuntCommand,
+  type HuntNext,
   type HuntRunnerView,
   type HuntWatchView,
   type Outcome,
@@ -62,6 +63,13 @@ function status(available: boolean, game: { paused?: string }) {
   return "";
 }
 
+// Rotation: Was die nächste Runde für dieses Handy bedeutet (die Serie weiß es schon nach dem Fang).
+export function nextText(next: HuntNext | undefined, seat: number) {
+  if (!next) return "";
+  const who = next.runner === seat ? "Du bist der Läufer." : next.cast.includes(seat) ? "Du bist Fänger." : "Du schaust zu.";
+  return `Runde ${next.round}: ${who}`;
+}
+
 function Ending({ game, seat, runner }: { game: HuntRunnerView | HuntChaserView; seat: number; runner: boolean }) {
   const won = game.outcome === "entkommen" ? runner : game.outcome === "gefangen" ? !runner : false;
   const catcher = game.members.find((m) => m.seat === game.caught);
@@ -81,6 +89,7 @@ function Ending({ game, seat, runner }: { game: HuntRunnerView | HuntChaserView;
       </p>
       <p className="points">{me?.points ?? 0} Punkte</p>
       {!runner && <p>Den Weg des Läufers seht ihr am Fernseher.</p>}
+      {game.next && <p className="hu-next">{nextText(game.next, seat)}</p>}
     </Message>
   );
 }
@@ -305,7 +314,11 @@ export function WatchPad({ game, seat, available }: Pad<HuntWatchView>) {
       />
       <p className="hu-status" role="status">
         {status(available, game) ||
-          (done ? "Bei der nächsten Partie kannst du mitspielen." : "Der Läufer bleibt geheim. Schau auf den Fernseher!")}
+          (done
+            ? game.next
+              ? nextText(game.next, seat)
+              : "Bei der nächsten Partie kannst du mitspielen."
+            : "Der Läufer bleibt geheim. Schau auf den Fernseher!")}
       </p>
     </div>
   );

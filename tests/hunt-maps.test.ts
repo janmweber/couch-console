@@ -1,4 +1,4 @@
-// Lampionjagd: Kartenvalidierung (Spec 1.12, Regeln 1–9). In Meilenstein 1 nur der Lampion-Garten.
+// Lampionjagd: Kartenvalidierung (Spec 1.12, Regeln 1–9) für alle drei Arenen: Lampion-Garten, Moor- & Brückenpark, Winter-Hafen.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -7,7 +7,10 @@ import {
   clearLine,
   depth,
   grid,
+  ground,
+  groundOf,
   mapKeys,
+  paceAt,
   opaque,
   solidFor,
   tile,
@@ -27,11 +30,17 @@ const steps = [
   [0, 1],
   [0, -1],
 ] as const;
-// Symmetrien je Arena: alle müssen den Grundriss auf sich selbst abbilden.
-const mirrors = {
-  garten: [(c: number, r: number) => [width - 1 - c, r], (c: number, r: number) => [c, depth - 1 - r]],
-  moor: [(c: number, r: number) => [width - 1 - c, depth - 1 - r]],
-  hafen: [(c: number, r: number) => [width - 1 - c, depth - 1 - r]],
+// Symmetrien je Arena: alle müssen den Grundriss auf sich selbst abbilden. Bei Drehungen drehen die Pfeile der Rutschen mit.
+const turned = (t: string) => ({ ">": "<", "<": ">", "^": "v", v: "^" })[t] ?? t;
+type Mirror = { at: (c: number, r: number) => number[]; flip: (t: string) => string };
+const same = (t: string) => t;
+const mirrors: Record<string, Mirror[]> = {
+  garten: [
+    { at: (c, r) => [width - 1 - c, r], flip: same },
+    { at: (c, r) => [c, depth - 1 - r], flip: same },
+  ],
+  moor: [{ at: (c, r) => [width - 1 - c, depth - 1 - r], flip: turned }],
+  hafen: [{ at: (c, r) => [width - 1 - c, depth - 1 - r], flip: turned }],
 };
 const outer: Zone[] = ["rot", "gelb", "gruen", "blau"];
 
@@ -75,19 +84,21 @@ for (const key of mapKeys) {
       assert(d >= 15 && d <= 16, "Startabstand " + d);
     }
     for (const s of chaserStarts) assert.equal(tile(g, Math.floor(s.x), Math.floor(s.z)), "F");
-    // Wahrzeichen: je eines pro Außenzone, genau auf seinen vier o-Kacheln.
+    // Wahrzeichen: je eines pro Außenzone, genau auf seinen vier o-Kacheln; neutrale Bauwerke stehen daneben.
     assert.deepEqual(g.def.landmarks.map((l) => zoneOf(l.col, l.row)).sort(), [...outer].sort());
-    for (const l of g.def.landmarks)
+    const towers = [...g.def.landmarks, ...(g.def.extras ?? [])];
+    for (const l of towers)
       for (const [c, r] of [[0, 0], [1, 0], [0, 1], [1, 1]]) assert.equal(tile(g, l.col + c, l.row + r), "o");
+    assert.equal(count("o"), towers.length * 4, "jede o-Kachel gehört zu einem Bauwerk");
   });
 
   test(key + " 2: Symmetrie", () => {
     const norm = (t: string) => ("LF".includes(t) ? "." : t);
-    for (const mirror of mirrors[key])
+    for (const { at, flip } of mirrors[key])
       for (let r = 0; r < depth; r++)
         for (let c = 0; c < width; c++) {
-          const [mc, mr] = mirror(c, r);
-          assert.equal(norm(tile(g, c, r)), norm(tile(g, mc, mr)), `(${c},${r})`);
+          const [mc, mr] = at(c, r);
+          assert.equal(norm(flip(tile(g, c, r))), norm(tile(g, mc, mr)), `(${c},${r})`);
         }
   });
 
@@ -127,7 +138,35 @@ for (const key of mapKeys) {
         for (let i = 0; i < 3; i++) assert.equal(tile(g, c + dc * i, r + dr * i), t);
         for (const i of [-1, 3]) assert(!solid(c + dc * i, r + dr * i));
       }
-    if (key === "garten") assert.equal(slides, 0);
+    // Der Garten und das Moor haben keine Rutschen, der Hafen vier (je eine pro Zone).
+    assert.equal(g.slides.length, key === "hafen" ? 4 : 0);
+    assert.equal(slides, g.slides.length * 3);
+    assert.deepEqual(g.slides.map((s) => zoneOf(s.cells[0].col, s.cells[0].row)).sort(), key === "hafen" ? [...outer].sort() : []);
+  });
+
+  test(key + " 6b: Rutschen sind nur von vorn zu betreten, wer rutscht, sieht seine Rutsche frei", () => {
+    for (const s of g.slides) {
+      const start = s.cells[0];
+      assert(!solid(start.col, start.row), "Anfang ist begehbar");
+      for (const c of s.cells.slice(1)) {
+        assert(solid(c.col, c.row), "Rest ist fest für Nicht-Rutscher");
+        assert(!solidFor(g, true, s)(c.col, c.row), "frei für den Rutscher");
+      }
+      // Eine andere Rutsche bleibt auch für ihn fest.
+      for (const o of g.slides) if (o !== s) assert(solidFor(g, true, s)(o.cells[1].col, o.cells[1].row));
+    }
+  });
+
+  test(key + " 6c: Wasser und Turbo liegen offen und frei im Weg, nie auf Start oder Pavillon", () => {
+    const special = g.tiles.map((t, i) => ({ t, col: i % width, row: Math.floor(i / width) })).filter((c) => "w=".includes(c.t));
+    assert.equal(special.length > 0, key === "moor", "Moor hat Wasser und Turbo, die anderen Arenen nicht");
+    for (const c of special) {
+      assert(!solid(c.col, c.row));
+      assert.notEqual(groundOf(g, c.col + 0.5, c.row + 0.5), "floor");
+      assert(!(c.col >= 13 && c.col <= 18 && c.row >= 9 && c.row <= 12), "nicht im Pavillon");
+    }
+    for (const s of g.starts) assert.equal(groundOf(g, s.col + 0.5, s.row + 0.5), "floor");
+    assert.equal(paceAt(g, special.find((c) => c.t === "w")?.col ?? 1, special.find((c) => c.t === "w")?.row ?? 1) , key === "moor" ? ground.water : 1);
   });
 
   test(key + " 7: Sicht im Mittel höchstens 25 %, nirgends mehr als 45 %", () => {

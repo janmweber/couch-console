@@ -20,6 +20,9 @@ function dome(look: Look) {
         low: color(look.sky.low),
         glow: color(look.sky.glow),
         sun: { value: new T.Vector3(...look.sun.from).normalize() },
+        auroraA: color(look.aurora?.[0] ?? "#000000"),
+        auroraB: color(look.aurora?.[1] ?? "#000000"),
+        aurora: { value: look.aurora ? 1 : 0 },
       },
       vertexShader: /* glsl */ `
         varying vec3 vRay;
@@ -28,7 +31,8 @@ function dome(look: Look) {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 top, mid, low, glow, sun;
+        uniform vec3 top, mid, low, glow, sun, auroraA, auroraB;
+        uniform float aurora;
         varying vec3 vRay;
         void main() {
           vec3 ray = normalize(vRay);
@@ -36,6 +40,16 @@ function dome(look: Look) {
           c = mix(c, top, smoothstep(0.16, 0.72, ray.y));
           float s = max(0.0, dot(ray, sun));
           c = mix(c, glow, 0.55 * pow(s, 10.0) + 0.45 * pow(s, 160.0));
+          if (aurora > 0.5) {
+            // Polarlicht: wallende Vorhänge zwischen 12° und 45° Höhe, dazu Sterne im oberen Himmel.
+            float az = atan(ray.z, ray.x);
+            float band = smoothstep(0.2, 0.34, ray.y) * (1.0 - smoothstep(0.46, 0.8, ray.y));
+            float wave = 0.5 + 0.5 * sin(az * 5.0 + ray.y * 9.0) * sin(az * 2.0 - 1.3);
+            c = mix(c, mix(auroraA, auroraB, smoothstep(0.25, 0.85, ray.y + 0.2 * wave)), aurora * band * (0.3 + 0.5 * wave));
+            vec3 q = floor(ray * 170.0);
+            float h = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+            c += step(0.9972, h) * smoothstep(0.3, 0.6, ray.y) * 0.85;
+          }
           gl_FragColor = vec4(c, 1.0);
           #include <colorspace_fragment>
         }`,
@@ -154,7 +168,7 @@ export function buildBackdrop(look: Look) {
     land.tube(x, trunk / 2, z, 0.3, 0.2, trunk + 0.4, bark);
     const turn = random() * 7,
       lobes = 5;
-    if (i % 4 === 3) {
+    if (i % 4 === 3 || look.scenery === "harbor") {
       // Schlanke Form: drei Polster übereinander.
       for (const [y, r] of [[0.75, 0.95], [1.75, 0.8], [2.6, 0.52]] as const) land.add(x, base + y * size, z, r * size, r * size * 0.82, r * size, paint);
     } else {

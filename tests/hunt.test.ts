@@ -85,7 +85,7 @@ test("Phasen: Setup, 8 s Vorsprung, Jagd, Auflösung und Endstand; Revanche-Rege
   assert.equal(s.game.leavable(), true);
   s.host({ type: "seconds", seconds: 120 });
   assert.deepEqual([s.tv().setup.seconds, s.tv().setup.manual], [120, true]);
-  for (const bad of [{ type: "seconds", seconds: 90 }, { type: "arena", arena: "hafen" }, { type: "runner", seat: 9 }, null, 5, {}])
+  for (const bad of [{ type: "seconds", seconds: 90 }, { type: "arena", arena: "wald" }, { type: "runner", seat: 9 }, null, 5, {}])
     s.host(bad);
   assert.equal(s.tv().setup.seconds, 120);
   assert.equal(s.tv().arena, "garten");
@@ -195,12 +195,12 @@ test("Fängerstick: Tempo und Drehrate nach Stickrichtung, Kehrtwende mit fester
     total += ((h.yaw - before + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
   }
   near(total, Math.PI);
-  // Hochlaufen: volle 4,8 m/s in Blickrichtung.
+  // Hochlaufen: volles Fängertempo (f = 1) in Blickrichtung.
   Object.assign(h, { x: 12.5, z: 10.5, yaw: 0 });
   s.stick(2, 0, -1);
   s.game.step();
-  near(h.x - 12.5, 4.8 / 20);
-  near(h.speed, 4.8);
+  near(h.x - 12.5, scale(1).chaser / 20);
+  near(h.speed, scale(1).chaser);
 });
 
 test("Läufer: absoluter Stick, Tempo nach Auslenkung, Stillstand bei veralteter Eingabe, ungültige Werte verworfen", () => {
@@ -436,10 +436,10 @@ test("Fang im letzten Takt zählt vor dem Zeitablauf", () => {
 
 test("Skalierung, Kachelwinkel, Meter, Stufen und Zonen", () => {
   assert.deepEqual([1, 2, 3, 4].map((f) => [scale(f).runner, scale(f).chaser, scale(f).leap]), [
-    [4.1, 4.8, 1.15],
-    [4.5, 4.2, 1.15],
-    [4.8, 3.7, 0.95],
-    [5.0, 3.5, 0.85],
+    [4.3, 4.6, 1.15],
+    [4.5, 4.6, 1.25],
+    [4.6, 4.7, 1.1],
+    [4.5, 4.5, 0.9],
   ]);
   const h = (f: number) => Math.round((layout(f).hfov * 1800) / Math.PI) / 10;
   assert.deepEqual([1, 2, 3, 4].map(h), [85.6, 65.7, 85.6, 85.6]);

@@ -16,7 +16,7 @@ import {
   type Chaser,
   type HuntHostView,
 } from "../../shared/hunt.ts";
-import { Glyph, Plan } from "./Plan.tsx";
+import { Glyph, Plan, slideArrows, tileClass } from "./Plan.tsx";
 
 const reach = 8;
 
@@ -30,6 +30,7 @@ function Dial({ game, me }: { game: HuntHostView; me: Chaser }) {
     for (let col = Math.max(0, Math.floor(me.x - reach)); col < Math.min(width, me.x + reach); col++) {
       const t = tile(g, col, row);
       const wall = t === "o" ? "hu-rock" : t === "G" ? "hu-gate" : "hu-wall";
+      const floor = tileClass(g, col, row);
       cells.push(
         <rect
           key={col + ":" + row}
@@ -37,7 +38,7 @@ function Dial({ game, me }: { game: HuntHostView; me: Chaser }) {
           y={row}
           width={1.02}
           height={1.02}
-          className={solid(col, row) ? wall : "hu-floor " + zoneOf(col, row)}
+          className={solid(col, row) ? wall : floor.startsWith("hu-floor") ? floor : "hu-floor " + zoneOf(col, row)}
         />,
       );
     }
@@ -55,9 +56,10 @@ function Dial({ game, me }: { game: HuntHostView; me: Chaser }) {
       {/* Blickrichtung zeigt im Bild nach oben. */}
       <g transform={`rotate(${-90 - (me.yaw * 180) / Math.PI}) translate(${-me.x} ${-me.z})`}>
         <g clipPath={`url(#${id}-disc)`}>
-          <g opacity={0.3}>{cells}</g>
+          <g opacity={0.3}>{cells}{slideArrows(g)}</g>
           <g clipPath={`url(#${id})`}>
             {cells}
+            {slideArrows(g)}
             {game.star.state === "on" && <Glyph mark="★" x={star.x} y={star.z} size={2} className="hu-radar-star" />}
             {runner && (
               <g transform={`translate(${runner.x} ${runner.z})`} fill={runnerLook.color} className="hu-radar-runner">

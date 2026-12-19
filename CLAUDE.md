@@ -43,6 +43,11 @@ Commit-Messages auf Deutsch.
   Aussehen: `looks.ts` hält Licht und Farben je Arena, `Walls.ts`, `portals.ts` und `Backdrop.ts` bauen daraus die Welt aus dem
   Raster. Nichts darf unter 2,6 m mehr als 8 cm (`proud`) in den Weg ragen. Wegen ACES tragen Böden, Rollenfarben und Effekte
   `toneMapped: false`, sonst verblassen sie.
+  Drei Arenen (`garten`, `moor`, `hafen`): Kachelwirkungen stehen in `shared/hunt.ts` (`ground`, `paceAt`, `slides`, `solidFor(g, open, riding)` für Figuren,
+  `opaque` für Sicht, Kamera, Boden und Verdeckung; Rutschen sind einsehbar), Aussehen je Arena in `looks.ts`, Boden-Overlays, Nebel und Rutsch-Torbögen in
+  `tiles.ts`. Eine neue Arena braucht: Raster in `huntMaps.ts` (Test `hunt-maps.test.ts`), Look in `looks.ts`, Wahrzeichen in `Landmarks.ts`,
+  `arenaTempo` und eine Messreihe mit `tests/hunt-sim.test.ts`. Rotation und Serien: `Hunt.rounds/preview()` über `planRound` aus `heistRotation.ts`;
+  Befehle `rotation`, `next`, `end`. Browserprüfung: `node scripts/hunt-browser.mjs` (Prüfhaken `window.__probeEnabled` in `scene.ts`).
 - `src/client/hunt/models.ts` (Baukasten `kit()`) nutzen alle 3D-Szenen des Projekts, nicht nur die Lampionjagd.
 - `src/client/main.tsx`: ein globaler Socket, `App` routet anhand von `view.role` und dem aktiven Spielfeld
   auf Bildschirm- oder Controllerkomponente; enthält auch Host-Lobby und Spielauswahl.

@@ -17,6 +17,7 @@ import {
   eventTicks,
   finalSeconds,
   grid,
+  ground,
   here,
   hintSeconds,
   leap,
@@ -25,6 +26,7 @@ import {
   maxPlayers,
   meters,
   opaque,
+  paceAt,
   replayTicks,
   resultTicks,
   returnShield,
@@ -33,6 +35,8 @@ import {
   runnerRules,
   scale,
   sees,
+  slideOn,
+  slideStart,
   solidFor,
   staleTicks,
   star,
@@ -43,15 +47,18 @@ import {
   type HuntArena,
   type HuntEvent,
   type HuntGrid,
+  type HuntNext,
   type HuntPhase,
   type HuntView,
   type Outcome,
   type Pose,
+  type Slide,
   type Solid,
   type StarState,
   type Zone,
 } from "../shared/hunt.ts";
 import { move, turn } from "./mansionPhysics.ts";
+import { planRound } from "./heistRotation.ts";
 import { projectChaser, projectHost, projectRunner, projectWatch, type Secret } from "./huntView.ts";
 import { cryptoRng, type Rng } from "./tavern/rng.ts";
 
@@ -81,6 +88,7 @@ type ChaserState = {
   cool: number; // Restticks bis zum nächsten „HIER!“
   shield: number; // Restticks, in denen ein Rückkehrer nicht fängt
   meters?: number;
+  slide?: Slide; // gleitet gerade auf dieser Rutsche
   stick: Stick;
 };
 
@@ -90,6 +98,7 @@ export type HuntOptions = {
   seconds?: number;
   manual?: boolean; // Dauer vom Host gewählt
   hints?: boolean; // Zonen-Hinweise im Endspurt (Vorgabe an)
+  rotation?: boolean; // jede Person wird einmal Läufer (Vorgabe: an, sobald jemand zuschaut)
   rng?: Rng;
   timer?: boolean; // false: kein eigener Takt (Tests rufen step() selbst auf)
 };
@@ -135,17 +144,19 @@ export class Hunt {
   grid: HuntGrid = grid("garten");
   phase: HuntPhase = "setup";
   round = 1;
-  readonly rounds = 1; // Rotation: Meilenstein 3
+  // Alle Spieler der Serie (Besetzung und Zuschauer) mit Serienpunkten; `members` ist die Besetzung der Runde.
   readonly pool = new Map<number, Member>();
   members: Member[];
+  runners: number[] = []; // bisherige Läufer der Serie, in Reihenfolge
+  readonly idle = new Map<number, number>(); // Runden in Folge als Zuschauer
   readonly gain = new Map<number, number>();
-  setup: { runner: number; random: boolean; seconds: number; manual: boolean; hints: boolean };
+  setup: { runner: number; random: boolean; seconds: number; manual: boolean; rotation: boolean; hints: boolean };
   runner: number;
   tick = 0;
   left = 0;
   elapsed = 0; // Takte seit Beginn der Jagd
   chasers: ChaserState[] = [];
-  seen?: { x: number; z: number; yaw: number; speed: number; by: number[] }; // nur in Takten mit Sicht gesetzt
+  seen?: { x: number; z: number; yaw: number; speed: number; pose: "run" | "slide"; by: number[] }; // nur in Takten mit Sicht gesetzt
   events: HuntEvent[] = [];
   banner?: { text: string; ticks: number };
   star: StarState = { state: "none", left: 0 };
@@ -168,6 +179,7 @@ export class Hunt {
   private readonly directory?: () => Person[];
   private walk: Solid = solidFor(grid("garten"), false);
   private light: Solid = opaque(grid("garten"), false);
+  private rides = new Map<Slide, Solid>(); // je Rutsche: Wer auf ihr gleitet, sieht sie als frei
   #secret?: Secret;
 
   constructor(
@@ -193,17 +205,39 @@ export class Hunt {
     if (options.arena && mapKeys.includes(options.arena)) this.arena = options.arena;
     this.runner = this.members.some((m) => m.seat === options.runner) ? options.runner! : this.members[0].seat;
     const manual = options.manual === true && (durations as readonly unknown[]).includes(options.seconds);
+    const rotation = options.rotation ?? watchers.length > 0;
     this.setup = {
       runner: this.runner,
       random: false,
-      seconds: manual ? options.seconds! : defaultSeconds(false),
+      seconds: manual ? options.seconds! : defaultSeconds(rotation),
       manual,
+      rotation,
       hints: options.hints !== false,
     };
     this.prepare();
   }
 
   // --- Öffentliche Hilfen ------------------------------------------------------------------
+  // Runden der Serie: bei Rotation hat jede online erreichbare Person einmal den Lampion.
+  get rounds() {
+    if (!this.setup.rotation) return 1;
+    const pending = [...this.pool.keys()].filter((s) => this.online(s) && !this.runners.includes(s)).length;
+    return Math.max(this.round, this.runners.length + pending);
+  }
+  // Vorschau der nächsten Runde (nur bei Rotation, nach dem Fang oder Zeitablauf und solange noch jemand nicht Läufer war).
+  preview(): HuntNext | undefined {
+    if (!this.setup.rotation || this.phase !== "result") return undefined;
+    this.sync();
+    const plan = planRound({
+      pool: [...this.pool.keys()],
+      online: this.online,
+      cast: this.members.map((m) => m.seat),
+      thieves: this.runners,
+      idle: (seat) => this.idle.get(seat) ?? 0,
+      max: maxPlayers,
+    });
+    return plan && { round: this.round + 1, runner: plan.thief, cast: plan.cast, watchers: plan.watchers };
+  }
   get watchers() {
     return [...this.pool.values()]
       .filter((m) => !this.members.includes(m) && this.online(m.seat))
@@ -309,6 +343,7 @@ export class Hunt {
   private gates(open: boolean) {
     this.walk = solidFor(this.grid, open);
     this.light = opaque(this.grid, open);
+    this.rides = new Map(this.grid.slides.map((s) => [s, solidFor(this.grid, open, s)]));
   }
 
   // --- Eingaben -------------------------------------------------------------------------------
@@ -347,6 +382,10 @@ export class Hunt {
         this.setup.runner = this.runner = c.seat as number;
         this.setup.random = false;
       } else if (c.type === "random") this.setup.random = true;
+      else if (c.type === "rotation" && typeof c.on === "boolean") {
+        this.setup.rotation = c.on;
+        if (!this.setup.manual) this.setup.seconds = defaultSeconds(c.on);
+      }
       else if (c.type === "arena" && (mapKeys as unknown[]).includes(c.arena)) this.arena = c.arena as HuntArena;
       else if (c.type === "seconds" && (durations as readonly unknown[]).includes(c.seconds)) {
         this.setup.seconds = c.seconds as number;
@@ -358,6 +397,16 @@ export class Hunt {
       else return;
       this.prepare();
       this.notify();
+      return;
+    }
+    // Nach der Auflösung wartet die Serie auf den Host: nächste Runde oder Schluss.
+    if (this.phase === "result" && this.ready) {
+      if (c.type === "next") this.nextRound();
+      else if (c.type === "end") {
+        this.phase = "finished";
+        this.dispose();
+        this.notify();
+      }
       return;
     }
     // Abbruch: kein eigener Frame, der nächste Takt zeigt die Auflösung.
@@ -385,8 +434,32 @@ export class Hunt {
     if (this.setup.random) this.runner = this.members[this.rng.int(this.members.length)].seat;
     this.setup.runner = this.runner;
     this.setup.random = false;
+    this.runners = [this.runner];
+    this.round = 1;
+    this.startRound();
+  }
+
+  // Nächste Runde bei Rotation: neuer Läufer, ggf. neue Besetzung, gleiche Serie und gleiche ID.
+  private nextRound() {
+    const plan = this.preview();
+    if (!plan) {
+      this.phase = "finished";
+      this.dispose();
+      this.notify();
+      return;
+    }
+    this.round = plan.round;
+    this.runner = this.setup.runner = plan.runner;
+    this.setup.random = false;
+    this.members = plan.cast.map((seat) => this.pool.get(seat)!);
+    this.runners.push(plan.runner);
+    this.startRound();
+  }
+
+  private startRound() {
     this.phase = "brief";
     this.prepare();
+    for (const m of this.pool.values()) this.idle.set(m.seat, this.members.includes(m) ? 0 : (this.idle.get(m.seat) ?? 0) + 1);
     this.left = briefTicks;
     this.star = { state: "none", left: this.half };
     // Genau ein Zufallswurf für den Startplatz, danach braucht die Runde keinen Zufall mehr (Spec 2.6.7).
@@ -449,7 +522,7 @@ export class Hunt {
         this.notify();
       } else if (--this.settleLeft <= 0) {
         this.ready = true;
-        this.phase = "finished"; // ohne Rotation ist die Serie nach einer Runde zu Ende
+        if (!this.preview()) this.phase = "finished"; // ohne Rotation (oder wenn alle dran waren) ist die Serie zu Ende
         this.dispose();
         this.notify();
       } else if (before) this.notify();
@@ -553,7 +626,7 @@ export class Hunt {
   private repel() {
     const s = this.#secret!;
     for (const h of this.chasers) {
-      if (!this.touching(h)) continue;
+      if (h.slide || !this.touching(h)) continue;
       const d = Math.hypot(h.x - s.x, h.z - s.z);
       const ux = d > 1e-6 ? (h.x - s.x) / d : -Math.cos(h.yaw),
         uz = d > 1e-6 ? (h.z - s.z) / d : -Math.sin(h.yaw);
@@ -602,14 +675,40 @@ export class Hunt {
     s.pz = s.z;
     s.wall = false;
     s.speed = 0;
+    if (!s.slide) this.mount(s);
+    if (s.slide) {
+      s.yaw = Math.atan2(s.slide.dr, s.slide.dc);
+      this.glide(s);
+      return;
+    }
     if (this.tick - s.stick.at > staleTicks) return;
     const { x, y } = s.stick;
     const m = Math.hypot(x, y);
     const k = throttle(m, runnerRules.dead, runnerRules.full);
     if (k <= 0) return;
     s.yaw = Math.atan2(y, x);
-    const v = (scale(this.chasers.length).runner * (this.star.state === "held" ? star.speed : 1) * k) / tps;
+    const pace = paceAt(this.grid, s.x, s.z);
+    const v = (scale(this.chasers.length, this.arena).runner * (this.star.state === "held" ? star.speed : 1) * k * pace) / tps;
     this.walkBy(s, (x / m) * v, (y / m) * v);
+  }
+
+  // Wer auf der Anfangskachel einer Rutsche steht, gleitet los (Spec 1.4). Das gilt für beide Rollen.
+  private mount(p: { x: number; z: number; slide?: Slide }) {
+    p.slide = slideStart(this.grid, p.x, p.z);
+  }
+  // Ein Takt Gleiten: 6,5 m/s in Pfeilrichtung, seitlich zur Mitte gezogen, der Stick wirkt nicht. Verlässt die Mitte
+  // der Figur die drei Kacheln, endet die Fahrt.
+  private glide(p: Track & { speed: number; slide?: Slide }) {
+    const s = p.slide!;
+    const a = s.cells[0];
+    if (s.dc) p.z = a.row + 0.5;
+    else p.x = a.col + 0.5;
+    const v = ground.slide / tps;
+    const to = move(p.x, p.z, s.dc * v, s.dr * v, body, this.rides.get(s) ?? this.walk);
+    p.speed = Math.hypot(to.x - p.x, to.z - p.z) * tps;
+    p.x = to.x;
+    p.z = to.z;
+    if (!slideOn(s, p.x, p.z)) p.slide = undefined;
   }
 
   // Bewegt eine Figur, merkt Wandkontakt und das tatsächliche Tempo.
@@ -640,6 +739,19 @@ export class Hunt {
     }
     const harmless = h.shield > 0;
     if (harmless) h.shield--;
+    // Rutsche: kein Absprung, der Stick wirkt nicht. Ein laufender Sprung geht in die Fahrt über.
+    if (!h.slide) this.mount(h);
+    if (h.slide) {
+      h.pose = "slide";
+      h.left = 0;
+      h.buffered = false;
+      h.side = 0;
+      h.yaw = Math.atan2(h.slide.dr, h.slide.dc);
+      this.glide(h);
+      if (!h.slide) h.pose = "run";
+      if (!harmless) h.reach = touch;
+      return;
+    }
     if (h.pose === "recover" && want && h.left <= leap.buffer) h.buffered = true;
     if (h.pose === "run" && (want || h.buffered)) {
       h.pose = "leap";
@@ -650,7 +762,7 @@ export class Hunt {
     }
     if (h.pose === "leap") {
       this.fly(h);
-      if (!harmless) h.reach = scale(this.chasers.length).leap;
+      if (!harmless) h.reach = scale(this.chasers.length, this.arena).leap;
       return;
     }
     if (h.pose === "stun") {
@@ -664,7 +776,7 @@ export class Hunt {
     h.side = d.uturn ? h.side || (d.theta < 0 ? -1 : 1) : 0;
     const rate = d.turn * (tired ? leap.recoverTurn : 1);
     h.yaw = turn(h.yaw, h.yaw + (h.side || Math.sign(d.theta)) * rate, rate);
-    const v = (scale(this.chasers.length).chaser * d.speed * (tired ? leap.recoverSpeed : 1)) / tps;
+    const v = (scale(this.chasers.length, this.arena).chaser * d.speed * (tired ? leap.recoverSpeed : 1) * paceAt(this.grid, h.x, h.z)) / tps;
     if (v > 0) this.walkBy(h, Math.cos(h.yaw) * v, Math.sin(h.yaw) * v);
     if (tired) {
       if (--h.left <= 0) this.rise(h);
@@ -692,7 +804,8 @@ export class Hunt {
 
   // 5. Fänger untereinander: Laufende schieben sich weich auseinander, ein Springer prallt ab (Spec 1.6).
   private separate() {
-    const up = this.chasers.filter((h) => this.online(h.seat));
+    // Wer rutscht, gleitet durch alle hindurch.
+    const up = this.chasers.filter((h) => this.online(h.seat) && !h.slide);
     for (let i = 0; i < up.length; i++)
       for (let j = i + 1; j < up.length; j++) {
         const a = up[i],
@@ -745,7 +858,7 @@ export class Hunt {
     const spot = (h: ChaserState) => ({ x: round3(h.x), z: round3(h.z), yaw: round3(h.yaw) });
     const up = this.chasers.filter((h) => this.online(h.seat));
     const by = up.filter((h) => sees(spot(h), p, this.chasers.length, this.light)).map((h) => h.seat);
-    this.seen = by.length ? { ...p, yaw: s.yaw, speed: s.speed, by } : undefined;
+    this.seen = by.length ? { ...p, yaw: s.yaw, speed: s.speed, pose: s.slide ? "slide" : "run", by } : undefined;
     for (const h of this.chasers)
       if (!up.includes(h)) h.meters = undefined;
       else if (this.elapsed % distEvery === 0) h.meters = meters(Math.hypot(round3(h.x) - p.x, round3(h.z) - p.z));

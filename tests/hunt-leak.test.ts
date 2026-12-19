@@ -21,7 +21,7 @@ import { seeded } from "../src/server/tavern/rng.ts";
 
 // Whitelists: Ein neues Feld muss hier bewusst eingetragen werden. Zahl der Ebenen und Namen sind Teil des Beweises.
 const base = {
-  id: 1, arena: 1, phase: 1, round: 1, rounds: 1, tick: 1, seconds: 1, paused: 1, waited: 1, outcome: 1, caught: 1, next: 1, role: 1,
+  id: 1, arena: 1, phase: 1, round: 1, rounds: 1, tick: 1, seconds: 1, paused: 1, waited: 1, outcome: 1, caught: 1, next: { round: 1, runner: 1, cast: 1, watchers: 1 }, role: 1,
   members: { seat: 1, name: 1, character: 1, runner: 1, points: 1 },
   star: { state: 1, left: 1 },
 };
@@ -78,6 +78,7 @@ function simulate({ f, team, prey, still, hints, star }: Run, look: (s: { game: 
   const count = { frames: 0 };
   const game = new Hunt(people.slice(0, f + 1), () => count.frames++, (s) => !offline.has(s), {
     runner: 1, timer: false, rng: seeded(prey), seconds: 120, manual: true, hints,
+    rotation: false, // Einzelrunde: Die Serien-Vorschau prüft hunt-m3.test.ts
   }, [f + 2], () => people);
   game.command(0, game.id, 1, { type: "begin" });
   const hunt = seeded(team),
@@ -251,7 +252,7 @@ test("Host: Stern, Ruf und Ansagen sind ohne Sicht, Kontakt und Aufnahme bytegle
 test("M2-Felder: Zone nur im Zonen-Hinweis, Ruf nennt die eigene Zone, Zeitlupe erst nach dem Fang und nur am Host", () => {
   const count = { zone: 0, hier: 0, abprall: 0, held: 0, replay: 0 };
   for (const f of [1, 2, 3])
-    for (const prey of [2, 11, 17, 23]) {
+    for (const prey of [2, 11, 17, 23, 29, 31, 37, 41]) {
       let last = 0;
       const game = simulate({ f, team: prey * 3, prey, star: true }, ({ game }) => {
         const host = wire(game.view(0)) as HuntHostView;

@@ -12,6 +12,7 @@ import {
   type HuntReplay,
   type HuntRunnerView,
   type HuntWatchView,
+  type Slide,
 } from "../shared/hunt.ts";
 import type { Hunt } from "./hunt.ts";
 
@@ -24,6 +25,7 @@ export type Secret = {
   pz: number;
   wall: boolean; // hat in diesem Takt eine Wand berührt
   stick: { x: number; y: number; at: number };
+  slide?: Slide; // gleitet gerade auf dieser Rutsche
   route: { x: number; z: number }[]; // Weg der Runde, erst ab "result" öffentlich
   trail: HuntReplay; // letzte 24 Takte aller Figuren für die Zeitlupe, erst ab "result" und nur am Host
 };
@@ -49,6 +51,7 @@ function base(game: Hunt): HuntBase {
     star: { state: game.star.state, left: game.star.left },
     outcome: game.outcome,
     caught: game.caught,
+    next: game.preview(),
   };
 }
 
@@ -74,7 +77,7 @@ function facts(game: Hunt): HuntPublic {
       random: game.setup.random,
       seconds: game.setup.seconds,
       manual: game.setup.manual,
-      rotation: false, // Rotation: Meilenstein 3
+      rotation: game.setup.rotation,
       hints: game.setup.hints,
     },
     board: game.board(),
@@ -94,7 +97,7 @@ export function projectHost(game: Hunt): HuntHostView {
     role: "host",
     runner:
       s && by.length
-        ? { x: round3(s.x), z: round3(s.z), yaw: round3(s.yaw), speed: round3(s.speed), pose: "run", by }
+        ? { x: round3(s.x), z: round3(s.z), yaw: round3(s.yaw), speed: round3(s.speed), pose: s.pose, by }
         : undefined,
     meters: chase
       ? game.chasers.flatMap((h) =>

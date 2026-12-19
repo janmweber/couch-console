@@ -63,7 +63,8 @@ export function trail() {
     puffs: Bit[] = [];
   const warm = new T.Color("#ffc04d"),
     bright = new T.Color("#fff6d8"),
-    dusty = new T.Color("#cdb79c");
+    dusty = new T.Color("#cdb79c"),
+    spray = new T.Color("#d8f3ff");
   let due = 0,
     dueDust = 0;
   const right = new T.Vector3(),
@@ -74,7 +75,7 @@ export function trail() {
       sparks.length = puffs.length = 0;
       g.setDrawRange(0, 0);
     },
-    update(dt: number, on: { sparks: boolean; star: boolean; dust: boolean }) {
+    update(dt: number, on: { sparks: boolean; star: boolean; dust: boolean; wet?: boolean }) {
       due = on.sparks ? Math.min(3, due + dt * (on.star ? 75 : 45)) : 0;
       for (; due >= 1; due--) {
         if (sparks.length >= sparkMax) sparks.shift();
@@ -89,7 +90,7 @@ export function trail() {
         if (puffs.length >= puffMax) puffs.shift();
         puffs.push({
           x: spread(0.25), y: 0.1, z: -0.1 - Math.random() * 0.2, vx: spread(0.3), vy: 0.35, vz: -0.4,
-          age: 0, life: 0.4, size: 0.12 + Math.random() * 0.06, color: dusty, alpha: 0.5, fall: 0,
+          age: 0, life: 0.4, size: 0.12 + Math.random() * 0.06, color: on.wet ? spray : dusty, alpha: on.wet ? 0.7 : 0.5, fall: 0,
         });
       }
       for (const list of [sparks, puffs])

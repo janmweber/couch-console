@@ -62,7 +62,7 @@ Zum Test am Rechner den Beitrittslink in einem zweiten Fenster im Querformat öf
 
 Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die übrigen zu. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Ohne WebGL erscheint statt der 3D-Ansicht ein einfacher Radar. Die Handys brauchen keine 3D-Unterstützung und werden am besten quer gehalten.
 
-1. Am Laptop **Lampionjagd** wählen. Auf der Startkarte legt ihr fest, wer davonläuft (oder **Zufall**), wer bei mehr als fünf Personen mitspielt und ob die Jagd 2:00 oder 2:30 Minuten dauert und ob es im Endspurt Zonen-Hinweise gibt. Gespielt wird im **Lampion-Garten**.
+1. Am Laptop **Lampionjagd** wählen. Auf der Startkarte legt ihr fest, wer davonläuft (oder **Zufall**), wer bei mehr als fünf Personen mitspielt und ob die Jagd 2:00 oder 2:30 Minuten dauert, ob es im Endspurt Zonen-Hinweise gibt und ob die **Rollen-Rotation** läuft. Die Arena wählt ihr mit der Kartenvorschau: **Lampion-Garten**, **Moor- & Brückenpark** oder **Winter-Hafen**.
 2. **Jagd beginnen** gibt dem Läufer acht Sekunden Vorsprung. Die Fänger warten so lange im Pavillon hinter geschlossenen Gattern. Der Läufer trägt Lampion, Krone und goldenen Umhang. Nur er sieht eine Karte, und zwar auf seinem Handy: mit der eigenen Position, allen Fängern und ihren Blickfeldern. Oben ist Norden. **Abblenden** verdunkelt die Karte gegen neugierige Nachbarn.
 3. Die Fänger tragen Kappe und Umhang in ihrer Farbe mit eigenem Symbol. Jeder schaut am Fernseher auf seine Kachel. Links auf dem Handy sitzt der Stick: hoch laufen, seitlich lenken, zurück für eine schnelle Kehrtwende.
 4. Eine Karte haben die Fänger nicht. Ihnen helfen die Farben an Boden, Wandstreifen und Wegweisern (Rot, Gelb, Grün, Blau und Mitte), die vier Wahrzeichen und die Meterzahl. Diese sagt, wie weit der Läufer weg ist, aber nie, wo er steckt. Ruft euch zu, was ihr seht!
@@ -72,13 +72,17 @@ Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die �
 8. Die letzten 30 Sekunden sind der **Endspurt** mit schnellerer Musik. Bei 30, 20 und 10 Sekunden zeigt der Fernseher kurz die Zone des Läufers. Im Spiel eins gegen eins läutet zusätzlich vorher alle 15 Sekunden die Zonen-Glocke. Das Handy des Läufers warnt jeweils drei Sekunden vorher.
 9. Ein Fang läuft noch einmal in Zeitlupe, danach zeigt der Fernseher den ganzen Weg des Läufers. Läuft die Zeit ab, ist er entkommen. Punkte: 3 für jeden Fänger bei einem Fang und 2 extra für den, der ihn erwischt hat. Der Läufer bekommt 1 Punkt je volle 20 Sekunden, 1 für den Stern und 3 extra fürs Entkommen. **Revanche mit neuem Läufer** schlägt die nächste Person vor.
 
-Je mehr Fänger mitspielen, desto schneller läuft der Läufer und desto langsamer sind die Fänger. Trennt sich ein Fänger, bleibt seine Figur stehen und die Jagd geht weiter. Fehlt der Läufer oder der Fernseher, pausiert die Runde. Der Gastgeber kann sie dann auch abbrechen, ohne Punkte.
+**Arenen und Spezialfelder.** Im **Moor- & Brückenpark** (Dämmerung mit Bodennebel) bremst **Schlamm und Wasser** beide Rollen auf 65 % des Tempos, **Turbo-Streifen** beschleunigen sie auf 135 %. Der Hechtsprung bleibt davon unberührt. Im **Winter-Hafen** (Schnee und Polarlicht) führen vier **Einbahn-Rutschen** hinter einem Torbogen durch eine enge Gasse: Wer hineingeht, rutscht drei Felder mit 6,5 m/s bis zum Ende, kann dabei nicht lenken und nicht springen und nicht mehr zurück. Fänger rutschen durcheinander hindurch, ohne abzuprallen. Betreten lässt sich nur der Anfang der Rutsche; die Gasse dahinter ist von der Seite oder vom Ende her gesperrt.
+
+**Rotation und Zuschauer.** Spielen mehr als fünf Personen mit, ist die Rotation Standard: Jede Person läuft einmal davon, die Punkte laufen über die Serie weiter, und wartende Zuschauer rücken zuerst in die nächste Runde. Nach jeder Runde zeigt der Fernseher den Zwischenstand und, wer als Nächstes läuft (**Nächste Runde**, oder **Serie beenden**); die Handys sagen vorher schon, welche Rolle sie in Runde N haben. Am Ende der Serie gibt es **Neue Serie** mit gleicher Arena. Ohne Rotation bleibt es bei einer einzelnen Runde mit **Revanche**.
+
+Je mehr Fänger mitspielen, desto kleiner ist der Sprungradius der Fänger; Läufer und Fänger sind etwa gleich schnell (zwischen 4,3 und 4,7 m/s), im Moor laufen die Fänger etwas langsamer. Die Werte stammen aus einer Simulation mit Bots (`tests/hunt-sim.test.ts`, Ergebnisse in der Spezifikation). Trennt sich ein Fänger, bleibt seine Figur stehen und die Jagd geht weiter. Fehlt der Läufer oder der Fernseher, pausiert die Runde. Der Gastgeber kann sie dann auch abbrechen, ohne Punkte.
 
 Der Server rechnet mit 20 festen Schritten pro Sekunde und sendet jeder Rolle eine eigene Ansicht. Die Handys der Fänger und Zuschauer erhalten die Position des Läufers nie. Der Fernseher erhält sie nur, solange ihn mindestens eine Fängerfigur wirklich sehen kann, und zeigt ihn auch dann nur in deren Kachel. An Wandkanten wird die Figur genau dort abgeschnitten, wo der Fänger sie nicht mehr sehen könnte.
 
 Musik und Klänge kommen nur aus dem Fernseher und werden im Browser erzeugt. **Ton an/aus** schaltet sie stumm. Verlangt das Betriebssystem reduzierte Bewegung, entfallen Zeitlupe, Funken und Wackeln.
 
-Umgesetzt sind die Meilensteine 1 und 2 der Spezifikation `docs/lampionjagd-chase-spec.md`. Weitere Arenen und die Serie mit wechselndem Läufer folgen.
+Umgesetzt sind die Meilensteine 1 bis 3 der Spezifikation `docs/lampionjagd-chase-spec.md`.
 
 ## Quizduell
 
@@ -217,6 +221,19 @@ In der Cloud mit Node.js 24 bestanden:
 - Schätzspieltests für Gleichstand, leere Runden, ungültige und doppelte Eingaben, verdeckte Tipps und Wertung. Zwei simulierte Handys spielten in Chromium alle fünf Runden mit Neuladen nach der Abgabe, Endstand und Start einer Revanche.
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
+
+### Abnahme der Lampionjagd (Meilenstein 3)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `npm test` bestanden (350 Tests, 348 bestanden, 0 fehlgeschlagen, 2 übersprungen: die Regel „Wege mindestens zwei Kacheln breit“ gilt nur für den Garten, Moor und Hafen haben bewusst enge Gassen). Neu: Kartenregeln für alle drei Arenen und die Spezialfelder (`hunt-maps`), Kachelwirkungen, Einbahn-Rutschen und Rotation mit 6 bis 8 Personen (`hunt-m3`), Rotation und Revanche über Socket.IO (`hunt-socket`) und die Bot-Balance-Simulation `tests/hunt-sim.test.ts` (60 Seeds × 3 Arenen × 1 bis 4 Fänger). Ihre Fangquoten stehen in der Spezifikation (Kapitel 1.5). Im Hafen liegen sie bei drei und vier Fängern mit 28 bis 30 % am unteren Rand des Ziels von 30 bis 70 %.
+- `node scripts/hunt-browser.mjs` in Chrome headless (Software-WebGL, TV 1280 × 720, sechs Handys 844 × 390, Bedienung über die Oberfläche): alle drei Arenen mit vier Fängern, den Hafen zusätzlich mit zwei Fängern, Kartenwechsel im Setup, zwei Runden mit Rotation (Läufer wechselt, Vorschau, „Nächste Runde“, „Serie beenden“, „Neue Serie“). Alle Prüfungen bestanden, keine Konsolenfehler.
+- Pixelvergleich der Verdeckung (Prüfhaken in `scene.ts`): In allen vier Läufen war die Kachel mit einem vollständig hinter Mauerwerk stehenden Läufer samt Lampion, Stern und Funken pixelgleich zur Kachel ohne Läufer. Die Kontrollbilder mit frei stehendem Läufer unterschieden sich. Die Prüfung nutzt je eine Lage je Lauf, nicht die Fuzz-Menge früherer Meilensteine.
+- Speicherfreigabe: fünf aufgebaute 3D-Szenen, fünf abgebaut, nach der Rückkehr zur Spielauswahl 0 Geometrien und 0 Texturen, kein WebGL-Kontext mehr offen.
+- Bildkosten pro Frame mit vier Kacheln: 68 Draw-Calls (Garten), 69 (Hafen) und 71 (Moor) bei 154 000 bis 169 000 Dreiecken. Die Renderzeit selbst ließ sich nur mit Software-WebGL messen (rund 2 ms je Durchgang, in allen Arenen gleich) und sagt über eine echte Grafikkarte nichts aus.
+- Ansichten angesehen: Setup mit Kartenwahl und Rotation, alle drei Arenen am TV in 1, 2 und 4 Kacheln, Handy-Karten von Läufer und Fänger, Ergebniskarte der Serie, Rutschen von vorn und von innen (Standbilder).
+- Zero-Leak: In 12 445 aufgezeichneten Frames an Fänger und Zuschauer kam nie eine Läuferposition, Aufzeichnung oder vorzeitige Route vor.
+- Nicht geprüft: Bildrate auf echter Grafik (nur Software-WebGL), ein echter Fang samt Zeitlupe in Moor und Hafen (die Runden wurden per Abbruch beendet), die Rutsche in einer laufenden Runde mit Figur auf der Rutsche (nur Standbilder), reduzierte Bewegung und verlorener WebGL-Kontext (Code unverändert, in M3 nicht erneut durchlaufen), eine ganze Serie mit echten Personen.
 
 ### Abnahme der Lampionjagd (Grafik des Lampion-Gartens)
 

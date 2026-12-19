@@ -87,7 +87,7 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
   const player = (seat: number) => view.players.find((p) => p.seat === seat);
   const ready = game.members.length >= 2 && game.members.every((m) => player(m.seat)?.online);
   const f = Math.max(1, game.members.length - 1);
-  const s = scale(f);
+  const s = scale(f, game.arena);
   const pool = game.board.map((b) => b.seat);
   return (
     <div className="hu-card">
@@ -162,6 +162,19 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
               </button>
             ))}
           </div>
+          <h2>Rollen-Rotation</h2>
+          <div className="hu-options" role="group" aria-label="Rollen-Rotation">
+            {[true, false].map((on) => (
+              <button key={String(on)} disabled={!online} aria-pressed={game.setup.rotation === on} onClick={() => send({ type: "rotation", on })}>
+                {on ? "An" : "Aus"}
+              </button>
+            ))}
+            <span className="hu-note">
+              {game.setup.rotation
+                ? `Jede Person läuft einmal davon: ${game.rounds} ${game.rounds === 1 ? "Runde" : "Runden"}, die Punkte laufen weiter.`
+                : "Eine einzelne Runde. Danach gibt es eine Revanche mit neuem Läufer."}
+            </span>
+          </div>
           <h2>Zonen-Hinweise im Endspurt</h2>
           <div className="hu-options" role="group" aria-label="Zonen-Hinweise im Endspurt">
             {[true, false].map((on) => (
@@ -207,7 +220,7 @@ function Screen({ game, view, socket, online, send }: ScreenProps) {
           GEFANGEN!
         </div>
       ) : done ? (
-        <Result game={game} view={view} socket={socket} online={online} />
+        <Result game={game} view={view} socket={socket} online={online} send={send} />
       ) : (
         <Hud game={game} />
       )}
@@ -250,14 +263,23 @@ function reason(game: HuntHostView) {
   return "Es gibt keine Punkte.";
 }
 
-function Result({ game, view, socket, online }: Omit<ScreenProps, "send">) {
+function Result({ game, view, socket, online, send }: ScreenProps) {
   const ready = online && game.phase === "finished";
+  const series = online && game.ready && game.phase === "result" && !!game.next;
+  const name = (seat: number) => view.players.find((p) => p.seat === seat)?.name;
   const board = [...game.board].sort((a, b) => b.points - a.points || a.seat - b.seat);
   const runner = game.members.find((m) => m.runner)?.seat;
   return (
     <div className={"hu-result " + game.outcome}>
       <h2>{game.outcome ? outcomeText[game.outcome] : ""}</h2>
       <p>{reason(game)}</p>
+      {game.setup.rotation && (
+        <p className="hu-series">
+          {game.phase === "finished"
+            ? `Serie beendet nach ${game.round} ${game.round === 1 ? "Runde" : "Runden"}`
+            : `Runde ${game.round} von ${game.rounds}`}
+        </p>
+      )}
       <ol>
         {board.map((b) => {
           const p = view.players.find((x) => x.seat === b.seat);
@@ -273,12 +295,30 @@ function Result({ game, view, socket, online }: Omit<ScreenProps, "send">) {
         })}
       </ol>
       <p className="hint">Die Lampionkette zeigt den Weg des Läufers.</p>
-      <button disabled={!ready} onClick={() => socket.emit("start", game.id, "hunt")}>
-        Revanche mit neuem Läufer
-      </button>
-      <button className="hu-leave" disabled={!ready} onClick={() => socket.emit("start", game.id, "lobby")}>
-        Zur Spielauswahl
-      </button>
+      {series && game.next && (
+        <>
+          <p className="hu-next">
+            Runde {game.next.round}: {name(game.next.runner)} läuft davon
+            {game.next.watchers.length > 0 && " · schauen zu: " + game.next.watchers.map(name).join(", ")}
+          </p>
+          <button className="hu-start" onClick={() => send({ type: "next" })}>
+            Nächste Runde
+          </button>
+          <button className="hu-leave" onClick={() => send({ type: "end" })}>
+            Serie beenden
+          </button>
+        </>
+      )}
+      {!series && (
+        <>
+          <button disabled={!ready} onClick={() => socket.emit("start", game.id, "hunt")}>
+            {game.setup.rotation ? "Neue Serie" : "Revanche mit neuem Läufer"}
+          </button>
+          <button className="hu-leave" disabled={!ready} onClick={() => socket.emit("start", game.id, "lobby")}>
+            Zur Spielauswahl
+          </button>
+        </>
+      )}
     </div>
   );
 }

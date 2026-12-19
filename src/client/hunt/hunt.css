@@ -807,6 +807,23 @@
   font-weight: 950;
   color: #ffe9c9;
 }
+.hu-clock .hu-round {
+  display: block;
+  font-size: 0.32em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  opacity: 0.85;
+  text-align: center;
+}
+.hu-result .hu-series,
+.hu-result .hu-next {
+  color: #ffe9c9;
+  font-weight: 800;
+}
+.hu-pad .hu-next,
+.hu-message .hu-next {
+  font-weight: 800;
+}
 .hu-result .hint {
   color: #cbbcd2;
   font-size: 15px;
@@ -839,6 +856,24 @@
 }
 .hunt .hu-floor.mitte {
   fill: #b5a98f;
+}
+/* Kachelwirkungen (Meilenstein 3): Wasser bzw. Schlamm bremst, Turbo beschleunigt, Rutschen sind Einbahnstraßen. */
+.hunt .hu-floor.hu-water {
+  fill: color-mix(in srgb, #3f93b8 70%, var(--zone) 12%);
+}
+.hunt .hu-floor.hu-turbo {
+  fill: #1d3f72;
+  stroke: #7ff0ff;
+  stroke-width: 0.1;
+  paint-order: stroke;
+}
+.hunt .hu-floor.hu-slide {
+  fill: #c9a06a;
+}
+.hu-arrow {
+  fill: #fff3d9;
+  stroke: #7b5233;
+  stroke-width: 0.06;
 }
 .hu-wall {
   fill: #1f2f25;
@@ -945,6 +980,19 @@
 }
 .hu-plan.phone .hu-floor.mitte {
   fill: #494337;
+}
+.hu-plan.phone .hu-floor.hu-water {
+  fill: #12303d;
+}
+.hu-plan.phone .hu-floor.hu-turbo {
+  fill: #0f1f3a;
+  stroke: #2d7a80;
+}
+.hu-plan.phone .hu-floor.hu-slide {
+  fill: #4a3a2a;
+}
+.hu-plan.phone .hu-arrow {
+  opacity: 0.55;
 }
 .hu-plan.phone .hu-wall {
   fill: #07060a;

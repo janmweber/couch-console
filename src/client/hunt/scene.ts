@@ -2,7 +2,7 @@
 // Ein Renderer, eine Szene, eine Canvas; je Fänger ein Viewport mit Scissor. `read` liefert die Host-Ansicht,
 // die Szene hält keinen eigenen Spielzustand.
 import * as T from "three";
-import { angleDiff, finalSeconds, grid, layout, solidFor, type HuntHostView, type Pose } from "../../shared/hunt.ts";
+import { angleDiff, finalSeconds, grid, groundOf, layout, opaque, type HuntHostView, type Pose } from "../../shared/hunt.ts";
 import { release, track } from "../three/dispose.ts";
 import { startLoop, type Frame } from "../three/loop.ts";
 import { buildArena } from "./Arena.ts";
@@ -39,8 +39,9 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
   const fog = applyLook(renderer, scene, look);
 
   const g = grid(first.arena);
-  const shut = solidFor(g, false),
-    open = solidFor(g, true);
+  // Kamerakollision gegen Mauerwerk; Rutschen sind einsehbar und nur für Figuren gesperrt.
+  const shut = opaque(g, false),
+    open = opaque(g, true);
   const world = kit(),
     cast = kit(f <= 2);
   const arena = buildArena(world, g, look);
@@ -52,7 +53,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
     scene.add(fig.root);
     return {
       seat: c.seat, slot: c.slot, fig, x: c.x, z: c.z, yaw: c.yaw, turn: 0, cam: chaserCamera(c),
-      pose: c.pose as Pose, hitAt: -Infinity, dustAt: 0,
+      pose: c.pose as Pose, hitAt: -Infinity, dustAt: 0, splashAt: 0,
     };
   });
   const runner = runnerFigure(cast, character(first.members.find((m) => m.runner)?.seat));
@@ -104,7 +105,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
       c.fig.root.rotation.y = Math.PI / 2 - p.yaw;
       const online = !!s.chasers.find((x) => x.seat === c.seat)?.online;
       // 7,5 m/s gibt es nur im Sprung; die Fängertempi liegen darunter.
-      const pose = !hit && p.speed > 6.5 && p.speed < 8.5 ? "leap" : "run";
+      const pose = !hit && p.speed > 7 && p.speed < 8.5 ? "leap" : "run";
       c.fig.update({ t: clock, dt, speed: hit ? 0 : p.speed, turn: 0, pose, online, moving, cheer: hit && online });
     }
     const me = sample(replay.runner, time);
@@ -134,6 +135,34 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
     runner.face(close);
     renderer.setScissor(0, 0, canvas.width, canvas.height);
     renderer.render(scene, close);
+  }
+
+  // Pixelrechteck der Kachel einer Fängerfigur auf der Canvas (WebGL zählt von unten).
+  function tileBox(c: (typeof chasers)[number]) {
+    const W = canvas.width,
+      H = canvas.height;
+    const bar = Math.max(2, Math.round((gap * W) / Math.max(1, canvas.clientWidth) / 2) * 2);
+    const w = tiles.cols === 1 ? W : Math.floor((W - bar) / 2),
+      h = tiles.rows === 1 ? H : Math.floor((H - bar) / 2);
+    const col = c.slot % tiles.cols,
+      row = Math.floor(c.slot / tiles.cols);
+    return { x: col ? W - w : 0, y: row || tiles.rows === 1 ? 0 : H - h, w, h };
+  }
+  function drawTile(c: (typeof chasers)[number], showRunner: boolean) {
+    const { x, y, w, h } = tileBox(c);
+    const { camera } = c.cam;
+    camera.fov = (tiles.vfov * 180) / Math.PI;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    runner.root.visible = showRunner;
+    if (showRunner) {
+      cover.eye(c.x, c.z);
+      runner.face(camera);
+    }
+    renderer.setViewport(x, y, w, h);
+    renderer.setScissor(x, y, w, h);
+    renderer.render(scene, camera);
   }
 
   function draw({ now, dt, moving }: Frame) {
@@ -193,6 +222,12 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
         c.dustAt = t;
         fx.puff(c.x, c.z, 2, 0.7);
       }
+      // Spritzer im Wasser, Funken auf Turbo und Staub auf der Rutsche; nur ein Wölkchen je 0,12 s.
+      const under = groundOf(g, c.x, c.z);
+      if (live && moving && under !== "floor" && now.speed > 1 && t - c.splashAt > 0.12) {
+        c.splashAt = t;
+        fx.puff(c.x, c.z, under === "slide" ? 2 : 3, under === "turbo" ? 0.5 : 1);
+      }
       const jolt = moving ? Math.max(0, 1 - (t - c.hitAt) / 0.35) : 0;
       if (jolt > 0) c.cam.camera.position.y += 0.14 * jolt * Math.sin((t - c.hitAt) * 55);
     }
@@ -211,7 +246,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
       const turn = fox.shown && dt > 0 ? angleDiff(fox.yaw, before) / dt : 0;
       if (!fox.shown) runner.clear();
       runner.update({
-        t: clock, dt, speed: s.paused ? 0 : seen.speed, turn, pose: seen.pose, online: true, moving,
+        t: clock, dt, speed: s.paused ? 0 : seen.speed, turn, pose: seen.pose, online: true, moving, wet: groundOf(g, fox.x, fox.z) === "water",
         star: s.star.state === "held", final: s.seconds <= finalSeconds,
       });
     }
@@ -257,29 +292,10 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
       renderer.render(scene, top);
       calls = renderer.info.render.calls;
     } else {
-      const bar = Math.max(2, Math.round((gap * W) / Math.max(1, canvas.clientWidth) / 2) * 2);
-      const w = tiles.cols === 1 ? W : Math.floor((W - bar) / 2),
-        h = tiles.rows === 1 ? H : Math.floor((H - bar) / 2);
       fx.zoom(1 / tiles.rows);
       for (const c of chasers) {
-        const col = c.slot % tiles.cols,
-          row = Math.floor(c.slot / tiles.cols);
-        const x = col ? W - w : 0,
-          y = row || tiles.rows === 1 ? 0 : H - h; // WebGL zählt von unten
-        const { camera } = c.cam;
-        camera.fov = (tiles.vfov * 180) / Math.PI;
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        camera.updateMatrixWorld();
         // Zweite und dritte Schicht der Verdeckung: nur Kacheln aus `by`, und dort nur, was die Figur selbst sieht.
-        runner.root.visible = !!seen?.by.includes(c.seat);
-        if (runner.root.visible) {
-          cover.eye(c.x, c.z);
-          runner.face(camera);
-        }
-        renderer.setViewport(x, y, w, h);
-        renderer.setScissor(x, y, w, h);
-        renderer.render(scene, camera);
+        drawTile(c, !!seen?.by.includes(c.seat));
         calls = Math.max(calls, renderer.info.render.calls);
       }
     }
@@ -324,6 +340,58 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
     stop = startLoop(renderer, draw, { ...levels[level], key: read });
   }
   run();
+
+  // Nur für die Browserprüfung (window.__probeEnabled, vom Prüfskript gesetzt): Kachel einer Fängerfigur mit dem Läufer an (x, z) – oder ohne ihn – rendern und
+  // einen Hash der Pixel liefern. Ist der Läufer vollständig verdeckt, müssen beide Hashes gleich sein (Spec 5).
+  if ((window as unknown as { __probeEnabled?: boolean }).__probeEnabled)
+    (window as unknown as { __huntProbe: unknown }).__huntProbe = (
+      seat: number,
+      at: { x: number; z: number } | null,
+      put?: { x: number; z: number; yaw: number; pose?: Pose },
+    ) => {
+      const c = chasers.find((k) => k.seat === seat) ?? chasers[0];
+      stop();
+      runner.clear();
+      // Standbild: die Fängerfigur samt Kamera an einen beliebigen Ort stellen (z. B. vor und in eine Rutsche).
+      if (put) {
+        Object.assign(c, { x: put.x, z: put.z, yaw: put.yaw });
+        c.fig.root.position.set(put.x, 0, put.z);
+        c.fig.root.rotation.y = Math.PI / 2 - put.yaw;
+        for (let i = 0; i < 30; i++) {
+          c.fig.update({ t: i * 0.05, dt: 0.05, speed: 4, turn: 0, pose: put.pose ?? "run", online: true, moving: true });
+          c.cam.update(c, open, 0, 0.05, true);
+        }
+      }
+      if (at) {
+        runner.root.position.set(at.x, 0, at.z);
+        runner.root.rotation.y = Math.PI / 2 - c.yaw;
+        // Funken und Stern mitrendern: alles am Läufer muss die Verdeckung durchlaufen.
+        for (let i = 0; i < 12; i++) runner.update({ t: i * 0.05, dt: 0.05, speed: 4, turn: 0, pose: "run", online: true, moving: true, star: true, final: true });
+      }
+      renderer.setScissorTest(true);
+      drawTile(c, !!at);
+      const { x, y, w, h } = tileBox(c);
+      const gl = renderer.getContext();
+      const px = new Uint8Array(w * h * 4);
+      gl.readPixels(x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let hash = 2166136261;
+      for (let i = 0; i < px.length; i++) hash = Math.imul(hash ^ px[i], 16777619) >>> 0;
+      // Bildzeit aller Kacheln (ohne Läufer), je Probe der Mittelwert über fünf Durchgänge.
+      const t0 = performance.now();
+      for (let i = 0; i < 5; i++) for (const k of chasers) drawTile(k, false);
+      gl.finish();
+      const ms = (performance.now() - t0) / 5;
+      runner.root.visible = false;
+      let image: string | undefined;
+      if (put) {
+        const crop = document.createElement("canvas");
+        crop.width = w;
+        crop.height = h;
+        crop.getContext("2d")!.drawImage(canvas, x, canvas.height - y - h, w, h, 0, 0, w, h);
+        image = crop.toDataURL("image/png");
+      }
+      return { hash, bytes: px.length, image, ms, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    };
 
   return () => {
     stop();

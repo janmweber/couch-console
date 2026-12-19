@@ -127,7 +127,7 @@ export function buildGarlands(k: Kit, g: HuntGrid, look: Look, solid: Solid, por
       const gap = col - from - 1;
       const z = row + 0.5;
       // Auf den Sockeln der Wahrzeichen stehen die Masten an der Ecke, sonst vor dem Bauwerk.
-      const rocky = (c: number) => g.def.landmarks.some((l) => (c === l.col || c === l.col + 1) && row === l.row + 1);
+      const rocky = (c: number) => [...g.def.landmarks, ...(g.def.extras ?? [])].some((l) => (c === l.col || c === l.col + 1) && row === l.row + 1);
       const a = new T.Vector3(from + (rocky(from) ? 0.9 : 0.75), 3.6, rocky(from) ? row + 0.9 : z),
         b = new T.Vector3(col + (rocky(col) ? 0.1 : 0.25), 3.6, rocky(col) ? row + 0.9 : z);
       // Nicht durch einen Torbogen spannen.

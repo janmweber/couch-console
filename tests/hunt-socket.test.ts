@@ -147,3 +147,38 @@ test("Lampionjagd: ab sechs Personen spielen fünf, Rückkehr aus dem Setup, Ein
   await t.waitFor(() => assert(host.view().mansion));
   assert.equal(host.view().hunt, undefined);
 });
+
+test("Lampionjagd: Rotation ist ab sechs Personen Standard, Arena und Rotation überdauern die Revanche", { timeout: 8000 }, async (t) => {
+  const { enter } = await room(t);
+  const host = await enter({ type: "create" }, "host");
+  const code = host.view().code;
+  const ps: Awaited<ReturnType<typeof enter>>[] = [];
+  for (let i = 0; i < 6; i++) ps.push(await enter({ type: "join", code, name: "P" + (i + 1) }, "p" + (i + 1)));
+  host.socket.emit("start", null, "hunt");
+  const game = () => host.view().hunt as HuntHostView;
+  await t.waitFor(() => assert.equal(game()?.members.length, 5));
+  // Mit Zuschauern: Rotation an, kürzere Runden, sechs Runden in der Serie.
+  assert.equal(game().setup.rotation, true);
+  assert.equal(game().setup.seconds, 120);
+  assert.equal(game().rounds, 6);
+  assert.equal(game().arena, "garten");
+  // Nur der Host wählt Arena und Rotation; eine unbekannte Arena wird ignoriert.
+  ps[0].socket.emit("hunt", game().id, 1, { type: "arena", arena: "hafen" });
+  host.socket.emit("hunt", game().id, 1, { type: "arena", arena: "wald" } as never);
+  host.socket.emit("hunt", game().id, 1, { type: "arena", arena: "hafen" });
+  await t.waitFor(() => assert.equal(game().arena, "hafen"));
+  host.socket.emit("hunt", game().id, 1, { type: "rotation", on: false });
+  await t.waitFor(() => assert.equal(game().setup.rotation, false));
+  assert.equal(game().rounds, 1);
+  assert.equal(game().setup.seconds, 150, "ohne Rotation gilt wieder die lange Standarddauer, solange nichts von Hand gewählt ist");
+  // Revanche aus dem Setup: Arena und Rotation bleiben, die Karte gehört weiter dem Hafen.
+  const before = game().id;
+  host.socket.emit("start", before, "hunt");
+  await t.waitFor(() => assert.notEqual(game().id, before));
+  assert.equal(game().arena, "hafen");
+  assert.equal(game().setup.rotation, false);
+  // Zuschauer und Spieler sehen die Arena ohne weitere Angaben; die Vorschau gibt es erst nach einer Runde.
+  assert.equal(ps[5].view().hunt?.role, "watch");
+  assert.equal(ps[5].view().hunt?.arena, "hafen");
+  assert.equal(game().next, undefined);
+});

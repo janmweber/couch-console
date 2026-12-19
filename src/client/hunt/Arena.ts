@@ -1,7 +1,7 @@
 // Lampionjagd: statische Welt (Spec 3.3). Setzt Böden, Wände, Portale, Wahrzeichen und Hintergrund aus dem Grundriss
 // zusammen. Alles ist gebündelt: rund 25 Draw-Calls für die ganze Arena. Farben und Licht stehen in looks.ts.
 import * as T from "three";
-import { depth, solidFor, star, width, zoneOf, zones, type HuntGrid, type Zone } from "../../shared/hunt.ts";
+import { depth, opaque, star, width, zoneOf, zones, type HuntGrid, type Zone } from "../../shared/hunt.ts";
 import { buildBackdrop } from "./Backdrop.ts";
 import { split, surface, type V3 } from "./geometry.ts";
 import { landmark } from "./Landmarks.ts";
@@ -11,12 +11,14 @@ import { findPortals, postsOf } from "./portals.ts";
 import { buildGarlands, buildPortals, postWidth, tallOf } from "./Portals3d.ts";
 import { floorTexture, mosaicTexture, noise } from "./textures.ts";
 import { buildWalls, proud, wallHeight } from "./Walls.ts";
+import { buildGround, buildSlideArches } from "./tiles.ts";
 
 const zoneKeys = Object.keys(zones) as Zone[];
 
 export function buildArena(k: Kit, g: HuntGrid, look: Look) {
   const root = new T.Group();
-  const solid = solidFor(g, true);
+  // Nur Mauerwerk: Rutschen sind begehbarer Boden, auch wenn sie Fremden den Weg versperren.
+  const solid = opaque(g, true);
   const random = noise(21);
 
   // --- Böden: je Zone eine Fläche mit eigenem Muster; in der Mitte ersetzt ein Mosaik 6 × 6 Kacheln ---
@@ -44,16 +46,20 @@ export function buildArena(k: Kit, g: HuntGrid, look: Look) {
     root.add(q.build(floor({ ...floorTexture(zone, look.floors[zone]), bumpScale: 1.2, vertexColors: true, roughness: 0.78 })));
   }
   root.add(mosaic.build(floor({ map: mosaicTexture(look.floors.mitte), roughness: 0.6 })));
+  // Wasser, Turbo, Rutschen und Bodennebel liegen als Folie über dem Boden.
+  root.add(buildGround(g, look));
 
   // --- Wände, Portale, Lampionketten, Wahrzeichen ---
   const portals = findPortals(solid);
   const walls = buildWalls(k, g, look, solid, portals.flatMap((p) => postsOf(p, postWidth, proud)));
   const arches = buildPortals(k, look, portals);
   const chains = buildGarlands(k, g, look, solid, portals);
+  const slides = buildSlideArches(k, g, look);
   root.add(walls.root, arches.board);
   const lit = new T.Group(),
     glow = new T.Group();
-  for (const part of [walls, arches, chains, ...g.def.landmarks.map((l) => landmark(k, l.key, l.col + 1, l.row + 1))]) {
+  const buildings = [...g.def.landmarks, ...(g.def.extras ?? [])].map((l) => landmark(k, l.key, l.col + 1, l.row + 1));
+  for (const part of [walls, arches, chains, slides, ...buildings]) {
     lit.add(part.lit);
     glow.add(part.glow);
   }
@@ -112,7 +118,7 @@ export function buildArena(k: Kit, g: HuntGrid, look: Look) {
   root.updateMatrixWorld(true);
   return {
     root,
-    tall: [...walls.tall, ...portals.flatMap(tallOf)],
+    tall: [...walls.tall, ...portals.flatMap(tallOf), ...slides.tall],
     // 0 = geschlossen, 1 = im Boden versunken.
     gates(open: number) {
       gates.position.y = -open * (wallHeight + 0.2);

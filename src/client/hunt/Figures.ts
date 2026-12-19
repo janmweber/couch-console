@@ -25,6 +25,7 @@ export type Motion = {
   cheer?: boolean; // Jubel nach der Runde
   star?: boolean; // Läufer trägt den Stern
   final?: boolean; // Endspurt
+  wet?: boolean; // Läufer steht im Wasser oder Schlamm: es spritzt
 };
 
 // Umhang: Netz mit 5 × 6 Feldern, an den Schultern fest. Einheiten der Figur (vor dem Maßstab 0,5).
@@ -167,6 +168,16 @@ function body(k: Kit, character: number) {
         y = hip + 0.22 * Math.sin(Math.PI * Math.min(1, age / 0.35)) - 0.12 * Math.min(1, age / 0.35);
         for (const arm of arms) arm.rotation.x = -2.9;
         for (const leg of legs) leg.rotation.x = 0.25;
+      } else if (pose === "slide") {
+        // Rutsche: tief in der Hocke, leicht zurückgelehnt, Arme hoch, Beine nach vorn. Bleibt im 0,8-m-Zylinder.
+        want = -0.3;
+        rate = 16;
+        y = hip * 0.7;
+        arms.forEach((arm, i) => {
+          arm.rotation.x = -2.5;
+          arm.rotation.z = (i ? 1 : -1) * 0.35;
+        });
+        for (const leg of legs) leg.rotation.x = -0.6;
       } else if (pose === "recover") {
         // Bauchplatscher: kurz liegen, hochstemmen, Kopf schütteln (zusammen 0,9 s).
         const up = Math.max(0, Math.min(1, (age - 0.35) / 0.4));
@@ -255,7 +266,8 @@ export function runnerFigure(k: Kit, character: number) {
         sparks.update(m.dt, {
           sparks: !!(m.star || m.final) && m.speed > 0.5,
           star: !!m.star,
-          dust: m.speed > 2 && Math.abs(m.turn) > 4,
+          dust: m.speed > 2 && (Math.abs(m.turn) > 4 || !!m.wet),
+          wet: !!m.wet,
         });
     },
     // Vor jeder Kachel: Lichthof, Schimmer und Funken zur Kamera drehen.

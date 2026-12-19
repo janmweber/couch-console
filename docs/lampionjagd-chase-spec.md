@@ -1,6 +1,6 @@
 # Lampionjagd – technische Spec (Neubau, 3D-Split-Screen, 1 gegen 1–4)
 
-Stand: 19.12.2026 · Status: **Meilenstein 1 und 2 umgesetzt** (Design-Entscheidungen in Kapitel 5).
+Stand: 19.12.2026 · Status: **Meilenstein 1, 2 und 3 umgesetzt** (Design-Entscheidungen in Kapitel 5).
 
 „Lampionjagd“ wird von Grund auf neu gebaut: Ein **Läufer** entkommt 1–4 **Fängern**. Die Fänger teilen
 sich den Fernseher im Split-Screen und müssen sich laut zurufen, wo der Läufer steckt. Alle spielen mit ihrer normalen
@@ -130,17 +130,21 @@ weil `Stick.tsx` `y` nach unten sendet. Die Auslenkung skaliert das Tempo wie be
 
 Bei 4,2 m/s und 205°/s beträgt der Kurvenradius 1,2 m. Eine Kehrtwende dauert 0,6 s.
 
-**Skalierung** nach Zahl der Fänger `f` der Runde (`scale(f)`, Startwerte):
+**Skalierung** nach Zahl der Fänger `f` der Runde (`scale(f, arena)`, **Werte nach M3**; die Startwerte stehen darunter):
 
 | f | Spieler | Läufer | Fänger | Sprungradius | Besonderheit | TV |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 4,1 m/s | **4,8 m/s** | 1,15 m | Zonen-Glocke alle 15 s (1.8) | 1 Kachel |
-| 2 | 3 | 4,5 m/s | 4,2 m/s | 1,15 m | – | 2 Kacheln |
-| 3 | 4 | 4,8 m/s | 3,7 m/s | 0,95 m | – | 3 Kacheln + Infofeld |
-| 4 | 5 | 5,0 m/s | 3,5 m/s | 0,85 m | – | 4 Kacheln |
+| 1 | 2 | 4,3 m/s | **4,6 m/s** | 1,15 m | Zonen-Glocke alle 15 s (1.8) | 1 Kachel |
+| 2 | 3 | 4,5 m/s | 4,6 m/s | 1,25 m | – | 2 Kacheln |
+| 3 | 4 | 4,6 m/s | 4,7 m/s | 1,10 m | – | 3 Kacheln + Infofeld |
+| 4 | 5 | 4,5 m/s | 4,5 m/s | 0,90 m | – | 4 Kacheln |
 
-Ab zwei Fängern ist der Läufer schneller. Einholen geht dann nur durch Einkreisen, Abschneiden oder einen Hechtsprung. Ein
-einzelner Fänger kann nicht einkreisen und ist deshalb schneller als der Läufer.
+Dazu `arenaTempo`: Im Moor laufen die Fänger mit Faktor **0,95**, sonst 1,0 (Turbo-Streifen helfen dem Verfolger, der Schlamm
+bremst die Flucht). Die Tempi sind nach M3 fast gleich; weil die Fänger zu mehreren sind und der Läufer sich nur an Zonen-Rufen
+und Metern vorbeischleichen muss, gleichen Zahl der Jäger und Sprungradius die Verhältnisse aus: Je mehr Fänger, desto kleiner
+der Sprungradius. Ein einzelner Fänger bleibt etwas schneller als der Läufer, weil er nicht einkreisen kann.
+
+*Startwerte vor M3 (Läufer / Fänger / Sprung):* 4,1 / 4,8 / 1,15 · 4,5 / 4,2 / 1,15 · 4,8 / 3,7 / 0,95 · 5,0 / 3,5 / 0,85 m/s.
 
 **Was die Vorprüfung zeigt:** Für diese Spec liefen einfache Bots außerhalb des Repos (40 Runden je Feld, T = 2:00, Zuruf nur
 als Zone mit 1,2 s Verzögerung). Fangquote in Prozent:
@@ -152,12 +156,42 @@ als Zone mit 1,2 s Verzögerung). Fangquote in Prozent:
 | 3 | 78 | 90 | 63 |
 | 4 | 93 | 98 | 78 |
 
-**Die Startwerte sind damit noch nicht ausbalanciert.** Zwei Fänger funktionieren in Garten und Moor. Drei und vier Fänger
-gewinnen trotz des engen Berührungsradius und des gebremsten Tempos noch zu oft, und im Hafen dominiert schon ein einzelner.
-Gut 85 % der Fänge gelingen den Bots per Hechtsprung; der Berührungsradius allein (0,60 statt 0,75 m) änderte die Quoten
+**Die Startwerte waren damit nicht ausbalanciert.** Zwei Fänger funktionierten in Garten und Moor. Drei und vier Fänger
+gewannen trotz des engen Berührungsradius und des gebremsten Tempos zu oft, und im Hafen dominierte schon ein einzelner.
+Gut 85 % der Fänge gelangen den Bots per Hechtsprung; der Berührungsradius allein (0,60 statt 0,75 m) änderte die Quoten
 kaum. Die Bots lenken fehlerfreier als Menschen im Split-Screen, die Quoten überschätzen die Fänger also vermutlich, und bei 40
-Runden schwankt jeder Wert um mehrere Prozentpunkte. M3 justiert die Werte mit einer Simulation im Repo. Stellschrauben in dieser
-Reihenfolge: Sprungradius, Fängertempo, Erholung, Vorsprung (8 → 10 s), zuletzt ein Tempofaktor je Arena.
+Runden schwankt jeder Wert um mehrere Prozentpunkte.
+
+**M3: Bot-Simulation im Repo** (`tests/hunt-bots.ts`, `tests/hunt-sim.test.ts`). Läufer- und Fängerbots nutzen nur, was ein Mensch in
+der Rolle hat: Läufer Karte, Fänger Sichtfeld, Meterzahl mit 5-Takt-Raster und Zonen-Rufe mit 1,2 s Verzögerung. Dazu kommen ein
+„Menschenfaktor“ (`human`): 4 Takte Reaktionszeit, 0,1 rad Lenkwackeln und 10 % übersehene Sichtungen. Die Fänger teilen
+Sichtungen als Zuruf, schneiden dem Läufer den Weg ab und springen nur bei < 2,2 m in Blickrichtung. 60 feste Seeds je Arena und `f`, T = 120 s, Standardfehler ≈ ±6 Punkte (bei 120 Seeds ±4,5). Fangquote:
+
+| f | Lampion-Garten | Moor- & Brückenpark | Winter-Hafen | Mittel | Ø Dauer |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 37 % | 40 % | 58 % | 45 % | 91 s |
+| 2 | 42 % | 50 % | 33 % | 42 % | 86 s |
+| 3 | 42 % | 60 % | 28 % | 43 % | 81 s |
+| 4 | 47 % | 63 % | 30 % | 47 % | 77 s |
+
+Der Test (`npm test`) verlangt je Feld 25–75 % und je `f` ein Mittel von 38–62 %, damit das Rauschen der 60 Seeds ihn nicht kippt.
+Das Ziel bleibt 30–70 % je Feld und 40–60 % im Mittel. Eine längere Messreihe (120 Seeds) lag bei Garten 41 / 39 / 43 / 48 %, Moor
+35 / 53 / 64 / 65 % und Hafen 53 / 34 / 31 / 31 %; **der Hafen liegt bei drei und vier Fängern am unteren Rand** (28–34 %).
+
+**Was die Simulation zeigte und wie die Werte entstanden:**
+
+- Die Startwerte aus der Vorprüfung lieferten mit diesen Bots bei f = 1 ≈ 96 % (der Fänger zu stark) und bei f = 2 ≈ 21 %. Nahe
+  Tempogleichheit reagiert die Quote empfindlich: Schon ±0,3 m/s verschieben sie um mehr als 20 Punkte. Deshalb liegen alle Tempi
+  nun nah beieinander (4,3–4,7 m/s).
+- **Ein Fänger im Hafen:** 98 % mit den Startwerten (4,8 m/s gegen 4,1 m/s). Mit 4,6 m/s gegen 4,3 m/s Läufer liegt die Quote bei
+  58 %; im Garten bei 37 %, im Moor bei 40 %. Der Hafen ist bei f = 1 damit die fängerfreundlichste Arena, noch innerhalb des
+  Korridors. Ist ein Fänger dort in echten Runden zu stark, ist das Fängertempo im Hafen die nächste Schraube.
+- **Drei und vier Fänger:** Der Sprungradius sinkt mit der Fängerzahl (1,25 → 1,10 → 0,90 m), die Tempi bleiben bei 4,5–4,7 m/s.
+  Der Hafen ist bei f ≥ 2 läuferfreundlich, solange das Fängertempo unter dem des Läufers liegt; ab etwa Gleichstand kippt es.
+- **Moor:** bevorzugt die Fänger um etwa +20 Punkte; der Faktor 0,95 bringt die Quoten in den Korridor.
+- Der Sprungradius allein änderte die Quoten wenig, das Fängertempo viel (wie schon in der Vorprüfung).
+- **Grenzen:** Die Bots sind großzügig (gemeinsame Sichtungen, kein Daumen-Chaos). Menschen im Split-Screen sind eher schwächer; es
+  zählt der Eindruck der ersten echten Serie (Abnahme M3). Dann zuerst `arenaTempo` oder die Fängertempi um je 0,1 m/s verschieben.
 
 ### 1.6 Fangen und Hechtsprung
 
@@ -233,9 +267,18 @@ Gleichstände bleiben Gleichstände.
 
 ### 1.10 Rotation
 
-`planRound` mit `max: 5`; `thief` entspricht dem Läufer. Jeder Online-Spieler der Serie ist genau einmal Läufer, wartende
-Zuschauer rücken zuerst nach, Offline-Spieler werden übersprungen. In `result` ist die Vorschau
+`planRound` aus `heistRotation.ts` mit `max: 5`; `thief` entspricht dem Läufer. Jeder Online-Spieler der Serie ist genau einmal Läufer,
+wartende Zuschauer rücken zuerst nach, Offline-Spieler werden übersprungen. In `result` ist die Vorschau
 `next = { round, runner, cast, watchers }` öffentlich. Eine abgebrochene Runde zählt als Läufer-Runde dieser Person.
+
+**Umsetzung (M3):** Die Rotation ist im Setup umschaltbar (`rotation`) und standardmäßig an, sobald jemand zuschaut (> 5 Spieler); dann
+gilt `defaultSeconds` = 120 s, sonst 150 s, solange die Dauer nicht von Hand gewählt wurde. Die Serie behält ID, Punkte und
+Einstellungen; jede Runde bekommt eine neue `round`-Nummer (das Handy-Protokoll prüft sie bei jedem Befehl). Nach jeder Runde bleibt
+`result` stehen, bis der Host `next` oder `end` sendet; der Server erkennt über `preview()`, ob noch jemand an der Reihe ist, sonst
+wird die Serie `finished`. Am TV zeigt die Ergebniskarte „Runde 2 von 4“, die Vorschau mit Läufer und Zuschauern, **Nächste Runde**
+und **Serie beenden**; die Handys sagen „Runde 2: Du bist der Läufer.“. „Neue Serie“ (Revanche) startet eine frische Instanz mit
+Punktestand 0. **Bekannte Grenze:** `planRound` setzt Spieler, die schon Läufer waren, für den Rest der Serie nicht mehr ein, wenn
+Zuschauer dazukommen. Bei 8 Spielern laufen deshalb die Runden 2 bis 4 die ursprünglichen Zuschauer (Tests in `hunt-m3.test.ts`).
 
 ### 1.11 Arenen (`src/shared/huntMaps.ts`, öffentlich)
 
@@ -851,7 +894,13 @@ tatsächlich ausgeführte Prüfungen.
   nur als Zone, `nearOf`, `replay` erst ab `result`. Der Leak-Grundtest wird um diese Felder erweitert.
 - **Abnahme:** Ton, Zeitlupe und Reduced Motion geprüft, Nähe-Puls auf je einem Android- und iOS-Gerät.
 
-### M3: Arena 2 und 3, Rotation, Balance
+### M3: Arena 2 und 3, Rotation, Balance (umgesetzt)
+
+**Stand:** Beide Arenen mit Spezialfeldern laufen serverseitig (`paceAt`, Rutschen als Zwangsbewegung) und am TV (`looks.ts` mit
+Dämmerung und Bodennebel bzw. Polarlicht und Sternen, `tiles.ts` für Wasser, Turbo, Rutschen samt Torbögen und Nebel, acht neue
+Wahrzeichen und der Bojenstapel in `Landmarks.ts`, Pinienkulisse im Hafen, Rutsch-Pose in `Figures.ts`, Spritzer über `Fx.ts`
+bzw. `trail()` am Läufer). Kartenwahl und Rotation im Setup, Serienkarte am TV. Browserlauf: `scripts/hunt-browser.mjs`. Der
+Prüfhaken (`window.__probeEnabled`) in `scene.ts` rendert dafür dieselbe Kachel mit verdecktem Läufer und ohne Läufer und liefert Pixel-Hashes.
 
 - `moor` und `hafen` mit Wasser, Turbo und Rutschen, Arenawahl, Rotation mit Zuschauern ab 6 Spielern, Serienwertung.
 - **Tests:** `hunt-maps` für alle drei Arenen, Kachelwirkungen, Rutsche nur vorwärts und ohne Hängenbleiben, Rotation (jeder genau einmal

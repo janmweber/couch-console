@@ -1,10 +1,10 @@
 // Lampionjagd: Typen, Konstanten und Geometrie, die Server, TV und Handys teilen (Spec Kapitel 1, 2.2, 2.5, 2.8).
-// Sichtlinien kommen unverändert aus dem Museums-Einbruch. Rutschen und Bodenwirkungen folgen mit Meilenstein 3; ihre
-// Felder stehen schon im Protokoll.
+// Sichtlinien kommen unverändert aus dem Museums-Einbruch. Wasser, Turbo-Streifen und Einbahn-Rutschen (Meilenstein 3)
+// stehen als Kachelwirkung in `ground`, `groundOf()` und `solidFor()`.
 import { clearLine, type Solid } from "./heist.ts";
 import { maps, type HuntArena, type HuntMapDef } from "./huntMaps.ts";
 export { angleDiff, clearLine, fan, type Beam, type Solid } from "./heist.ts";
-export { maps, mapKeys, type HuntArena, type HuntMapDef, type LandmarkKey } from "./huntMaps.ts";
+export { maps, mapKeys, type HuntArena, type HuntMapDef, type LandmarkKey, type Mood } from "./huntMaps.ts";
 
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -47,6 +47,8 @@ export const star = {
   stun: 20,
   push: 1,
 };
+// Kachelwirkung (Spec 1.4): Tempofaktoren für beide Rollen, Rutschtempo in m/s.
+export const ground = { water: 0.65, turbo: 1.35, slide: 6.5 };
 export const distEvery = 5;
 export const finalSeconds = 30; // Beginn des Endspurts
 export const hintAt = [30, 20, 10]; // Zonen-Hinweise, Sekunden Rest
@@ -72,15 +74,20 @@ export const staleTicks = 8, // Stick ohne Update > 0,4 s → Stillstand
 export const eventTicks = 3 * tps,
   maxEvents = 24;
 
-// Tabelle 1.5: f = Zahl der Fänger dieser Runde. Startwerte, M3 balanciert sie.
-const scaling = [
-  { runner: 4.1, chaser: 4.8, leap: 1.15 },
-  { runner: 4.5, chaser: 4.2, leap: 1.15 },
-  { runner: 4.8, chaser: 3.7, leap: 0.95 },
-  { runner: 5.0, chaser: 3.5, leap: 0.85 },
+// Tabelle 1.5: f = Zahl der Fänger dieser Runde. Meilenstein 3 hat die Startwerte mit der Bot-Simulation
+// (tests/hunt-sim.test.ts) neu justiert; Begründung und Quoten stehen in docs/lampionjagd-chase-spec.md, Kapitel 1.5.
+export const scaling = [
+  { runner: 4.3, chaser: 4.6, leap: 1.15 },
+  { runner: 4.5, chaser: 4.6, leap: 1.25 },
+  { runner: 4.6, chaser: 4.7, leap: 1.1 },
+  { runner: 4.5, chaser: 4.5, leap: 0.9 },
 ];
-export function scale(f: number) {
-  return scaling[Math.min(scaling.length, Math.max(1, Math.floor(f))) - 1];
+// Letzte Stellschraube der Balance (Spec 1.5): Tempofaktor der Fänger je Arena. Das Moor liegt den Fängern (Turbo-Streifen
+// helfen dem Verfolger, Schlamm bremst die Flucht), also laufen sie dort etwas langsamer.
+export const arenaTempo: Record<HuntArena, number> = { garten: 1, moor: 0.95, hafen: 1 };
+export function scale(f: number, arena: HuntArena = "garten") {
+  const s = scaling[Math.min(scaling.length, Math.max(1, Math.floor(f))) - 1];
+  return { runner: s.runner, chaser: s.chaser * arenaTempo[arena], leap: s.leap };
 }
 
 // Split-Screen je Fängerzahl (Spec 3.2). Der Server braucht hfov für inView().
@@ -100,11 +107,16 @@ export const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 // --- Karte -------------------------------------------------------------------------------
 export type Cell = { col: number; row: number };
+// Einbahn-Rutsche: drei Kacheln, `cells[0]` ist der Anfang. Seitlich liegen immer Wände.
+export type Slide = { dc: number; dr: number; cells: Cell[] };
+export const arrows: Record<string, readonly [number, number]> = { ">": [1, 0], "<": [-1, 0], "^": [0, -1], v: [0, 1] };
 export type HuntGrid = {
   key: HuntArena;
   def: HuntMapDef;
   tiles: string[]; // Zeichen je Index row * width + col
   starts: Cell[]; // L in Lesereihenfolge, je eines pro Außenzone
+  slides: Slide[];
+  slideAt: number[]; // Index in `slides` je Kachel, −1 ohne Rutsche
 };
 const grids = new Map<HuntArena, HuntGrid>();
 export function grid(key: HuntArena): HuntGrid {
@@ -113,11 +125,25 @@ export function grid(key: HuntArena): HuntGrid {
   const def = maps[key];
   if (!def) throw Error("Arena nicht vorhanden: " + key);
   const tiles = def.rows.join("").split("");
+  const slides: Slide[] = [],
+    slideAt = tiles.map(() => -1);
+  tiles.forEach((t, i) => {
+    const d = arrows[t];
+    const col = i % width,
+      row = Math.floor(i / width);
+    // Der Anfang ist die Kachel, vor der dasselbe Zeichen nicht mehr steht.
+    if (!d || tiles[(row - d[1]) * width + col - d[0]] === t) return;
+    const cells = [0, 1, 2].map((k) => ({ col: col + d[0] * k, row: row + d[1] * k }));
+    for (const c of cells) slideAt[c.row * width + c.col] = slides.length;
+    slides.push({ dc: d[0], dr: d[1], cells });
+  });
   g = {
     key,
     def,
     tiles,
     starts: tiles.flatMap((t, i) => (t === "L" ? [{ col: i % width, row: Math.floor(i / width) }] : [])),
+    slides,
+    slideAt,
   };
   grids.set(key, g);
   return g;
@@ -126,15 +152,48 @@ export function tile(g: HuntGrid, col: number, row: number) {
   if (col < 0 || row < 0 || col >= width || row >= depth) return "#";
   return g.tiles[row * width + col];
 }
-// Fest für Figuren: Wände und Wahrzeichen immer, Gatter nur bis zum Beginn der Jagd.
-export function solidFor(g: HuntGrid, open: boolean): Solid {
+// Fest für Figuren: Wände und Wahrzeichen immer, Gatter nur bis zum Beginn der Jagd. Wer nicht rutscht, kann von einer
+// Rutsche nur ihre Anfangskachel betreten; wer rutscht (`riding`), sieht die eigene Rutsche als frei (Spec 1.4).
+export function solidFor(g: HuntGrid, open: boolean, riding?: Slide): Solid {
   const block = open ? "#o" : "#oG";
-  return (col, row) => block.includes(tile(g, col, row));
+  return (col, row) => {
+    const t = tile(g, col, row);
+    if (block.includes(t)) return true;
+    const i = col < 0 || row < 0 || col >= width || row >= depth ? -1 : g.slideAt[row * width + col];
+    if (i < 0) return false;
+    const s = g.slides[i];
+    return s !== riding && !(s.cells[0].col === col && s.cells[0].row === row);
+  };
 }
-// Undurchsichtig: in dieser Arena dieselben Kacheln.
+// Undurchsichtig: Rutschen sind einsehbar, ihre Seiten sind Wände.
 export function opaque(g: HuntGrid, open: boolean): Solid {
   const block = open ? "#o" : "#oG";
   return (col, row) => block.includes(tile(g, col, row));
+}
+
+// Was unter einem Punkt liegt (Spec 1.4).
+export type Ground = "floor" | "water" | "turbo" | "slide";
+export function groundOf(g: HuntGrid, x: number, z: number): Ground {
+  const t = tile(g, Math.floor(x), Math.floor(z));
+  return t === "w" ? "water" : t === "=" ? "turbo" : arrows[t] ? "slide" : "floor";
+}
+// Tempofaktor der Kachel unter (x, z); Rutschen setzen das Tempo selbst.
+export function paceAt(g: HuntGrid, x: number, z: number) {
+  const u = groundOf(g, x, z);
+  return u === "water" ? ground.water : u === "turbo" ? ground.turbo : 1;
+}
+// Rutsche, deren Anfangskachel unter (x, z) liegt.
+export function slideStart(g: HuntGrid, x: number, z: number): Slide | undefined {
+  const col = Math.floor(x),
+    row = Math.floor(z);
+  const s = g.slides[col < 0 || row < 0 || col >= width || row >= depth ? -1 : g.slideAt[row * width + col]];
+  return s && s.cells[0].col === col && s.cells[0].row === row ? s : undefined;
+}
+// Liegt (x, z) auf einer der drei Kacheln dieser Rutsche?
+export function slideOn(s: Slide, x: number, z: number) {
+  const col = Math.floor(x),
+    row = Math.floor(z);
+  return s.cells.some((c) => c.col === col && c.row === row);
 }
 
 export type Zone = "rot" | "gelb" | "gruen" | "blau" | "mitte";
@@ -303,9 +362,12 @@ export type HuntCommand =
   | { type: "random" }
   | { type: "arena"; arena: HuntArena }
   | { type: "seconds"; seconds: (typeof durations)[number] }
+  | { type: "rotation"; on: boolean }
   | { type: "hints"; on: boolean }
   | { type: "watch"; seat: number; on: boolean }
   | { type: "begin" }
+  | { type: "next" } // Rotation: nächste Runde der Serie
+  | { type: "end" } // Rotation: Serie nach der Auflösung beenden
   | { type: "abort" }
   | { type: "leap" }
   | { type: "here" };

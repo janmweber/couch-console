@@ -146,6 +146,7 @@ function Clock({ game }: { game: HuntHostView }) {
   return (
     <div className={"hu-clock" + (game.phase === "chase" && game.seconds <= 30 ? " last" : "")} role="timer">
       {game.phase === "brief" ? "Start " + game.seconds : clock(game.seconds)}
+      {game.setup.rotation && <small className="hu-round">Runde {game.round}/{game.rounds}</small>}
     </div>
   );
 }

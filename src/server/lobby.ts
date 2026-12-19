@@ -419,6 +419,7 @@ export function attachLobby(
             seconds: settings?.seconds,
             manual: settings?.manual,
             hints: settings?.hints,
+            rotation: settings?.rotation,
           },
           players.slice(huntMax).map((p) => p.seat),
           () =>
