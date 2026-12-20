@@ -10,6 +10,11 @@ Zwei bis acht Spieler nutzen Smartphones als Controller für ein Browser-Partysp
 - Der Server verwaltet Timer, Regeln und Punkte. Clients senden Aktionen und erhalten nach Änderungen die vollständige Ansicht für ihre Rolle. Beim Wiederverbinden sendet der Server den aktuellen Stand. Eine verspätete Trennung einer alten Verbindung darf eine neue Verbindung desselben Spielers nicht abmelden.
 - Unter src/client liegen Bildschirm und Controller, unter src/server Raumverwaltung und Spielregeln, unter src/shared die Typen des Nachrichtenprotokolls. Jedes Spiel stellt eigene Regeln, Bildschirmansicht und Controlleransicht bereit.
 
+## Testen
+
+- Während der Arbeit an einem einzelnen Spiel laufen ausschließlich `npm run typecheck` und gezielt die Testdateien dieses Spiels, z. B. `node --test tests/<spiel>*.test.ts` – nicht die komplette Projekt-Testsuite.
+- Die komplette Suite (`npm test`) und `npm run build` laufen nur einmal ganz am Schluss vor dem Merge.
+
 ## Erster Codex-Auftrag – spielbare Lobby
 
 Implementiere die Lobby vom leeren Projekt bis zum funktionierenden Beitritt. Der Host erstellt einen Raum und sieht Raumcode, QR-Code, kopierbaren Link und die live aktualisierte Spielerliste. Spieler treten per QR-Code oder manueller Codeeingabe bei, geben einen Namen ein und sehen ihren Verbindungsstatus. Zeige verständliche Fehler für ungültige Codes und volle Räume. Aktualisieren der Seite erhält die jeweilige Identität und Gastgeberrolle.

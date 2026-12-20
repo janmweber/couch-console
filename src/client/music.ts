@@ -19,6 +19,7 @@ export type MusicTrackId =
   | "mansion"
   | "bomb"
   | "tavern"
+  | "cah"
   | "quiz"
   | "estimate"
   | "duel";
@@ -115,6 +116,17 @@ export function resolveMusic(view?: View): MusicState | null {
       return { track: "tavern", intensity: "calm", active: true };
     }
     return { track: "tavern", intensity: "normal", active: true };
+  }
+
+  if (view.cah) {
+    // „Kein Anstand“: eigener Late-Night-Loop, beim Aufdecken und Küren leise unterlegt.
+    const g = view.cah;
+    if (g.paused) return { track: "cah", intensity: "calm", active: false };
+    if (g.phase === "reveal" || g.phase === "judge")
+      return { track: "cah", intensity: "calm", active: true };
+    if (g.phase === "select" && g.clock && g.clock.left <= 5)
+      return { track: "cah", intensity: "rush", active: true };
+    return { track: "cah", intensity: "normal", active: true };
   }
 
   if (view.quiz) {
@@ -415,6 +427,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 6],
     hatSteps: [2, 5, 6],
+  },
+
+  // Trockener Late-Night-Groove für Kein Anstand: Fender-Rhodes-Anmutung, Walking-Bass, kaum Schlagwerk
+  cah: {
+    bpm: 80,
+    rushBpm: 96,
+    calmBpm: 70,
+    leadType: "sine",
+    bassType: "triangle",
+    cutoff: 900,
+    leadGain: 0.06,
+    bassGain: 0.14,
+    chordGain: 0.026,
+    hatGain: 0.008,
+    kickGain: 0.05,
+    lead: [
+      69, 0, 0, 72, 0, 71, 0, 0,
+      74, 0, 72, 0, 69, 0, 0, 0,
+      68, 0, 0, 71, 0, 72, 71, 0,
+      69, 0, 0, 0, 64, 0, 0, 0,
+    ],
+    bass: [
+      45, 0, 0, 0, 52, 0, 45, 0,
+      38, 0, 0, 0, 45, 0, 38, 0,
+      40, 0, 0, 0, 47, 0, 40, 0,
+      45, 0, 0, 52, 0, 45, 0, 0,
+    ],
+    chords: [
+      [57, 60, 64, 67],
+      [50, 53, 57, 60],
+      [52, 56, 59, 62],
+      [57, 60, 64, 67],
+    ],
+    kickSteps: [0],
+    hatSteps: [4],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

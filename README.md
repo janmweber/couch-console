@@ -153,6 +153,32 @@ Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff, im Kugelpo
 
 Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-IDs aus. Die Lage der Kugel verlässt den Server nie. Spieler erhalten nur ihre eigene Hand. Der Fernseher erhält keine Hand. Gewählte Ziele kennt bis zum Schuss nur der Schütze selbst. Würfel sieht jeder nur unter dem eigenen Becher, bis alle Becher gehoben werden. Im Kugelpoker kennen alle nur die eigenen Handkarten und die aufgedeckten Gemeinschaftskarten. Die übrigen Hände erscheinen erst am Showdown, Deck und Kammern nie.
 
+## Kein Anstand
+
+Ein bitterböses Kartenspiel ab 18 für drei bis acht Personen, komplett in 2D.
+
+1. Am Laptop **Kein Anstand starten** wählen und das Setup festlegen (siehe unten), dann **Los geht’s**.
+2. Der Fernseher zeigt eine schwarze Karte mit einer oder zwei Lücken. Alle außer dem Zar wählen aus acht privaten Handkarten; das Handy zeigt den fertigen Satz vor dem Abschicken. Eine Abgabe ist endgültig.
+3. **Karten-Zar:** Der Zar deckt die gemischten Antworten am Handy einzeln auf, liest vor und kürt danach den Sieger. **Demokratie:** Alle reichen ein, der Gastgeber blättert am Fernseher auf, danach stimmen alle anonym für ihren Favoriten ab, nur nicht für die eigene Karte. Auch wer nichts eingereicht hat, stimmt mit. Bei Gleichstand punkten alle Einreichungen mit den meisten Stimmen, ohne Stimmen gibt es keinen Punkt. Erst nach der Wertung erscheinen die Namen.
+4. Der Sieger bekommt einen Punkt, alle ziehen nach, und im Zar-Modus wird der nächste Platz Zar. Wer zuerst die Zielpunktzahl erreicht, gewinnt; erreichen mehrere gleichzeitig das Ziel, gewinnen sie gemeinsam.
+
+Das Setup bietet:
+
+- **Modus** (Karten-Zar oder Demokratie), **Punkte zum Sieg** (5, 7, 10) und **Decks** (Mehrfachauswahl; ein eigenes Deck erscheint als zusätzliches Pack).
+- **Zeit pro Zug** (aus, 45 s, 60 s) für Auswahl und Abstimmung. Wer nach Ablauf nicht abgegeben hat, setzt aus; ohne jede Einreichung endet die Runde ohne Punkt. Sind alle Handys offline, wartet die Uhr.
+- **Blanko-Joker** (0, 1 oder 2 pro Person und Partie): Ein Freitext (1–120 Zeichen, getrimmt, ohne Steuer- und Zero-Width-Zeichen, ohne `___`) ersetzt eine Lücke, bei zwei Lücken höchstens eine. Er erscheint im Reveal wie jede andere Karte; wird die Runde ohne Wertung übersprungen, bekommt man ihn zurück.
+- **Rando-Bot** (Standard bei drei Spielern): Er legt zufällige Karten mit ein, erscheint anonym im Reveal, stimmt nicht ab, wird nie Zar, punktet mit eigenem Spott-Banner und kann die Partie gewinnen. Ohne menschliche Einreichung spielt er nicht.
+- **Zwei Lücken**, **Hand-Reset** (einmal je Person vor der eigenen Abgabe, nicht für den Zar) und **Insider-Karten**: Jede Person wirft im Setup 1–3 eigene Karten anonym in den Stapel. Der Fernseher zeigt nur die Anzahl, das Handy die eigenen Texte. Eine Revanche behält Optionen und Insider-Karten.
+- Während Antworten aufgedeckt werden, schicken die Handys **Reaktionen** (Bodenlos, Autsch, Hahaha) an den Fernseher, ohne Namen und mit zwei Sekunden Pause je Person.
+
+Wer länger als 15 Sekunden offline ist, hält die Auswahl nicht mehr auf. Der Gastgeber kann Nachzügler überspringen. Ist der Zar offline, deckt der Gastgeber am Fernseher auf oder überspringt die Wertung. Ist der Fernseher getrennt, pausiert die Partie. Die Karten liegen unter `src/server/cah/decks/`.
+
+**Eigenes Deck:** `src/server/cah/decks/custom.local.json` im Format der mitgelieferten Decks (`"id": "custom"`, Karten-IDs mit Präfix `custom-`). Die Datei steht in der `.gitignore`, wird bei jeder neuen Partie frisch gelesen und braucht keinen Serverneustart. Ist sie fehlerhaft, schreibt der Server eine Warnung ins Log und lässt sie aus.
+
+**Decks:** Mitgeliefert sind drei Packs mit zusammen 90 schwarzen und 250 weißen Karten: _Bissig_ (rabenschwarzer Alltag), _Eskalation_ (Spätstunden-Humor, noch derber) und _Sarkasmus light_ (trocken und bissig, ohne harte Tabus). Im Setup lassen sie sich einzeln an- und abwählen, ein vorhandenes eigenes Deck erscheint als viertes Pack. Mindestens ein Deck bleibt aktiv; reichen die Karten nicht für die Mitspielenden, nennt der Fernseher den Grund und sperrt „Los geht’s“.
+
+**Ton und Musik (nur Fernseher):** Kartenflip beim Aufdecken, ein kurzer Stinger für den Rundensieg, ein Womp-Womp, wenn Rando gewinnt, und ein Plopp bei Reaktionen. Die Klänge laufen über den Regler im Einstellungsmenü und werden beim Verlassen des Spiels geschlossen. Dazu läuft ein eigener, dezenter Late-Night-Loop, der beim Aufdecken und Küren leiser wird. Beim Wiederverbinden erklingt nichts nachträglich.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -243,6 +269,30 @@ In der Cloud mit Node.js 24 bestanden:
 - Schätzspieltests für Gleichstand, leere Runden, ungültige und doppelte Eingaben, verdeckte Tipps und Wertung. Zwei simulierte Handys spielten in Chromium alle fünf Runden mit Neuladen nach der Abgabe, Endstand und Start einer Revanche.
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
+
+### Abnahme von Kein Anstand (Meilenstein 3: Inhalt und Politur)
+
+Lokal unter Windows ausgeführt, Endabnahme einmalig vor dem Merge:
+
+- `npm run typecheck`, `npm run build` und die vollständige `npm test`-Suite bestanden (414 Tests, 412 bestanden, 2 übersprungen, 0 fehlgeschlagen). Neu in `tests/cah.test.ts`: Umfang je Pack (28/6/70 und 24/4/85) und insgesamt, keine doppelten Texte oder IDs über Packs hinweg, Deck-Auswahl (leere oder unbekannte Wahl wird ignoriert, alle drei Packs zusammen, jedes Pack trägt allein vier Spieler, Revanche behält die Wahl). `tests/music.test.ts` kennt den Track `cah` samt Zuständen.
+- Sichtprüfung im Browser (TV 1280 × 720 und ein Handy 390 × 844, zwei weitere Mitspielende als kurzes Wegwerfskript außerhalb des Repos; kein Skript im Repo): Setup mit Deck-Auswahl (das letzte aktive Deck ist gesperrt), eine Zar-Runde mit Blanko-Joker bis zum Rundensieg und eine Demokratie-Runde mit zwei Lücken, Rando-Sieg samt Banner und Reaktionen am Fernseher. Dabei fiel auf: Im Setup lag „Los geht’s“ bei 720 Pixeln Höhe außerhalb des Bildschirms; das Setup ist jetzt ein Raster und passt. Ein Satzzeichen nach einer Lücke brach auf dem Handy auf eine eigene Zeile um und bleibt jetzt bei der Lücke.
+- Nicht geprüft: die Klänge sind nicht gehört worden (nur: keine Konsolenfehler), `prefers-reduced-motion` wurde nur im CSS, nicht im Browser geprüft, und es gab keinen Lauf mit acht Handys.
+
+### Abnahme von Kein Anstand (Meilenstein 2: Modi und Upgrades)
+
+Lokal unter Windows ausgeführt:
+
+- `npm run typecheck` sowie gezielt `tests/cah.test.ts` und `tests/leave.test.ts` bestanden. Neu geprüft sind Freitext-Bereinigung, Blanko-Joker (auch mit zwei Lücken), Rando-Bot samt Sieg, Timer, Demokratie-Ablauf mit Selbstwahl-Sperre und Gleichstand, Hand-Reset, Insider-Karten samt Revanche und Reaktionen.
+- Nicht ausgeführt: Gesamtsuite, `npm run build` und eine Sichtprüfung im Browser. Beides folgt am Ende von Meilenstein 3.
+
+### Abnahme von Kein Anstand (Meilenstein 1: Zar-Runde)
+
+Lokal unter Windows ausgeführt:
+
+- `npm run typecheck` sowie gezielt `tests/cah.test.ts`, `tests/leave.test.ts`, `tests/music.test.ts` und `tests/catalog.test.ts` bestanden. Die Gesamtsuite und `npm run build` liefen noch nicht; sie folgen vor dem Merge.
+- In der Browservorschau über einen Vite-Entwicklungsserver: eine ganze Partie mit acht Plätzen (eine Person am Handy-Tab mit 390 × 844, sieben automatische Mitspieler, TV mit 1280 × 720) samt Neuladen, Zar-Ausfall mit Aufdecken durch den Gastgeber, Rückkehr des Zars, Endstand und Revanche mit Punkten auf 0.
+- Alle Kartenpaare des Decks „Bissig“ passen in der Kür mit sieben Einreichungen ohne Abschneiden auf den Fernseher.
+- Nicht geprüft: echte Handys im WLAN.
 
 ### Abnahme des Einstellungsmenüs
 

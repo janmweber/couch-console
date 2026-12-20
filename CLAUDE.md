@@ -10,7 +10,8 @@ Commit-Messages auf Deutsch.
 - `npm ci` – Installation (Node.js ≥ 24; Server läuft per nativer Type-Stripping direkt als `.ts`)
 - `npm start` – Vite-Build + Server auf Port 3000 (`PORT`, `PUBLIC_BASE_URL` optional). Kein Watch-Modus:
   nach Änderungen neu starten.
-- `npm run typecheck` · `npm run build` · `npm test` (node:test, `tests/*.test.ts`) – vor jedem Abschluss alle drei.
+- Während der Arbeit an einem Spiel: nur `npm run typecheck` und gezielt dessen Tests, z. B. `node --test tests/<spiel>*.test.ts`,
+  nicht die ganze Suite. `npm test` (node:test, `tests/*.test.ts`) und `npm run build` laufen einmal ganz am Schluss vor dem Merge.
 - README-Abschnitt „Prüfungen“ nur um tatsächlich ausgeführte Prüfungen ergänzen.
 - `node scripts/bomb-browser.mjs full|eight` – Browserdurchlauf der Bombe in Chrome headless gegen einen laufenden
   Server (`BASE_URL`, `CHROME`). Vorlage für UI-Prüfungen weiterer Spiele: Views aus Socket.IO-Frames lesen, über
@@ -30,6 +31,10 @@ Commit-Messages auf Deutsch.
 - Bombenentschärfung: `src/server/bombGen.ts` (Seed-PRNG, `generate`, `accepts` als einzige Wertung, `check`
   zählt alle Bestätigungen durch), `src/server/bomb.ts` (Zustandsautomat mit 100-ms-Takt, `online(seat)`-Callback
   für Überbrücken und Host-Pause). Neue Regelvorlagen immer über `check` absichern, siehe `tests/bomb-gen.test.ts`.
+- Kein Anstand (`kind: "cah"`, Spec `docs/cah-party-spec.md`): `src/shared/cah.ts` (Typen, `fill`/`capital` für Lückensätze),
+  `src/server/cah/cah.ts` (Zustandsautomat mit 500-ms-Takt; `view(seat)` ist die einzige Stelle für Ansichten), `decks.ts` (prüft die
+  Decks in `decks/*.json` beim Serverstart). Jede Aktion nennt den aktuellen `step`. Reines 2D, alles unter `.cah`. Drei Decks (`bissig`, `eskalation`, `sarkasmus-light`), Test prüft Umfang und Duplikate über alle Packs.
+  Ton nur am TV: `src/client/cah/sound.ts` (`useCahSound` leitet Klänge aus Übergängen der Host-Ansicht ab, `output(ctx)`, `dispose()` beim Verlassen); Musik-Track `cah` in `music.ts`.
 - Museums-Einbruch (Spec `docs/museum-heist-3d-spec.md`): `src/shared/heist.ts` (Typen, Sichtlinien, Stationen),
   `src/server/heist.ts` (100-ms-Takt, geheimer Dieb-Zustand nur in `#secret`), `src/server/heistView.ts` (einzige
   Stelle für Projektionen). Der Dieb löst nie `notify()` aus; `tests/heist.test.ts` prüft Nichtinterferenz.

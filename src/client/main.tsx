@@ -17,6 +17,7 @@ import { BombGame } from "./Bomb.tsx";
 import { HeistGame } from "./Heist.tsx";
 import { MansionGame } from "./Mansion.tsx";
 import { TavernGame } from "./tavern/TavernGame.tsx";
+import { CahGame } from "./cah/CahGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
@@ -359,8 +360,8 @@ function Host({
         )}
         {onlineCount < 2 && (
           <p className="game-hint">
-            Sprungwerk braucht genau eine Person, alle anderen Spiele mindestens
-            zwei.
+            Sprungwerk braucht genau eine Person, „Kein Anstand“ mindestens drei,
+            alle anderen Spiele mindestens zwei.
           </p>
         )}
       </section>
@@ -426,6 +427,7 @@ function App() {
   const gameId =
     view?.platformer?.id ??
     view?.tavern?.id ??
+    view?.cah?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -455,6 +457,19 @@ function App() {
         <TavernGame
           key={view.tavern.id}
           game={view.tavern}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.cah)
+    return (
+      <>
+        <CahGame
+          key={view.cah.id}
+          game={view.cah}
           view={view}
           socket={socket}
           online={available}

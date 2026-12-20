@@ -121,6 +121,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#ffd58a",
   },
   {
+    kind: "cah",
+    title: "Kein Anstand",
+    summary: "Ab 18 · Bitterböse Antwortkarten, ein Zar und keine Gnade",
+    category: "show",
+    minPlayers: 3,
+    maxPlayers: 8,
+    playersLabel: "3–8 Personen",
+    duration: "15–30 Min.",
+    tags: ["Karten", "Ab 18"],
+    accent: "#e8c36a",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -181,6 +193,7 @@ export const allGameKinds: readonly GameKind[] = [
   "tavern",
   "heist",
   "ghost-mansion",
+  "cah",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

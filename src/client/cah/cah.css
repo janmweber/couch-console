@@ -1,0 +1,771 @@
+/* Kein Anstand – alles unter .cah, globale Element-Styles werden bewusst überschrieben. */
+.cah {
+  --gold: #e8c36a;
+  --red: #e5484d;
+  --paper: #fbfaf6;
+  --black: #0b0b0d;
+  position: fixed;
+  inset: 0;
+  color: var(--paper);
+  font-family: system-ui, sans-serif;
+  background:
+    radial-gradient(ellipse at 50% 0%, #3a3a42 0%, #1a1a1f 45%, var(--black) 100%),
+    var(--black);
+  -webkit-tap-highlight-color: transparent;
+}
+.cah :where(button) {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  text-align: center;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.cah button:hover,
+.cah button:active {
+  transform: none;
+}
+.cah button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.cah button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.cah :where(h1, h2, p) {
+  margin: 0;
+}
+.cah mark {
+  background: none;
+  color: var(--gold);
+}
+.cah .avatar {
+  width: 1.7em;
+  height: 1.7em;
+  flex: none;
+}
+.cah .cah-go {
+  padding: 14px 30px;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--black);
+  font-size: 22px;
+}
+.cah .cah-quiet {
+  padding: 12px 24px;
+  border-radius: 14px;
+  border: 2px solid #77777f;
+  font-size: 20px;
+}
+.cah-glue {
+  white-space: nowrap;
+}
+.cah-glue mark {
+  white-space: normal;
+}
+.cah-gap {
+  display: inline-block;
+  width: 3.2em;
+  border-bottom: 0.1em solid currentColor;
+}
+.cah-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border-radius: 50%;
+  background: var(--black);
+  color: var(--paper);
+  font-size: 0.75em;
+  font-weight: 800;
+}
+
+/* ---------- Fernseher ---------- */
+.cah-tv {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 28px;
+  overflow: hidden;
+}
+.cah-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 20px;
+  min-height: 48px;
+  align-items: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+.cah-status {
+  font-size: 28px;
+}
+.cah-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 26px;
+  border-radius: 20px;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  font-weight: 800;
+  line-height: 1.18;
+}
+.cah-text .cah-num {
+  margin-right: 0.5em;
+}
+.cah-black {
+  background: #000;
+  color: var(--paper);
+  border: 2px solid #55555e;
+}
+.cah-white {
+  background: var(--paper);
+  color: var(--black);
+  justify-content: flex-start;
+}
+.cah-foot {
+  font-size: 16px;
+  color: var(--gold);
+}
+.cah-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 32px;
+}
+.cah-stage .cah-card {
+  width: min(400px, 34vw);
+  height: min(100%, 460px);
+  --size: 34px;
+  font-size: min(var(--size), calc(min(600px, 48vw) / var(--word, 1)));
+}
+.cah-stage .len-0 {
+  --size: 44px;
+}
+.cah-stage .len-1 {
+  --size: 38px;
+}
+.cah-closed {
+  justify-content: center;
+  text-align: center;
+  border: 2px dashed #77777f;
+  color: #b9b9c2;
+}
+.cah-backs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 280px;
+}
+.cah-back {
+  width: 84px;
+  height: 116px;
+  border-radius: 10px;
+  background: repeating-linear-gradient(45deg, #fbfaf6 0 8px, #dcdad2 8px 16px);
+  border: 5px solid var(--paper);
+}
+.cah-back.seen {
+  display: grid;
+  place-items: center;
+  color: var(--black);
+  font-size: 34px;
+  font-weight: 800;
+  background: var(--paper);
+  opacity: 0.8;
+}
+.cah-back {
+  animation: cah-slide 0.4s ease-out backwards;
+}
+@keyframes cah-slide {
+  from {
+    opacity: 0;
+    transform: translateX(70px) scale(0.8);
+  }
+}
+.cah-stage .cah-flip {
+  animation: cah-flip 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+@keyframes cah-flip {
+  from {
+    transform: perspective(1200px) translateY(-36px) rotateY(-92deg) scale(0.92);
+    opacity: 0.4;
+  }
+  65% {
+    transform: perspective(1200px) translateY(4px) rotateY(7deg);
+    opacity: 1;
+  }
+  to {
+    transform: perspective(1200px) translateY(0) rotateY(0);
+  }
+}
+@keyframes cah-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+@keyframes cah-hold {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes cah-fade {
+  from {
+    opacity: 0;
+  }
+}
+.cah-judge {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.cah-entry {
+  animation: cah-pop 0.45s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.cah-judge .cah-black {
+  padding: 16px 24px;
+  font-size: 28px;
+}
+.cah-judge .cah-black:is(.len-2, .len-3) {
+  font-size: 25px;
+}
+.cah-judge .cah-foot {
+  display: none;
+}
+.cah-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 24px 16px;
+  margin-top: 4px;
+}
+.cah-grid:is(.n2, .n4) {
+  grid-template-columns: repeat(2, 1fr);
+}
+.cah-entry {
+  position: relative;
+  min-height: 0;
+  transition: opacity 0.4s;
+}
+.cah-entry .cah-card {
+  height: 100%;
+  padding: 18px 18px 8px;
+  gap: 4px;
+  font-size: 22px;
+  overflow: hidden;
+}
+.cah-entry .len-0 {
+  font-size: 27px;
+}
+.cah-entry .len-1 {
+  font-size: 24px;
+}
+.cah-entry .cah-pair {
+  gap: 2px;
+  padding: 16px 18px 6px;
+  font-size: 22px;
+}
+/* Drei Reihen und zwei lange Antworten: etwas kleiner, damit nichts abgeschnitten wird. */
+.cah-grid:is(.n7, .n8, .n9) .cah-pair:is(.len-2, .len-3) {
+  font-size: 20px;
+  line-height: 1.1;
+}
+.cah-tag {
+  position: absolute;
+  right: 12px;
+  top: -16px;
+  border: 2px solid var(--paper);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 16px;
+  background: var(--black);
+  font-size: 18px;
+  font-weight: 800;
+}
+.cah-entry.won .cah-card {
+  box-shadow: 0 0 0 6px var(--gold);
+}
+.cah-entry.lost {
+  opacity: 0.5;
+}
+.cah-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+.cah-host {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+}
+.cah-tv .cah-host button {
+  padding: 10px 24px;
+  font-size: 20px;
+}
+/* Links unten liegt das Zahnrad des Einstellungsmenüs. */
+.cah-scores {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0 50px;
+}
+.cah-seat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  min-width: 0;
+  max-width: 270px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 14px;
+  background: #0009;
+  border: 2px solid var(--hue);
+  font-size: 18px;
+  font-weight: 700;
+}
+.cah-seat strong {
+  font-size: 24px;
+  color: var(--gold);
+}
+.cah-seat.czar .cah-mark {
+  color: #ff8b8e;
+}
+.cah-seat.off {
+  opacity: 0.5;
+}
+.cah-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cah-mark {
+  font-size: 16px;
+}
+.cah-done {
+  position: absolute;
+  left: -8px;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--black);
+  font-size: 16px;
+}
+.cah-setup,
+.cah-end {
+  margin: auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+  font-size: 22px;
+}
+.cah-setup h1,
+.cah-end h1 {
+  font-size: 72px;
+}
+.cah-setup {
+  gap: 14px;
+}
+.cah-setup h1 {
+  font-size: 44px;
+}
+.cah-setup {
+  font-size: 19px;
+}
+.cah-setup .cah-options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: dense;
+  gap: 8px 16px;
+  align-items: start;
+}
+.cah-setup .cah-options > div {
+  justify-content: center;
+}
+.cah-setup .cah-options > .cah-decks {
+  grid-column: 1 / -1;
+}
+.cah-setup .cah-options > div {
+  max-width: none;
+  gap: 8px;
+}
+.cah-setup .cah-chip {
+  padding: 6px 12px;
+  font-size: 18px;
+}
+.cah .cah-pack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 18px;
+  line-height: 1.15;
+}
+.cah .cah-pack small {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.75;
+}
+.cah-setup .cah-chip.cah-pack {
+  padding: 6px 18px;
+}
+.cah-setup h2 {
+  font-size: 18px;
+  color: #b9b9c2;
+}
+.cah-setup h2 {
+  justify-content: center;
+  font-size: 22px;
+  width: 100%;
+}
+.cah-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 40px;
+}
+.cah-options > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: start;
+  gap: 10px;
+  max-width: 420px;
+}
+.cah .cah-chip {
+  padding: 12px 22px;
+  border-radius: 14px;
+  border: 2px solid #77777f;
+  font-size: 22px;
+}
+.cah .cah-chip[aria-pressed="true"] {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--black);
+}
+.cah-champion {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: var(--gold);
+}
+.cah .cah-champion .avatar {
+  width: 120px;
+  height: 120px;
+}
+
+/* ---------- Handy ---------- */
+.cah-pad {
+  overflow-y: auto;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+}
+.cah-choose {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cah-prompt {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #000;
+  border: 2px solid #55555e;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: left;
+}
+.cah-choose > .cah-prompt {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.cah-read {
+  flex: 1;
+}
+.cah-read .cah-prompt {
+  font-size: 28px;
+}
+.cah-hint {
+  text-align: center;
+}
+.cah-hand {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cah .cah-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--black);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: left;
+}
+.cah-option > span:not(.cah-num) {
+  flex: 1;
+}
+.cah .cah-option[aria-pressed="true"] {
+  background: var(--gold);
+}
+.cah-pad .cah-go {
+  width: 100%;
+  min-height: 60px;
+}
+/* Deckend auch im gesperrten Zustand, weil der Knopf über der Liste klebt. */
+.cah-choose > .cah-go {
+  position: sticky;
+  bottom: 0;
+}
+.cah .cah-choose > .cah-go:disabled {
+  opacity: 1;
+  background: #3a3a42;
+  color: #b9b9c2;
+}
+.cah-wait {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+  font-size: 19px;
+}
+.cah-wait h1 {
+  margin-bottom: 12px;
+  font-size: 36px;
+}
+.cah-lost {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 2;
+  padding: 14px;
+  background: var(--red);
+  text-align: center;
+  font-weight: 800;
+}
+/* ---------- M2: Uhr, Rando, Abstimmung, Joker, Reaktionen ---------- */
+.cah-clock {
+  margin-left: 14px;
+  padding: 2px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--gold);
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.cah-clock.low {
+  border-color: var(--red);
+  color: #ff8b8e;
+}
+.cah-pad > .cah-clock {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: 12px;
+  z-index: 2;
+  margin: 0;
+  background: #000c;
+  font-size: 18px;
+  font-weight: 800;
+}
+.cah-bot {
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  flex: none;
+  border-radius: 50%;
+  background: #3a1214;
+  font-size: 0.85em;
+}
+.cah-seat.bot {
+  border-color: var(--red);
+}
+.cah-champion.bot {
+  color: #ff8b8e;
+}
+.cah-champion.bot .cah-bot {
+  width: 120px;
+  height: 120px;
+  font-size: 64px;
+}
+.cah-banner {
+  align-self: center;
+  padding: 6px 22px;
+  border-radius: 12px;
+  background: var(--red);
+  font-size: 24px;
+  font-weight: 800;
+  animation: cah-fade 0.4s;
+}
+.cah-votes {
+  margin-left: 4px;
+  color: var(--gold);
+  font-size: 16px;
+}
+.cah-floaters {
+  position: fixed;
+  right: 28px;
+  bottom: 110px;
+  z-index: 5;
+  width: 120px;
+  height: 0;
+  pointer-events: none;
+}
+.cah-floaters span {
+  position: absolute;
+  right: var(--x);
+  bottom: 0;
+  white-space: nowrap;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid var(--gold);
+  background: rgba(0, 0, 0, 0.82);
+  color: var(--paper);
+  font-size: 38px;
+  font-weight: 800;
+  opacity: 0;
+  animation: cah-rise 3.4s ease-out;
+}
+@keyframes cah-rise {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-340px);
+  }
+}
+.cah-reacts {
+  display: flex;
+  gap: 8px;
+}
+.cah .cah-react {
+  flex: 1;
+  min-height: 56px;
+  padding: 6px;
+  border-radius: 12px;
+  border: 2px solid #77777f;
+  font-size: 16px;
+}
+.cah-reacts.cool .cah-react {
+  opacity: 0.35;
+}
+.cah-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: #1f1f26;
+  text-align: left;
+}
+.cah-pair-buttons {
+  display: flex;
+  gap: 8px;
+}
+.cah-pair-buttons > button {
+  flex: 1;
+  min-height: 52px;
+  padding: 8px;
+  font-size: 18px;
+}
+.cah .cah-tool-button {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px;
+  font-size: 18px;
+}
+.cah .cah-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid #77777f;
+  background: #000;
+  color: var(--paper);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.cah .cah-field[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.cah-insider {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cah-insider label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cah-count {
+  align-self: flex-end;
+  font-size: 14px;
+  color: #b9b9c2;
+}
+.cah-count.bad {
+  color: #ff8b8e;
+}
+.cah-own {
+  flex: none;
+  font-size: 13px;
+  color: #555;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cah-floaters span {
+    animation: cah-hold 2.6s forwards;
+  }
+  .cah-stage .cah-flip,
+  .cah-back,
+  .cah-entry {
+    animation: cah-fade 0.3s;
+    box-shadow: none;
+  }
+}

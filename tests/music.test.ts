@@ -159,6 +159,19 @@ test("Host-Lobby und alle neun Spielmodi erhalten passende Musikzustände", () =
     { track: "tavern", intensity: "rush", active: true },
   );
 
+  // Kein Anstand: eigener Track statt Lobby-Musik, beim Aufdecken und Küren leise
+  const cah = (phase: string, extra: object = {}) =>
+    resolveMusic(hostView({ cah: { phase, paused: false, ...extra } as unknown as View["cah"] }));
+  assert.deepEqual(cah("select"), { track: "cah", intensity: "normal", active: true });
+  assert.deepEqual(cah("select", { clock: { left: 4, total: 45 } }), { track: "cah", intensity: "rush", active: true });
+  assert.deepEqual(cah("reveal"), { track: "cah", intensity: "calm", active: true });
+  assert.deepEqual(cah("judge"), { track: "cah", intensity: "calm", active: true });
+  assert.deepEqual(cah("result"), { track: "cah", intensity: "normal", active: true });
+  assert.deepEqual(
+    resolveMusic(hostView({ cah: { phase: "select", paused: true } as unknown as View["cah"] })),
+    { track: "cah", intensity: "calm", active: false },
+  );
+
   // Quizduell & Schätzspiel
   assert.deepEqual(
     resolveMusic(
@@ -205,6 +218,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "mansion",
     "bomb",
     "tavern",
+    "cah",
     "quiz",
     "estimate",
     "duel",
