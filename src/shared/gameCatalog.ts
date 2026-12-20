@@ -121,6 +121,19 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#ffd58a",
   },
   {
+    kind: "kniffel",
+    title: "Klau-Kniffel",
+    summary: "3D · Ein gemeinsamer Block: Felder erwürfeln und sich gegenseitig klauen",
+    category: "coop-bluff",
+    minPlayers: 2,
+    maxPlayers: 6,
+    supportsSpectators: true,
+    playersLabel: "2–6 am Tisch",
+    duration: "5–8 Min.",
+    tags: ["3D", "Würfel", "Tischspiel"],
+    accent: "#9fd08a",
+  },
+  {
     kind: "cah",
     title: "Kein Anstand",
     summary: "Ab 18 · Bitterböse Antwortkarten, ein Zar und keine Gnade",
@@ -194,6 +207,7 @@ export const allGameKinds: readonly GameKind[] = [
   "heist",
   "ghost-mansion",
   "cah",
+  "kniffel",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

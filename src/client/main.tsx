@@ -17,6 +17,7 @@ import { BombGame } from "./Bomb.tsx";
 import { HeistGame } from "./Heist.tsx";
 import { MansionGame } from "./Mansion.tsx";
 import { TavernGame } from "./tavern/TavernGame.tsx";
+import { KniffelGame } from "./kniffel/KniffelGame.tsx";
 import { CahGame } from "./cah/CahGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { unlockMusic, useHostMusic } from "./music.ts";
@@ -428,6 +429,7 @@ function App() {
     view?.platformer?.id ??
     view?.tavern?.id ??
     view?.cah?.id ??
+    view?.kniffel?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -470,6 +472,19 @@ function App() {
         <CahGame
           key={view.cah.id}
           game={view.cah}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.kniffel)
+    return (
+      <>
+        <KniffelGame
+          key={view.kniffel.id}
+          game={view.kniffel}
           view={view}
           socket={socket}
           online={available}

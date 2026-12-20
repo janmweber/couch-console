@@ -129,6 +129,15 @@ export function resolveMusic(view?: View): MusicState | null {
     return { track: "cah", intensity: "normal", active: true };
   }
 
+  if (view.kniffel) {
+    // Klau-Kniffel spielt in derselben Spelunke und teilt sich deren Musik.
+    const g = view.kniffel;
+    if (g.paused) return { track: "tavern", intensity: "calm", active: false };
+    if (g.phase === "setup" || g.phase === "finished")
+      return { track: "tavern", intensity: "calm", active: true };
+    return { track: "tavern", intensity: g.round === g.rounds ? "rush" : "normal", active: true };
+  }
+
   if (view.quiz) {
     const g = view.quiz;
     const track: MusicTrackId = g.mode === "estimate" ? "estimate" : "quiz";
