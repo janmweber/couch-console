@@ -1,4 +1,13 @@
 import { categories, type Category } from "../shared/protocol.ts";
+import {
+  canStartGame,
+  filterGames,
+  gameCategories,
+  pickRandomPlayable,
+  playerFit,
+  type GameCategoryId,
+  type GameMeta,
+} from "../shared/gameCatalog.ts";
 import { PlatformerGame } from "./Platformer.tsx";
 import { HuntGame } from "./Hunt.tsx";
 import { Avatar, Picker } from "./Character.tsx";
@@ -9,8 +18,9 @@ import { HeistGame } from "./Heist.tsx";
 import { MansionGame } from "./Mansion.tsx";
 import { TavernGame } from "./tavern/TavernGame.tsx";
 import { unlock } from "./bomb/sound.ts";
+import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
 import { QRCodeSVG } from "qrcode.react";
@@ -69,11 +79,14 @@ function Host({
   const bombPicker = useRef<HTMLDialogElement>(null);
   const [hard, setHard] = useState(false);
   const [topics, setTopics] = useState<Category[]>([]);
+  const [category, setCategory] = useState<GameCategoryId | "all">("all");
+  const [onlyPlayable, setOnlyPlayable] = useState(false);
   const [copy, setCopy] = useState("Link kopieren");
   const [picked, pick] = useState("");
   const links = [view.link, ...(view.alternatives ?? [])];
   const link = links.includes(picked) ? picked : view.link;
   const local = new URL(link).hostname === "localhost";
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(link);
@@ -83,6 +96,27 @@ function Host({
     }
     setTimeout(() => setCopy("Link kopieren"), 2000);
   }
+
+  function launchGame(game: GameMeta) {
+    unlockMusic();
+    if (game.kind === "quiz") picker.current?.showModal();
+    else if (game.kind === "bomb") bombPicker.current?.showModal();
+    else socket.emit("start", null, game.kind);
+  }
+
+  const playableCount = filterGames({ onlyPlayable: true, onlineCount }).length;
+  const visibleGames = filterGames({ category, onlyPlayable, onlineCount });
+  const grouped = (
+    category === "all"
+      ? gameCategories
+      : gameCategories.filter((c) => c.id === category)
+  )
+    .map((group) => ({
+      ...group,
+      games: visibleGames.filter((g) => g.category === group.id),
+    }))
+    .filter((group) => group.games.length > 0);
+
   return (
     <div className="lobby">
       <section className="invite">
@@ -166,10 +200,11 @@ function Host({
           </div>
           <p>5 Fragen · je 15 Sekunden</p>
           <button
-            disabled={
-              !available || view.players.filter((p) => p.online).length < 2
-            }
-            onClick={() => socket.emit("start", null, "quiz", topics)}
+            disabled={!available || onlineCount < 2}
+            onClick={() => {
+              unlockMusic();
+              socket.emit("start", null, "quiz", topics);
+            }}
           >
             Quiz starten
           </button>
@@ -205,11 +240,10 @@ function Host({
             Fehler erlaubt
           </p>
           <button
-            disabled={
-              !available || view.players.filter((p) => p.online).length < 2
-            }
+            disabled={!available || onlineCount < 2}
             onClick={() => {
               unlock();
+              unlockMusic();
               socket.emit("start", null, "bomb", undefined, hard);
             }}
           >
@@ -222,42 +256,112 @@ function Host({
             Zurück
           </button>
         </dialog>
-        <p>Spiel wählen</p>
-        <div className="games">
-          {(
-            [
-              ["platformer", "Sprungwerk", "Windwiese · 1 Person"],
-              ["hunt", "Lampionjagd", "3D-Split-Screen · 1 gegen alle · 2–5 Personen"],
-              ["quiz", "Quizduell", "Kategorien wählen · 15 Sekunden"],
-              ["estimate", "Schätzspiel", "Wer am nächsten liegt, punktet"],
-              ["duel", "Reaktionsduell", "Erst bei „JETZT“ drücken"],
-              ["bomb", "Bombenentschärfung", "Koop · Regeln am TV, Module am Handy"],
-              ["tavern", "Zur letzten Kugel", "Karten · Würfel · Poker · 2–6 am Tisch"],
-              ["heist", "Museums-Einbruch", "3D · 1 gegen alle · 2–6 Personen"],
-              ["ghost-mansion", "Spukvilla", "3D · 1 gegen alle · 2–6 Personen"],
-            ] as const
-          ).map(([kind, title, info]) => (
+
+        <div className="game-header">
+          <p className="game-heading">Spiel wählen</p>
+          <button
+            type="button"
+            className="game-random"
+            disabled={!available || playableCount === 0}
+            onClick={() => {
+              const randomGame = pickRandomPlayable(onlineCount);
+              if (randomGame) launchGame(randomGame);
+            }}
+          >
+            Zufallsspiel
+          </button>
+        </div>
+
+        <div
+          className="game-filters"
+          role="toolbar"
+          aria-label="Spiele filtern"
+        >
+          <button
+            type="button"
+            className="game-chip"
+            aria-pressed={category === "all"}
+            onClick={() => setCategory("all")}
+          >
+            Alle
+          </button>
+          {gameCategories.map((cat) => (
             <button
-              key={kind}
-              disabled={
-                !available ||
-                (kind === "platformer" ? onlineCount !== 1 : onlineCount < 2)
-              }
-              onClick={() =>
-                kind === "quiz"
-                  ? picker.current?.showModal()
-                  : kind === "bomb"
-                    ? bombPicker.current?.showModal()
-                    : socket.emit("start", null, kind)
-              }
+              key={cat.id}
+              type="button"
+              className="game-chip"
+              aria-pressed={category === cat.id}
+              onClick={() => setCategory(cat.id)}
             >
-              <span>{title} starten</span>
-              <span>{info}</span>
+              {cat.label}
             </button>
           ))}
+          <button
+            type="button"
+            className="game-chip game-chip-fit"
+            aria-pressed={onlyPlayable}
+            onClick={() => setOnlyPlayable((value) => !value)}
+          >
+            Startbar ({playableCount})
+          </button>
         </div>
-        {view.players.filter((p) => p.online).length < 2 && (
-          <p>Sprungwerk braucht genau eine Person, alle anderen Spiele mindestens zwei.</p>
+
+        {grouped.length === 0 ? (
+          <p className="game-empty">
+            Kein Spiel in dieser Auswahl passt gerade zu {onlineCount}{" "}
+            {onlineCount === 1 ? "Person" : "Personen"}.
+          </p>
+        ) : (
+          <div className="game-groups">
+            {grouped.map((group) => (
+              <div className="game-group" key={group.id}>
+                <div className="game-group-head">
+                  <h3>{group.label}</h3>
+                  <span>{group.description}</span>
+                </div>
+                <div className="games">
+                  {group.games.map((game) => {
+                    const playable = canStartGame(game, onlineCount);
+                    const fit = playerFit(game, onlineCount);
+                    return (
+                      <button
+                        key={game.kind}
+                        type="button"
+                        className={`game-card game-fit-${fit}`}
+                        style={{ "--card-accent": game.accent } as CSSProperties}
+                        disabled={!available || !playable}
+                        onClick={() => launchGame(game)}
+                      >
+                        <span className="game-card-top">
+                          <span className="game-card-title">
+                            {game.title} starten
+                          </span>
+                          <span className="game-badge">
+                            {fit === "spectators"
+                              ? `${game.maxPlayers} aktiv + Zuschauer`
+                              : game.playersLabel}
+                          </span>
+                        </span>
+                        <span className="game-card-summary">{game.summary}</span>
+                        <span className="game-tags">
+                          <span>{game.duration}</span>
+                          {game.tags.map((tag) => (
+                            <span key={tag}>{tag}</span>
+                          ))}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {onlineCount < 2 && (
+          <p className="game-hint">
+            Sprungwerk braucht genau eine Person, alle anderen Spiele mindestens
+            zwei.
+          </p>
         )}
       </section>
     </div>
@@ -272,6 +376,8 @@ function App() {
   const [code, setCode] = useState(initial.toUpperCase());
   const [character, choose] = useState<number>();
   const [name, setName] = useState("");
+  useHostMusic(view);
+
   function enter(action: Action, storagePath = location.pathname) {
     setBusy(true);
     setError("");
@@ -316,11 +422,19 @@ function App() {
   }, []);
   const match = view?.quiz ?? view?.duel;
   const available = online && !busy;
-  // Einstellungsmenü (Lautstärke, Spiel beenden): nur am TV, solange ein Spiel läuft.
-  const gameId = view?.platformer?.id ?? view?.tavern?.id ?? view?.bomb?.id ?? view?.heist?.id ?? view?.mansion?.id ?? view?.hunt?.id ?? view?.quiz?.id ?? view?.duel?.id;
+  // Einstellungsmenü (Ton, Musik, Spiel beenden): am TV immer erreichbar (auch in der Spielauswahl).
+  const gameId =
+    view?.platformer?.id ??
+    view?.tavern?.id ??
+    view?.bomb?.id ??
+    view?.heist?.id ??
+    view?.mansion?.id ??
+    view?.hunt?.id ??
+    view?.quiz?.id ??
+    view?.duel?.id;
   const menu =
-    view?.role === "host" && gameId ? (
-      <GameMenu gameId={gameId} socket={socket} available={available} sound={!(view.quiz || view.duel)} />
+    view?.role === "host" ? (
+      <GameMenu gameId={gameId} socket={socket} available={available} />
     ) : null;
   if (view?.platformer)
     return (

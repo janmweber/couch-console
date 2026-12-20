@@ -1,0 +1,820 @@
+// Zentrale, prozedurale Hintergrundmusik für den TV (Host). Handys bleiben stets stumm.
+// Nutzt einen eigenen AudioContext, damit Spiele, die beim Verlassen ihren SFX-Context schließen,
+// die Lobby- und Modusmusik nicht unterbrechen. Alle Zustände werden rein aus der öffentlichen Host-View abgeleitet.
+import { useEffect, useRef } from "react";
+import type { View } from "../shared/protocol.ts";
+import {
+  getMusicMuted,
+  getMusicVolume,
+  getMuted,
+  getVolume,
+  musicOutput,
+} from "./settings.ts";
+
+export type MusicTrackId =
+  | "lobby"
+  | "platformer"
+  | "hunt"
+  | "heist"
+  | "mansion"
+  | "bomb"
+  | "tavern"
+  | "quiz"
+  | "estimate"
+  | "duel";
+
+export type MusicIntensity = "calm" | "normal" | "rush";
+
+export type MusicState = {
+  track: MusicTrackId;
+  intensity: MusicIntensity;
+  active: boolean;
+};
+
+// Bestimmt rein anhand der öffentlichen Host-Ansicht, welcher Track mit welcher Spannung läuft.
+// Handys (role !== "host") erhalten immer null.
+export function resolveMusic(view?: View): MusicState | null {
+  if (!view || view.role !== "host") return null;
+
+  if (view.platformer) {
+    const g = view.platformer;
+    if (g.paused) return { track: "platformer", intensity: "calm", active: false };
+    if (g.phase === "running") {
+      return {
+        track: "platformer",
+        intensity: g.seconds <= 30 ? "rush" : "normal",
+        active: true,
+      };
+    }
+    return { track: "platformer", intensity: "calm", active: true };
+  }
+
+  if (view.hunt) {
+    const g = view.hunt;
+    // Während der laufenden Jagd übernimmt die Lampionjagd-eigene dynamische Musik (inkl. Stern & Nähe-Trommeln).
+    if (g.phase === "chase" && !g.paused) {
+      return { track: "hunt", intensity: "normal", active: false };
+    }
+    if (g.paused) return { track: "hunt", intensity: "calm", active: false };
+    return {
+      track: "hunt",
+      intensity: g.phase === "brief" ? "rush" : "calm",
+      active: true,
+    };
+  }
+
+  if (view.heist) {
+    const g = view.heist;
+    if (g.paused) return { track: "heist", intensity: "calm", active: false };
+    if (g.phase === "heist") {
+      return {
+        track: "heist",
+        intensity: g.alarm || g.seconds <= 30 ? "rush" : "normal",
+        active: true,
+      };
+    }
+    return { track: "heist", intensity: "calm", active: true };
+  }
+
+  if (view.mansion) {
+    const g = view.mansion;
+    if (g.paused) return { track: "mansion", intensity: "calm", active: false };
+    if (g.phase === "hunt") {
+      return {
+        track: "mansion",
+        intensity: g.seconds <= 30 ? "rush" : "normal",
+        active: true,
+      };
+    }
+    return { track: "mansion", intensity: "calm", active: true };
+  }
+
+  if (view.bomb) {
+    const g = view.bomb;
+    if (g.paused) return { track: "bomb", intensity: "calm", active: false };
+    if (g.phase === "finale") {
+      return { track: "bomb", intensity: "rush", active: true };
+    }
+    if (g.phase === "armed") {
+      return {
+        track: "bomb",
+        intensity: g.seconds <= 10 ? "rush" : "normal",
+        active: true,
+      };
+    }
+    return { track: "bomb", intensity: "calm", active: true };
+  }
+
+  if (view.tavern) {
+    const g = view.tavern;
+    if (g.paused) return { track: "tavern", intensity: "calm", active: false };
+    if (g.phase === "trigger" || g.phase === "aim") {
+      return { track: "tavern", intensity: "rush", active: true };
+    }
+    if (g.phase === "setup" || g.phase === "finished") {
+      return { track: "tavern", intensity: "calm", active: true };
+    }
+    return { track: "tavern", intensity: "normal", active: true };
+  }
+
+  if (view.quiz) {
+    const g = view.quiz;
+    const track: MusicTrackId = g.mode === "estimate" ? "estimate" : "quiz";
+    if (g.phase === "question") {
+      return {
+        track,
+        intensity: g.seconds <= 5 ? "rush" : "normal",
+        active: true,
+      };
+    }
+    return { track, intensity: "calm", active: true };
+  }
+
+  if (view.duel) {
+    const g = view.duel;
+    if (g.phase === "go") {
+      return { track: "duel", intensity: "rush", active: true };
+    }
+    if (g.phase === "waiting") {
+      return { track: "duel", intensity: "calm", active: true };
+    }
+    return { track: "duel", intensity: "normal", active: true };
+  }
+
+  return { track: "lobby", intensity: "normal", active: true };
+}
+
+// MIDI-Nummer (z. B. 60 = C4) in Frequenz umrechnen. 0 = Pause.
+function midi(note: number): number {
+  return 440 * 2 ** ((note - 69) / 12);
+}
+
+export type TrackPattern = {
+  bpm: number;
+  rushBpm: number;
+  calmBpm?: number;
+  leadType: OscillatorType;
+  bassType: OscillatorType;
+  cutoff: number;
+  leadGain: number;
+  bassGain: number;
+  chordGain: number;
+  hatGain: number;
+  kickGain: number;
+  // 32 Achtelnoten = 4 Takte (0 = Pause)
+  lead: readonly number[];
+  bass: readonly number[];
+  // 4 Akkorde (einer pro Takt, als MIDI-Dreiklang)
+  chords: readonly (readonly number[])[];
+  // Achtel-Positionen im Takt (0..7) für leise Kick/Puls
+  kickSteps: readonly number[];
+  hatSteps: readonly number[];
+};
+
+export const musicTracks: Record<MusicTrackId, TrackPattern> = {
+  // Lockeres, warmes Lounge-Theme für die Spielauswahl
+  lobby: {
+    bpm: 92,
+    rushBpm: 98,
+    calmBpm: 88,
+    leadType: "triangle",
+    bassType: "sine",
+    cutoff: 1650,
+    leadGain: 0.085,
+    bassGain: 0.14,
+    chordGain: 0.032,
+    hatGain: 0.014,
+    kickGain: 0.09,
+    lead: [
+      69, 0, 72, 0, 76, 0, 72, 69,
+      65, 0, 69, 0, 72, 0, 0, 69,
+      67, 0, 70, 0, 74, 0, 72, 70,
+      69, 0, 67, 0, 64, 0, 67, 0,
+    ],
+    bass: [
+      41, 0, 0, 0, 48, 0, 45, 0,
+      38, 0, 0, 0, 45, 0, 41, 0,
+      46, 0, 0, 0, 41, 0, 46, 0,
+      48, 0, 0, 0, 43, 0, 48, 0,
+    ],
+    chords: [
+      [53, 57, 60, 64],
+      [50, 53, 57, 60],
+      [46, 50, 53, 57],
+      [48, 52, 55, 58],
+    ],
+    kickSteps: [0, 5],
+    hatSteps: [2, 6],
+  },
+
+  // Fröhlicher 16-Bit-Chiptune für Sprungwerk
+  platformer: {
+    bpm: 126,
+    rushBpm: 150,
+    calmBpm: 108,
+    leadType: "square",
+    bassType: "triangle",
+    cutoff: 2100,
+    leadGain: 0.052,
+    bassGain: 0.13,
+    chordGain: 0.02,
+    hatGain: 0.02,
+    kickGain: 0.11,
+    lead: [
+      72, 0, 76, 79, 0, 76, 72, 0,
+      74, 0, 77, 81, 0, 79, 77, 0,
+      76, 79, 84, 0, 81, 79, 76, 72,
+      74, 0, 76, 74, 72, 0, 0, 0,
+    ],
+    bass: [
+      48, 0, 55, 0, 48, 0, 55, 0,
+      50, 0, 57, 0, 50, 0, 55, 0,
+      52, 0, 55, 0, 57, 0, 52, 0,
+      50, 0, 55, 0, 48, 0, 55, 0,
+    ],
+    chords: [
+      [60, 64, 67],
+      [62, 65, 69],
+      [60, 64, 69],
+      [59, 62, 67],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [1, 3, 5, 7],
+  },
+
+  // Verspielter Garten-Groove für Setup/Vorsprung/Ergebnis der Lampionjagd
+  hunt: {
+    bpm: 108,
+    rushBpm: 126,
+    calmBpm: 100,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 1900,
+    leadGain: 0.095,
+    bassGain: 0.13,
+    chordGain: 0.026,
+    hatGain: 0.018,
+    kickGain: 0.1,
+    lead: [
+      60, 64, 67, 0, 72, 67, 64, 0,
+      62, 64, 67, 69, 72, 0, 69, 67,
+      64, 0, 67, 69, 72, 74, 72, 69,
+      67, 64, 62, 64, 60, 0, 0, 0,
+    ],
+    bass: [
+      48, 0, 0, 48, 55, 0, 48, 0,
+      45, 0, 0, 45, 52, 0, 45, 0,
+      43, 0, 0, 43, 50, 0, 43, 0,
+      45, 0, 43, 0, 48, 0, 0, 0,
+    ],
+    chords: [
+      [60, 64, 67],
+      [57, 60, 64],
+      [55, 59, 62],
+      [57, 60, 67],
+    ],
+    kickSteps: [0, 3, 6],
+    hatSteps: [2, 4, 6],
+  },
+
+  // Schleichender Spy-/Heist-Groove für den Museums-Einbruch
+  heist: {
+    bpm: 100,
+    rushBpm: 128,
+    calmBpm: 92,
+    leadType: "sine",
+    bassType: "triangle",
+    cutoff: 1350,
+    leadGain: 0.085,
+    bassGain: 0.15,
+    chordGain: 0.022,
+    hatGain: 0.018,
+    kickGain: 0.11,
+    lead: [
+      62, 0, 0, 65, 69, 0, 0, 0,
+      68, 0, 69, 0, 65, 0, 62, 0,
+      62, 0, 0, 65, 70, 0, 69, 0,
+      67, 0, 64, 0, 62, 0, 0, 0,
+    ],
+    bass: [
+      38, 0, 41, 0, 45, 0, 46, 0,
+      45, 0, 41, 0, 38, 0, 40, 0,
+      38, 0, 41, 0, 46, 0, 45, 0,
+      43, 0, 40, 0, 38, 0, 45, 0,
+    ],
+    chords: [
+      [50, 53, 57],
+      [50, 53, 56],
+      [50, 55, 58],
+      [49, 52, 57],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [1, 2, 5, 6],
+  },
+
+  // Verspielte Grusel-Orgel im Luigi's-Mansion-Stil für die Spukvilla
+  mansion: {
+    bpm: 96,
+    rushBpm: 122,
+    calmBpm: 86,
+    leadType: "triangle",
+    bassType: "sawtooth",
+    cutoff: 1400,
+    leadGain: 0.09,
+    bassGain: 0.085,
+    chordGain: 0.025,
+    hatGain: 0.012,
+    kickGain: 0.09,
+    lead: [
+      69, 72, 76, 72, 69, 0, 68, 0,
+      69, 72, 77, 76, 72, 0, 69, 0,
+      65, 69, 74, 72, 68, 71, 76, 0,
+      72, 71, 69, 68, 69, 0, 0, 0,
+    ],
+    bass: [
+      45, 0, 0, 45, 52, 0, 44, 0,
+      45, 0, 0, 48, 50, 0, 45, 0,
+      41, 0, 0, 41, 40, 0, 44, 0,
+      45, 0, 44, 0, 45, 0, 0, 0,
+    ],
+    chords: [
+      [57, 60, 64],
+      [57, 62, 65],
+      [53, 57, 62],
+      [52, 56, 59],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [3, 7],
+  },
+
+  // Pulsierender Bunker-Beat für die Bombenentschärfung
+  bomb: {
+    bpm: 114,
+    rushBpm: 144,
+    calmBpm: 98,
+    leadType: "sawtooth",
+    bassType: "sawtooth",
+    cutoff: 1200,
+    leadGain: 0.048,
+    bassGain: 0.095,
+    chordGain: 0.02,
+    hatGain: 0.022,
+    kickGain: 0.14,
+    lead: [
+      64, 0, 64, 0, 67, 0, 64, 0,
+      62, 0, 64, 0, 67, 69, 67, 0,
+      64, 0, 64, 0, 71, 0, 69, 0,
+      67, 0, 66, 0, 64, 0, 0, 0,
+    ],
+    bass: [
+      40, 40, 0, 40, 40, 0, 43, 0,
+      38, 38, 0, 38, 40, 0, 43, 0,
+      36, 36, 0, 36, 38, 0, 40, 0,
+      35, 35, 0, 38, 40, 0, 0, 0,
+    ],
+    chords: [
+      [52, 55, 59],
+      [50, 55, 59],
+      [48, 52, 55],
+      [47, 51, 54],
+    ],
+    kickSteps: [0, 2, 4, 6],
+    hatSteps: [1, 3, 5, 7],
+  },
+
+  // Schummriger Dark-Jazz-Kontrabass für Zur letzten Kugel
+  tavern: {
+    bpm: 84,
+    rushBpm: 102,
+    calmBpm: 76,
+    leadType: "sine",
+    bassType: "triangle",
+    cutoff: 1100,
+    leadGain: 0.075,
+    bassGain: 0.16,
+    chordGain: 0.028,
+    hatGain: 0.012,
+    kickGain: 0.08,
+    lead: [
+      60, 0, 0, 63, 0, 67, 0, 0,
+      65, 0, 63, 0, 62, 0, 0, 0,
+      67, 0, 0, 70, 0, 68, 67, 0,
+      65, 0, 62, 0, 60, 0, 0, 0,
+    ],
+    bass: [
+      36, 0, 39, 0, 43, 0, 42, 0,
+      41, 0, 44, 0, 43, 0, 38, 0,
+      36, 0, 39, 0, 41, 0, 43, 0,
+      38, 0, 43, 0, 36, 0, 43, 0,
+    ],
+    chords: [
+      [48, 51, 55, 58],
+      [53, 56, 60, 63],
+      [50, 53, 56, 60],
+      [43, 47, 50, 53],
+    ],
+    kickSteps: [0, 6],
+    hatSteps: [2, 5, 6],
+  },
+
+  // Beschwingtes Gameshow-Theme für Quizduell
+  quiz: {
+    bpm: 112,
+    rushBpm: 136,
+    calmBpm: 100,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 2000,
+    leadGain: 0.088,
+    bassGain: 0.13,
+    chordGain: 0.026,
+    hatGain: 0.018,
+    kickGain: 0.11,
+    lead: [
+      67, 0, 71, 0, 74, 71, 67, 0,
+      69, 0, 72, 0, 76, 74, 72, 0,
+      71, 0, 74, 0, 79, 76, 74, 71,
+      69, 71, 72, 74, 67, 0, 0, 0,
+    ],
+    bass: [
+      43, 0, 50, 0, 43, 0, 50, 0,
+      45, 0, 52, 0, 45, 0, 50, 0,
+      47, 0, 54, 0, 48, 0, 52, 0,
+      50, 0, 45, 0, 43, 0, 50, 0,
+    ],
+    chords: [
+      [55, 59, 62],
+      [57, 60, 64],
+      [59, 62, 67],
+      [57, 62, 66],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [1, 3, 5, 7],
+  },
+
+  // Neugieriger Grübel-Groove für das Schätzspiel
+  estimate: {
+    bpm: 104,
+    rushBpm: 128,
+    calmBpm: 94,
+    leadType: "sine",
+    bassType: "triangle",
+    cutoff: 1750,
+    leadGain: 0.09,
+    bassGain: 0.13,
+    chordGain: 0.025,
+    hatGain: 0.016,
+    kickGain: 0.1,
+    lead: [
+      62, 0, 66, 0, 69, 0, 74, 0,
+      71, 0, 69, 0, 66, 0, 64, 0,
+      67, 0, 71, 0, 74, 0, 73, 0,
+      69, 0, 66, 0, 62, 0, 0, 0,
+    ],
+    bass: [
+      38, 0, 45, 0, 38, 0, 45, 0,
+      47, 0, 42, 0, 47, 0, 45, 0,
+      43, 0, 47, 0, 45, 0, 49, 0,
+      45, 0, 43, 0, 38, 0, 45, 0,
+    ],
+    chords: [
+      [50, 54, 57],
+      [47, 50, 54],
+      [43, 47, 50],
+      [45, 49, 52],
+    ],
+    kickSteps: [0, 3, 4],
+    hatSteps: [2, 6],
+  },
+
+  // Spannungs-Puls für das Reaktionsduell (in `waiting` sehr ruhig, bei `go`/`result` kraftvoll)
+  duel: {
+    bpm: 108,
+    rushBpm: 136,
+    calmBpm: 82,
+    leadType: "triangle",
+    bassType: "sine",
+    cutoff: 1500,
+    leadGain: 0.08,
+    bassGain: 0.15,
+    chordGain: 0.022,
+    hatGain: 0.016,
+    kickGain: 0.12,
+    lead: [
+      60, 0, 0, 67, 0, 0, 65, 0,
+      63, 0, 0, 67, 0, 0, 70, 0,
+      72, 0, 70, 0, 67, 0, 65, 0,
+      63, 0, 65, 0, 60, 0, 0, 0,
+    ],
+    bass: [
+      36, 0, 0, 36, 43, 0, 0, 0,
+      39, 0, 0, 39, 43, 0, 0, 0,
+      41, 0, 0, 41, 43, 0, 0, 0,
+      43, 0, 39, 0, 36, 0, 0, 0,
+    ],
+    chords: [
+      [48, 51, 55],
+      [51, 55, 58],
+      [53, 56, 60],
+      [55, 58, 62],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 6],
+  },
+};
+
+export type MusicEngine = {
+  unlock(): void;
+  setState(state: MusicState | null): void;
+  dispose(): void;
+};
+
+let sharedEngine: MusicEngine | undefined;
+
+export function createMusicEngine(): MusicEngine {
+  let ctx: AudioContext | undefined;
+  let bus: GainNode | undefined;
+  let filter: BiquadFilterNode | undefined;
+  let white: AudioBuffer | undefined;
+  let timer: number | undefined;
+  let state: MusicState | null = null;
+  let currentTrack: MusicTrackId | undefined;
+  let step = 0;
+  let nextTime = 0;
+  const live = new Set<AudioScheduledSourceNode>();
+
+  function ensureContext(): AudioContext | undefined {
+    if (typeof window === "undefined" || !window.AudioContext) return undefined;
+    if (!ctx || ctx.state === "closed") {
+      ctx = new AudioContext();
+      filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 1650;
+      filter.Q.value = 0.7;
+
+      bus = ctx.createGain();
+      bus.gain.value = 0;
+      filter.connect(bus);
+      bus.connect(musicOutput(ctx));
+
+      const buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      white = buf;
+    }
+    return ctx;
+  }
+
+  function trackSource(src: AudioScheduledSourceNode, startAt: number, stopAt: number) {
+    live.add(src);
+    src.onended = () => live.delete(src);
+    src.start(startAt);
+    src.stop(stopAt);
+  }
+
+  function playNote(
+    audio: AudioContext,
+    dest: AudioNode,
+    freq: number,
+    at: number,
+    length: number,
+    type: OscillatorType,
+    gainPeak: number,
+    slideTo?: number,
+  ) {
+    const osc = audio.createOscillator();
+    const env = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, at);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, at + length);
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(gainPeak, at + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    osc.connect(env).connect(dest);
+    trackSource(osc, at, at + length + 0.02);
+  }
+
+  function playHat(audio: AudioContext, dest: AudioNode, at: number, gainPeak: number) {
+    if (!white) return;
+    const src = audio.createBufferSource();
+    src.buffer = white;
+    const hp = audio.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 6500;
+    const env = audio.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(gainPeak, at + 0.004);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+    src.connect(hp).connect(env).connect(dest);
+    trackSource(src, at, at + 0.06);
+  }
+
+  function scheduleStep(audio: AudioContext, dest: AudioNode, at: number, s: MusicState) {
+    const p = musicTracks[s.track];
+    const index = step % 32;
+    const beatInBar = index % 8;
+    const bar = Math.floor(index / 8);
+    const calm = s.intensity === "calm";
+    const rush = s.intensity === "rush";
+    const eighthSec = 30 / (rush ? p.rushBpm : calm ? (p.calmBpm ?? p.bpm - 10) : p.bpm);
+
+    // Im ruhigen Modus (Setup/Warten) spielt das Arrangement dezenter und luftiger.
+    const intensityScale = calm ? 0.65 : rush ? 1.08 : 1;
+
+    // 1) Sanfter Akkordteppich am Taktanfang
+    if (beatInBar === 0) {
+      const chord = p.chords[bar];
+      if (chord) {
+        const chordLen = eighthSec * 7.2;
+        for (const n of chord) {
+          playNote(audio, dest, midi(n), at, chordLen, "sine", p.chordGain * intensityScale);
+        }
+      }
+    }
+
+    // 2) Basslinie
+    const bassNote = p.bass[index];
+    if (bassNote > 0) {
+      playNote(
+        audio,
+        dest,
+        midi(bassNote),
+        at,
+        eighthSec * 1.4,
+        p.bassType,
+        p.bassGain * intensityScale,
+      );
+    }
+
+    // 3) Melodie (im Reaktionsduell während "waiting" ausblenden, damit die Spannung knistert)
+    const leadNote = p.lead[index];
+    const playLead = !(s.track === "duel" && calm);
+    if (leadNote > 0 && playLead) {
+      playNote(
+        audio,
+        dest,
+        midi(leadNote),
+        at,
+        eighthSec * (rush ? 0.95 : 1.35),
+        p.leadType,
+        p.leadGain * intensityScale,
+      );
+    }
+
+    // 4) Leise Percussion (Kick & Hi-Hat)
+    if (!calm && p.kickSteps.includes(beatInBar)) {
+      playNote(audio, dest, 118, at, 0.13, "sine", p.kickGain * intensityScale, 42);
+    }
+    if (!calm && p.hatSteps.includes(beatInBar)) {
+      playHat(audio, dest, at, p.hatGain * (rush ? 1.35 : 1));
+    }
+
+    step = (step + 1) % 32;
+  }
+
+  function applyBusGain() {
+    if (!ctx || !bus || !filter || ctx.state === "closed") return;
+    const active = !!state?.active;
+    const now = ctx.currentTime;
+    bus.gain.setTargetAtTime(active ? 0.9 : 0, now, active ? 0.18 : 0.08);
+    if (state) {
+      const p = musicTracks[state.track];
+      const targetCutoff =
+        state.intensity === "calm"
+          ? p.cutoff * 0.72
+          : state.intensity === "rush"
+            ? Math.min(3600, p.cutoff * 1.3)
+            : p.cutoff;
+      filter.frequency.setTargetAtTime(targetCutoff, now, 0.15);
+    }
+  }
+
+  function ensureScheduler() {
+    if (timer !== undefined || typeof window === "undefined") return;
+    timer = window.setInterval(() => {
+      if (!ctx || !filter || !state?.active || ctx.state !== "running") {
+        nextTime = 0;
+        return;
+      }
+      // Keine Oszillatoren erzeugen, wenn Ton oder Musik komplett stumm/0 sind.
+      if (getMuted() || getMusicMuted() || getVolume() === 0 || getMusicVolume() === 0) {
+        nextTime = 0;
+        return;
+      }
+      const p = musicTracks[state.track];
+      const bpm =
+        state.intensity === "rush"
+          ? p.rushBpm
+          : state.intensity === "calm"
+            ? (p.calmBpm ?? p.bpm - 10)
+            : p.bpm;
+      const eighth = 30 / bpm;
+      nextTime = Math.max(nextTime, ctx.currentTime + 0.05);
+      while (nextTime < ctx.currentTime + 0.25) {
+        scheduleStep(ctx, filter, nextTime, state);
+        nextTime += eighth;
+      }
+    }, 75);
+  }
+
+  function stopLiveSources() {
+    for (const src of live) {
+      src.onended = null;
+      try {
+        src.stop();
+      } catch {
+        // Quelle war bereits beendet.
+      }
+      src.disconnect();
+    }
+    live.clear();
+  }
+
+  return {
+    unlock() {
+      const audio = ensureContext();
+      if (!audio) return;
+      void audio.resume().catch(() => undefined);
+      ensureScheduler();
+      applyBusGain();
+    },
+    setState(next: MusicState | null) {
+      const trackChanged = next?.track !== currentTrack;
+      state = next;
+      if (trackChanged) {
+        currentTrack = next?.track;
+        step = 0;
+        nextTime = 0;
+        if (ctx && ctx.state === "running") {
+          stopLiveSources();
+        }
+      }
+      applyBusGain();
+    },
+    dispose() {
+      if (timer !== undefined && typeof window !== "undefined") {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
+      stopLiveSources();
+      bus?.disconnect();
+      filter?.disconnect();
+      bus = undefined;
+      filter = undefined;
+      white = undefined;
+      const audio = ctx;
+      ctx = undefined;
+      void audio?.close().catch(() => undefined);
+    },
+  };
+}
+
+export function unlockMusic() {
+  sharedEngine?.unlock();
+}
+
+// React-Hook für App(): aktiviert Hintergrundmusik ausschließlich am Host (TV),
+// pausiert automatisch bei verborgenem Tab und räumt beim Unmount sauber auf.
+export function useHostMusic(view?: View) {
+  const engineRef = useRef<MusicEngine | undefined>(undefined);
+  const resolved = resolveMusic(view);
+  const latestRef = useRef<MusicState | null>(resolved);
+  latestRef.current = resolved;
+  const host = view?.role === "host";
+
+  useEffect(() => {
+    if (!host) return;
+    const engine = createMusicEngine();
+    engineRef.current = engine;
+    sharedEngine = engine;
+
+    const gesture = () => engine.unlock();
+    const visibility = () => {
+      if (typeof document === "undefined") return;
+      if (document.hidden) {
+        engine.setState(null);
+      } else {
+        engine.setState(latestRef.current);
+      }
+    };
+
+    window.addEventListener("pointerdown", gesture);
+    window.addEventListener("keydown", gesture);
+    document.addEventListener("visibilitychange", visibility);
+    engine.setState(latestRef.current);
+
+    return () => {
+      window.removeEventListener("pointerdown", gesture);
+      window.removeEventListener("keydown", gesture);
+      document.removeEventListener("visibilitychange", visibility);
+      if (sharedEngine === engine) sharedEngine = undefined;
+      engineRef.current = undefined;
+      engine.dispose();
+    };
+  }, [host]);
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && document.hidden) return;
+    engineRef.current?.setState(resolved);
+  }, [resolved?.track, resolved?.intensity, resolved?.active]);
+}

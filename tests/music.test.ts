@@ -1,0 +1,221 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import type { View } from "../src/shared/protocol.ts";
+import {
+  musicTracks,
+  resolveMusic,
+  type MusicTrackId,
+} from "../src/client/music.ts";
+
+function hostView(extra: Partial<View> = {}): View {
+  return {
+    role: "host",
+    code: "ABCDE",
+    link: "https://play.rawda.gay/join/ABCDE",
+    players: [],
+    ...extra,
+  } as View;
+}
+
+function playerView(extra: Partial<View> = {}): View {
+  return {
+    role: "player",
+    code: "ABCDE",
+    count: 2,
+    player: { seat: 1, name: "Ada", character: 0, online: true },
+    ...extra,
+  } as View;
+}
+
+test("Smartphones und leere Ansichten bleiben immer stumm", () => {
+  assert.equal(resolveMusic(undefined), null);
+  assert.equal(resolveMusic(playerView()), null);
+  assert.equal(
+    resolveMusic(
+      playerView({
+        duel: { id: "d1", round: 1, phase: "go", scores: [] },
+      }),
+    ),
+    null,
+  );
+});
+
+test("Host-Lobby und alle neun Spielmodi erhalten passende Musikzustände", () => {
+  assert.deepEqual(resolveMusic(hostView()), {
+    track: "lobby",
+    intensity: "normal",
+    active: true,
+  });
+
+  // Sprungwerk
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        platformer: { phase: "running", paused: false, seconds: 60 } as unknown as View["platformer"],
+      }),
+    ),
+    { track: "platformer", intensity: "normal", active: true },
+  );
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        platformer: { phase: "running", paused: false, seconds: 18 } as unknown as View["platformer"],
+      }),
+    ),
+    { track: "platformer", intensity: "rush", active: true },
+  );
+  assert.equal(
+    resolveMusic(
+      hostView({
+        platformer: { phase: "running", paused: true, seconds: 60 } as unknown as View["platformer"],
+      }),
+    )?.active,
+    false,
+  );
+
+  // Lampionjagd: übergibt in `chase` an die eigene Jagd-Musik, spielt aber im Setup/Brief
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        hunt: { phase: "setup", seconds: 0 } as unknown as View["hunt"],
+      }),
+    ),
+    { track: "hunt", intensity: "calm", active: true },
+  );
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        hunt: { phase: "chase", seconds: 45 } as unknown as View["hunt"],
+      }),
+    ),
+    { track: "hunt", intensity: "normal", active: false },
+  );
+
+  // Museums-Einbruch
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        heist: { phase: "heist", seconds: 90 } as unknown as View["heist"],
+      }),
+    ),
+    { track: "heist", intensity: "normal", active: true },
+  );
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        heist: {
+          phase: "heist",
+          seconds: 90,
+          alarm: { text: "Alarm", ticks: 20 },
+        } as unknown as View["heist"],
+      }),
+    ),
+    { track: "heist", intensity: "rush", active: true },
+  );
+
+  // Spukvilla
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        mansion: { phase: "hunt", seconds: 20 } as unknown as View["mansion"],
+      }),
+    ),
+    { track: "mansion", intensity: "rush", active: true },
+  );
+
+  // Bombenentschärfung
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        bomb: { phase: "armed", paused: false, seconds: 25 } as unknown as View["bomb"],
+      }),
+    ),
+    { track: "bomb", intensity: "normal", active: true },
+  );
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        bomb: { phase: "armed", paused: false, seconds: 8 } as unknown as View["bomb"],
+      }),
+    ),
+    { track: "bomb", intensity: "rush", active: true },
+  );
+
+  // Zur letzten Kugel
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        tavern: { phase: "turn", paused: false } as unknown as View["tavern"],
+      }),
+    ),
+    { track: "tavern", intensity: "normal", active: true },
+  );
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        tavern: { phase: "trigger", paused: false } as unknown as View["tavern"],
+      }),
+    ),
+    { track: "tavern", intensity: "rush", active: true },
+  );
+
+  // Quizduell & Schätzspiel
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        quiz: { mode: "quiz", phase: "question", seconds: 4 } as unknown as View["quiz"],
+      }),
+    ),
+    { track: "quiz", intensity: "rush", active: true },
+  );
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        quiz: { mode: "estimate", phase: "question", seconds: 12 } as unknown as View["quiz"],
+      }),
+    ),
+    { track: "estimate", intensity: "normal", active: true },
+  );
+
+  // Reaktionsduell
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        duel: { id: "d1", round: 1, phase: "waiting", scores: [] },
+      }),
+    ),
+    { track: "duel", intensity: "calm", active: true },
+  );
+  assert.deepEqual(
+    resolveMusic(
+      hostView({
+        duel: { id: "d1", round: 1, phase: "go", scores: [] },
+      }),
+    ),
+    { track: "duel", intensity: "rush", active: true },
+  );
+});
+
+test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
+  const expected: MusicTrackId[] = [
+    "lobby",
+    "platformer",
+    "hunt",
+    "heist",
+    "mansion",
+    "bomb",
+    "tavern",
+    "quiz",
+    "estimate",
+    "duel",
+  ];
+  assert.deepEqual(Object.keys(musicTracks).sort(), [...expected].sort());
+  for (const id of expected) {
+    const t = musicTracks[id];
+    assert(t.bpm >= 60 && t.bpm <= 180, `BPM-Bereich bei ${id}`);
+    assert(t.rushBpm >= t.bpm, `rushBpm >= bpm bei ${id}`);
+    assert.equal(t.lead.length, 32, `lead-Länge bei ${id}`);
+    assert.equal(t.bass.length, 32, `bass-Länge bei ${id}`);
+    assert.equal(t.chords.length, 4, `chords-Länge bei ${id}`);
+  }
+});

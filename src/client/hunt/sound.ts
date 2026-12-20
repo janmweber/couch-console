@@ -1,4 +1,4 @@
-import { output } from "../settings.ts";
+import { musicOutput, output } from "../settings.ts";
 // Lampionjagd: prozedurales Audio für den TV (Web Audio, Spec 3.7). Handys spielen keine Töne. Alle Auslöser kommen aus
 // cues.ts und damit allein aus der Host-Ansicht. Freigeschaltet über unlock() nach einem Klick; beim Verlassen wird
 // alles gestoppt und der Context geschlossen.
@@ -39,7 +39,7 @@ export function createMixer() {
   // Die Musik hat einen eigenen Regler: Sie endet sofort mit der Jagd, auch wenn schon Noten vorgeplant sind.
   const music = audio.createGain();
   music.gain.value = 0;
-  music.connect(master);
+  music.connect(musicOutput(audio));
   const toms = audio.createGain();
   toms.gain.value = 0;
   toms.connect(music);
@@ -235,7 +235,7 @@ export function createMixer() {
       if (now.playing && !state.playing && prev?.phase !== "chase") beat = 0;
       state = now;
       const t = audio.currentTime;
-      music.gain.setTargetAtTime(now.playing ? 1 : 0, t, 0.04);
+      music.gain.setTargetAtTime(now.playing ? level : 0, t, 0.04);
       toms.gain.setTargetAtTime(now.toms * 0.8, t, 0.15);
       if (game === prev) return;
       // Ohne laufenden Context (noch keine Geste, verborgener Tab) würden sich Klänge aufstauen.
