@@ -27,12 +27,12 @@
     {"id":"eskalation-b022","pick":1,"text":"Das Familienessen eskalierte bei einem einzigen Thema: ___."},
     {"id":"eskalation-b023","pick":1,"text":"Auf Grindr suche ich eigentlich nur ___."},
     {"id":"eskalation-b024","pick":2,"text":"Beim Elterngespräch ging es um ___, aber eigentlich um ___."},
-    {"id":"eskalation-b025","pick":2,"text":"Im Paradies warteten keine 72 Jungfrauen, sondern ___ und ___."},
+    {"id":"eskalation-b025","pick":2,"text":"Im Paradies warteten keine 72 Jungfrauen. Nur ___, dazu ___."},
     {"id":"eskalation-b026","pick":2,"text":"Traum, Teil eins: ___. Teil zwei, aus dem ich schreiend aufwachte: ___."},
     {"id":"eskalation-b027","pick":2,"text":"Die Polizei fand bei ihm ___. Seine Frau fand ___."},
     {"id":"eskalation-b028","pick":2,"text":"Erst gab es Streit um ___. Am Ende prügelten sie sich um ___."},
-    {"id":"eskalation-b029","pick":2,"text":"Mein Arzt sagt, ich bin nicht behindert, ich habe nur ___ und ___."},
-    {"id":"eskalation-b030","pick":2,"text":"Die Gleichstellungsbeauftragte kämpft jetzt für ___ und gegen ___."}
+    {"id":"eskalation-b029","pick":2,"text":"Mein Arzt sagt, ich bin nicht behindert. Ich habe nur ___, kombiniert mit ___."},
+    {"id":"eskalation-b030","pick":2,"text":"Die Gleichstellungsbeauftragte fordert jetzt ___, statt ___."}
   ],
   "white": [
     {"id":"eskalation-w001","text":"das Wunschkind, das inzwischen keiner mehr wollte"},
@@ -115,6 +115,6 @@
     {"id":"eskalation-w078","text":"eine Geschlechtsumwandlung auf Krankenschein"},
     {"id":"eskalation-w079","text":"Inzest im Saarland als Pflichtfach"},
     {"id":"eskalation-w080","text":"ein Jude, der beim Trinkgeld verhandelt"},
-	{"id":"eskalation-w081","text":"ein Pädophiler Jude."}
+	{"id":"eskalation-w081","text":"ein Pädophiler Jude"}
   ]
 }

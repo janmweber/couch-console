@@ -8,10 +8,12 @@ import {
   reactions,
   type CahAction,
   type CahAuthor,
+  type CahLang,
   type CahView,
 } from "../../shared/cah.ts";
 import { Sentence } from "./Card.tsx";
-import { reactionLabel } from "./Reactions.ts";
+import { text as i18n } from "./i18n.ts";
+import { reactionLabels } from "./Reactions.ts";
 
 type Send = (action: CahAction) => void;
 type Part = { game: CahView; ready: boolean; send: Send };
@@ -30,17 +32,17 @@ export function CahPad({
   online: boolean;
   send: Send;
 }) {
+  const t = i18n(game.lang);
   const own = game.seats.find((p) => p.seat === seat);
-  if (!game.me || !own)
-    return <Wait title="Kein Anstand" text="Du bist bei der nächsten Partie dabei." />;
-  if (game.paused) return <Wait title="Pause" text="Der Fernseher ist getrennt." />;
+  if (!game.me || !own) return <Wait title={t.title} text={t.nextMatchWait} />;
+  if (game.paused) return <Wait title={t.pausedTitle} text={t.pausedText} />;
 
   const part = { game, send, ready: online };
   const vote = game.mode === "vote";
-  const czar = game.seats.find((p) => p.seat === game.czar)?.name ?? "Der Zar";
+  const czar = game.seats.find((p) => p.seat === game.czar)?.name ?? t.czarFallback;
   const judge = !vote && seat === game.czar;
-  const points = "Du hast " + own.points + (own.points === 1 ? " Punkt." : " Punkte.");
-  const react = <Reactions ready={online} send={send} />;
+  const points = t.pointsLine(own.points);
+  const react = <Reactions lang={game.lang} ready={online} send={send} />;
   const clock = game.clock && (
     <div className={"cah-clock" + (game.clock.left <= 10 ? " low" : "")} role="timer">
       {time(game.clock.left)}
@@ -53,18 +55,18 @@ export function CahPad({
         return game.setup?.insider ? (
           <Insider game={game} ready={online} send={send} />
         ) : (
-          <Wait title="Kein Anstand" text="Gleich geht’s los. Gute Erziehung bitte ablegen." />
+          <Wait title={t.title} text={t.setupWaitText} />
         );
       case "select":
         if (judge)
           return (
-            <Wait title="Du bist der Zar" text="Die anderen suchen gerade ihre schlimmste Karte.">
+            <Wait title={t.youAreCzarTitle} text={t.youAreCzarText}>
               <Prompt game={game} />
             </Wait>
           );
         if (game.me!.submitted)
           return (
-            <Wait title="Liegt auf dem Tisch" text="Jetzt gibt es kein Zurück.">
+            <Wait title={t.submittedTitle} text={t.submittedText}>
               <Prompt game={game} answers={game.me!.submitted} />
             </Wait>
           );
@@ -73,8 +75,8 @@ export function CahPad({
         if (judge) return <Reveal {...part} />;
         return (
           <Wait
-            title="Augen auf den Fernseher"
-            text={vote ? "Der Host blättert auf." : czar + " liest vor."}
+            title={t.eyesOnTv}
+            text={vote ? t.hostRevealsText : t.czarReadsPad(czar)}
           >
             {react}
           </Wait>
@@ -84,8 +86,8 @@ export function CahPad({
         if (vote && !game.me!.voted) return <Vote key={game.round} {...part} />;
         return (
           <Wait
-            title={vote ? "Stimme abgegeben" : "Das Urteil fällt"}
-            text={vote ? "Warten auf die anderen." : czar + " entscheidet."}
+            title={vote ? t.voteCastTitle : t.verdictTitle}
+            text={vote ? t.waitOthers : t.czarDecides(czar)}
           >
             {react}
           </Wait>
@@ -95,19 +97,17 @@ export function CahPad({
         const names = winners.map((s) => name(game, s.author) ?? "");
         const mine = winners.some((s) => s.author === seat);
         const title = mine
-          ? "Du bist furchtbar. Punkt!"
+          ? t.youScored
           : names.length
-            ? names.join(" und ") + " punktet"
-            : "Kein Punkt";
-        const mock = winners.some((s) => s.author === "rando")
-          ? "Rando hat nicht mal gelesen, was er spielt."
-          : "";
+            ? t.winnersPoint(names)
+            : t.noPointTitle;
+        const mock = winners.some((s) => s.author === "rando") ? t.randoRoundBanner : "";
         return (
-          <Wait title={title} text={game.waiting ? "Warten auf Mitspieler …" : mock || points}>
+          <Wait title={title} text={game.waiting ? t.waitingPlayers : mock || points}>
             {react}
             {judge && !game.waiting && (
               <button className="cah-go" disabled={!online} onClick={() => send({ type: "next" })}>
-                Weiter
+                {t.next}
               </button>
             )}
           </Wait>
@@ -116,8 +116,8 @@ export function CahPad({
       case "finished":
         return (
           <Wait
-            title={game.champions?.includes(seat) ? "Gewonnen. Schäm dich." : "Verloren, aber mit Würde"}
-            text={game.champions?.includes("rando") ? "Rando hat gewonnen. Denk darüber nach." : points}
+            title={game.champions?.includes(seat) ? t.wonTitle : t.lostTitle}
+            text={game.champions?.includes("rando") ? t.randoChampPad : points}
           />
         );
     }
@@ -148,21 +148,23 @@ function Wait({ title, text, children }: { title: string; text: string; children
 function Prompt({ game, answers }: { game: CahView; answers?: readonly string[] }) {
   return (
     <div className="cah-prompt" aria-live="polite">
-      <Sentence black={game.black!.text} answers={answers} />
+      <Sentence black={game.black!.text} answers={answers} lang={game.lang} />
     </div>
   );
 }
 
 // Drei Reaktionen, danach kurze Pause (der Server erzwingt dieselben zwei Sekunden).
-function Reactions({ ready, send }: { ready: boolean; send: Send }) {
+function Reactions({ lang, ready, send }: { lang: CahLang; ready: boolean; send: Send }) {
   const [cool, setCool] = useState(false);
+  const t = i18n(lang);
+  const labels = reactionLabels(lang);
   useEffect(() => {
     if (!cool) return;
     const timer = setTimeout(() => setCool(false), reactionMs);
     return () => clearTimeout(timer);
   }, [cool]);
   return (
-    <div className={"cah-reacts" + (cool ? " cool" : "")} role="group" aria-label="Reaktionen">
+    <div className={"cah-reacts" + (cool ? " cool" : "")} role="group" aria-label={t.reactionsAria}>
       {reactions.map((kind) => (
         <button
           key={kind}
@@ -173,7 +175,7 @@ function Reactions({ ready, send }: { ready: boolean; send: Send }) {
             setCool(true);
           }}
         >
-          {reactionLabel[kind]}
+          {labels[kind]}
         </button>
       ))}
     </div>
@@ -182,6 +184,7 @@ function Reactions({ ready, send }: { ready: boolean; send: Send }) {
 
 // Setup mit Insider-Karten: bis zu drei eigene weiße Karten anonym in den Stapel werfen.
 function Insider({ game, ready, send }: Part) {
+  const t = i18n(game.lang);
   const saved = game.me!.insider ?? [];
   const [draft, setDraft] = useState(() => Array.from({ length: maxInsider }, (_, i) => saved[i] ?? ""));
   const parsed = draft.map((text) => (text.trim() ? cleanText(text) : ""));
@@ -191,8 +194,8 @@ function Insider({ game, ready, send }: Part) {
   return (
     <div className="cah-wait">
       <div role="status">
-        <h1>Insider-Karten</h1>
-        <p>Wirf bis zu drei eigene Antworten ein. Niemand erfährt, von wem sie sind.</p>
+        <h1>{t.insiderPadTitle}</h1>
+        <p>{t.insiderPadText}</p>
       </div>
       <div className="cah-insider">
         {draft.map((text, i) => (
@@ -201,9 +204,9 @@ function Insider({ game, ready, send }: Part) {
               className="cah-field"
               value={text}
               maxLength={maxText * 2}
-              placeholder={"Karte " + (i + 1) + " (ohne Satzzeichen am Ende)"}
+              placeholder={t.insiderPlaceholder(i + 1)}
               aria-invalid={parsed[i] === undefined}
-              onChange={(e) => setDraft(draft.map((t, j) => (j === i ? e.target.value : t)))}
+              onChange={(e) => setDraft(draft.map((v, j) => (j === i ? e.target.value : v)))}
             />
             <span className={"cah-count" + (parsed[i] === undefined ? " bad" : "")}>
               {[...text.trim()].length}/{maxText}
@@ -216,13 +219,14 @@ function Insider({ game, ready, send }: Part) {
         disabled={!ready || invalid || same}
         onClick={() => send({ type: "insider", texts })}
       >
-        {same ? (texts.length ? "Eingeworfen ✓" : "Nichts eingeworfen") : "Einwerfen"}
+        {same ? (texts.length ? t.insiderSaved : t.insiderEmpty) : t.insiderSubmit}
       </button>
     </div>
   );
 }
 
 function Choose({ game, ready, send }: Part) {
+  const t = i18n(game.lang);
   const [chosen, choose] = useState<Entry[]>([]);
   const [editing, edit] = useState(false);
   const [draft, setDraft] = useState("");
@@ -291,8 +295,8 @@ function Choose({ game, ready, send }: Part) {
               autoFocus
               value={draft}
               maxLength={maxText * 2}
-              placeholder="Deine eigene Antwort"
-              aria-label="Blanko-Joker"
+              placeholder={t.blankPlaceholder}
+              aria-label={t.blankAria}
               onChange={(e) => setDraft(e.target.value)}
             />
             <span className={"cah-count" + (draft.trim() && cleaned === undefined ? " bad" : "")}>
@@ -300,25 +304,25 @@ function Choose({ game, ready, send }: Part) {
             </span>
             <div className="cah-pair-buttons">
               <button className="cah-quiet" onClick={() => edit(false)}>
-                Abbrechen
+                {t.cancel}
               </button>
               <button className="cah-go" disabled={!ready || cleaned === undefined} onClick={place}>
-                Einsetzen
+                {t.insert}
               </button>
             </div>
           </div>
         ) : (
           <button className="cah-quiet cah-tool-button" disabled={!ready} onClick={() => edit(true)}>
-            Blanko-Joker (noch {blanks})
+            {t.blankLeft(blanks)}
           </button>
         ))}
       {mulligan &&
         (asking ? (
           <div className="cah-tool">
-            <p>Alle Karten auf der Hand gegen neue tauschen? Das geht nur einmal.</p>
+            <p>{t.mulliganConfirm}</p>
             <div className="cah-pair-buttons">
               <button className="cah-quiet" onClick={() => ask(false)}>
-                Behalten
+                {t.keep}
               </button>
               <button
                 className="cah-go"
@@ -329,13 +333,13 @@ function Choose({ game, ready, send }: Part) {
                   send({ type: "mulligan" });
                 }}
               >
-                Tauschen
+                {t.swap}
               </button>
             </div>
           </div>
         ) : (
           <button className="cah-quiet cah-tool-button" disabled={!ready} onClick={() => ask(true)}>
-            Hand neu ziehen (1×)
+            {t.mulliganButton}
           </button>
         ))}
       <button
@@ -348,32 +352,32 @@ function Choose({ game, ready, send }: Part) {
           })
         }
       >
-        {missing === 0 ? "Abschicken" : missing === 1 ? "Noch eine Karte" : "Zwei Karten wählen"}
+        {missing === 0 ? t.submit : missing === 1 ? t.oneMoreCard : t.pickTwoCards}
       </button>
     </div>
   );
 }
 
 function Reveal({ game, ready, send }: Part) {
+  const t = i18n(game.lang);
   const opened = game.submissions.filter((s) => s.texts);
   return (
     <div className="cah-choose">
       <p className="cah-hint">
-        {opened.length
-          ? "Vorlesen: Karte " + opened.length + " von " + game.submissions.length
-          : "Lies erst die schwarze Karte vor"}
+        {opened.length ? t.readCard(opened.length, game.submissions.length) : t.readBlackFirst}
       </p>
       <div className="cah-read">
         <Prompt game={game} answers={opened.at(-1)?.texts} />
       </div>
       <button className="cah-go" disabled={!ready} onClick={() => send({ type: "reveal" })}>
-        Nächste Karte aufdecken
+        {t.revealNext}
       </button>
     </div>
   );
 }
 
 function Judge({ game, ready, send }: Part) {
+  const t = i18n(game.lang);
   const [chosen, choose] = useState<string>();
   return (
     <div className="cah-choose">
@@ -397,7 +401,7 @@ function Judge({ game, ready, send }: Part) {
         disabled={!ready || !chosen}
         onClick={() => chosen && send({ type: "pick", submission: chosen })}
       >
-        {chosen ? "Zum Sieger küren" : "Sieger wählen"}
+        {chosen ? t.crownWinner : t.chooseWinner}
       </button>
     </div>
   );
@@ -405,6 +409,7 @@ function Judge({ game, ready, send }: Part) {
 
 // Demokratie: anonym abstimmen, die eigene Karte ist gesperrt (der Server lehnt sie ebenfalls ab).
 function Vote({ game, ready, send }: Part) {
+  const t = i18n(game.lang);
   const [chosen, choose] = useState<string>();
   const own = game.me!.own;
   return (
@@ -421,7 +426,7 @@ function Vote({ game, ready, send }: Part) {
           >
             <span className="cah-num">{i + 1}</span>
             <span>{s.texts?.map(capital).join(" / ")}</span>
-            {s.id === own && <span className="cah-own">deine</span>}
+            {s.id === own && <span className="cah-own">{t.ownCard}</span>}
           </button>
         ))}
       </div>
@@ -430,7 +435,7 @@ function Vote({ game, ready, send }: Part) {
         disabled={!ready || !chosen}
         onClick={() => chosen && send({ type: "pick", submission: chosen })}
       >
-        {chosen ? "Stimme abgeben" : "Favorit wählen"}
+        {chosen ? t.castVote : t.chooseFavorite}
       </button>
     </div>
   );

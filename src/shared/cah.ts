@@ -1,14 +1,17 @@
-// Kein Anstand: gemeinsame Typen und Helfer für Server, TV und Handy (Spec docs/cah-party-spec.md).
-// Stand M2: Zar- und Demokratie-Modus, Rando, Joker, Hand-Reset, Insider, Timer, Reaktionen.
+// Kein Anstand / No Decency: gemeinsame Typen und Helfer für Server, TV und Handy (Spec docs/cah-party-spec.md).
+// Stand M3 + Englisch-Modus: Sprache (DE/EN), Zar- und Demokratie-Modus, Rando, Joker, Hand-Reset, Insider, Timer, Reaktionen.
 export const minPlayers = 3;
 export const handSize = 8;
 export const targets = [5, 7, 10] as const;
 export type CahTarget = (typeof targets)[number];
+export const langs = ["de", "en"] as const;
+export type CahLang = (typeof langs)[number];
 
 export type CahBlack = { id: string; pick: 1 | 2; text: string };
 export type CahCard = { id: string; text: string };
 export type CahPackInfo = {
   id: string;
+  lang?: CahLang;
   title: string;
   note: string;
   black: number;
@@ -23,6 +26,7 @@ export const maxInsider = 3;
 export const reactionMs = 2000; // Cooldown je Platz, am Server erzwungen
 
 export type CahSetup = {
+  lang: CahLang;
   mode: CahMode;
   target: CahTarget;
   clock: CahClock; // Sekunden für Auswahl und Abstimmung, 0 = aus
@@ -84,6 +88,7 @@ export type CahSubmission = {
 
 export type CahView = {
   id: string;
+  lang: CahLang;
   phase: CahPhase;
   round: number;
   step: number; // gegen Doppelklicks und verspätete Aktionen

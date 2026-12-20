@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { capital, fill } from "../../shared/cah.ts";
+import { capital, fill, type CahLang } from "../../shared/cah.ts";
+import { text as i18n } from "./i18n.ts";
 
 // Je länger der Text, desto kleiner die Schrift (cah.css, .len-0 bis .len-3).
 const size = (length: number) =>
@@ -11,9 +12,18 @@ const word = (text: string) =>
 
 // Satz der schwarzen Karte; leere Lücken erscheinen als Strich.
 // Das Satzzeichen nach einer Lücke bleibt mit ihr in einer Zeile.
-const stick = /^[.,:;!?“”"„)]+/;
-export function Sentence({ black, answers }: { black: string; answers?: readonly string[] }) {
+const stick = /^[.,:;!?“”"„'’)]+/;
+export function Sentence({
+  black,
+  answers,
+  lang = "de",
+}: {
+  black: string;
+  answers?: readonly string[];
+  lang?: CahLang;
+}) {
   const parts = fill(black, answers);
+  const gapLabel = i18n(lang).gapLabel;
   return (
     <>
       {parts.map((part, i) => {
@@ -28,7 +38,7 @@ export function Sentence({ black, answers }: { black: string; answers?: readonly
             {part.text ? (
               <mark>{part.text}</mark>
             ) : (
-              <span className="cah-gap" role="img" aria-label="Lücke" />
+              <span className="cah-gap" role="img" aria-label={gapLabel} />
             )}
             {lead}
           </span>
@@ -38,13 +48,22 @@ export function Sentence({ black, answers }: { black: string; answers?: readonly
   );
 }
 
-export function BlackCard({ text, pick }: { text: string; pick: 1 | 2 }) {
+export function BlackCard({
+  text,
+  pick,
+  lang = "de",
+}: {
+  text: string;
+  pick: 1 | 2;
+  lang?: CahLang;
+}) {
+  const t = i18n(lang);
   return (
     <div className={"cah-card cah-black " + size(text.length)} style={word(text)}>
       <div className="cah-text">
-        <Sentence black={text} />
+        <Sentence black={text} lang={lang} />
       </div>
-      <div className="cah-foot">{pick === 2 ? "Zwei Karten" : "Kein Anstand"}</div>
+      <div className="cah-foot">{pick === 2 ? t.pickTwoFoot : t.title}</div>
     </div>
   );
 }

@@ -1,0 +1,580 @@
+{
+  "id": "en-biting",
+  "lang": "en",
+  "title": "Biting",
+  "note": "Pitch-black everyday life",
+  "black": [
+    {
+      "id": "en-biting-b001",
+      "pick": 1,
+      "text": "After ten sessions, even my therapist gave up. Diagnosis: ___."
+    },
+    {
+      "id": "en-biting-b002",
+      "pick": 1,
+      "text": "As a token of appreciation, instead of a raise this year, we’re getting ___."
+    },
+    {
+      "id": "en-biting-b003",
+      "pick": 1,
+      "text": "Dad only went out for cigarettes. Instead, he came home with ___."
+    },
+    {
+      "id": "en-biting-b004",
+      "pick": 1,
+      "text": "HR called an emergency meeting. Apparently someone brought ___."
+    },
+    {
+      "id": "en-biting-b005",
+      "pick": 1,
+      "text": "From my annual performance review: “Consistently excels at ___.”"
+    },
+    {
+      "id": "en-biting-b006",
+      "pick": 1,
+      "text": "Grandpa’s will was short. He left me ___."
+    },
+    {
+      "id": "en-biting-b007",
+      "pick": 1,
+      "text": "Put this on my tombstone: “Died doing ___.”"
+    },
+    {
+      "id": "en-biting-b008",
+      "pick": 1,
+      "text": "Dating profile, line one: “Not looking for drama, just ___.”"
+    },
+    {
+      "id": "en-biting-b009",
+      "pick": 1,
+      "text": "The priest forgave everything except ___."
+    },
+    {
+      "id": "en-biting-b010",
+      "pick": 1,
+      "text": "The only thing still holding this family together: ___."
+    },
+    {
+      "id": "en-biting-b011",
+      "pick": 1,
+      "text": "New at the mandatory team-building retreat: ___."
+    },
+    {
+      "id": "en-biting-b012",
+      "pick": 1,
+      "text": "In the divorce, she took the house, the dog, and even ___."
+    },
+    {
+      "id": "en-biting-b013",
+      "pick": 1,
+      "text": "“It’s not what it looks like!” It looked exactly like ___."
+    },
+    {
+      "id": "en-biting-b014",
+      "pick": 1,
+      "text": "Thanksgiving at our house: dry turkey, screaming, then ___."
+    },
+    {
+      "id": "en-biting-b015",
+      "pick": 1,
+      "text": "The real reason I stopped going to church: ___."
+    },
+    {
+      "id": "en-biting-b016",
+      "pick": 1,
+      "text": "Trigger warning: this PTA meeting contains ___."
+    },
+    {
+      "id": "en-biting-b017",
+      "pick": 1,
+      "text": "Every Wednesday at the nursing home, they now offer ___."
+    },
+    {
+      "id": "en-biting-b018",
+      "pick": 1,
+      "text": "What they conveniently left out of the job posting: ___."
+    },
+    {
+      "id": "en-biting-b019",
+      "pick": 1,
+      "text": "My weirdest kink? Definitely ___."
+    },
+    {
+      "id": "en-biting-b020",
+      "pick": 1,
+      "text": "Grandma accidentally posted her Google search to Facebook: ___."
+    },
+    {
+      "id": "en-biting-b021",
+      "pick": 1,
+      "text": "Health insurance denied my medication, but somehow covers ___."
+    },
+    {
+      "id": "en-biting-b022",
+      "pick": 1,
+      "text": "During the raid, the police first confiscated ___."
+    },
+    {
+      "id": "en-biting-b023",
+      "pick": 1,
+      "text": "The mortician said he’d never seen anything like it: ___."
+    },
+    {
+      "id": "en-biting-b024",
+      "pick": 1,
+      "text": "Our couples therapist just prescribed us ___."
+    },
+    {
+      "id": "en-biting-b025",
+      "pick": 1,
+      "text": "My landlord calls it vintage charm. I call it ___."
+    },
+    {
+      "id": "en-biting-b026",
+      "pick": 1,
+      "text": "Your wedding was gorgeous, right up until ___."
+    },
+    {
+      "id": "en-biting-b027",
+      "pick": 1,
+      "text": "The neighborhood group chat is melting down over ___."
+    },
+    {
+      "id": "en-biting-b028",
+      "pick": 1,
+      "text": "Four tequila shots, one brilliant idea: ___."
+    },
+    {
+      "id": "en-biting-b029",
+      "pick": 1,
+      "text": "The suicide note was just one line: “Blame ___.”"
+    },
+    {
+      "id": "en-biting-b030",
+      "pick": 1,
+      "text": "What finally got me banned from the neighborhood HOA: ___."
+    },
+    {
+      "id": "en-biting-b031",
+      "pick": 2,
+      "text": "Our marriage in two acts: first ___, then ___."
+    },
+    {
+      "id": "en-biting-b032",
+      "pick": 2,
+      "text": "My therapist calls it ___. I call it ___."
+    },
+    {
+      "id": "en-biting-b033",
+      "pick": 2,
+      "text": "Breakfast of champions: ___. Dinner: ___."
+    },
+    {
+      "id": "en-biting-b034",
+      "pick": 2,
+      "text": "Job interview. Biggest strength: ___. Biggest weakness: ___."
+    },
+    {
+      "id": "en-biting-b035",
+      "pick": 2,
+      "text": "WebMD says ___. My actual doctor says ___."
+    },
+    {
+      "id": "en-biting-b036",
+      "pick": 2,
+      "text": "For Mother’s Day, Mom got ___. Dad got ___."
+    },
+    {
+      "id": "en-biting-b037",
+      "pick": 2,
+      "text": "At the holiday party: ___. On Monday morning: ___."
+    },
+    {
+      "id": "en-biting-b038",
+      "pick": 2,
+      "text": "The sermon started with ___. It ended with ___."
+    }
+  ],
+  "white": [
+    {
+      "id": "en-biting-w001",
+      "text": "drunk voice notes to my boss at 2 AM"
+    },
+    {
+      "id": "en-biting-w002",
+      "text": "monetizing Grandma’s dementia on TikTok"
+    },
+    {
+      "id": "en-biting-w003",
+      "text": "Mom’s loud, disappointed sigh"
+    },
+    {
+      "id": "en-biting-w004",
+      "text": "Dad’s secret second family in Ohio"
+    },
+    {
+      "id": "en-biting-w005",
+      "text": "having a baby to save a dead marriage"
+    },
+    {
+      "id": "en-biting-w006",
+      "text": "breaking up in the IKEA showroom"
+    },
+    {
+      "id": "en-biting-w007",
+      "text": "my mother-in-law’s vibrator collection"
+    },
+    {
+      "id": "en-biting-w008",
+      "text": "sex with socks on and deep regret"
+    },
+    {
+      "id": "en-biting-w009",
+      "text": "an erection at the worst possible moment"
+    },
+    {
+      "id": "en-biting-w010",
+      "text": "Grandpa’s uncleared browser history"
+    },
+    {
+      "id": "en-biting-w011",
+      "text": "Uncle Dave’s hot takes after three beers"
+    },
+    {
+      "id": "en-biting-w012",
+      "text": "twelve missed calls from debt collectors"
+    },
+    {
+      "id": "en-biting-w013",
+      "text": "crying in the office bathroom stall"
+    },
+    {
+      "id": "en-biting-w014",
+      "text": "getting laid off by a smiley emoji"
+    },
+    {
+      "id": "en-biting-w015",
+      "text": "a dead coworker’s unused PTO"
+    },
+    {
+      "id": "en-biting-w016",
+      "text": "a leaking urn in the overhead bin"
+    },
+    {
+      "id": "en-biting-w017",
+      "text": "cremating the wrong body"
+    },
+    {
+      "id": "en-biting-w018",
+      "text": "funeral catering from a gas station"
+    },
+    {
+      "id": "en-biting-w019",
+      "text": "condolences with a thumbs-up emoji"
+    },
+    {
+      "id": "en-biting-w020",
+      "text": "a last will full of petty insults"
+    },
+    {
+      "id": "en-biting-w021",
+      "text": "waiting eagerly for an inheritance"
+    },
+    {
+      "id": "en-biting-w022",
+      "text": "ice-cold hands at the gynecologist"
+    },
+    {
+      "id": "en-biting-w023",
+      "text": "a colonoscopy with a live studio audience"
+    },
+    {
+      "id": "en-biting-w024",
+      "text": "naming my hemorrhoids after my exes"
+    },
+    {
+      "id": "en-biting-w025",
+      "text": "explosive diarrhea on a Greyhound bus"
+    },
+    {
+      "id": "en-biting-w026",
+      "text": "farting during a moment of silence"
+    },
+    {
+      "id": "en-biting-w027",
+      "text": "chlamydia from the high school reunion"
+    },
+    {
+      "id": "en-biting-w028",
+      "text": "a sex toy wired to 240 volts"
+    },
+    {
+      "id": "en-biting-w029",
+      "text": "dirty talk in a thick British accent"
+    },
+    {
+      "id": "en-biting-w030",
+      "text": "faking orgasms since the Obama era"
+    },
+    {
+      "id": "en-biting-w031",
+      "text": "using “IRS audit” as a safe word"
+    },
+    {
+      "id": "en-biting-w032",
+      "text": "bondage with industrial zip ties"
+    },
+    {
+      "id": "en-biting-w033",
+      "text": "porn with way too much plot"
+    },
+    {
+      "id": "en-biting-w034",
+      "text": "sleeping with my driving instructor"
+    },
+    {
+      "id": "en-biting-w035",
+      "text": "swingers night at the retirement village"
+    },
+    {
+      "id": "en-biting-w036",
+      "text": "accidental nudes in the family group chat"
+    },
+    {
+      "id": "en-biting-w037",
+      "text": "swiping on Tinder at a hospice"
+    },
+    {
+      "id": "en-biting-w038",
+      "text": "unplugging life support to charge a phone"
+    },
+    {
+      "id": "en-biting-w039",
+      "text": "assisted suicide with a loyalty card"
+    },
+    {
+      "id": "en-biting-w040",
+      "text": "emergency surgery via YouTube tutorial"
+    },
+    {
+      "id": "en-biting-w041",
+      "text": "suspicious bloodstains in the trunk"
+    },
+    {
+      "id": "en-biting-w042",
+      "text": "human trials on unpaid interns"
+    },
+    {
+      "id": "en-biting-w043",
+      "text": "unpaid overtime until cardiac arrest"
+    },
+    {
+      "id": "en-biting-w044",
+      "text": "burnout with a corporate wellness mug"
+    },
+    {
+      "id": "en-biting-w045",
+      "text": "a written warning for sighing too loud"
+    },
+    {
+      "id": "en-biting-w046",
+      "text": "free yoga instead of a union"
+    },
+    {
+      "id": "en-biting-w047",
+      "text": "the coworker who cries while laughing"
+    },
+    {
+      "id": "en-biting-w048",
+      "text": "cocaine expensed as office supplies"
+    },
+    {
+      "id": "en-biting-w049",
+      "text": "boxed wine poured into a coffee mug"
+    },
+    {
+      "id": "en-biting-w050",
+      "text": "parenting at three times the legal limit"
+    },
+    {
+      "id": "en-biting-w051",
+      "text": "organic vodka for breakfast"
+    },
+    {
+      "id": "en-biting-w052",
+      "text": "puke in the glove compartment"
+    },
+    {
+      "id": "en-biting-w053",
+      "text": "a blackout with a running Uber meter"
+    },
+    {
+      "id": "en-biting-w054",
+      "text": "crowdfunding Mom’s funeral on GoFundMe"
+    },
+    {
+      "id": "en-biting-w055",
+      "text": "incense masking the smell of guilt"
+    },
+    {
+      "id": "en-biting-w056",
+      "text": "the Vatican’s shredding department"
+    },
+    {
+      "id": "en-biting-w057",
+      "text": "confession with an open microphone"
+    },
+    {
+      "id": "en-biting-w058",
+      "text": "megachurch pastors shopping for jets"
+    },
+    {
+      "id": "en-biting-w059",
+      "text": "Jesus working the velvet rope"
+    },
+    {
+      "id": "en-biting-w060",
+      "text": "God shrugging and logging off"
+    },
+    {
+      "id": "en-biting-w061",
+      "text": "celibacy with a few quiet exceptions"
+    },
+    {
+      "id": "en-biting-w062",
+      "text": "reincarnating as a gas station toilet"
+    },
+    {
+      "id": "en-biting-w063",
+      "text": "missionary sex at a church retreat"
+    },
+    {
+      "id": "en-biting-w064",
+      "text": "calling the cops on a lemonade stand"
+    },
+    {
+      "id": "en-biting-w065",
+      "text": "hoarding pool chairs at 5 AM"
+    },
+    {
+      "id": "en-biting-w066",
+      "text": "suburban hospitality with a shotgun"
+    },
+    {
+      "id": "en-biting-w067",
+      "text": "“I’m not racist, but” at the buffet"
+    },
+    {
+      "id": "en-biting-w068",
+      "text": "moving abroad to escape immigrants"
+    },
+    {
+      "id": "en-biting-w069",
+      "text": "Grandpa’s suspiciously missing 1940s photos"
+    },
+    {
+      "id": "en-biting-w070",
+      "text": "patriotic flags made in China"
+    },
+    {
+      "id": "en-biting-w071",
+      "text": "parking a lifted truck in a handicap spot"
+    },
+    {
+      "id": "en-biting-w072",
+      "text": "a wheelchair ramp ending in stairs"
+    },
+    {
+      "id": "en-biting-w073",
+      "text": "corporate inclusion until it costs money"
+    },
+    {
+      "id": "en-biting-w074",
+      "text": "coming out right before Thanksgiving grace"
+    },
+    {
+      "id": "en-biting-w075",
+      "text": "heterosexuality as just a phase"
+    },
+    {
+      "id": "en-biting-w076",
+      "text": "Pride logos vanishing on July 1st"
+    },
+    {
+      "id": "en-biting-w077",
+      "text": "essential oils for a compound fracture"
+    },
+    {
+      "id": "en-biting-w078",
+      "text": "anti-vaxxers begging in the ICU"
+    },
+    {
+      "id": "en-biting-w079",
+      "text": "taking selfies at a car crash"
+    },
+    {
+      "id": "en-biting-w080",
+      "text": "charity only when a camera is rolling"
+    },
+    {
+      "id": "en-biting-w081",
+      "text": "three kids from four different dads"
+    },
+    {
+      "id": "en-biting-w082",
+      "text": "a DIY vasectomy with kitchen shears"
+    },
+    {
+      "id": "en-biting-w083",
+      "text": "breast milk in an iced oat latte"
+    },
+    {
+      "id": "en-biting-w084",
+      "text": "a school board meeting turning violent"
+    },
+    {
+      "id": "en-biting-w085",
+      "text": "the ugliest baby in the maternity ward"
+    },
+    {
+      "id": "en-biting-w086",
+      "text": "admitting which kid is the favorite"
+    },
+    {
+      "id": "en-biting-w087",
+      "text": "an ex who never returned the spare key"
+    },
+    {
+      "id": "en-biting-w088",
+      "text": "someone else’s pubes on the hotel soap"
+    },
+    {
+      "id": "en-biting-w089",
+      "text": "dried semen on the hotel TV remote"
+    },
+    {
+      "id": "en-biting-w090",
+      "text": "a corpse hidden behind the drywall"
+    },
+    {
+      "id": "en-biting-w091",
+      "text": "pure existential dread and potato salad"
+    },
+    {
+      "id": "en-biting-w092",
+      "text": "crushing loneliness to go"
+    },
+    {
+      "id": "en-biting-w093",
+      "text": "family-sized self-loathing"
+    },
+    {
+      "id": "en-biting-w094",
+      "text": "hoping whatever I have is contagious"
+    },
+    {
+      "id": "en-biting-w095",
+      "text": "your faces when my will is read"
+    }
+  ]
+}

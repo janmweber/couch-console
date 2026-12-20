@@ -1,18 +1,30 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { gaps, type CahBlack, type CahCard } from "../../shared/cah.ts";
+import { gaps, langs, type CahBlack, type CahCard, type CahLang } from "../../shared/cah.ts";
 import { cryptoRng, shuffle } from "../tavern/rng.ts";
 
 export type Deck = {
   id: string;
+  lang?: CahLang;
   title: string;
   note: string;
   black: CahBlack[];
   white: CahCard[];
 };
 
+export const defaultDecks: Record<CahLang, readonly string[]> = {
+  de: ["bissig", "eskalation"],
+  en: ["en-biting", "en-unhinged"],
+};
+
+// Ein Pack ohne Sprache (z. B. custom.local.json) steht in beiden Sprachen bereit.
+export const packMatchesLang = (deck: Deck, lang: CahLang) =>
+  !deck.lang || deck.lang === lang;
+
 // Prüft ein einzelnes Deck. Leere Liste = in Ordnung.
 export function deckProblems(deck: Deck): string[] {
   const problems: string[] = [];
+  if (deck.lang !== undefined && !langs.includes(deck.lang))
+    problems.push(deck.id + ": unbekannte Sprache");
   const ids = new Set<string>();
   const texts = new Set<string>();
   for (const card of [...deck.black, ...deck.white]) {
@@ -40,6 +52,7 @@ export function deckProblems(deck: Deck): string[] {
 }
 
 // Mitgelieferte Decks werden einmal beim Serverstart gelesen; ein kaputtes Deck fällt damit sofort auf.
+// Ohne "lang" im JSON gelten mitgelieferte Decks als deutsch ("de").
 function load(): Deck[] {
   const folder = new URL("./decks/", import.meta.url);
   return readdirSync(folder)
@@ -49,12 +62,13 @@ function load(): Deck[] {
       const deck = JSON.parse(readFileSync(new URL(file, folder), "utf8")) as Deck;
       const problems = deckProblems(deck);
       if (problems.length) throw Error("Deck " + file + ": " + problems.join("; "));
-      return deck;
+      return { ...deck, lang: deck.lang ?? "de" };
     });
 }
 export const decks = load();
 
 // Eigenes Deck: wird bei jedem neuen Spiel frisch gelesen. Fehlerhaft heißt: mit Meldung auslassen.
+// Optionales "lang": "de" | "en" begrenzt es auf eine Sprache; weggelassen erscheint es in beiden.
 export function loadCustom(): Deck | undefined {
   const file = new URL("./decks/custom.local.json", import.meta.url);
   if (!existsSync(file)) return;
@@ -65,7 +79,11 @@ export function loadCustom(): Deck | undefined {
         ? deckProblems(deck)
         : ['"id" muss "custom" sein, "black" und "white" müssen Listen sein'];
     if (problems.length) throw Error(problems.join("; "));
-    return { ...deck, title: String(deck.title || "Eigenes Deck"), note: String(deck.note ?? "") };
+    return {
+      ...deck,
+      title: String(deck.title || (deck.lang === "en" ? "Custom Deck" : "Eigenes Deck")),
+      note: String(deck.note ?? ""),
+    };
   } catch (error) {
     console.warn("Eigenes Deck custom.local.json wird ausgelassen:", (error as Error).message);
   }

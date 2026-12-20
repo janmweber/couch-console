@@ -1,0 +1,470 @@
+{
+  "id": "en-sarcasm-light",
+  "lang": "en",
+  "title": "Sarcasm Light",
+  "note": "Dry, absurd, family-safe",
+  "black": [
+    {
+      "id": "en-sarcasm-light-b001",
+      "pick": 1,
+      "text": "That meeting could have been an email. Instead we got ___."
+    },
+    {
+      "id": "en-sarcasm-light-b002",
+      "pick": 1,
+      "text": "My smart home locked me out. Reason given by the app: ___."
+    },
+    {
+      "id": "en-sarcasm-light-b003",
+      "pick": 1,
+      "text": "The airline apologizes for the four-hour delay caused by ___."
+    },
+    {
+      "id": "en-sarcasm-light-b004",
+      "pick": 1,
+      "text": "Working from home finally gave me time for ___."
+    },
+    {
+      "id": "en-sarcasm-light-b005",
+      "pick": 1,
+      "text": "Side effects may include drowsiness, nausea, and ___."
+    },
+    {
+      "id": "en-sarcasm-light-b006",
+      "pick": 1,
+      "text": "The tax office is questioning my deductions. Especially ___."
+    },
+    {
+      "id": "en-sarcasm-light-b007",
+      "pick": 1,
+      "text": "What my daily horoscope conveniently failed to mention: ___."
+    },
+    {
+      "id": "en-sarcasm-light-b008",
+      "pick": 1,
+      "text": "The newest mandatory class in fifth grade: ___."
+    },
+    {
+      "id": "en-sarcasm-light-b009",
+      "pick": 1,
+      "text": "Our startup just raised four million dollars. For ___."
+    },
+    {
+      "id": "en-sarcasm-light-b010",
+      "pick": 1,
+      "text": "The real reason I canceled on your party: ___."
+    },
+    {
+      "id": "en-sarcasm-light-b011",
+      "pick": 1,
+      "text": "The first date went great, right up until ___."
+    },
+    {
+      "id": "en-sarcasm-light-b012",
+      "pick": 1,
+      "text": "The neighborhood block party was shut down because of ___."
+    },
+    {
+      "id": "en-sarcasm-light-b013",
+      "pick": 1,
+      "text": "There is a new laminated note in the hallway. Topic: ___."
+    },
+    {
+      "id": "en-sarcasm-light-b014",
+      "pick": 1,
+      "text": "The boss calls it “flat hierarchy.” I call it ___."
+    },
+    {
+      "id": "en-sarcasm-light-b015",
+      "pick": 1,
+      "text": "The only brutally honest one-star review online: ___."
+    },
+    {
+      "id": "en-sarcasm-light-b016",
+      "pick": 1,
+      "text": "The new apartment building rules strictly forbid ___."
+    },
+    {
+      "id": "en-sarcasm-light-b017",
+      "pick": 1,
+      "text": "This Christmas, I’m gifting the whole family ___."
+    },
+    {
+      "id": "en-sarcasm-light-b018",
+      "pick": 1,
+      "text": "Self-checkout is flashing red. Unexpected item in the bagging area: ___."
+    },
+    {
+      "id": "en-sarcasm-light-b019",
+      "pick": 1,
+      "text": "The algorithm knows me too well and now recommends ___."
+    },
+    {
+      "id": "en-sarcasm-light-b020",
+      "pick": 1,
+      "text": "AI replaced my entire department. My severance package was ___."
+    },
+    {
+      "id": "en-sarcasm-light-b021",
+      "pick": 2,
+      "text": "He says ___, but he actually means ___."
+    },
+    {
+      "id": "en-sarcasm-light-b022",
+      "pick": 2,
+      "text": "On my resume: ___. In reality: ___."
+    },
+    {
+      "id": "en-sarcasm-light-b023",
+      "pick": 2,
+      "text": "The ad promises ___. The box delivers ___."
+    },
+    {
+      "id": "en-sarcasm-light-b024",
+      "pick": 2,
+      "text": "Monday at 8 AM: ___. Friday at 9 PM: ___."
+    }
+  ],
+  "white": [
+    {
+      "id": "en-sarcasm-light-w001",
+      "text": "a mandatory workshop on voluntary joy"
+    },
+    {
+      "id": "en-sarcasm-light-w002",
+      "text": "a pizza party instead of a bonus"
+    },
+    {
+      "id": "en-sarcasm-light-w003",
+      "text": "passive-aggression with three smiley faces"
+    },
+    {
+      "id": "en-sarcasm-light-w004",
+      "text": "a Reply-All wildfire sent to 400 staff"
+    },
+    {
+      "id": "en-sarcasm-light-w005",
+      "text": "a boss calling the company “a family”"
+    },
+    {
+      "id": "en-sarcasm-light-w006",
+      "text": "wild applause when a train arrives on time"
+    },
+    {
+      "id": "en-sarcasm-light-w007",
+      "text": "a rail replacement bus to nowhere"
+    },
+    {
+      "id": "en-sarcasm-light-w008",
+      "text": "a fax machine running the government"
+    },
+    {
+      "id": "en-sarcasm-light-w009",
+      "text": "a processing time of four to nine years"
+    },
+    {
+      "id": "en-sarcasm-light-w010",
+      "text": "filling out the same form in triplicate"
+    },
+    {
+      "id": "en-sarcasm-light-w011",
+      "text": "a government letter with hostile energy"
+    },
+    {
+      "id": "en-sarcasm-light-w012",
+      "text": "one Excel sheet holding up the economy"
+    },
+    {
+      "id": "en-sarcasm-light-w013",
+      "text": "a password that expires every three days"
+    },
+    {
+      "id": "en-sarcasm-light-w014",
+      "text": "a forced reboot right before presenting"
+    },
+    {
+      "id": "en-sarcasm-light-w015",
+      "text": "sixty open browser tabs and zero clue"
+    },
+    {
+      "id": "en-sarcasm-light-w016",
+      "text": "two percent battery in a strange city"
+    },
+    {
+      "id": "en-sarcasm-light-w017",
+      "text": "a smart fridge judging my snack choices"
+    },
+    {
+      "id": "en-sarcasm-light-w018",
+      "text": "a support chatbot looping forever"
+    },
+    {
+      "id": "en-sarcasm-light-w019",
+      "text": "a cookie banner with seven hundred toggles"
+    },
+    {
+      "id": "en-sarcasm-light-w020",
+      "text": "hold music pushing me over the edge"
+    },
+    {
+      "id": "en-sarcasm-light-w021",
+      "text": "a gym contract that will outlive me"
+    },
+    {
+      "id": "en-sarcasm-light-w022",
+      "text": "New Year’s resolutions dead by January 2"
+    },
+    {
+      "id": "en-sarcasm-light-w023",
+      "text": "meal prep heading straight for the trash"
+    },
+    {
+      "id": "en-sarcasm-light-w024",
+      "text": "a mindfulness coach on four espressos"
+    },
+    {
+      "id": "en-sarcasm-light-w025",
+      "text": "a gratitude journal full of bold lies"
+    },
+    {
+      "id": "en-sarcasm-light-w026",
+      "text": "a nine-dollar iced oat milk cortado"
+    },
+    {
+      "id": "en-sarcasm-light-w027",
+      "text": "a cargo bike radiating moral superiority"
+    },
+    {
+      "id": "en-sarcasm-light-w028",
+      "text": "a tank-sized SUV for a two-block errand"
+    },
+    {
+      "id": "en-sarcasm-light-w029",
+      "text": "a slow driver camping in the fast lane"
+    },
+    {
+      "id": "en-sarcasm-light-w030",
+      "text": "parallel parking that ends a relationship"
+    },
+    {
+      "id": "en-sarcasm-light-w031",
+      "text": "GPS calmly routing me into a lake"
+    },
+    {
+      "id": "en-sarcasm-light-w032",
+      "text": "a laminated threat taped to the elevator"
+    },
+    {
+      "id": "en-sarcasm-light-w033",
+      "text": "leaf blowers roaring at 7 AM on Sunday"
+    },
+    {
+      "id": "en-sarcasm-light-w034",
+      "text": "a neighbor measuring my hedge with a ruler"
+    },
+    {
+      "id": "en-sarcasm-light-w035",
+      "text": "passive-aggressive hallway surveillance"
+    },
+    {
+      "id": "en-sarcasm-light-w036",
+      "text": "tiny-kingdom HOA dictatorship"
+    },
+    {
+      "id": "en-sarcasm-light-w037",
+      "text": "a delivery driver who knocks and sprints"
+    },
+    {
+      "id": "en-sarcasm-light-w038",
+      "text": "getting evicted for the landlord’s “nephew”"
+    },
+    {
+      "id": "en-sarcasm-light-w039",
+      "text": "a utility bill the price of a used car"
+    },
+    {
+      "id": "en-sarcasm-light-w040",
+      "text": "a broom closet listed as a cozy studio"
+    },
+    {
+      "id": "en-sarcasm-light-w041",
+      "text": "a plumber arriving between 8 and December"
+    },
+    {
+      "id": "en-sarcasm-light-w042",
+      "text": "IKEA assembly with four mysterious screws"
+    },
+    {
+      "id": "en-sarcasm-light-w043",
+      "text": "an eleven-minute voice note with no point"
+    },
+    {
+      "id": "en-sarcasm-light-w044",
+      "text": "glittery Good Morning GIFs from Aunt Barb"
+    },
+    {
+      "id": "en-sarcasm-light-w045",
+      "text": "a hostile single thumbs-up reaction"
+    },
+    {
+      "id": "en-sarcasm-light-w046",
+      "text": "read receipts followed by three weeks mute"
+    },
+    {
+      "id": "en-sarcasm-light-w047",
+      "text": "a date who only talks about crypto"
+    },
+    {
+      "id": "en-sarcasm-light-w048",
+      "text": "a group photo where everyone crops me out"
+    },
+    {
+      "id": "en-sarcasm-light-w049",
+      "text": "two hundred vacation pics of one rock"
+    },
+    {
+      "id": "en-sarcasm-light-w050",
+      "text": "an influencer selling tap water as luxury"
+    },
+    {
+      "id": "en-sarcasm-light-w051",
+      "text": "a giant “Live, Laugh, Love” wall decal"
+    },
+    {
+      "id": "en-sarcasm-light-w052",
+      "text": "unsolicited life advice from a fortune"
+    },
+    {
+      "id": "en-sarcasm-light-w053",
+      "text": "two average guys launching a podcast"
+    },
+    {
+      "id": "en-sarcasm-light-w054",
+      "text": "an e-bike as a late midlife crisis"
+    },
+    {
+      "id": "en-sarcasm-light-w055",
+      "text": "helicopter parents with a lawyer on speed"
+    },
+    {
+      "id": "en-sarcasm-light-w056",
+      "text": "a “gifted” toddler wrecking a cafe"
+    },
+    {
+      "id": "en-sarcasm-light-w057",
+      "text": "lunchbox shaming in the daycare chat"
+    },
+    {
+      "id": "en-sarcasm-light-w058",
+      "text": "a science project clearly built by Dad"
+    },
+    {
+      "id": "en-sarcasm-light-w059",
+      "text": "a toddler birthday with VIP velvet ropes"
+    },
+    {
+      "id": "en-sarcasm-light-w060",
+      "text": "a dog that eats far better than I do"
+    },
+    {
+      "id": "en-sarcasm-light-w061",
+      "text": "a cat staring at me with open contempt"
+    },
+    {
+      "id": "en-sarcasm-light-w062",
+      "text": "a Roomba losing a fight with a charger"
+    },
+    {
+      "id": "en-sarcasm-light-w063",
+      "text": "pretending my webcam broke again"
+    },
+    {
+      "id": "en-sarcasm-light-w064",
+      "text": "an unmuted mic during live gossip"
+    },
+    {
+      "id": "en-sarcasm-light-w065",
+      "text": "unpaid work disguised as “great exposure”"
+    },
+    {
+      "id": "en-sarcasm-light-w066",
+      "text": "an entry-level job needing five years"
+    },
+    {
+      "id": "en-sarcasm-light-w067",
+      "text": "a promotion with zero raise attached"
+    },
+    {
+      "id": "en-sarcasm-light-w068",
+      "text": "a cringe corporate trust-fall exercise"
+    },
+    {
+      "id": "en-sarcasm-light-w069",
+      "text": "an AI confidently making everything up"
+    },
+    {
+      "id": "en-sarcasm-light-w070",
+      "text": "retiring at age ninety-two with penalties"
+    },
+    {
+      "id": "en-sarcasm-light-w071",
+      "text": "a retirement plan of four scratch-offs"
+    },
+    {
+      "id": "en-sarcasm-light-w072",
+      "text": "a shopping cart with one demonic wheel"
+    },
+    {
+      "id": "en-sarcasm-light-w073",
+      "text": "twenty minutes stuck in the slow lane"
+    },
+    {
+      "id": "en-sarcasm-light-w074",
+      "text": "“Cash only” signs in the year 2026"
+    },
+    {
+      "id": "en-sarcasm-light-w075",
+      "text": "a waiter vanishing when you want the check"
+    },
+    {
+      "id": "en-sarcasm-light-w076",
+      "text": "a “hidden gem” with four hundred tourists"
+    },
+    {
+      "id": "en-sarcasm-light-w077",
+      "text": "surprise houseguests with zero warning"
+    },
+    {
+      "id": "en-sarcasm-light-w078",
+      "text": "a budget airline charging for oxygen"
+    },
+    {
+      "id": "en-sarcasm-light-w079",
+      "text": "five hours of small talk about the weather"
+    },
+    {
+      "id": "en-sarcasm-light-w080",
+      "text": "waving back at someone waving behind me"
+    },
+    {
+      "id": "en-sarcasm-light-w081",
+      "text": "saying “You too!” to “Enjoy your meal!”"
+    },
+    {
+      "id": "en-sarcasm-light-w082",
+      "text": "saying goodbye then walking the same way"
+    },
+    {
+      "id": "en-sarcasm-light-w083",
+      "text": "a rehearsed excuse nobody believes"
+    },
+    {
+      "id": "en-sarcasm-light-w084",
+      "text": "a cringe memory from seventh grade"
+    },
+    {
+      "id": "en-sarcasm-light-w085",
+      "text": "pretending I never saw your text"
+    }
+  ]
+}

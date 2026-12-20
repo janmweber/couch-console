@@ -1,12 +1,13 @@
 import type { Socket } from "socket.io-client";
 import type { ClientEvents, ServerEvents, View } from "../../shared/protocol.ts";
 import type { CahAction, CahView } from "../../shared/cah.ts";
+import { text as i18n } from "./i18n.ts";
 import { CahPad } from "./Pad.tsx";
 import { CahScreen, CahSetupScreen } from "./Screen.tsx";
 import { unlock, useCahSound } from "./sound.ts";
 import "./cah.css";
 
-// Einstieg für „Kein Anstand“: Fernseher oder Handy.
+// Einstieg für „Kein Anstand“ / „No Decency“: Fernseher oder Handy.
 export function CahGame({
   game,
   view,
@@ -19,6 +20,7 @@ export function CahGame({
   online: boolean;
 }) {
   const host = view.role === "host";
+  const t = i18n(game.lang);
   useCahSound(game, host);
   const send = (action: CahAction) => {
     if (host) unlock(); // jeder Klick am TV ist die Geste, die den Ton freischaltet
@@ -30,7 +32,7 @@ export function CahGame({
         <CahPad game={game} seat={view.player.seat} online={online} send={send} />
         {!online && (
           <div className="cah-lost" role="status">
-            Verbindung unterbrochen
+            {t.disconnected}
           </div>
         )}
       </div>

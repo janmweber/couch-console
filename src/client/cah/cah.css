@@ -769,3 +769,15 @@
     box-shadow: none;
   }
 }
+
+/* Sprachumschalter neben dem Titel im Setup (kostet keine Höhe auf 1280×720). */
+.cah-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.cah-lang {
+  display: flex;
+  gap: 8px;
+}

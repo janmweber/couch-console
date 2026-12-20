@@ -3,6 +3,7 @@ import {
   clocks,
   cleanText,
   handSize,
+  langs,
   maxInsider,
   minPlayers,
   reactionMs,
@@ -12,6 +13,7 @@ import {
   type CahBlack,
   type CahCard,
   type CahClock,
+  type CahLang,
   type CahMode,
   type CahPhase,
   type CahReaction,
@@ -20,7 +22,7 @@ import {
   type CahView,
 } from "../../shared/cah.ts";
 import { cryptoRng, shuffle } from "../tavern/rng.ts";
-import { decks, loadCustom, Pile, type Deck } from "./decks.ts";
+import { decks, defaultDecks, loadCustom, packMatchesLang, Pile, type Deck } from "./decks.ts";
 
 type Candidate = { seat: number; name: string; character: number };
 type Player = Candidate & { points: number; hand: CahCard[]; blanks: number; reset: boolean };
@@ -35,7 +37,7 @@ export const resultMs = 10_000;
 const reactionKeep = 8;
 const jokers = new WeakSet<CahCard>(); // Blanko-Karten: kommen nie auf den Ablagestapel
 
-// Kein Anstand: Zustandsautomat setup → select → reveal → judge → result → … → finished.
+// Kein Anstand / No Decency: Zustandsautomat setup → select → reveal → judge → result → … → finished.
 export class Cah {
   readonly id = randomUUID();
   phase: CahPhase = "setup";
@@ -77,13 +79,14 @@ export class Cah {
     this.online = online;
     const custom = loadCustom();
     this.packs = custom ? [...decks, custom] : [...decks];
-    const known = (id: string) => this.packs.some((d) => d.id === id);
-    const fallback = ["bissig", "eskalation"].filter(known);
+    const initialLang: CahLang =
+      previous && langs.includes(previous.setup.lang) ? previous.setup.lang : "de";
     this.setup = {
+      lang: initialLang,
       mode: "czar",
       target: 5,
       clock: 0,
-      decks: fallback.length ? fallback : [this.packs[0].id],
+      decks: this.defaultSelection(initialLang),
       blanks: 1,
       rando: this.candidates.length === 3,
       pairs: true,
@@ -91,11 +94,27 @@ export class Cah {
       insider: false,
     };
     if (previous) {
-      const chosen = previous.setup.decks.filter(known);
-      this.setup = { ...previous.setup, decks: chosen.length ? chosen : this.setup.decks };
+      const available = this.packsFor(initialLang);
+      const chosen = previous.setup.decks.filter((id) => available.some((d) => d.id === id));
+      this.setup = {
+        ...previous.setup,
+        lang: initialLang,
+        decks: chosen.length ? chosen : this.defaultSelection(initialLang),
+      };
       for (const [seat, texts] of previous.insiders)
         if (this.candidates.some((c) => c.seat === seat)) this.insiders.set(seat, [...texts]);
     }
+  }
+
+  private packsFor(lang: CahLang): Deck[] {
+    const matching = this.packs.filter((d) => packMatchesLang(d, lang));
+    return matching.length ? matching : this.packs;
+  }
+
+  private defaultSelection(lang: CahLang): string[] {
+    const available = this.packsFor(lang);
+    const chosen = defaultDecks[lang].filter((id) => available.some((d) => d.id === id));
+    return chosen.length ? chosen : [available[0].id];
   }
 
   carry(): CahCarry {
@@ -160,7 +179,9 @@ export class Cah {
   private configure(input: unknown) {
     if (!input || typeof input !== "object") return;
     const s = input as Record<string, unknown>;
+    const lang: CahLang = s.lang === undefined ? this.setup.lang : (s.lang as CahLang);
     if (
+      !langs.includes(lang) ||
       (s.mode !== "czar" && s.mode !== "vote") ||
       !targets.includes(s.target as CahTarget) ||
       !clocks.includes(s.clock as CahClock) ||
@@ -169,17 +190,23 @@ export class Cah {
       typeof s.pairs !== "boolean" ||
       typeof s.mulligan !== "boolean" ||
       typeof s.insider !== "boolean" ||
-      !Array.isArray(s.decks) ||
-      !s.decks.length ||
-      new Set(s.decks).size !== s.decks.length ||
-      !s.decks.every((id) => this.packs.some((d) => d.id === id))
+      !Array.isArray(s.decks)
     )
       return;
+    const available = this.packsFor(lang);
+    const switched = lang !== this.setup.lang;
+    const validDecks =
+      s.decks.length > 0 &&
+      new Set(s.decks).size === s.decks.length &&
+      s.decks.every((id) => available.some((d) => d.id === id));
+    if (!validDecks && !switched) return;
+    const nextDecks = validDecks ? [...(s.decks as string[])] : this.defaultSelection(lang);
     this.setup = {
+      lang,
       mode: s.mode as CahMode,
       target: s.target as CahTarget,
       clock: s.clock as CahClock,
-      decks: [...(s.decks as string[])],
+      decks: nextDecks,
       blanks: s.blanks,
       rando: s.rando,
       pairs: s.pairs,
@@ -210,7 +237,7 @@ export class Cah {
   }
 
   private cards() {
-    const chosen = this.packs.filter((d) => this.setup.decks.includes(d.id));
+    const chosen = this.packsFor(this.setup.lang).filter((d) => this.setup.decks.includes(d.id));
     const insider = this.setup.insider
       ? this.candidates
           .filter((c) => this.online(c.seat))
@@ -226,11 +253,17 @@ export class Cah {
 
   // Warum die Partie noch nicht beginnen kann.
   private problem() {
+    const en = this.setup.lang === "en";
     const count = this.candidates.filter((c) => this.online(c.seat)).length;
-    if (count < minPlayers) return "Es müssen mindestens drei Handys verbunden sein.";
+    if (count < minPlayers)
+      return en
+        ? "At least three phones must be connected."
+        : "Es müssen mindestens drei Handys verbunden sein.";
     const { black, white } = this.cards();
     if (black.length < 10 || white.length < 10 * count + 2)
-      return "Zu wenige Karten für diese Runde. Wählt ein weiteres Deck.";
+      return en
+        ? "Not enough cards for this group. Enable another deck."
+        : "Zu wenige Karten für diese Runde. Wählt ein weiteres Deck.";
   }
 
   private begin() {
@@ -503,6 +536,7 @@ export class Cah {
       this.phase === "setup" ? this.candidates : this.players;
     const view: CahView = {
       id: this.id,
+      lang: this.setup.lang,
       phase: this.phase,
       round: this.round,
       step: this.step,
@@ -549,6 +583,7 @@ export class Cah {
     if (this.phase === "setup") {
       const { insider } = this.cards();
       view.setup = {
+        lang: this.setup.lang,
         mode: this.setup.mode,
         target: this.setup.target,
         clock: this.setup.clock,
@@ -559,8 +594,9 @@ export class Cah {
         mulligan: this.setup.mulligan,
         insider: this.setup.insider,
         insiderCount: insider,
-        packs: this.packs.map((d) => ({
+        packs: this.packsFor(this.setup.lang).map((d) => ({
           id: d.id,
+          lang: d.lang,
           title: d.title,
           note: d.note,
           black: d.black.length,

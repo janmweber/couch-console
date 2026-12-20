@@ -11,7 +11,8 @@ import {
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
 import { BlackCard, WhiteCard } from "./Card.tsx";
-import { reactionLabel } from "./Reactions.ts";
+import { text as i18n } from "./i18n.ts";
+import { reactionLabels } from "./Reactions.ts";
 
 type Send = (action: CahAction) => void;
 
@@ -26,11 +27,12 @@ function Bot() {
 }
 
 function Scores({ game }: { game: CahView }) {
+  const t = i18n(game.lang);
   return (
     <div className="cah-scores">
       {game.seats.map((p) => {
         const czar = p.seat === game.czar && game.phase !== "finished";
-        const mark = !p.online ? "offline" : czar ? "Zar" : "";
+        const mark = !p.online ? "offline" : czar ? t.czarMark : "";
         return (
           <div
             key={p.seat}
@@ -41,7 +43,7 @@ function Scores({ game }: { game: CahView }) {
             <span className="cah-name">{p.name}</span>
             {(game.phase === "select" || (game.phase === "judge" && game.mode === "vote")) &&
               p.done && (
-                <span className="cah-done" role="img" aria-label="fertig">
+                <span className="cah-done" role="img" aria-label={t.doneLabel}>
                   ✓
                 </span>
               )}
@@ -93,11 +95,6 @@ function Group<T extends string | number | boolean>({
   );
 }
 
-const onOff = [
-  [true, "An"],
-  [false, "Aus"],
-] as const;
-
 export function CahSetupScreen({
   game,
   online,
@@ -110,10 +107,16 @@ export function CahSetupScreen({
   back: () => void;
 }) {
   const setup = game.setup!;
+  const t = i18n(setup.lang);
+  const onOff = [
+    [true, t.on],
+    [false, t.off],
+  ] as const;
   const change = (patch: Partial<CahSetup>) =>
     send({
       type: "setup",
       setup: {
+        lang: setup.lang,
         mode: setup.mode,
         target: setup.target,
         clock: setup.clock,
@@ -129,42 +132,58 @@ export function CahSetupScreen({
   const off = !online;
   return (
     <div className="cah-setup">
-      <h1>Kein Anstand</h1>
-      <p>
-        {setup.mode === "vote"
-          ? "Alle reichen ein, alle stimmen ab. Die schlimmste Antwort gewinnt."
-          : "Der Zar liest vor. Die schlimmste Antwort gewinnt."}
-      </p>
+      <div className="cah-head">
+        <h1>{t.title}</h1>
+        <div className="cah-lang" role="group" aria-label={t.language}>
+          <button
+            className="cah-chip"
+            aria-pressed={setup.lang === "de"}
+            disabled={off}
+            onClick={() => change({ lang: "de" })}
+          >
+            Deutsch
+          </button>
+          <button
+            className="cah-chip"
+            aria-pressed={setup.lang === "en"}
+            disabled={off}
+            onClick={() => change({ lang: "en" })}
+          >
+            English
+          </button>
+        </div>
+      </div>
+      <p>{setup.mode === "vote" ? t.setupSubVote : t.setupSubCzar}</p>
       <div className="cah-options">
         <Group
-          title="Modus"
+          title={t.mode}
           value={setup.mode}
           disabled={off}
           options={[
-            ["czar", "Karten-Zar"],
-            ["vote", "Demokratie"],
+            ["czar", t.modeCzar],
+            ["vote", t.modeVote],
           ]}
           onPick={(mode) => change({ mode })}
         />
         <Group
-          title="Punkte zum Sieg"
+          title={t.target}
           value={setup.target}
           disabled={off}
-          options={targets.map((t) => [t, String(t)] as const)}
+          options={targets.map((v) => [v, String(v)] as const)}
           onPick={(target) => change({ target })}
         />
         <Group
-          title="Zeit pro Zug"
+          title={t.clock}
           value={setup.clock}
           disabled={off}
-          options={clocks.map((c) => [c, c ? c + " s" : "Aus"] as const)}
+          options={clocks.map((c) => [c, t.clockOption(c)] as const)}
           onPick={(clock) => change({ clock })}
         />
-        <div role="group" aria-label="Decks" className="cah-decks">
-          <h2>Decks</h2>
+        <div role="group" aria-label={t.decks} className="cah-decks">
+          <h2>{t.decks}</h2>
           {setup.decks.length === 1 && (
             <p className="cah-hint" style={{ width: "100%" }}>
-              Mindestens ein Deck bleibt aktiv.
+              {t.minOneDeck}
             </p>
           )}
           {setup.packs.map((pack) => {
@@ -184,71 +203,64 @@ export function CahSetupScreen({
                 }
               >
                 <span>{pack.title}</span>
-                <small>
-                  {pack.black} schwarz · {pack.white} weiß
-                </small>
+                <small>{t.packCounts(pack.black, pack.white)}</small>
               </button>
             );
           })}
         </div>
         <Group
-          title="Blanko-Joker je Kopf"
+          title={t.blanks}
           value={setup.blanks}
           disabled={off}
           options={[
-            [0, "Keine"],
+            [0, t.none],
             [1, "1"],
             [2, "2"],
           ]}
           onPick={(blanks) => change({ blanks })}
         />
         <Group
-          title="Rando-Bot"
+          title={t.rando}
           value={setup.rando}
           disabled={off}
           options={onOff}
           onPick={(rando) => change({ rando })}
         />
         <Group
-          title="Zwei Lücken"
+          title={t.pairs}
           value={setup.pairs}
           disabled={off}
           options={onOff}
           onPick={(pairs) => change({ pairs })}
         />
         <Group
-          title="Hand-Reset"
+          title={t.mulligan}
           value={setup.mulligan}
           disabled={off}
           options={onOff}
           onPick={(mulligan) => change({ mulligan })}
         />
         <Group
-          title="Insider-Karten"
+          title={t.insider}
           value={setup.insider}
           disabled={off}
           options={onOff}
           onPick={(insider) => change({ insider })}
         />
       </div>
-      {setup.insider && (
-        <p role="status">
-          {setup.insiderCount === 1 ? "1 Insider-Karte" : setup.insiderCount + " Insider-Karten"} im Stapel.
-          Wirf am Handy eigene Karten ein, anonym.
-        </p>
-      )}
+      {setup.insider && <p role="status">{t.insiderStatus(setup.insiderCount)}</p>}
       <Scores game={game} />
-      <p role="status">{online ? setup.problem : "Verbindung unterbrochen"}</p>
+      <p role="status">{online ? setup.problem : t.disconnected}</p>
       <div className="cah-actions">
         <button className="cah-quiet" disabled={off} onClick={back}>
-          Zurück
+          {t.back}
         </button>
         <button
           className="cah-go"
           disabled={off || !!setup.problem}
           onClick={() => send({ type: "begin" })}
         >
-          Los geht’s
+          {t.begin}
         </button>
       </div>
     </div>
@@ -258,13 +270,14 @@ export function CahSetupScreen({
 // Reaktionen steigen am Rand auf, ohne Namen. Was beim Einblenden schon da war, bleibt weg.
 function Floaters({ game }: { game: CahView }) {
   const start = useRef(game.reactions?.at(-1)?.n ?? 0);
+  const labels = reactionLabels(game.lang);
   return (
     <div className="cah-floaters" aria-hidden="true">
       {game.reactions
         ?.filter((r) => r.n > start.current)
         .map((r) => (
           <span key={r.n} style={{ "--x": ((r.n * 53) % 280) + "px" } as CSSProperties}>
-            {reactionLabel[r.kind]}
+            {labels[r.kind]}
           </span>
         ))}
     </div>
@@ -273,9 +286,6 @@ function Floaters({ game }: { game: CahView }) {
 
 const nameOf = (game: CahView, author?: CahAuthor) =>
   author === "rando" ? "Rando" : game.seats.find((p) => p.seat === author)?.name;
-
-const roundWord = (names: string[]) =>
-  names.length > 1 ? names.join(" und ") + " holen je einen Punkt" : names[0] + " holt den Punkt";
 
 export function CahScreen({
   game,
@@ -290,6 +300,7 @@ export function CahScreen({
   rematch: () => void;
   lobby: () => void;
 }) {
+  const t = i18n(game.lang);
   const vote = game.mode === "vote";
   const find = (id?: CahAuthor) => game.seats.find((p) => p.seat === id);
 
@@ -299,7 +310,7 @@ export function CahScreen({
     const bot = game.champions?.includes("rando");
     return (
       <div className="cah-end">
-        <p>Moralisch am Ende, trotzdem gewonnen</p>
+        <p>{t.endTagline}</p>
         {ranked
           .filter((p) => game.champions?.includes(p.seat))
           .map((p) => (
@@ -314,17 +325,17 @@ export function CahScreen({
               <Bot />
               <h1>Rando</h1>
             </div>
-            <p className="cah-banner">Rando hat nicht mal gelesen, was er spielt. Und gewinnt trotzdem.</p>
+            <p className="cah-banner">{t.randoWinBanner}</p>
           </>
         )}
         <Scores game={{ ...game, seats: ranked }} />
-        {!online && <p role="status">Verbindung unterbrochen</p>}
+        {!online && <p role="status">{t.disconnected}</p>}
         <div className="cah-actions">
           <button className="cah-quiet" disabled={!online} onClick={lobby}>
-            Zur Spielauswahl
+            {t.lobby}
           </button>
           <button className="cah-go" disabled={!online || !ready} onClick={rematch}>
-            Revanche
+            {t.rematch}
           </button>
         </div>
         <Floaters game={game} />
@@ -344,13 +355,12 @@ export function CahScreen({
   const status = {
     setup: "",
     finished: "",
-    select:
-      done + " von " + (game.seats.length - (vote ? 0 : 1)) + " haben abgegeben",
-    reveal: vote ? "Alle schauen auf den Fernseher" : czar?.name + " liest vor",
+    select: t.submittedStatus(done, game.seats.length - (vote ? 0 : 1)),
+    reveal: vote ? t.tvRevealVote : t.czarReads(czar?.name ?? t.czarFallback),
     judge: vote
-      ? done + " von " + game.seats.length + " haben abgestimmt"
-      : czar?.name + " sucht den Tiefpunkt",
-    result: names.length ? roundWord(names) : "Kein Punkt in dieser Runde",
+      ? t.votedStatus(done, game.seats.length)
+      : t.czarPicks(czar?.name ?? t.czarFallback),
+    result: names.length ? t.roundWord(names) : t.noPointRound,
   }[game.phase];
   // Im Demokratie-Modus blättert der Host auf, sonst der Zar; ist der offline, springt der Host ein.
   const hostReveals = game.phase === "reveal" && (vote || czar?.online === false);
@@ -359,7 +369,7 @@ export function CahScreen({
     <>
       <div className="cah-top">
         <span>
-          Runde {game.round} · Ziel {game.target}
+          {t.roundMeta(game.round, game.target)}
           {game.clock && (
             <span className={"cah-clock" + (game.clock.left <= 10 ? " low" : "")} role="timer">
               {time(game.clock.left)}
@@ -372,39 +382,39 @@ export function CahScreen({
         <div className="cah-host">
           {game.phase === "select" && done > 0 && (
             <button className="cah-quiet" disabled={!online} onClick={() => send({ type: "close" })}>
-              Nachzügler überspringen
+              {t.skipLate}
             </button>
           )}
           {hostReveals && (
             <button className="cah-go" disabled={!online} onClick={() => send({ type: "reveal" })}>
-              {vote ? "Nächste Karte aufdecken" : "Für den Zar aufdecken"}
+              {vote ? t.revealNext : t.revealForCzar}
             </button>
           )}
           {game.phase === "judge" && vote && done > 0 && (
             <button className="cah-quiet" disabled={!online} onClick={() => send({ type: "close" })}>
-              Abstimmung schließen
+              {t.closeVote}
             </button>
           )}
           {game.phase === "judge" && !vote && czar?.online === false && (
             <button className="cah-go" disabled={!online} onClick={() => send({ type: "skip" })}>
-              Runde ohne Wertung überspringen
+              {t.skipRound}
             </button>
           )}
-          {game.waiting && <p role="status">Warten auf Mitspieler …</p>}
+          {game.waiting && <p role="status">{t.waitingPlayers}</p>}
           {game.phase === "result" && !game.waiting && (
             <button className="cah-go" disabled={!online} onClick={() => send({ type: "next" })}>
-              Weiter
+              {t.next}
             </button>
           )}
-          {!online && <p role="status">Verbindung unterbrochen</p>}
+          {!online && <p role="status">{t.disconnected}</p>}
         </div>
       </div>
 
       {game.phase === "judge" || game.phase === "result" ? (
         <div className="cah-judge">
-          <BlackCard {...black} />
+          <BlackCard {...black} lang={game.lang} />
           {game.phase === "result" && rando && (
-            <p className="cah-banner">Rando hat nicht mal gelesen, was er spielt.</p>
+            <p className="cah-banner">{t.randoRoundBanner}</p>
           )}
           <div className={"cah-grid n" + game.submissions.length}>
             {game.submissions.map((s, i) => {
@@ -433,9 +443,7 @@ export function CahScreen({
                       i + 1
                     )}
                     {s.votes !== undefined && (
-                      <span className="cah-votes">
-                        {s.votes} {s.votes === 1 ? "Stimme" : "Stimmen"}
-                      </span>
+                      <span className="cah-votes">{t.votes(s.votes)}</span>
                     )}
                   </span>
                 </div>
@@ -445,12 +453,12 @@ export function CahScreen({
         </div>
       ) : (
         <div className="cah-stage">
-          <BlackCard {...black} />
+          <BlackCard {...black} lang={game.lang} />
           {game.phase === "reveal" &&
             (current ? (
               <WhiteCard key={current.id} texts={current.texts!} flip />
             ) : (
-              <div className="cah-card cah-closed">Gleich wird’s unangenehm</div>
+              <div className="cah-card cah-closed">{t.awkwardSoon}</div>
             ))}
           <div className="cah-backs" aria-hidden="true">
             {game.phase === "reveal" &&

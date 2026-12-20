@@ -1,0 +1,480 @@
+{
+  "id": "en-unhinged",
+  "lang": "en",
+  "title": "Unhinged",
+  "note": "Late-night, zero taboos",
+  "black": [
+    {
+      "id": "en-unhinged-b001",
+      "pick": 1,
+      "text": "At Grandpa’s funeral there were three things: stale cake, fighting over the will, and ___."
+    },
+    {
+      "id": "en-unhinged-b002",
+      "pick": 1,
+      "text": "Babe, we need to talk. Your search history was fine, right up until ___."
+    },
+    {
+      "id": "en-unhinged-b003",
+      "pick": 2,
+      "text": "At first I only wanted ___. Three hours later I was explaining ___."
+    },
+    {
+      "id": "en-unhinged-b004",
+      "pick": 1,
+      "text": "At 3 AM, he finally confessed: ___."
+    },
+    {
+      "id": "en-unhinged-b005",
+      "pick": 1,
+      "text": "The coroner pulled back the sheet and wrote down the cause of death: ___."
+    },
+    {
+      "id": "en-unhinged-b006",
+      "pick": 1,
+      "text": "After his third whiskey, my father-in-law blurted out: ___."
+    },
+    {
+      "id": "en-unhinged-b007",
+      "pick": 1,
+      "text": "Child Protective Services is at the door. Quick, hide ___."
+    },
+    {
+      "id": "en-unhinged-b008",
+      "pick": 1,
+      "text": "Today’s citizenship class was canceled due to ___."
+    },
+    {
+      "id": "en-unhinged-b009",
+      "pick": 1,
+      "text": "What truly unites a rabbi, an imam, and a priest: ___."
+    },
+    {
+      "id": "en-unhinged-b010",
+      "pick": 1,
+      "text": "On her deathbed, Grandma’s final wish was ___."
+    },
+    {
+      "id": "en-unhinged-b011",
+      "pick": 1,
+      "text": "Starting next month, the sheltered workshop will exclusively produce ___."
+    },
+    {
+      "id": "en-unhinged-b012",
+      "pick": 1,
+      "text": "My lawyer strongly advised me never to mention ___."
+    },
+    {
+      "id": "en-unhinged-b013",
+      "pick": 1,
+      "text": "The only thing that still shocked me at the Pride parade: ___."
+    },
+    {
+      "id": "en-unhinged-b014",
+      "pick": 1,
+      "text": "How I got kicked out of a church, a mosque, and a synagogue: ___."
+    },
+    {
+      "id": "en-unhinged-b015",
+      "pick": 1,
+      "text": "The ER doctor stared at the X-ray and asked: “How long have you had ___?”"
+    },
+    {
+      "id": "en-unhinged-b016",
+      "pick": 1,
+      "text": "According to border patrol, instant deportation is triggered by ___."
+    },
+    {
+      "id": "en-unhinged-b017",
+      "pick": 1,
+      "text": "Wildest night of my life: one ambulance, two cops, and ___."
+    },
+    {
+      "id": "en-unhinged-b018",
+      "pick": 1,
+      "text": "What God actually meant by “be fruitful and multiply”: ___."
+    },
+    {
+      "id": "en-unhinged-b019",
+      "pick": 1,
+      "text": "My wedding vows were brutally honest: I promise you ___."
+    },
+    {
+      "id": "en-unhinged-b020",
+      "pick": 1,
+      "text": "The highlight of the special-ed class reunion was definitely ___."
+    },
+    {
+      "id": "en-unhinged-b021",
+      "pick": 1,
+      "text": "With his dying breath in the ICU, he whispered: ___."
+    },
+    {
+      "id": "en-unhinged-b022",
+      "pick": 1,
+      "text": "Family dinner erupted into a fistfight over ___."
+    },
+    {
+      "id": "en-unhinged-b023",
+      "pick": 1,
+      "text": "Honestly, I’m only on Grindr for ___."
+    },
+    {
+      "id": "en-unhinged-b024",
+      "pick": 2,
+      "text": "The parent-teacher conference was supposedly about ___, but really about ___."
+    },
+    {
+      "id": "en-unhinged-b025",
+      "pick": 2,
+      "text": "Heaven had no 72 virgins. Just ___, plus ___."
+    },
+    {
+      "id": "en-unhinged-b026",
+      "pick": 2,
+      "text": "Dream part one: ___. Part two, where I woke up screaming: ___."
+    },
+    {
+      "id": "en-unhinged-b027",
+      "pick": 2,
+      "text": "The cops found ___. His wife found ___."
+    },
+    {
+      "id": "en-unhinged-b028",
+      "pick": 2,
+      "text": "First they argued about ___. By midnight they were fighting over ___."
+    },
+    {
+      "id": "en-unhinged-b029",
+      "pick": 2,
+      "text": "My doctor says I’m not disabled. I just have ___, mixed with ___."
+    },
+    {
+      "id": "en-unhinged-b030",
+      "pick": 2,
+      "text": "The diversity committee is now fighting for ___, instead of ___."
+    }
+  ],
+  "white": [
+    {
+      "id": "en-unhinged-w001",
+      "text": "the planned baby nobody wants anymore"
+    },
+    {
+      "id": "en-unhinged-w002",
+      "text": "an organ donation you want back"
+    },
+    {
+      "id": "en-unhinged-w003",
+      "text": "makeup sex purely out of schedule panic"
+    },
+    {
+      "id": "en-unhinged-w004",
+      "text": "oral sex as legal tender"
+    },
+    {
+      "id": "en-unhinged-w005",
+      "text": "a threesome with the mother-in-law"
+    },
+    {
+      "id": "en-unhinged-w006",
+      "text": "getting pegged by the local priest"
+    },
+    {
+      "id": "en-unhinged-w007",
+      "text": "anal beads in my carry-on luggage"
+    },
+    {
+      "id": "en-unhinged-w008",
+      "text": "a prostate exam with polite applause"
+    },
+    {
+      "id": "en-unhinged-w009",
+      "text": "wet dreams about my own aunt"
+    },
+    {
+      "id": "en-unhinged-w010",
+      "text": "jerking off inside a confessional booth"
+    },
+    {
+      "id": "en-unhinged-w011",
+      "text": "a family tree shaped like a wreath"
+    },
+    {
+      "id": "en-unhinged-w012",
+      "text": "peer pressure at an orgy"
+    },
+    {
+      "id": "en-unhinged-w013",
+      "text": "a penis pump in the office break room"
+    },
+    {
+      "id": "en-unhinged-w014",
+      "text": "maggots crawling out of a deli sandwich"
+    },
+    {
+      "id": "en-unhinged-w015",
+      "text": "a rotting pet forgotten in the freezer"
+    },
+    {
+      "id": "en-unhinged-w016",
+      "text": "a family group chat voting on execution"
+    },
+    {
+      "id": "en-unhinged-w017",
+      "text": "child support for imaginary kids"
+    },
+    {
+      "id": "en-unhinged-w018",
+      "text": "tax fraud using Grandma as a front"
+    },
+    {
+      "id": "en-unhinged-w019",
+      "text": "arson over a messy breakup"
+    },
+    {
+      "id": "en-unhinged-w020",
+      "text": "a hit-and-run involving a stroller"
+    },
+    {
+      "id": "en-unhinged-w021",
+      "text": "ground meat of deeply questionable origin"
+    },
+    {
+      "id": "en-unhinged-w022",
+      "text": "a remote exorcism over Zoom"
+    },
+    {
+      "id": "en-unhinged-w023",
+      "text": "buying papal indulgences in bulk"
+    },
+    {
+      "id": "en-unhinged-w024",
+      "text": "church organ music during climax"
+    },
+    {
+      "id": "en-unhinged-w025",
+      "text": "Mom’s favorite poison in the casserole"
+    },
+    {
+      "id": "en-unhinged-w026",
+      "text": "Dad’s old-school parenting with a belt"
+    },
+    {
+      "id": "en-unhinged-w027",
+      "text": "Grandma’s dentures in the dishwasher"
+    },
+    {
+      "id": "en-unhinged-w028",
+      "text": "a nursing home walker race with casualties"
+    },
+    {
+      "id": "en-unhinged-w029",
+      "text": "blaming Grandpa’s dementia for everything"
+    },
+    {
+      "id": "en-unhinged-w030",
+      "text": "vomiting straight into the baptismal font"
+    },
+    {
+      "id": "en-unhinged-w031",
+      "text": "a floating turd in the kiddie pool"
+    },
+    {
+      "id": "en-unhinged-w032",
+      "text": "a sex tape sent to the all-staff email"
+    },
+    {
+      "id": "en-unhinged-w033",
+      "text": "French-kissing my brother-in-law"
+    },
+    {
+      "id": "en-unhinged-w034",
+      "text": "childhood trauma on a payment plan"
+    },
+    {
+      "id": "en-unhinged-w035",
+      "text": "a spastic kid at a Jenga championship"
+    },
+    {
+      "id": "en-unhinged-w036",
+      "text": "a blind guy driving a city bus"
+    },
+    {
+      "id": "en-unhinged-w037",
+      "text": "a deaf mute at karaoke night"
+    },
+    {
+      "id": "en-unhinged-w038",
+      "text": "pushing a wheelchair onto an escalator"
+    },
+    {
+      "id": "en-unhinged-w039",
+      "text": "Down syndrome working unpaid overtime"
+    },
+    {
+      "id": "en-unhinged-w040",
+      "text": "an epileptic in a strobe-light rave"
+    },
+    {
+      "id": "en-unhinged-w041",
+      "text": "a thalidomide baby arm-wrestling"
+    },
+    {
+      "id": "en-unhinged-w042",
+      "text": "a Tourette’s flare-up at a funeral"
+    },
+    {
+      "id": "en-unhinged-w043",
+      "text": "a busload of retards at a petting zoo"
+    },
+    {
+      "id": "en-unhinged-w044",
+      "text": "cripple fight over the last parking spot"
+    },
+    {
+      "id": "en-unhinged-w045",
+      "text": "a quadriplegic entering the long jump"
+    },
+    {
+      "id": "en-unhinged-w046",
+      "text": "special-ed dropouts doing brain surgery"
+    },
+    {
+      "id": "en-unhinged-w047",
+      "text": "a Polish car thief test-driving my sedan"
+    },
+    {
+      "id": "en-unhinged-w048",
+      "text": "a cartel reunion at the welfare office"
+    },
+    {
+      "id": "en-unhinged-w049",
+      "text": "asylum fraud on a family subscription"
+    },
+    {
+      "id": "en-unhinged-w050",
+      "text": "a chink parallel-parking a giant SUV"
+    },
+    {
+      "id": "en-unhinged-w051",
+      "text": "a gypsy curse on the tax collector"
+    },
+    {
+      "id": "en-unhinged-w052",
+      "text": "a wetback hiding in my pickup bed"
+    },
+    {
+      "id": "en-unhinged-w053",
+      "text": "an old white guy explaining the N-word"
+    },
+    {
+      "id": "en-unhinged-w054",
+      "text": "an overloaded rubber dinghy at sea"
+    },
+    {
+      "id": "en-unhinged-w055",
+      "text": "an honor killing as a family reunion"
+    },
+    {
+      "id": "en-unhinged-w056",
+      "text": "a migrant shelter with one-star reviews"
+    },
+    {
+      "id": "en-unhinged-w057",
+      "text": "an altar boy sitting on a donut pillow"
+    },
+    {
+      "id": "en-unhinged-w058",
+      "text": "a suicide bomber with stage fright"
+    },
+    {
+      "id": "en-unhinged-w059",
+      "text": "yelling Allahu Akbar on a packed train"
+    },
+    {
+      "id": "en-unhinged-w060",
+      "text": "a Catholic priest on a bouncy castle"
+    },
+    {
+      "id": "en-unhinged-w061",
+      "text": "72 virgins with terrible Yelp reviews"
+    },
+    {
+      "id": "en-unhinged-w062",
+      "text": "a botched circumcision with craft scissors"
+    },
+    {
+      "id": "en-unhinged-w063",
+      "text": "a rabbi at an all-you-can-eat pork buffet"
+    },
+    {
+      "id": "en-unhinged-w064",
+      "text": "an imam leading a Pride parade float"
+    },
+    {
+      "id": "en-unhinged-w065",
+      "text": "Sharia law as the new HOA bylaws"
+    },
+    {
+      "id": "en-unhinged-w066",
+      "text": "a nun running a secret OnlyFans"
+    },
+    {
+      "id": "en-unhinged-w067",
+      "text": "Satanism as a high school elective"
+    },
+    {
+      "id": "en-unhinged-w068",
+      "text": "a faggot singing in the Vatican choir"
+    },
+    {
+      "id": "en-unhinged-w069",
+      "text": "a bull dyke dominating Home Depot"
+    },
+    {
+      "id": "en-unhinged-w070",
+      "text": "a gay porn folder on the shared work PC"
+    },
+    {
+      "id": "en-unhinged-w071",
+      "text": "a tranny with a deeper voice than my dad"
+    },
+    {
+      "id": "en-unhinged-w072",
+      "text": "a glory hole at a highway rest stop"
+    },
+    {
+      "id": "en-unhinged-w073",
+      "text": "a gangbang in the church basement"
+    },
+    {
+      "id": "en-unhinged-w074",
+      "text": "unsolicited dick pics in Slack"
+    },
+    {
+      "id": "en-unhinged-w075",
+      "text": "a suburban BDSM dungeon next door"
+    },
+    {
+      "id": "en-unhinged-w076",
+      "text": "a fetish for grandmas with walkers"
+    },
+    {
+      "id": "en-unhinged-w077",
+      "text": "straight couples blocking the Pride bar"
+    },
+    {
+      "id": "en-unhinged-w078",
+      "text": "a sex change billed as dental work"
+    },
+    {
+      "id": "en-unhinged-w079",
+      "text": "Alabama incest as a state curriculum"
+    },
+    {
+      "id": "en-unhinged-w080",
+      "text": "a greedy Jew haggling over a dollar tip"
+    }
+  ]
+}
