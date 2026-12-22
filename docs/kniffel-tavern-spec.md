@@ -1,6 +1,6 @@
 # Spec: „Klau-Kniffel“ – Würfelklau in der Spelunke
 
-Stand: 20.12.2026 · Status: freigegeben, M1 umgesetzt, M2 offen · intern `kind: "kniffel"`, Raumfeld `room.kniffel`, CSS-Wurzel `.kniffel`
+Stand: 20.12.2026 · Status: freigegeben, M1 und M2 umgesetzt · intern `kind: "kniffel"`, Raumfeld `room.kniffel`, CSS-Wurzel `.kniffel`
 
 Eigenständiges Spiel für 2–6 Personen am Tisch von „Zur letzten Kugel“. Alle würfeln auf **einen gemeinsamen
 Wertungsblock** und klauen sich die Felder. Der klassische Einzelblock ist eine Setup-Option.

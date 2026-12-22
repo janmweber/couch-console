@@ -50,8 +50,28 @@ export const fixed: Partial<Record<Category, number>> = { house: 25, small: 30, 
 export const clocks = [0, 30, 45] as const;
 export const lengths = ["short", "standard"] as const;
 export const modes = ["steal", "classic"] as const;
-// Klassik folgt mit Meilenstein 2.
-export const playableModes: readonly KniffelMode[] = ["steal"];
+export const playableModes: readonly KniffelMode[] = modes;
+
+// Klassik (Spec 1.5): eigener Block je Spieler, Bonus ab 63 (Kurz: 42) im oberen Teil, Kniffel-Bonus.
+export const upperBonus = 35;
+export const kniffelBonus = 50;
+export const upperNeeded = { standard: 63, short: 42 } as const;
+export const classicTurns = { standard: 13, short: 7 } as const;
+export const upperCategories: readonly Category[] = categories.slice(0, 6);
+
+// Ausfälle (Spec 1.6): So lange wartet der Server auf den offline gegangenen aktiven Spieler.
+export const awayMs = 10_000;
+
+// Reaktionen der Couch (Spec 4.4): Pause je Platz, am Server erzwungen.
+export const reactionMs = 2_000;
+export const reactionKeep = 8;
+export const reactions = ["mies", "glueck", "respekt"] as const;
+export type KniffelReaction = (typeof reactions)[number];
+export const reactionLabels: Record<KniffelReaction, string> = {
+  mies: "Wie mies!",
+  glueck: "Nur Glück!",
+  respekt: "Respekt!",
+};
 
 export type KniffelMode = (typeof modes)[number];
 export type KniffelLength = (typeof lengths)[number];
@@ -69,10 +89,16 @@ const turns: Record<KniffelLength, readonly number[]> = {
 };
 export const turnsFor = (length: KniffelLength, players: number) =>
   turns[length][Math.max(minSeats, Math.min(maxSeats, players))];
+// Züge je Spieler im gewählten Modus.
+export const roundsFor = (mode: KniffelMode, length: KniffelLength, players: number) =>
+  mode === "classic" ? classicTurns[length] : turnsFor(length, players);
+// Grobe Dauer in Minuten bei etwa 20 s je Zug (Kalkulation, keine Messung).
+export const minutesFor = (mode: KniffelMode, length: KniffelLength, players: number) =>
+  Math.round((roundsFor(mode, length, Math.max(minSeats, players)) * Math.max(minSeats, players) * 20) / 60);
 
 export type Entry = { seat: number; points: number };
 export type Sheet = Record<Category, Entry | null>;
-export type OptionKind = "free" | "steal" | "crack" | "improve" | "low" | "sealed" | "dud";
+export type OptionKind = "free" | "steal" | "crack" | "improve" | "low" | "sealed" | "dud" | "strike" | "taken";
 // `from` = bisheriger Besitzer, `old` = dessen Punkte.
 export type Option = { points: number; kind: OptionKind; from?: number; old?: number };
 export type Options = Record<Category, Option>;
@@ -130,6 +156,8 @@ export function options(dice: readonly number[], sheet: Sheet, seat: number): Op
 
 export const usable = (option: Option) =>
   option.kind === "free" || option.kind === "steal" || option.kind === "crack" || option.kind === "improve";
+// Eintragbar: nutzbar, in Klassik zusätzlich Streichen (0 Punkte in einem leeren Feld).
+export const enterable = (option: Option) => usable(option) || option.kind === "strike";
 
 // Vorsprungsgewinn eines Eintrags: eigene Punkte plus das, was ein Gegner verliert.
 export function gain({ kind, points, old = 0 }: Option) {
@@ -146,6 +174,44 @@ export function bestOption(all: Options): Category | undefined {
   return best;
 }
 
+// ---------- Klassik ----------
+export type ClassicSheet = Record<Category, number | null>;
+export const emptyClassic = (): ClassicSheet => record(() => null);
+
+// Gleiche Wertung wie `options`, aber nur auf dem eigenen Block: Leere Felder bringen Punkte oder werden gestrichen.
+export function classicOptions(dice: readonly number[], sheet: ClassicSheet): Options {
+  return record((c): Option => {
+    const taken = sheet[c];
+    if (taken !== null) return { points: taken, kind: "taken" };
+    const points = score(c, dice);
+    return { points, kind: points ? "free" : "strike" };
+  });
+}
+
+// Bester Eintrag für den Autopiloten: meiste Punkte, sonst das erste freie Feld streichen.
+export function bestClassic(all: Options): Category | undefined {
+  let best: Category | undefined;
+  for (const c of categories) if (all[c].kind === "free" && (!best || all[c].points > all[best].points)) best = c;
+  return best ?? categories.find((c) => all[c].kind === "strike");
+}
+
+// Punkte eines Klassik-Blocks, immer aus dem Block und der Zahl der Kniffel-Boni berechnet.
+export function classicTotals(sheet: ClassicSheet, extras: number, length: KniffelLength) {
+  const filled = categories.filter((c) => sheet[c] !== null);
+  const sum = filled.reduce((total, c) => total + (sheet[c] ?? 0), 0);
+  const upper = upperCategories.reduce((total, c) => total + (sheet[c] ?? 0), 0);
+  const upperPoints = upper >= upperNeeded[length] ? upperBonus : 0;
+  const kniffelPoints = extras * kniffelBonus;
+  return {
+    points: sum + upperPoints + kniffelPoints,
+    fields: filled.length,
+    bonus: upperPoints + kniffelPoints,
+    upper,
+    upperPoints,
+    kniffelPoints,
+  };
+}
+
 // Punkte und Felder eines Platzes, immer aus dem Block berechnet.
 export function totals(sheet: Sheet, seat: number) {
   const mine = Object.values(sheet).filter((e) => e?.seat === seat) as Entry[];
@@ -157,7 +223,8 @@ export type KniffelAction =
   | { type: "begin" }
   | { type: "hold"; die: number }
   | { type: "roll" }
-  | { type: "enter"; category: Category };
+  | { type: "enter"; category: Category }
+  | { type: "react"; kind: KniffelReaction };
 
 export type KniffelPhase = "setup" | "turn" | "rolling" | "entry" | "finished";
 export type KniffelSeat = {
@@ -167,16 +234,20 @@ export type KniffelSeat = {
   online: boolean;
   points: number;
   fields: number;
+  bonus?: number; // Klassik: Oberteil-Bonus plus Kniffel-Boni
 };
 export type KniffelLast = {
   n: number;
-  kind: "free" | "steal" | "crack" | "improve" | "dud";
+  kind: "free" | "steal" | "crack" | "improve" | "dud" | "strike";
   seat: number;
   category?: Category;
   points: number;
   from?: number; // Vorbesitzer
   old?: number; // dessen Punkte
+  kniffel?: boolean; // fünf gleiche gewürfelt und eingetragen
+  bonus?: { upper?: number; kniffel?: number }; // Klassik: durch diesen Eintrag neu verdiente Boni
 };
+export type KniffelShout = { n: number; seat: number; kind: KniffelReaction; name?: string; character?: number };
 export type KniffelView = {
   id: string;
   step: number; // steigt bei jedem Wurf und Zugende, nicht beim Sperren
@@ -193,9 +264,11 @@ export type KniffelView = {
   clock?: { left: number; total: number }; // läuft nur in der Phase „turn“
   autopilot: boolean;
   beat?: { n: number; ms: number; elapsed: number }; // „rolling“ und „entry“
-  sheet: Sheet;
+  sheet: Sheet; // Klau; in Klassik leer
+  sheets?: Record<number, ClassicSheet>; // Klassik, je Platz
   options?: Options; // nur „turn“ ab dem ersten Wurf
   last?: KniffelLast;
+  reactions?: KniffelShout[]; // nur Host, die letzten 8
   winners?: number[];
   me?: { seat: number; spectator: boolean };
 };

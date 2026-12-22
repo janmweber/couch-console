@@ -4,16 +4,19 @@ import {
   lengths,
   maxSeats,
   minSeats,
+  minutesFor,
   modes,
   playableModes,
-  turnsFor,
+  roundsFor,
+  upperBonus,
+  upperNeeded,
   type KniffelAction,
   type KniffelSetup,
   type KniffelView,
 } from "../../shared/kniffel.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
-import { seatColor, title } from "./util.ts";
+import { seatColor, titleOf } from "./util.ts";
 
 const modeText = {
   steal: ["Klau-Kniffel", "Ein Block für alle. Felder einnehmen und klauen."],
@@ -39,7 +42,7 @@ export function SetupScreen({
   const ready = seated.length >= minSeats && seated.every((c) => c.online);
   return (
     <div className="kn-setup">
-      <h1>{title}</h1>
+      <h1>{titleOf(game)}</h1>
       <div className="kn-setup-cols">
         <div>
           <h2>Spiel</h2>
@@ -60,17 +63,31 @@ export function SetupScreen({
               );
             })}
           </div>
-          <ul className="kn-rules">
-            <li>
-              <strong>Frei?</strong> Jeder Wurf mit Punkten nimmt das Feld ein.
-            </li>
-            <li>
-              <strong>Besetzt?</strong> Wer mehr Punkte wirft, klaut es.
-            </li>
-            <li>
-              <strong>Versiegelt?</strong> Full House, Straßen und Kniffel knackt nur ein Kniffel.
-            </li>
-          </ul>
+          {setup.mode === "classic" ? (
+            <ul className="kn-rules">
+              <li>
+                <strong>Eigener Block.</strong> Jeder Zug füllt genau ein Feld, 0 Punkte streichen es.
+              </li>
+              <li>
+                <strong>Bonus +{upperBonus}</strong> ab {upperNeeded[setup.length]} Punkten in Einser bis Sechser.
+              </li>
+              <li>
+                <strong>Kniffel-Bonus +50</strong> für jeden weiteren Kniffel, wenn dein Kniffel-Feld auf 50 steht.
+              </li>
+            </ul>
+          ) : (
+            <ul className="kn-rules">
+              <li>
+                <strong>Frei?</strong> Jeder Wurf mit Punkten nimmt das Feld ein.
+              </li>
+              <li>
+                <strong>Besetzt?</strong> Wer mehr Punkte wirft, klaut es.
+              </li>
+              <li>
+                <strong>Versiegelt?</strong> Full House, Straßen und Kniffel knackt nur ein Kniffel.
+              </li>
+            </ul>
+          )}
           <div className="kn-options">
             <div role="group" aria-label="Zeit pro Zug">
               <h2>Zeit pro Zug</h2>
@@ -96,7 +113,7 @@ export function SetupScreen({
                   disabled={!online}
                   onClick={() => change({ length: l })}
                 >
-                  {lengthText[l]} · {turnsFor(l, seated.length)} Züge
+                  {lengthText[l]} · {roundsFor(setup.mode, l, seated.length)} Züge · ca. {minutesFor(setup.mode, l, seated.length)} Min.
                 </button>
               ))}
             </div>
@@ -145,12 +162,16 @@ export function SetupPad({ game, player }: { game: KniffelView; player: Player }
   const sits = game.setup.seats.includes(player.seat);
   return (
     <div className="kn-wait" style={{ "--hue": seatColor(game, player.seat) } as CSSProperties}>
-      <h1>{title}</h1>
+      <h1>{titleOf(game)}</h1>
       <div className="kn-portrait">
         <Avatar id={player.character} />
       </div>
       <strong>{sits ? "Du sitzt am Tisch" : "Du schaust zu"}</strong>
-      <p>Alle spielen auf einem Block. Wirf mehr Punkte als der Besitzer, und das Feld gehört dir.</p>
+      <p>
+        {game.setup.mode === "classic"
+          ? "Jeder füllt seinen eigenen Block. Ab 63 Punkten oben gibt es einen Bonus."
+          : "Alle spielen auf einem Block. Wirf mehr Punkte als der Besitzer, und das Feld gehört dir."}
+      </p>
       <p>Gleich geht es am Fernseher los.</p>
     </div>
   );

@@ -153,6 +153,19 @@ Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff, im Kugelpo
 
 Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-IDs aus. Die Lage der Kugel verlässt den Server nie. Spieler erhalten nur ihre eigene Hand. Der Fernseher erhält keine Hand. Gewählte Ziele kennt bis zum Schuss nur der Schütze selbst. Würfel sieht jeder nur unter dem eigenen Becher, bis alle Becher gehoben werden. Im Kugelpoker kennen alle nur die eigenen Handkarten und die aufgedeckten Gemeinschaftskarten. Die übrigen Hände erscheinen erst am Showdown, Deck und Kammern nie.
 
+## Klau-Kniffel
+
+Würfelspiel für zwei bis sechs Personen am Tisch der Spelunke („Zur letzten Kugel“), Spec: `docs/kniffel-tavern-spec.md`. Der Fernseher zeigt den 3D-Tisch mit Würfelteller und den Wertungsblock, die Handys sind Controller und Zuschauerplätze.
+Im Setup wählt der Gastgeber Modus, Zugzeit (aus, 30 s, 45 s), Länge (Kurz oder Standard) und wer am Tisch sitzt. Die Dauer steht an der Länge (Kalkulation mit etwa 20 s je Zug, keine Messung).
+
+- **Zug:** Bis zu drei Würfe. Nach Wurf 1 und 2 sperrt oder entsperrt man beliebige Würfel, nur die freien werden neu geworfen. Eintragen geht ab Wurf 1.
+- **Klau-Kniffel (Standard):** Ein Block für alle. Freie Felder nimmt jeder Wurf mit Punkten ein. Ein besetztes Feld klaut, wer strikt mehr Punkte wirft (eigene Felder lassen sich so verbessern). Full House, Straßen und Kniffel sind versiegelt, nur ein Kniffel knackt sie. Eine Niete ändert nie ein Feld. Das Spiel endet nach einer festen Zugzahl je Spieler.
+- **Klassik:** Jeder hat einen eigenen Block mit 13 Feldern. Jeder Zug füllt genau ein Feld, ein Feld ohne Punkte wird gestrichen (0). **+35** ab 63 Punkten in Einser bis Sechser (Kurz: 7 Züge, Bonus schon ab 42), **+50** für jeden weiteren Kniffel, wenn das eigene Kniffel-Feld schon auf 50 steht. Am Fernseher steht der Block als Matrix mit einer Spalte je Spieler, am Handy zeigt die Liste die eigenen Felder, und Streichen färbt die Bestätigungsleiste rot. Sieg nach Gesamtpunkten, Gleichstand wird geteilt.
+- **Fehlklick-Schutz am Handy:** Eintragen braucht immer zwei Tipps (Feld, dann Leiste). Jeder neue Wurf löscht die Auswahl, nach dem Ausrollen ist die Liste 400 ms gesperrt.
+- **Zeitablauf und Ausfall:** Läuft die Zugzeit ab, würfelt der Autopilot einmal und trägt das Beste ein. Verliert der aktive Spieler die Verbindung, übernimmt der Autopilot nach 10 Sekunden, auch bei Zugzeit „aus“. Kommt er vorher zurück, spielt er normal weiter, ein früherer Zeitablauf bleibt bestehen. Spätere Aktionen mit altem Spielstand werden ignoriert. Fällt der Fernseher aus, pausiert die Partie.
+- **Couch-Reaktionen:** Wartende Spielende und Zuschauer haben drei Knöpfe („Wie mies!“, „Nur Glück!“, „Respekt!“) mit 2 s Pause je Platz, vom Server erzwungen. Sie steigen am Fernseher als Sprechblase mit Figur auf.
+- **Ton und Effekte (nur Fernseher):** Prozedurale Klänge für Becher, Sperren, Eintragen, Klauen, Siegelbruch, Niete, Kniffel-Fanfare und Schlussglocke, über den Lautstärkeregler des Einstellungsmenüs. Beim Klauen jubelt der Dieb, das Opfer klagt an, die Kamera schwenkt kurz. Bei einem Kniffel jubelt der ganze Tisch, die Lampe schwingt, und die Kamera wackelt leicht. Mit `prefers-reduced-motion` entfallen Fahrten, Wackeln und Animationen.
+
 ## Kein Anstand
 
 Ein bitterböses Kartenspiel ab 18 für drei bis acht Personen, komplett in 2D.
@@ -269,6 +282,15 @@ In der Cloud mit Node.js 24 bestanden:
 - Schätzspieltests für Gleichstand, leere Runden, ungültige und doppelte Eingaben, verdeckte Tipps und Wertung. Zwei simulierte Handys spielten in Chromium alle fünf Runden mit Neuladen nach der Abgabe, Endstand und Start einer Revanche.
 
 - In Chromium geprüft wurden die Figurenauswahl, ein Wechsel in der Lobby, das Neuladen und die Studioansicht mit zwei und acht Spielern bei 1280 × 720 Pixeln.
+
+### Abnahme von Klau-Kniffel (Meilenstein 2: Klassik und Politur)
+
+Lokal unter Windows ausgeführt, bewusst ohne die vollständige `npm test`-Suite:
+
+- `npm run typecheck`, `npm run build` und `node --test tests/kniffel.test.ts tests/leave.test.ts` bestanden (23 Tests, 0 fehlgeschlagen). Neu in `tests/kniffel.test.ts`: Klassik-Wertung (+35 ab 63, Kurz ab 42, Kniffel-Bonus, Streichen, belegte Felder, Autopilot-Wahl), eine Klassik-Partie bis zum geteilten Sieg, die Offline-Frist von 10 s (auch ohne Zugtimer, Rückkehr setzt sie zurück, früherer Zeitablauf bleibt, keine doppelte Aktion nach dem Wiederverbinden) und die Reaktionen (nur Wartende, 2 s Pause, Verlauf nur am Fernseher). `tests/catalog.test.ts` und `tests/music.test.ts` blieben unberührt und wurden nicht ausgeführt.
+- Sichtprüfung im Browser (TV 1280 × 720, ein Handy 390 × 844, zwei weitere Plätze als Wegwerfskript außerhalb des Repos): Setup mit Klassik, Matrix mit Vorschau in der aktiven Spalte, gestrichenes Feld mit roter Bestätigungsleiste, Banner „Gestrichen“, Reaktion „Respekt!“ als Sprechblase, kurzer Blick auf eine Klau-Kniffel-Partie. Dabei fiel auf: Die Klasse `kniffel` für den Kniffel-Effekt kollidierte mit der Wurzelklasse des Spiels und füllte den ganzen Bildschirm; sie heißt jetzt `five`.
+- Nachprüfung am 22.12.2026: Behoben wurden Reaktionen später beigetretener Zuschauer ohne Name und Figur, vorgemerkte Klänge bei gesperrtem Ton und die Autopilot-Anzeige nach einem Verbindungsabbruch („Zeit abgelaufen“). Danach bestanden `npm run typecheck`, `npm run build` und `node --test tests/kniffel.test.ts tests/leave.test.ts` (23 Tests) erneut. In einer Browser-Partie mit vorgegebenen Würfeln (Wegwerfskript außerhalb des Repos, ein Handy und ein Bot) erschienen Kniffel mit Siegelbruch, „Geklaut!“ und die Reaktionsblase; die Klänge für Würfeln, Eintragen, Klauen und Reaktion wurden ausgelöst.
+- Nicht geprüft: Die Klänge sind nicht gehört worden, und der gesperrte Ton nach dem Neuladen wurde nicht im Browser nachgestellt. Die Animationen ließen sich im ausgeblendeten Browserfenster nicht in Bewegung beurteilen, `prefers-reduced-motion` wurde nicht im Browser geprüft, und es gab keinen Lauf mit sechs Handys.
 
 ### Abnahme von Kein Anstand (Meilenstein 3: Inhalt und Politur)
 

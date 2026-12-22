@@ -752,6 +752,236 @@
     min-height: 48px;
   }
 }
+/* ---------- Klassik: Matrix am Fernseher ---------- */
+.kn-matrix {
+  gap: 2px;
+}
+.kn-mrow {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 6.6em repeat(var(--cols), minmax(0, 1fr));
+  align-items: stretch;
+  gap: 3px;
+  font-size: 1.1em;
+}
+.kn-mrow > .kn-field {
+  align-self: center;
+  flex: none;
+  font-size: 0.95em;
+}
+.kn-mcell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border-radius: 6px;
+  background: #ffffff0d;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #f3e6cc;
+}
+.kn-mcell.active {
+  background: color-mix(in srgb, var(--hue) 26%, transparent);
+  box-shadow: inset 0 0 0 2px var(--hue);
+}
+.kn-mcell.taken {
+  border-bottom: 3px solid var(--hue);
+  background: color-mix(in srgb, var(--hue) 20%, transparent);
+}
+.kn-mcell.preview {
+  font-weight: 600;
+  font-style: italic;
+  color: #ffe2a6aa;
+}
+.kn-mcell.preview.strike {
+  color: #ff9a86aa;
+}
+.kn-mcell.won {
+  color: #ffd45a;
+}
+.kn-mhead .avatar {
+  width: 1.7em;
+  height: 1.7em;
+}
+.kn-mhead .kn-mcell {
+  background: none;
+}
+.kn-mhead .kn-mcell.active {
+  background: color-mix(in srgb, var(--hue) 40%, transparent);
+}
+.kn-mfoot {
+  color: #d9c3a0;
+}
+.kn-msum {
+  font-size: 1.25em;
+  border-top: 3px solid #6b4317;
+  padding-top: 2px;
+}
+.kn-msum .kn-mcell {
+  color: var(--amber);
+  background: none;
+  font-weight: 900;
+}
+.kn-mcell.fresh {
+  animation: kn-fresh 0.9s ease-out;
+}
+
+/* ---------- Effekte: Geklaut! und Kniffel ---------- */
+.kn-news.steal,
+.kn-news.crack {
+  border-color: #ff7a5c;
+  background: #2a0d08f2;
+}
+.kn-news.steal strong,
+.kn-news.crack strong {
+  color: #ff9a7c;
+}
+.kn-news.five {
+  border-color: #ffd45a;
+  background: #2a1a05f5;
+  box-shadow: 0 0 2.2em #ffd45a99;
+  animation: kn-pop 0.35s ease-out, kn-shine 0.7s ease-in-out 3;
+}
+.kn-news.five strong {
+  font-size: 3.2em;
+  color: #fff2b0;
+  letter-spacing: 0.04em;
+}
+.kn-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+}
+.kn-flash.steal,
+.kn-flash.crack {
+  box-shadow: inset 0 0 12vw #ff4a2acc;
+  animation: kn-flash 0.5s ease-out 2;
+}
+.kn-flash.five {
+  background: radial-gradient(ellipse at 38% 55%, #ffe58a99, transparent 62%);
+  animation: kn-flash 0.7s ease-out 3;
+}
+@keyframes kn-flash {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes kn-shine {
+  50% {
+    box-shadow: 0 0 4em #ffd45a;
+  }
+}
+.kn-bubbles {
+  position: absolute;
+  z-index: 2;
+  left: 9vw;
+  bottom: 14vh;
+  width: calc(100% - var(--panel) - 14vw);
+  height: 38vh;
+  pointer-events: none;
+}
+.kn-bubble {
+  position: absolute;
+  bottom: 0;
+  left: var(--x, 0%);
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.3em 0.9em 0.3em 0.4em;
+  border-radius: 1.4em;
+  border: 3px solid var(--hue);
+  background: #f3e6cc;
+  color: #2a1608;
+  font: 850 1.25em/1.1 system-ui, sans-serif;
+  white-space: nowrap;
+  animation: kn-rise 2.8s ease-out forwards;
+}
+.kn-bubble .avatar {
+  width: 2.2em;
+  height: 2.2em;
+}
+.kn-bubble > span {
+  display: grid;
+}
+.kn-bubble small {
+  all: unset;
+  font-size: 0.65em;
+  font-weight: 700;
+  color: #6b4317;
+}
+@keyframes kn-rise {
+  from {
+    translate: 0 1em;
+    opacity: 0;
+  }
+  12% {
+    translate: 0 0;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 -30vh;
+    opacity: 0;
+  }
+}
+
+/* ---------- Handy: Klassik und Reaktionen ---------- */
+.kn-cell.strike {
+  border-color: #e0705c;
+  border-left-color: var(--own, #e0705c);
+  background: #e0705c26;
+}
+.kn-cell.strike small {
+  color: #ffb3a4;
+  font-weight: 850;
+}
+.kn-cell.taken {
+  opacity: 0.6;
+}
+.kn-cell.strike[aria-pressed="true"] {
+  background: #f3e6cc;
+  border-color: #f3e6cc;
+}
+.kn-cell.strike[aria-pressed="true"] small {
+  color: #a3321f;
+}
+.kn-confirm.strike:not(:disabled) {
+  background: #e0705c;
+  color: #2a0d08;
+}
+.kn-reacts {
+  flex: none;
+  min-height: 58px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.kn-reacts button {
+  display: grid;
+  place-items: center;
+  padding: 4px 6px;
+  border-radius: 14px;
+  background: #ffffff1c;
+  border: 2px solid #ffffff2e;
+  font-size: 17px;
+  font-weight: 850;
+}
+.kn-reacts button:active:not(:disabled) {
+  background: #f3e6cc;
+  color: #2a1608;
+}
+.kn-reacts button:disabled {
+  opacity: 0.45;
+}
+@media (max-height: 660px) {
+  .kn-reacts {
+    min-height: 48px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .kniffel * {
     animation: none !important;

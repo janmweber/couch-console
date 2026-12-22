@@ -606,7 +606,7 @@ export function attachLobby(
     socket.on("kniffel", (id, step, action) => {
       if (active?.connection !== socket) return;
       const game = active.room.kniffel;
-      if (game && game.id === id) game.act(active.seat, step, action);
+      if (game && game.id === id) game.act(active.seat, step, action, active);
     });
     socket.on("press", (id, round) => {
       if (active?.connection === socket)

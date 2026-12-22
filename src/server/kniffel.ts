@@ -1,27 +1,41 @@
 import { randomUUID } from "node:crypto";
 import {
+  awayMs,
+  bestClassic,
   bestOption,
   categories,
+  classicOptions,
+  classicTotals,
   clocks,
   diceCount,
   dudMs,
+  emptyClassic,
   emptySheet,
+  enterable,
   entryMs,
+  fixed,
+  kniffelBonus,
   lengths,
   maxRolls,
   maxSeats,
   minSeats,
   options,
   playableModes,
+  reactionKeep,
+  reactionMs,
+  reactions,
   rollMs,
+  roundsFor,
+  score,
   stealMs,
   totals,
-  turnsFor,
-  usable,
   type Category,
+  type ClassicSheet,
   type KniffelLast,
   type KniffelPhase,
+  type KniffelReaction,
   type KniffelSetup,
+  type KniffelShout,
   type KniffelView,
   type Options,
 } from "../shared/kniffel.ts";
@@ -55,6 +69,13 @@ export class Kniffel {
   private beat?: { n: number; ms: number; elapsed: number };
   private beats = 0;
   private last?: KniffelLast;
+  private time = 0; // Spielzeit in ms; steht ohne Fernseher still, damit alle Fristen mit pausieren
+  private away = 0; // so lange ist der aktive Spieler schon offline (Spielzeit)
+  private readonly sheets = new Map<number, ClassicSheet>(); // Klassik: Block je Platz
+  private readonly extras = new Map<number, number>(); // Klassik: Kniffel-Boni je Platz
+  private readonly cooldown = new Map<number, number>();
+  private feed: KniffelShout[] = [];
+  private shouts = 0;
 
   constructor(
     players: Candidate[],
@@ -80,24 +101,47 @@ export class Kniffel {
   private get order() {
     return this.setup.seats;
   }
+  private get classic() {
+    return this.setup.mode === "classic";
+  }
   private get rounds() {
-    return turnsFor(this.setup.length, this.order.length);
+    return roundsFor(this.setup.mode, this.setup.length, this.order.length);
   }
   private get actor() {
     return this.order[(this.first + this.taken) % this.order.length];
   }
+  private mine(seat: number) {
+    let sheet = this.sheets.get(seat);
+    if (!sheet) this.sheets.set(seat, (sheet = emptyClassic()));
+    return sheet;
+  }
+  private values() {
+    return this.dice.map((d) => d.value ?? 0);
+  }
   private options(): Options {
-    return options(
-      this.dice.map((d) => d.value ?? 0),
-      this.sheet,
-      this.actor,
-    );
+    return this.classic
+      ? classicOptions(this.values(), this.mine(this.actor))
+      : options(this.values(), this.sheet, this.actor);
+  }
+  private best() {
+    const all = this.options();
+    return this.classic ? bestClassic(all) : bestOption(all);
+  }
+  // Punkte, Felder und Boni eines Platzes, immer aus dem Block berechnet.
+  private tally(seat: number): { points: number; fields: number; bonus?: number } {
+    if (!this.classic) return totals(this.sheet, seat);
+    const { points, fields, bonus } = classicTotals(this.mine(seat), this.extras.get(seat) ?? 0, this.setup.length);
+    return { points, fields, bonus };
   }
 
-  // Einziger Eingang. `seat` kommt aus der Sitzung, alles andere ist untrusted.
-  act(seat: number, step: unknown, action: unknown) {
-    if (!action || typeof action !== "object" || step !== this.step) return;
+  // Einziger Eingang. `seat` und `who` kommen aus der Sitzung, alles andere ist untrusted.
+  // `who` braucht nur, wer erst nach dem Spielstart dazugekommen ist (Reaktionen der Zuschauer).
+  act(seat: number, step: unknown, action: unknown, who?: { name: string; character: number }) {
+    if (!action || typeof action !== "object") return;
     const a = action as Record<string, unknown>;
+    // Reaktionen sind vom Schritt ausgenommen, sie ändern nichts am Spiel.
+    if (a.type === "react") return seat ? this.react(seat, a.kind, who) : undefined;
+    if (step !== this.step) return;
     if (seat === 0) {
       if (this.phase !== "setup") return;
       if (a.type === "setup") this.configure(a.setup);
@@ -109,7 +153,7 @@ export class Kniffel {
     else if (a.type === "roll") this.roll();
     else if (a.type === "enter" && this.rolls && categories.includes(a.category as Category)) {
       const category = a.category as Category;
-      if (usable(this.options()[category])) this.enter(category);
+      if (enterable(this.options()[category])) this.enter(category);
     }
   }
 
@@ -137,6 +181,25 @@ export class Kniffel {
     this.notify();
   }
 
+  // Wartende und Zuschauer dürfen kurz kommentieren. Pause je Platz in Spielzeit, am Server erzwungen.
+  private react(seat: number, kind: unknown, session?: { name: string; character: number }) {
+    if (
+      this.paused ||
+      (this.phase !== "turn" && this.phase !== "rolling" && this.phase !== "entry") ||
+      seat === this.actor ||
+      !reactions.includes(kind as KniffelReaction) ||
+      this.time < (this.cooldown.get(seat) ?? 0)
+    )
+      return;
+    this.cooldown.set(seat, this.time + reactionMs);
+    const who = this.candidates.find((c) => c.seat === seat) ?? session;
+    this.feed = [
+      ...this.feed,
+      { n: ++this.shouts, seat, kind: kind as KniffelReaction, name: who?.name, character: who?.character },
+    ].slice(-reactionKeep);
+    this.notify();
+  }
+
   private begin() {
     if (this.order.length < minSeats || !this.order.every((s) => this.online(s))) return;
     this.first = this.rng.int(this.order.length);
@@ -152,6 +215,7 @@ export class Kniffel {
     this.rolls = 0;
     this.dice = freshDice();
     this.autopilot = false;
+    this.away = 0;
     this.clockLeft = this.setup.clock * 1000;
     this.notify();
   }
@@ -182,7 +246,26 @@ export class Kniffel {
   private enter(category?: Category) {
     const seat = this.actor;
     const option = category && this.options()[category];
-    if (category && option) {
+    const five = score("kniffel", this.values()) > 0;
+    if (category && option && this.classic) {
+      const sheet = this.mine(seat);
+      const before = classicTotals(sheet, this.extras.get(seat) ?? 0, this.setup.length);
+      // Steht das eigene Kniffel-Feld schon auf 50, bringt jeder weitere Kniffel +50.
+      const extra = five && sheet.kniffel === fixed.kniffel;
+      sheet[category] = option.points;
+      if (extra) this.extras.set(seat, (this.extras.get(seat) ?? 0) + 1);
+      const after = classicTotals(sheet, this.extras.get(seat) ?? 0, this.setup.length);
+      const upper = after.upperPoints - before.upperPoints;
+      this.last = {
+        n: this.beats + 1,
+        kind: option.kind === "strike" ? "strike" : "free",
+        seat,
+        category,
+        points: option.points,
+        kniffel: five,
+        bonus: upper || extra ? { ...(upper && { upper }), ...(extra && { kniffel: kniffelBonus }) } : undefined,
+      };
+    } else if (category && option) {
       this.sheet[category] = { seat, points: option.points };
       this.last = {
         n: this.beats + 1,
@@ -192,10 +275,21 @@ export class Kniffel {
         points: option.points,
         from: option.from,
         old: option.old,
+        kniffel: five,
       };
     } else this.last = { n: this.beats + 1, kind: "dud", seat, points: 0 };
     const kind = this.last.kind;
-    this.show("entry", kind === "dud" ? dudMs : kind === "steal" || kind === "crack" ? stealMs : entryMs);
+    this.show(
+      "entry",
+      this.last.kniffel || kind === "steal" || kind === "crack" ? stealMs : kind === "dud" || kind === "strike" ? dudMs : entryMs,
+    );
+  }
+
+  // Autopilot: notfalls einmal würfeln, dann das Beste eintragen.
+  private takeOver() {
+    this.autopilot = true;
+    if (this.rolls) this.enter(this.best());
+    else this.roll();
   }
 
   private tick() {
@@ -206,15 +300,17 @@ export class Kniffel {
       this.notify();
     }
     if (paused) return;
+    this.time += tickMs;
+    // Offline-Frist des aktiven Spielers: Kehrt er vorher zurück, spielt er normal weiter.
+    const playing = this.phase === "turn" || this.phase === "rolling";
+    this.away = playing && !this.online(this.actor) ? this.away + tickMs : 0;
     if (this.phase === "turn") {
+      if (this.away >= awayMs) return this.takeOver();
       if (!this.setup.clock) return;
       this.clockLeft -= tickMs;
       if (this.clockLeft > 0) return;
-      // Zeit abgelaufen: notfalls einmal würfeln, dann das Beste eintragen.
       this.clockLeft = 0;
-      this.autopilot = true;
-      if (this.rolls) this.enter(bestOption(this.options()));
-      else this.roll();
+      this.takeOver();
       return;
     }
     const beat = this.beat;
@@ -222,7 +318,7 @@ export class Kniffel {
     beat.elapsed += tickMs;
     if (beat.elapsed < beat.ms) return;
     if (this.phase === "rolling") {
-      const best = bestOption(this.options());
+      const best = this.best();
       if (this.autopilot || (this.rolls >= maxRolls && !best)) return this.enter(best);
       this.beat = undefined;
       this.phase = "turn";
@@ -245,9 +341,11 @@ export class Kniffel {
   }
 
   private winners() {
-    const table = this.order.map((seat) => ({ seat, ...totals(this.sheet, seat) }));
+    const table = this.order.map((seat) => ({ seat, ...this.tally(seat) }));
     const points = Math.max(...table.map((t) => t.points));
     const top = table.filter((t) => t.points === points);
+    // Klassik teilt den Sieg bei Gleichstand, im Klau-Modus zählt zuerst die Zahl der Felder.
+    if (this.classic) return top.map((t) => t.seat);
     const fields = Math.max(...top.map((t) => t.fields));
     return top.filter((t) => t.fields === fields).map((t) => t.seat);
   }
@@ -265,7 +363,7 @@ export class Kniffel {
       candidates: setup ? this.candidates.map((c) => ({ ...c, online: this.online(c.seat) })) : undefined,
       seats: this.candidates
         .filter((c) => this.order.includes(c.seat))
-        .map((c) => ({ ...c, online: this.online(c.seat), ...totals(this.sheet, c.seat) })),
+        .map((c) => ({ ...c, online: this.online(c.seat), ...this.tally(c.seat) })),
       actor: live ? this.actor : undefined,
       round: live ? Math.floor(this.taken / this.order.length) + 1 : this.rounds,
       rounds: this.rounds,
@@ -279,8 +377,10 @@ export class Kniffel {
       autopilot: this.autopilot,
       beat: this.beat && { ...this.beat },
       sheet: { ...this.sheet },
+      sheets: this.classic ? Object.fromEntries(this.order.map((s) => [s, { ...this.mine(s) }])) : undefined,
       options: this.phase === "turn" && this.rolls ? this.options() : undefined,
       last: this.last,
+      reactions: seat === 0 ? this.feed.map((r) => ({ ...r })) : undefined,
       winners: this.phase === "finished" ? this.winners() : undefined,
       me: seat ? { seat, spectator: !this.order.includes(seat) } : undefined,
     };

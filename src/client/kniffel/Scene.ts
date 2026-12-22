@@ -108,8 +108,18 @@ export function mount(
   const axis = new T.Vector3();
   let wasRolling = -1;
 
+  // Kurze Reaktionen auf den Eintrag: Kniffel jubelt der ganze Tisch, beim Klauen jubelt der Dieb und das Opfer klagt an.
   function pose(game: KniffelView, seat: number): Pose {
     if (game.phase === "finished") return game.winners?.includes(seat) ? "cheer" : "idle";
+    const last = game.last;
+    if (game.phase === "entry" && last) {
+      if (last.kniffel) return "cheer";
+      if (last.kind === "steal" || last.kind === "crack") {
+        if (last.seat === seat) return "cheer";
+        if (last.from === seat) return "accuse";
+      }
+      if ((last.kind === "dud" || last.kind === "strike") && last.seat === seat) return "relief";
+    }
     if (game.actor !== seat) return "idle";
     return game.phase === "rolling" ? "play" : "turn";
   }
@@ -204,15 +214,33 @@ export function mount(
       });
 
       const near = closeUp(game);
+      // Akzente nur in der Eintragsphase und nur mit Bewegung (prefers-reduced-motion: harter Schnitt, kein Wackeln).
+      const last = game.last;
+      const entering = game.phase === "entry" && !!beat && !!last && moving;
+      const since = entering ? beat.elapsed + (game.paused ? 0 : now - at) : Infinity;
+      const big = entering && !!last.kniffel;
+      const theft = entering && (last.kind === "steal" || last.kind === "crack");
+      let shot = near
+        ? {
+            target: new T.Vector3(0, tableTop, 0.5),
+            // Ein breiterer Wertungsblock (Klassik) lässt weniger Bild übrig: etwas weiter weg, damit die Gäste im Bild bleiben.
+            distance: 8.4 * (1 + Math.max(0, panel - 0.31) * 1.3),
+            elevation: (50 * Math.PI) / 180,
+            azimuth: 0,
+          }
+        : room.overview();
+      // Kurzer Schwenk auf das Opfer.
+      const victim = theft && since < 1500 ? guests.find((g) => g.seat === last.from) : undefined;
+      if (victim)
+        shot = {
+          ...shot,
+          target: shot.target.clone().lerp(victim.patron.root.position, 0.4).setY(shot.target.y),
+          distance: shot.distance * 0.82,
+        };
       return {
-        shot: near
-          ? {
-              target: new T.Vector3(0, tableTop, 0.5),
-              distance: 8.4,
-              elevation: (50 * Math.PI) / 180,
-              azimuth: 0,
-            }
-          : room.overview(),
+        shot,
+        shake: big && since < 900 ? 0.07 : theft && since < 350 ? 0.035 : 0,
+        mood: big && beat ? { red: 0, flicker: 0.7 * (1 - clamp01(since / beat.ms)) } : undefined,
         plates: !near,
       };
     },

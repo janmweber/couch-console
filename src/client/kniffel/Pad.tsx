@@ -2,7 +2,11 @@ import { useEffect, useState, type CSSProperties } from "react";
 import {
   categories,
   categoryNames,
+  enterable,
   maxRolls,
+  reactionLabels,
+  reactionMs,
+  reactions,
   usable,
   type Category,
   type KniffelAction,
@@ -66,7 +70,7 @@ export function KniffelPad({
             : mine
               ? "Du bist dran!"
               : game.actor === seat
-                ? "Zeit abgelaufen"
+                ? "Autopilot spielt für dich"
                 : nameOf(game, game.actor) + " ist dran"}
         </strong>
         {clock && <span className={"kn-time" + (clock.seconds <= 8 ? " low" : "")}>{clock.seconds} s</span>}
@@ -131,6 +135,7 @@ export function KniffelPad({
             key={c}
             game={game}
             category={c}
+            own={me?.seat}
             chosen={chosen === c}
             enabled={ready}
             rating={choosing}
@@ -139,9 +144,12 @@ export function KniffelPad({
         ))}
       </div>
 
+      {!mine && game.phase !== "setup" && (
+        <Reactions ready={active && game.actor !== seat} send={send} />
+      )}
       {mine && (
         <button
-          className="kn-confirm"
+          className={"kn-confirm" + (chosen && game.options?.[chosen].kind === "strike" ? " strike" : "")}
           disabled={!chosen || !ready}
           onClick={() => chosen && send({ type: "enter", category: chosen })}
         >
@@ -169,6 +177,8 @@ function confirmText(game: KniffelView, category: Category) {
       return `${name} von ${from} knacken (${option.points})`;
     case "improve":
       return `${name} auf ${option.points} verbessern`;
+    case "strike":
+      return `${name} streichen (0 Punkte)`;
     default:
       return `${name} für ${option.points} eintragen`;
   }
@@ -177,6 +187,7 @@ function confirmText(game: KniffelView, category: Category) {
 function Cell({
   game,
   category,
+  own,
   chosen,
   enabled,
   rating,
@@ -184,19 +195,29 @@ function Cell({
 }: {
   game: KniffelView;
   category: Category;
+  own?: number; // eigener Platz, für den Klassik-Block
   chosen: boolean;
   enabled: boolean;
   rating: boolean; // eigener Zug mit Wurf: Vorschau statt Besitzstand
   pick: () => void;
 }) {
-  const entry = game.sheet[category];
+  const classic = game.setup.mode === "classic";
+  // Klassik: Der Block gehört immer dem eigenen Platz, Zuschauer sehen leere Felder.
+  const mine = own === undefined ? undefined : game.sheets?.[own]?.[category];
+  const entry = classic ? (mine === null || mine === undefined ? null : { seat: own!, points: mine }) : game.sheet[category];
   const option = rating ? game.options?.[category] : undefined;
-  const owner = guestOf(game, entry?.seat);
-  const can = !!option && usable(option);
+  const owner = classic ? undefined : guestOf(game, entry?.seat);
+  const can = !!option && enterable(option);
   const label = !option
-    ? owner
-      ? owner.name
-      : "frei"
+    ? classic
+      ? entry
+        ? entry.points
+          ? "eingetragen"
+          : "gestrichen"
+        : "offen"
+      : owner
+        ? owner.name
+        : "frei"
     : {
         free: "Frei",
         steal: `Klauen! > ${option.old}`,
@@ -205,10 +226,12 @@ function Cell({
         low: `Unterboten: ${option.points}`,
         sealed: "Versiegelt",
         dud: "Niete",
+        strike: "Streichen",
+        taken: entry && !entry.points ? "Gestrichen" : "Belegt",
       }[option.kind];
   return (
     <button
-      className={"kn-cell" + (option ? " " + option.kind : "")}
+      className={"kn-cell" + (option ? " " + option.kind : "") + (classic && entry ? " done" : "")}
       style={{ "--own": entry ? seatColor(game, entry.seat) : undefined } as CSSProperties}
       aria-pressed={chosen}
       disabled={!can || !enabled}
@@ -219,8 +242,34 @@ function Cell({
         <small>{label}</small>
       </span>
       {owner && <Avatar id={owner.character} />}
-      <strong>{can ? option.points : (entry?.points ?? "")}</strong>
+      <strong>{can ? (option.kind === "strike" ? "✕" : option.points) : entry ? (entry.points || "✕") : ""}</strong>
     </button>
+  );
+}
+
+// Drei Reaktionen für Wartende und Zuschauer, danach kurze Pause (der Server erzwingt dieselben zwei Sekunden).
+function Reactions({ ready, send }: { ready: boolean; send: (action: KniffelAction) => void }) {
+  const [cool, setCool] = useState(false);
+  useEffect(() => {
+    if (!cool) return;
+    const timer = setTimeout(() => setCool(false), reactionMs);
+    return () => clearTimeout(timer);
+  }, [cool]);
+  return (
+    <div className={"kn-reacts" + (cool ? " cool" : "")} role="group" aria-label="Reaktionen">
+      {reactions.map((kind) => (
+        <button
+          key={kind}
+          disabled={!ready || cool}
+          onClick={() => {
+            send({ type: "react", kind });
+            setCool(true);
+          }}
+        >
+          {reactionLabels[kind]}
+        </button>
+      ))}
+    </div>
   );
 }
 

@@ -15,6 +15,7 @@ export type Look = {
   shot: Shot;
   tint?: number; // dunkelt den Raum ab, 0…1
   shake?: number;
+  mood?: { red: number; flicker: number }; // Lampe: Rotstich und unruhiges Pendeln
   plates?: boolean; // Namensschilder über den Köpfen zeigen
 };
 
@@ -91,7 +92,7 @@ export function openRoom(
             camera.setViewOffset(width, height, (panel * width) / 2, 0, width, height);
           const look = draw(frame);
           rig.update(look.shot, dt, moving, look.shake ?? 0);
-          bar.update(moving ? now / 1000 : 0, moving, look.tint ?? 0);
+          bar.update(moving ? now / 1000 : 0, moving, look.tint ?? 0, look.mood);
           renderer.render(scene, camera);
           for (const g of guests) {
             const el = plates?.get(g.seat);

@@ -1,21 +1,25 @@
-import { useRef, type CSSProperties, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import {
   categories,
   categoryNames,
   fixed,
   maxRolls,
+  reactionLabels,
+  upperNeeded,
   usable,
   type Category,
+  type KniffelShout,
   type KniffelView,
 } from "../../shared/kniffel.ts";
 import { Avatar } from "../Character.tsx";
 import { Die } from "../tavern/Dice.tsx";
 import { useScene } from "../three/useScene.ts";
 import type { SceneInput } from "./Scene.ts";
-import { closeUp, guestOf, nameOf, news, ranking, seatColor, useClock } from "./util.ts";
+import { closeUp, guestOf, nameOf, news, ranking, seatColor, shortNames, useClock } from "./util.ts";
 
 // Anteil der Breite für den Wertungsblock rechts; die Szene rückt den Tisch in die übrige Fläche.
-const panel = 0.31;
+// Die Klassik-Matrix braucht je Spieler eine Spalte und damit mehr Platz.
+const panels = { steal: 0.31, classic: 0.42 } as const;
 
 // TV: 3D-Tisch mit scharfem 2D-Overlay. Ohne WebGL trägt das Overlay das ganze Spiel.
 export function KniffelScreen({
@@ -29,6 +33,7 @@ export function KniffelScreen({
   rematch: () => void;
   lobby: () => void;
 }) {
+  const panel = panels[game.setup.mode];
   const canvas = useRef<HTMLCanvasElement>(null);
   const plates = useRef(new Map<number, HTMLElement>());
   const input = useRef<SceneInput>({ game, at: performance.now() });
@@ -51,9 +56,11 @@ export function KniffelScreen({
         {(flat || closeUp(game)) && <Ranks game={game} />}
       </div>
       {!done && <DiceRow game={game} />}
+      <Flash game={game} />
       <News game={game} />
+      <Bubbles game={game} />
       {game.paused && <div className="kn-news">Pause</div>}
-      <Sheet game={game} />
+      {game.setup.mode === "classic" ? <Matrix game={game} /> : <Sheet game={game} />}
       {done && <Finale game={game} online={online} rematch={rematch} lobby={lobby} />}
     </div>
   );
@@ -93,10 +100,10 @@ function Status({ game }: { game: KniffelView }) {
         <span>{game.round === game.rounds ? "Letzte Runde!" : `Runde ${game.round}/${game.rounds}`}</span>
         <strong>{actor.name}</strong>
         <span>
-          {!actor.online
-            ? "offline"
-            : game.autopilot
-              ? "Zeit abgelaufen"
+          {game.autopilot
+            ? "Autopilot spielt"
+            : !actor.online
+              ? "offline · Autopilot nach 10 s"
               : left
                 ? `noch ${left} ${left === 1 ? "Wurf" : "Würfe"}`
                 : "muss eintragen"}
@@ -154,13 +161,66 @@ function News({ game }: { game: KniffelView }) {
       {text && last && (
         <div
           key={last.n}
-          className={"kn-news " + last.kind}
+          className={"kn-news " + last.kind + (last.kniffel ? " five" : "")}
           style={{ "--hue": seatColor(game, last.seat) } as CSSProperties}
         >
           <strong>{text.big}</strong>
           <span>{text.line}</span>
         </div>
       )}
+    </div>
+  );
+}
+
+// Kurzer Blitz über der Bühne bei „Geklaut!“, geknacktem Siegel und Kniffel.
+function Flash({ game }: { game: KniffelView }) {
+  const last = game.last;
+  const kind = !last || game.phase !== "entry" ? undefined : last.kniffel ? "five" : last.kind;
+  if (kind !== "five" && kind !== "steal" && kind !== "crack") return null;
+  return <div key={last!.n} className={"kn-flash " + kind} aria-hidden="true" />;
+}
+
+// Reaktionen der Couch steigen als Sprechblase mit Figur auf. Was beim Einblenden oder Wiederverbinden schon
+// im Verlauf stand, bleibt weg; jede Blase verschwindet nach einigen Sekunden von selbst (auch ohne Animation).
+const bubbleMs = 2800;
+function Bubbles({ game }: { game: KniffelView }) {
+  const seen = useRef(game.reactions?.at(-1)?.n ?? 0);
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const [shown, setShown] = useState<KniffelShout[]>([]);
+  useEffect(() => {
+    const fresh = game.reactions?.filter((r) => r.n > seen.current) ?? [];
+    if (!fresh.length) return;
+    seen.current = fresh[fresh.length - 1].n;
+    setShown((list) => [...list, ...fresh].slice(-5));
+    const id = setTimeout(() => {
+      timers.current.delete(id);
+      setShown((list) => list.filter((r) => !fresh.includes(r)));
+    }, bubbleMs);
+    timers.current.add(id);
+  }, [game.reactions]);
+  useEffect(() => {
+    const open = timers.current;
+    return () => open.forEach(clearTimeout);
+  }, []);
+  return (
+    <div className="kn-bubbles" aria-hidden="true">
+      {shown.map((r) => {
+        const guest = guestOf(game, r.seat);
+        const character = guest?.character ?? r.character;
+        return (
+          <span
+            key={r.n}
+            className="kn-bubble"
+            style={{ "--hue": seatColor(game, r.seat), "--x": ((r.n * 37) % 5) * 5 + "%" } as CSSProperties}
+          >
+            {character !== undefined && <Avatar id={character} />}
+            <span>
+              <small>{guest?.name ?? r.name}</small>
+              {reactionLabels[r.kind]}
+            </span>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -212,6 +272,76 @@ function Sheet({ game }: { game: KniffelView }) {
   );
 }
 
+// Klassik: eine Spalte je Spieler, die aktive Spalte ist hervorgehoben. Im Zug zeigt sie dezent den aktuellen Wert.
+function Matrix({ game }: { game: KniffelView }) {
+  const need = upperNeeded[game.setup.length];
+  const upperOf = (seat: number) =>
+    categories.slice(0, 6).reduce((sum, c) => sum + (game.sheets?.[seat]?.[c] ?? 0), 0);
+  const column = (seat: number) => ({ "--hue": seatColor(game, seat) }) as CSSProperties;
+  return (
+    <div className="kn-sheet kn-matrix" style={{ "--cols": game.seats.length } as CSSProperties}>
+      <div className="kn-mrow kn-mhead">
+        <span className="kn-field">Klassik</span>
+        {game.seats.map((s) => (
+          <span key={s.seat} className={"kn-mcell" + (game.actor === s.seat ? " active" : "")} style={column(s.seat)}>
+            <Avatar id={s.character} />
+          </span>
+        ))}
+      </div>
+      {categories.map((c) => (
+        <div key={c} className="kn-mrow">
+          <span className="kn-field">{shortNames[c]}</span>
+          {game.seats.map((s) => {
+            const value = game.sheets?.[s.seat]?.[c] ?? null;
+            const option = game.actor === s.seat ? game.options?.[c] : undefined;
+            const preview = value === null && option && game.phase === "turn";
+            const fresh = game.phase === "entry" && game.last?.seat === s.seat && game.last.category === c;
+            return (
+              <span
+                key={s.seat}
+                className={
+                  "kn-mcell" +
+                  (game.actor === s.seat ? " active" : "") +
+                  (value !== null ? " taken" : "") +
+                  (preview ? " preview" + (option.kind === "strike" ? " strike" : "") : "") +
+                  (fresh ? " fresh " + game.last!.kind : "")
+                }
+                style={column(s.seat)}
+              >
+                {value !== null ? (value === 0 ? "✕" : value) : preview ? (option.kind === "strike" ? "✕" : option.points) : ""}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+      <div className="kn-mrow kn-mfoot">
+        <span className="kn-field">Oben {need}</span>
+        {game.seats.map((s) => (
+          <span key={s.seat} className={"kn-mcell" + (upperOf(s.seat) >= need ? " won" : "")} style={column(s.seat)}>
+            {upperOf(s.seat)}
+          </span>
+        ))}
+      </div>
+      <div className="kn-mrow kn-mfoot">
+        <span className="kn-field">Bonus</span>
+        {game.seats.map((s) => (
+          <span key={s.seat} className="kn-mcell" style={column(s.seat)}>
+            {s.bonus ? "+" + s.bonus : "–"}
+          </span>
+        ))}
+      </div>
+      <div className="kn-mrow kn-msum">
+        <span className="kn-field">Summe</span>
+        {game.seats.map((s) => (
+          <strong key={s.seat} className="kn-mcell" style={column(s.seat)}>
+            {s.points}
+          </strong>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Finale({
   game,
   online,
@@ -235,6 +365,7 @@ function Finale({
           <strong>{s.name}</strong>
           <span>
             {s.fields} {s.fields === 1 ? "Feld" : "Felder"}
+            {s.bonus ? ` · Bonus +${s.bonus}` : ""}
           </span>
           <strong>{s.points}</strong>
         </div>

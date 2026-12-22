@@ -4,6 +4,7 @@ import type { ClientEvents, ServerEvents, View } from "../../shared/protocol.ts"
 import { KniffelPad } from "./Pad.tsx";
 import { KniffelScreen } from "./Screen.tsx";
 import { SetupPad, SetupScreen } from "./Setup.tsx";
+import { unlock, useKniffelSound } from "./sound.ts";
 import "./kniffel.css";
 
 // Einstieg: Vorphase und Partie, am Fernseher oder am Handy.
@@ -18,10 +19,13 @@ export function KniffelGame({
   socket: Socket<ServerEvents, ClientEvents>;
   online: boolean;
 }) {
+  const host = view.role === "host";
+  // Ton nur am Fernseher; jeder Klick dort ist die Geste, die ihn freischaltet.
+  useKniffelSound(game, host, online);
   const send = (action: KniffelAction) => {
+    if (host) unlock();
     if (online) socket.emit("kniffel", game.id, game.step, action);
   };
-  const host = view.role === "host";
   const setup = game.phase === "setup";
   return (
     <div
@@ -40,7 +44,10 @@ export function KniffelGame({
           <KniffelScreen
             game={game}
             online={online}
-            rematch={() => online && socket.emit("start", game.id, "kniffel")}
+            rematch={() => {
+              unlock();
+              if (online) socket.emit("start", game.id, "kniffel");
+            }}
             lobby={() => online && socket.emit("start", game.id, "lobby")}
           />
         )

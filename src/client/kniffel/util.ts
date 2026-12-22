@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { categoryNames, type KniffelView } from "../../shared/kniffel.ts";
+import { categoryNames, type Category, type KniffelView } from "../../shared/kniffel.ts";
 import { colors } from "../duel/Booths.tsx";
 
 export const title = "Klau-Kniffel";
+export const titleOf = (game: KniffelView) => (game.setup.mode === "classic" ? "Klassik-Kniffel" : title);
 
 // Farbe je Tischplatz – auf TV und Handy gleich.
 export function seatColor(game: KniffelView, seat: number) {
@@ -44,16 +45,43 @@ export function news(game: KniffelView) {
   const name = nameOf(game, last.seat);
   const field = last.category ? categoryNames[last.category] : "";
   const victim = nameOf(game, last.from);
-  switch (last.kind) {
-    case "dud":
-      return { big: "Niete!", line: name + " geht leer aus" };
-    case "free":
-      return { big: field, line: `${name} +${last.points}` };
-    case "improve":
-      return { big: field + " verbessert", line: `${name} +${last.points - (last.old ?? 0)}` };
-    case "steal":
-      return { big: "Geklaut!", line: `${field}: ${name} +${last.points} · ${victim} −${last.old}` };
-    case "crack":
-      return { big: "Siegel geknackt!", line: `${field}: ${name} +${last.points} · ${victim} −${last.old}` };
-  }
+  const bonus = [
+    last.bonus?.upper ? ` · Bonus +${last.bonus.upper}` : "",
+    last.bonus?.kniffel ? ` · Kniffel-Bonus +${last.bonus.kniffel}` : "",
+  ].join("");
+  const found = (() => {
+    switch (last.kind) {
+      case "dud":
+        return { big: "Niete!", line: name + " geht leer aus" };
+      case "strike":
+        return { big: "Gestrichen", line: `${name} streicht ${field}` };
+      case "free":
+        return { big: field, line: `${name} +${last.points}${bonus}` };
+      case "improve":
+        return { big: field + " verbessert", line: `${name} +${last.points - (last.old ?? 0)}` };
+      case "steal":
+        return { big: "Geklaut!", line: `${field}: ${name} +${last.points} · ${victim} −${last.old}` };
+      case "crack":
+        return { big: "Siegel geknackt!", line: `${field}: ${name} +${last.points} · ${victim} −${last.old}` };
+    }
+  })();
+  // Fünf gleiche stehen immer groß da, die Zeile darunter nennt den Eintrag.
+  return last.kniffel && found ? { big: "KNIFFEL!", line: `${found.big} · ${found.line}` } : found;
 }
+
+// Kurzname für die Klassik-Matrix am Fernseher.
+export const shortNames: Record<Category, string> = {
+  ones: "Einser",
+  twos: "Zweier",
+  threes: "Dreier",
+  fours: "Vierer",
+  fives: "Fünfer",
+  sixes: "Sechser",
+  three: "3er-Pasch",
+  four: "4er-Pasch",
+  house: "Full House",
+  small: "Kl. Straße",
+  large: "Gr. Straße",
+  kniffel: "Kniffel",
+  chance: "Chance",
+};
