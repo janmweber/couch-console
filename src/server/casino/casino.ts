@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 import {
   autoMs,
+  awayBetMs,
   credits,
   exitMs,
+  extras,
+  interests,
   limitFactor,
   minStake,
   roomFor,
@@ -12,6 +15,7 @@ import {
   type CasinoSetup,
   type CasinoView,
   type Exit,
+  type Pause,
   type Slip,
   type TableKind,
   type TableStage,
@@ -50,12 +54,13 @@ export class Casino {
   setup: CasinoSetup;
   ledger: Ledger;
   table?: Table;
+  lastCredit?: { n: number; seat: number; amount: number }; // letzter Nachkredit, für den Stempel am TV
   readonly roster: () => Person[];
   readonly online: (seat: number) => boolean;
   readonly #slips: Slips = { open: new Map(), last: new Map() };
   private readonly notify: () => void;
   private readonly ctx: TableCtx;
-  private readonly away = new Map<number, number>(); // Offline-Dauer je Platz
+  private readonly away = new Map<number, number>(); // Offline-Dauer je Platz in Spielzeit
   private timer?: NodeJS.Timeout;
 
   constructor(
@@ -68,13 +73,13 @@ export class Casino {
     this.roster = roster;
     this.notify = notify;
     this.online = online;
-    this.setup = previous ?? { credit: 1000, auto: true };
+    this.setup = previous ?? { credit: 1000, extra: 500, interest: 0, auto: true };
     this.ledger = new Ledger(this.setup.credit);
     this.ctx = {
       rng,
       free: (seat) => this.ledger.free(seat),
       raise: (seat, amount) => this.ledger.bind(seat, amount),
-      away: (seat) => this.away.get(seat) ?? 0,
+      away: (seat) => this.awayFor(seat),
     };
   }
 
@@ -92,6 +97,15 @@ export class Casino {
     return this.setup.credit * limitFactor;
   }
 
+  // Folgt unmittelbar aus den Verbindungen. Die Lobby schickt bei jedem Wechsel neue Ansichten, die Pause braucht
+  // deshalb keine eigene Meldung. In Setup und Kassensturz läuft keine Uhr, in der Lounge fehlt nur der Fernseher.
+  get paused(): Pause | undefined {
+    if (this.phase === "setup" || this.phase === "summary") return;
+    if (!this.online(0)) return "tv";
+    if (this.phase === "table" && !this.ledger.accounts.some((a) => this.online(a.seat))) return "players";
+  }
+
+  // Der eine Takt trägt alle Fristen: Setzzeit, Tisch, automatischer Start und Offline-Dauer.
   dispose() {
     clearInterval(this.timer);
     this.timer = undefined;
@@ -104,6 +118,8 @@ export class Casino {
   // Einziger Eingang. `seat` kommt aus der Sitzung, alles andere ist ungeprüft.
   act(seat: number, step: unknown, action: unknown) {
     if (!action || typeof action !== "object" || step !== this.step) return;
+    // Ohne Fernseher ruht alles. Fehlen nur die Handys, kann der Host weiter wechseln und ein Nachzügler einsteigen.
+    if (this.paused === "tv") return;
     const a = action as Record<string, unknown>;
     if (seat === 0) this.hostAct(a);
     else this.playerAct(seat, a);
@@ -132,6 +148,10 @@ export class Casino {
       if (this.ledger.open(seat)) this.notify();
       return;
     }
+    if (a.type === "credit") {
+      if (this.ledger.credit(seat, this.setup.extra, this.setup.interest)) this.credited(seat);
+      return;
+    }
     const table = this.table;
     if (!table || !this.ledger.has(seat)) return;
     if (table.stage === "play") {
@@ -151,6 +171,13 @@ export class Casino {
     if (!next) return;
     if (next.length) this.#slips.open.set(seat, next);
     else this.#slips.open.delete(seat);
+    this.notify();
+  }
+
+  private credited(seat: number) {
+    this.lastCredit = { n: (this.lastCredit?.n ?? 0) + 1, seat, amount: this.setup.extra };
+    // Wer schon „Aussetzen“ gewählt hatte, darf mit dem frischen Geld noch setzen.
+    if (this.table?.stage === "bet") this.table.ready.delete(seat);
     this.notify();
   }
 
@@ -176,10 +203,12 @@ export class Casino {
 
   private configure(value: unknown) {
     if (!value || typeof value !== "object") return;
-    const { credit, auto } = value as Record<string, unknown>;
-    const known = credits.find((c) => c === credit);
-    if (!known || typeof auto !== "boolean") return;
-    this.setup = { credit: known, auto };
+    const { credit, extra, interest, auto } = value as Record<string, unknown>;
+    const start = credits.find((c) => c === credit);
+    const more = extras.find((c) => c === extra);
+    const rate = interests.find((c) => c === interest);
+    if (!start || !more || rate === undefined || typeof auto !== "boolean") return;
+    this.setup = { credit: start, extra: more, interest: rate, auto };
     this.notify();
   }
 
@@ -221,9 +250,13 @@ export class Casino {
     this.enter();
   }
 
-  // Setzphase vorzeitig beenden, sobald alle Verbundenen bereit sind.
+  private awayFor(seat: number) {
+    return this.online(seat) ? 0 : (this.away.get(seat) ?? 0);
+  }
+
+  // Setzphase vorzeitig beenden, sobald alle bereit sind. Auf getrennte Handys wartet sie nur kurz.
   private closeIfReady(table: Table) {
-    const present = this.ledger.accounts.filter((a) => this.online(a.seat));
+    const present = this.ledger.accounts.filter((a) => this.awayFor(a.seat) < awayBetMs);
     if (!present.length || present.some((a) => !table.ready.has(a.seat))) return false;
     this.closeBets(table);
     return true;
@@ -286,6 +319,7 @@ export class Casino {
   }
 
   private tick() {
+    if (this.paused) return; // Spielzeit steht, auch die Offline-Dauer
     for (const { seat } of this.ledger.accounts)
       if (this.online(seat)) this.away.delete(seat);
       else this.away.set(seat, (this.away.get(seat) ?? 0) + tickMs);

@@ -1,6 +1,6 @@
 # Spec: „Sofa-Casino“ – offener Casino-Abend auf Kredit
 
-Stand: 23.12.2026 · Status: freigegeben, M1 offen · intern `kind: "casino"`, Raumfeld und Ansicht `casino`, Event `casino`, CSS-Wurzel `.casino`
+Stand: 23.12.2026 · Status: M1 bis M4 umgesetzt (Stand in Abschnitt 6) · intern `kind: "casino"`, Raumfeld und Ansicht `casino`, Event `casino`, CSS-Wurzel `.casino`
 
 Alle starten mit demselben Kredit, ziehen gemeinsam von Tisch zu Tisch und dürfen bei Pleite nachlegen. Es gibt keine feste
 Rundenzahl: Der Host beendet den Abend mit dem Kassensturz, und dort zählt nur der Netto-Saldo. 1–8 Personen, Spielgeld.
@@ -129,11 +129,13 @@ src/client/casino/CasinoGame.tsx Einstieg für TV und Handy (wie ScaleGame.tsx)
 src/client/casino/Tv.tsx         Canvas, useScene, HUD-Rahmen und Fallback
 src/client/casino/Setup.tsx, Lounge.tsx, Accounts.tsx, Summary.tsx   HUD-Teile
 src/client/casino/Pad.tsx, util.ts, sound.ts, casino.css
+src/client/casino/clock.ts       lokale Uhr, die in der Pause steht; Szene, HUD und Handy lesen nur sie
 src/client/casino/tables/index.ts Registry: Record<TableKind, { Hud, Pad, Flat }>, ohne three
 src/client/casino/tables/Roulette.tsx, Blackjack.tsx, Crash.tsx, Derby.tsx
 src/client/casino/scene/Hall.ts  mount(): Renderer, Halle, Licht, Kamera, Tischwechsel, Aufräumen
 src/client/casino/scene/stage.ts Szenen-Schnittstelle; index.ts Registry: Record<TableKind, SceneFactory>
-src/client/casino/scene/Chips.ts, Guests.ts, textures.ts             gemeinsame 3D-Bausteine
+src/client/casino/scene/Chips.ts, Guests.ts, Effects.ts, textures.ts gemeinsame 3D-Bausteine
+src/client/casino/scene/labels.ts                                    HUD-Schilder an 3D-Punkten, weichen einander und `data-solid` aus
 src/client/casino/scene/Roulette.ts, Blackjack.ts, Crash.ts, Derby.ts
 tests/casino.test.ts             einzige neue Testdatei (M4)
 ```
@@ -158,7 +160,7 @@ export type TableCtx = {
   readonly rng: Rng;
   free(seat: number): number;                    // chips − inPlay
   raise(seat: number, amount: number): boolean;  // bindet mehr Einsatz (Verdoppeln)
-  away(seat: number): number;                    // ms ohne Verbindung, 0 = verbunden
+  away(seat: number): number;                    // ms Spielzeit ohne Verbindung, 0 = verbunden
 };
 
 export type TableModule = {
@@ -419,7 +421,8 @@ export type SceneCtx = {
 };
 export type TableScene = {
   readonly root: T.Group;
-  update(input: SceneInput, frame: Frame): { shot: Shot; shake?: number; hall: boolean }; // hall: Halle sichtbar
+  // hall: Halle sichtbar · side: Bühne rückt neben eine HUD-Tafel · follow: stetige Mitfahrt · cut: harter Schnitt
+  update(input: SceneInput, frame: Frame): { shot: Shot; shake?: number; hall: boolean; side?: number; follow?: boolean; cut?: string };
 };
 export type SceneFactory = (ctx: SceneCtx, first: CasinoView) => TableScene;
 ```
@@ -535,6 +538,7 @@ Rand ins Fach, die Höhe bekommt die Sprünge. So kann sie nicht durch Stege ode
 
 - **Fallback:** Dasselbe HUD liegt auf einem Filzverlauf. In M1 und M2 trägt es das Spiel allein. M3 ergänzt je Tisch eine flache Bühne (`Flat`): Tableau als SVG mit Jetons und
   Gewinnzahl, Karten als `CardFace`, Crash-Kurve als Linie, Derby als sechs Balken. Regeln, Zeiten und Klänge bleiben gleich.
+  `Flat` ersetzt dabei `Info` und `Labels` des Tisches, Kopfleiste, Band und Kontoleiste bleiben.
 - Nach einem Kontextverlust bleibt der Abend im Fallback, bis der TV neu lädt. Konten sind nicht betroffen.
 - **Bewegung reduzieren:** `startLoop` zeichnet nur bei neuer Ansicht. Kessel und Kugel stehen, die Kugel erscheint erst zu `payout` im Fach. Karten und Jetons liegen sofort, Rakete und Pferde
   springen je Server-Stand, Kameras schneiden hart, kein Blitz und kein Wackeln. Die Zeiten bleiben gleich, die Klänge auch.
@@ -603,10 +607,16 @@ damit der steigende Ton allein trägt.
 | offline im Blackjack | am Zug nach insgesamt 3 s offline automatisch Halten |
 | offline im Crash-Flug | nach 2 s automatische Auszahlung zum aktuellen Multiplikator **[Annahme]** |
 | Rückkehr | dieselbe Sitzung, volles Konto, eigener Zettel und laufende Hand stehen in der ersten Ansicht |
-| TV offline | `paused: "tv"`, Spielzeit steht, Aktionen gesperrt. Nach dem Neuladen baut sich die Szene am aktuellen Stand der Runde auf |
+| TV offline | `paused: "tv"` in Lounge und Tischphasen, Spielzeit steht, Aktionen gesperrt. Nach dem Neuladen baut sich die Szene am aktuellen Stand der Runde auf |
 | WebGL fällt aus | 2D-Fallback, der Abend läuft ohne Unterbrechung weiter (4.5) |
-| alle Kontoinhaber offline | `paused: "players"`, außer in Setup, Lounge und Kassensturz |
+| alle Kontoinhaber offline | `paused: "players"`, außer in Setup, Lounge und Kassensturz. Der Host darf weiter wechseln, abbrechen und beenden, ein Nachzügler einsteigen |
 | `leave` oder neuer Start | `dispose()` stoppt den Takt, danach keine Ansicht mehr aus der alten Instanz |
+
+- **Offline-Dauer** zählt in Spielzeit seit der Trennung und steht in der Pause. Wer schon vorher so lange fehlt, hält beziehungsweise steigt beim ersten Takt aus, im Crash also
+  praktisch mit dem eigenen Einsatz. Sind alle offline, greift die Pause und keine Frist. Das gilt auch solo.
+- **`paused` ist kein eigener Zustand,** sondern folgt aus den Verbindungen. Die Lobby verschickt bei jeder Trennung und Rückkehr ohnehin neue Ansichten.
+- **Anzeige:** `clock.ts` hält Uhren, Multiplikator und 3D-Bühne in der Pause und bei eigener Trennung an und setzt sie ohne Sprung fort. Dauerklänge verstummen. Nach einer Pause durch die
+  Handys setzen sie an ihrer Stelle wieder ein, nach der Rückkehr des TV bleibt der laufende Abschnitt still. Nachgeholt wird kein Klang.
 
 Zeitablauf in `bet` und die 12 s im Blackjack gibt es schon ab M1 beziehungsweise M2, sonst könnte eine Runde hängen. M4 ergänzt die kürzeren Fristen für getrennte Handys, die Pausen und die Rückkehr.
 
@@ -627,6 +637,14 @@ Setup-Optionen und TV-Stempel, Auszeichnungen, `sound.ts`, Musiktrack und Anpass
 Querformat, Zuschaueransicht.
 *Fertig, wenn* alle Ansichten aus Abschnitt 4 umgesetzt sind. *Prüfung: nur `npm run typecheck`.*
 
+*Umsetzungsstand M3 (23.12.2026):* umgesetzt, geprüft nur mit `npm run typecheck`. Bild, Bildrate und Bedienung am TV und auf echten Handys sind noch nicht angesehen.
+
+- **3D:** Kameras an allen Tischen auf die freie Fläche zwischen Kopfleiste und Band gerechnet, sanfter Fahrtbeginn, Heranfahrt bei neuer Kulisse. Gäste in Lounge, Kassensturz und
+  hinter dem Roulettetisch (dort mit der Eule als Croupier). Dazu Lichthöfe, Fleckschatten, Setzkreise, Gewinnmarke auf dem Tableau, Abendwolken, Druckwelle, Sandwolken, Ehrenrunde und Konfetti.
+- **Zielfoto:** Das Feld erstarrt mitten im Galopp, die Kamera schneidet unter dem Blitz auf die Ziellinie, ein Bildrahmen liegt darüber.
+- **HUD:** Schilder weichen einander und den HUD-Flächen aus. Ab sechs Händen zeigt das Blackjack-Schild nur noch die Summe.
+- **Handy:** hochkant ab 320 × 460, quer ab 568 × 270 berechnet. Bei niedrigem Hochformat steht die 0 links neben sechs Reihen zu sechs Zahlen, quer neben vier Reihen zu neun.
+
 **M4 – Ausfälle und Test.** Abschnitt 5, README (Spielregeln und ausgeführte Prüfungen), Absatz in `CLAUDE.md` und genau eine Testdatei `tests/casino.test.ts` (`node:test`, `t.mock.timers`, vorgegebener `Rng`):
 
 1. **Konten:** Binden, Auszahlen, Abbruch, Nachkredit mit 0 % und 10 %, abgelehnter zweiter Nachkredit, Hauslimit, Einstieg eines Nachzüglers, `Σ net + Haus = 0`.
@@ -635,6 +653,9 @@ Querformat, Zuschaueransicht.
 4. **Zero-Leak:** Zwei Partien, die sich nur in Platz 1s Zettel unterscheiden, liefern dem TV und Platz 2 in `bet` dieselbe Ansicht (bis auf die ID). Dazu: `null` statt
    verdeckter Karte, kein Crash-Punkt im Flug, Rennverlauf höchstens einen Stützpunkt voraus, keine Roulette-Zahl vor `drop` und auf Handys nicht vor `payout`.
 5. **Übergänge:** Zeitablauf mit und ohne Verbindung, automatisch Halten, automatische Crash-Auszahlung, Pause mit Restzeit, Rückkehr mit Konto, `dispose()`.
+
+*Umsetzungsstand M4 (23.12.2026):* umgesetzt. Abschnitt 5 am Server (`casino.ts`, `blackjack.ts`, `crash.ts`), Pausenhinweis und anhaltbare Uhr an TV und Handy, `tests/casino.test.ts`
+einschließlich eines Socket-Ablaufs mit Trennung und Rückkehr von Handy und TV.
 
 Kein Browser-Skript, keine Simulations- oder Fuzz-Tests. Am Ende von M4 einmalig:
 

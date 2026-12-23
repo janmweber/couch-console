@@ -1,12 +1,23 @@
-import type { CasinoAccount, CasinoView } from "../../shared/casino/types.ts";
+import type { CasinoAccount, CasinoAward, CasinoView } from "../../shared/casino/types.ts";
 import { Avatar } from "../Character.tsx";
-import { accountOf, hue, money, signed, trend } from "./util.ts";
+import type { CSSProperties } from "react";
+import { accountOf, awardName, creditParts, hue, money, nameOf, signed, trend } from "./util.ts";
 
-// „2.000 = 1.000 + 2 × 500“
-function creditText(a: CasinoAccount) {
-  if (!a.creditCount) return money(a.totalCredit);
-  return `${money(a.totalCredit)} = ${money(a.startingCredit)} + ${a.creditCount} × ${money(a.extraCreditTaken / a.creditCount)}`;
+// „= 1.000 + 2 × 500 + Zins 100“
+function creditText(game: CasinoView, a: CasinoAccount) {
+  if (!a.creditCount) return "";
+  const { interest } = creditParts(game, a);
+  return (
+    `= ${money(a.startingCredit)} + ${a.creditCount} × ${money(game.setup.extra)}` +
+    (interest ? ` + Zins ${money(interest)}` : "")
+  );
 }
+
+const awardText: Record<CasinoAward["kind"], (value: number) => string> = {
+  roller: (value) => `Netto ${signed(value)}`,
+  debt: (value) => `Nachkredit ${money(value)}`,
+  lucky: (value) => `${signed(value)} in einer Runde`,
+};
 
 export function Summary({
   game,
@@ -20,10 +31,21 @@ export function Summary({
   lobby: () => void;
 }) {
   if (!game.summary) return null;
-  const { ranks, house } = game.summary;
+  const { ranks, house, awards } = game.summary;
   return (
     <div className="cs-summary">
       <h1>Kassensturz</h1>
+      {awards.length > 0 && (
+        <ul className="cs-awards">
+          {awards.map(({ kind, seats, value }) => (
+            <li key={kind} className="cs-panel" data-award={kind}>
+              <span>{awardName[kind]}</span>
+              <strong className="cs-name">{seats.map((seat) => nameOf(game, seat)).join(" & ")}</strong>
+              <span>{awardText[kind](value)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <table className="cs-panel">
         <thead>
           <tr>
@@ -35,11 +57,14 @@ export function Summary({
           </tr>
         </thead>
         <tbody>
-          {ranks.map(({ seat, rank }) => {
+          {ranks.map(({ seat, rank }, i) => {
             const account = accountOf(game, seat);
             if (!account) return null;
             return (
-              <tr key={seat} style={hue(seat)} data-first={rank === 1 || undefined}>
+              <tr
+                key={seat}
+                style={{ ...hue(seat), "--wait": (ranks.length - 1 - i) * 160 + "ms" } as CSSProperties}
+                data-first={rank === 1 || undefined}>
                 <td>{rank}.</td>
                 <td>
                   <div className="cs-person">
@@ -48,7 +73,9 @@ export function Summary({
                   </div>
                 </td>
                 <td>{money(account.chips)}</td>
-                <td>{creditText(account)}</td>
+                <td>
+                  {money(account.totalCredit)} <span className="cs-parts">{creditText(game, account)}</span>
+                </td>
                 <td className="cs-net" data-trend={trend(account.net)}>
                   {signed(account.net)}
                 </td>

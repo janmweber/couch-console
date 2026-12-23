@@ -5,7 +5,7 @@ import { hue, money, resultOf, signed, trend } from "./util.ts";
 // Kontoleiste in Lounge und an Tischen. Links bleibt Platz für das Zahnrad des Einstellungsmenüs.
 export function Accounts({ game }: { game: CasinoView }) {
   return (
-    <ul className="cs-accounts">
+    <ul className="cs-accounts" data-solid>
       {game.accounts.map((account) => (
         <li
           key={account.seat}
@@ -17,6 +17,11 @@ export function Accounts({ game }: { game: CasinoView }) {
           <span className="cs-name">{account.name}</span>
           <strong>{money(account.chips)}</strong>
           <Status game={game} account={account} />
+          {account.creditCount > 0 && (
+            <span className="cs-debts" aria-label={account.creditCount + " Nachkredite"}>
+              K×{account.creditCount}
+            </span>
+          )}
         </li>
       ))}
     </ul>

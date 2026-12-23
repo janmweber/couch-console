@@ -40,7 +40,7 @@ test("Smartphones und leere Ansichten bleiben immer stumm", () => {
   );
 });
 
-test("Host-Lobby und alle neun Spielmodi erhalten passende Musikzustände", () => {
+test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(resolveMusic(hostView()), {
     track: "lobby",
     intensity: "normal",
@@ -172,6 +172,24 @@ test("Host-Lobby und alle neun Spielmodi erhalten passende Musikzustände", () =
     { track: "cah", intensity: "calm", active: false },
   );
 
+  // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
+  const casino = (phase: string, stage?: string, beat?: string) =>
+    resolveMusic(
+      hostView({
+        casino: {
+          phase,
+          table: stage && { stage, game: { beat: beat && { name: beat } } },
+        } as unknown as View["casino"],
+      }),
+    );
+  assert.deepEqual(casino("setup"), { track: "casino", intensity: "calm", active: true });
+  assert.deepEqual(casino("lounge"), { track: "casino", intensity: "normal", active: true });
+  assert.deepEqual(casino("table", "bet"), { track: "casino", intensity: "normal", active: true });
+  assert.deepEqual(casino("table", "play", "spin"), { track: "casino", intensity: "rush", active: true });
+  assert.deepEqual(casino("table", "play", "flight"), { track: "casino", intensity: "rush", active: false });
+  assert.deepEqual(casino("table", "payout"), { track: "casino", intensity: "calm", active: true });
+  assert.deepEqual(casino("summary"), { track: "casino", intensity: "calm", active: true });
+
   // Quizduell & Schätzspiel
   assert.deepEqual(
     resolveMusic(
@@ -219,6 +237,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "bomb",
     "tavern",
     "cah",
+    "casino",
     "quiz",
     "estimate",
     "duel",

@@ -1,4 +1,4 @@
-import type { CasinoResult, CasinoSummary } from "../../shared/casino/types.ts";
+import { minStake, owed, type CasinoAward, type CasinoResult, type CasinoSummary } from "../../shared/casino/types.ts";
 
 export type Account = {
   readonly seat: number;
@@ -67,6 +67,22 @@ export class Ledger {
     return true;
   }
 
+  // Nachkredit nur für Pleitiers ohne laufenden Einsatz. Ein Doppeltipp scheitert deshalb am neuen Guthaben.
+  canCredit(seat: number) {
+    const account = this.#accounts.get(seat);
+    return !!account && !account.inPlay && account.chips < minStake;
+  }
+
+  // Der Zins erhöht nur die Schuld, der Saldo sinkt also sofort um ihn.
+  credit(seat: number, amount: number, interest: number) {
+    const account = this.#accounts.get(seat);
+    if (!account || !this.canCredit(seat)) return false;
+    account.chips += amount;
+    account.extraCreditTaken += owed(amount, interest);
+    account.creditCount++;
+    return true;
+  }
+
   release() {
     for (const account of this.#accounts.values()) account.inPlay = 0;
   }
@@ -94,6 +110,21 @@ export class Ledger {
     return {
       ranks: sorted.map((a) => ({ seat: a.seat, rank: 1 + sorted.filter((other) => net(other) > net(a)).length })),
       house: sorted.reduce((sum, a) => sum - net(a), 0),
+      awards: this.awards(),
     };
+  }
+
+  // Titel des Abends, bei Gleichstand für alle Betroffenen. Ohne gespielte Runde gibt es keine.
+  private awards(): CasinoAward[] {
+    const list = this.accounts;
+    if (!list.some((a) => a.roundsPlayed)) return [];
+    const best = (kind: CasinoAward["kind"], score: (a: Account) => number): CasinoAward => {
+      const value = Math.max(...list.map(score));
+      return { kind, seats: list.filter((a) => score(a) === value).map((a) => a.seat), value };
+    };
+    return [
+      ...(list.length > 1 ? [best("roller", net)] : []),
+      ...[best("debt", (a) => a.extraCreditTaken), best("lucky", (a) => a.biggestWin)].filter((a) => a.value > 0),
+    ];
   }
 }

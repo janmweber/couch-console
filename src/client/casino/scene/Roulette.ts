@@ -2,10 +2,14 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { covers, quoteOf, spots, wheel } from "../../../shared/casino/roulette.ts";
 import { payoutOf, type CasinoTable } from "../../../shared/casino/types.ts";
+import { kit } from "../../hunt/models.ts";
+import { presenter } from "../../studio/Cast.ts";
 import type { Shot } from "../../tavern/scene/Camera.ts";
-import { board, rectOf } from "../tables/rouletteBoard.ts";
-import { seatColor } from "../util.ts";
+import { board, rectOf, stackAt } from "../tables/rouletteBoard.ts";
+import { resultOf, seatColor, viewOf } from "../util.ts";
 import { chipCount, chipPile } from "./Chips.ts";
+import { shadePool } from "./Effects.ts";
+import { guest, moodOf, type Guest } from "./Guests.ts";
 import { clamp01, ease, noise, sectionClock, type SceneFactory } from "./stage.ts";
 import { blob, palette, rotorFace, tableau } from "./textures.ts";
 
@@ -27,11 +31,22 @@ const landMs = 2400; // danach hängt die Kugel am Rotor
 const rolled = -7.5; // Weg der Kugel im Ausrollen in rad, plus höchstens eine halbe Runde Ausgleich
 
 const shots: Record<"table" | "wheel" | "close" | "board", Shot> = {
-  table: { target: new T.Vector3(-0.25, 0, 0.1), distance: 14.4, elevation: 0.733, azimuth: 0 },
-  wheel: { target: new T.Vector3(wheelX, 0.2, 0), distance: 9.4, elevation: 0.78, azimuth: 0 },
-  close: { target: new T.Vector3(wheelX, 0.2, 0), distance: 7.4, elevation: 0.87, azimuth: 0 },
-  board: { target: new T.Vector3(boardX, 0, 0.05), distance: 9, elevation: 0.8, azimuth: 0 },
+  table: { target: new T.Vector3(-0.25, 0, -0.6), distance: 16.6, elevation: 0.66, azimuth: 0 },
+  wheel: { target: new T.Vector3(wheelX, 0.2, 0), distance: 10.8, elevation: 0.78, azimuth: -0.1 },
+  close: { target: new T.Vector3(wheelX, 0.2, 0), distance: 9.2, elevation: 0.9, azimuth: 0.06 },
+  board: { target: new T.Vector3(boardX, 0, -0.1), distance: 9.4, elevation: 0.76, azimuth: 0 },
 };
+
+// Hinter dem Tisch stehen die Eule als Croupier und beiderseits die Gäste.
+const rowZ = -3.75;
+const places = Array.from({ length: 9 }, (_, i) => -0.25 + (i - 4) * 1.28);
+const owlX = places[6];
+const guestPlaces = (count: number) =>
+  places
+    .filter((x) => x !== owlX)
+    .sort((a, b) => Math.abs(a - owlX) - Math.abs(b - owlX))
+    .slice(0, count)
+    .sort((a, b) => a - b);
 
 // Höhe der Lauffläche unter der Kugel.
 const surface = (r: number) =>
@@ -80,6 +95,24 @@ export const rouletteScene: SceneFactory = (ctx) => {
     add(new T.BoxGeometry(12.2, 0.05, 0.06), brass).position.set(-0.25, 0.05, s * 2.57);
     add(new T.BoxGeometry(0.06, 0.05, 5.2), brass).position.set(-0.25 + s * 6.07, 0.05, 0);
     add(new T.CylinderGeometry(0.75, 1.1, 2.8, 24), lacquer).position.set(-0.25 + s * 3.7, -1.9, 0);
+  }
+
+  // Croupier und Gäste, vom Tisch bis zur Brust verdeckt
+  const k = ctx.own(kit());
+  const owl = presenter(k);
+  owl.root.scale.setScalar(0.62);
+  owl.root.position.set(owlX, -1.25, rowZ);
+  root.add(owl.root);
+  const guests = new Map<number, Guest>();
+  function guestOf(seat: number, character: number) {
+    let figure = guests.get(seat);
+    if (!figure) {
+      figure = guest(k, character, seat);
+      figure.root.scale.setScalar(0.62);
+      root.add(figure.root);
+      guests.set(seat, figure);
+    }
+    return figure;
   }
 
   // Tableau
@@ -189,7 +222,11 @@ export const rouletteScene: SceneFactory = (ctx) => {
   const winners = Array.from({ length: 5 }, () => add(unit, glowing));
 
   const chips = ctx.own(chipPile(1200));
-  root.add(chips.root);
+  const shades = ctx.own(shadePool(200));
+  root.add(chips.root, shades.mesh);
+
+  // Der Croupier stellt eine Messingfigur auf die Ecke des Gewinnfelds.
+  const dolly = add(lathe([[0.075, 0], [0.075, 0.03], [0.03, 0.06], [0.022, 0.16], [0.05, 0.2], [0.03, 0.26], [0, 0.28]], 24), brass);
 
   const beatStart = sectionClock();
   const payStart = sectionClock(false); // Vormerkungen setzen die Frist neu, nicht die Auszahlung
@@ -206,7 +243,8 @@ export const rouletteScene: SceneFactory = (ctx) => {
   // Jetonstapel. `fall`: ms seit Beginn von `spin`, `pay`: ms seit Beginn der Auszahlung (unter 0 = noch nicht).
   function drawChips(table: CasinoTable, fall: number, pay: number) {
     chips.clear();
-    const number = table.game.number;
+    shades.clear();
+    const number = viewOf(table.game, "roulette")?.number;
     const fields = new Map<string, { seat: number; amount: number }[]>();
     for (const { seat, slip } of table.stakes ?? [])
       for (const { spot, amount } of slip) fields.set(spot, [...(fields.get(spot) ?? []), { seat, amount }]);
@@ -215,15 +253,12 @@ export const rouletteScene: SceneFactory = (ctx) => {
     let index = 0;
     for (const [spot, list] of fields) {
       const rect = rectOf(spot);
-      const columns = list.length > 4 ? 4 : list.length > 1 ? 2 : 1;
-      const rows = list.length > 4 ? 2 : Math.ceil(list.length / columns);
-      const radius = [0, 0.16, 0.1, 0, 0.054][columns];
-      const gap = radius * 2.1;
       list.forEach(({ seat, amount }, i) => {
         const seed = table.round * 31 + seat * 7 + index * 3;
         const delay = Math.min(1600, index++ * 70) + noise(seed) * 80;
-        let x = boardX - board.w / 2 + rect.x + rect.w / 2 + ((i % columns) - (columns - 1) / 2) * gap;
-        let z = -board.h / 2 + rect.y + rect.h / 2 + (Math.floor(i / columns) - (rows - 1) / 2) * gap;
+        const { radius, dx, dy } = stackAt(i, list.length);
+        let x = boardX - board.w / 2 + rect.x + rect.w / 2 + dx;
+        let z = -board.h / 2 + rect.y + rect.h / 2 + dy;
         const base = Math.min(cap, chipCount(amount));
         let count = base;
         if (pay >= 0) {
@@ -238,6 +273,7 @@ export const rouletteScene: SceneFactory = (ctx) => {
             x += (boardX - x) * away * 0.35;
           }
         }
+        if (fall > delay + 200) shades.add(x + radius * 0.2, 0.0595, z + radius * 0.25, radius * 3.1);
         for (let c = 0; c < count; c++) {
           const since = c < base ? fall - delay - c * 60 : pay - 1900 - (c - base) * 110;
           if (since < 0) continue;
@@ -246,6 +282,7 @@ export const rouletteScene: SceneFactory = (ctx) => {
       });
     }
     chips.commit();
+    shades.commit();
   }
 
   return {
@@ -253,10 +290,12 @@ export const rouletteScene: SceneFactory = (ctx) => {
     update(input, { now, moving }) {
       const { view } = input;
       const table = view.table;
-      if (!table) return { shot: shots.table, hall: true };
-      const { beat, number, last } = table.game;
+      const game = table && viewOf(table.game, "roulette");
+      if (!game) return { shot: shots.table, hall: true };
+      const { beat, number, last } = game;
       const t = moving ? now : 0;
       rotor.rotation.y = rotorAt(t);
+      owl.pose(t / 1000);
 
       const elapsed = beat ? now - beatStart(view.step + beat.name, beat.elapsed, input) : 0;
       const clock = table.clock;
@@ -266,6 +305,15 @@ export const rouletteScene: SceneFactory = (ctx) => {
           : moving
             ? Math.max(0, now - payStart(String(view.step), clock ? clock.total - clock.left : 0, input))
             : 1e6;
+
+      const row = guestPlaces(view.accounts.length);
+      view.accounts.forEach((account, i) => {
+        const figure = guestOf(account.seat, account.character);
+        figure.root.position.set(row[i], -1.15, rowZ);
+        figure.root.rotation.y = Math.atan2(-row[i], 14);
+        const plays = table.stakes?.some((s) => s.seat === account.seat);
+        figure.mood(t / 1000, table.stage === "payout" ? moodOf(resultOf(table, account.seat)) : beat?.name === "drop" && plays ? "turn" : "calm");
+      });
 
       // Kugel: gleichförmig in `spin`, Hermite-Kurve in `drop`, sonst im letzten Fach.
       const spinning = beat?.name === "spin";
@@ -328,6 +376,15 @@ export const rouletteScene: SceneFactory = (ctx) => {
         mesh.scale.set(r.w, 1, r.h);
         mesh.position.set(boardX - board.w / 2 + r.x + r.w / 2, 0.058, -board.h / 2 + r.y + r.h / 2);
       });
+
+      const mark = won === undefined ? undefined : rectOf("n" + won);
+      dolly.visible = !!mark && pay > 700;
+      if (mark)
+        dolly.position.set(
+          boardX - board.w / 2 + mark.x + mark.w - 0.09,
+          0.06 + 0.9 * (1 - ease((pay - 700) / 420)),
+          -board.h / 2 + mark.y + 0.1,
+        );
 
       drawChips(table, spinning && moving ? elapsed : 1e6, pay);
 

@@ -1,4 +1,4 @@
-import { credits, type CasinoAction, type CasinoView } from "../../shared/casino/types.ts";
+import { credits, extras, interests, type CasinoAction, type CasinoView } from "../../shared/casino/types.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { hue, money, title } from "./util.ts";
@@ -22,8 +22,8 @@ export function Setup({
       <div className="cs-panel cs-setup">
         <h1>{title}</h1>
         <p>
-          Alle starten mit demselben Kredit und ziehen gemeinsam von Tisch zu Tisch. Beim Kassensturz zählt nur, was nach
-          Abzug des Kredits übrig ist.
+          Alle starten mit demselben Kredit und ziehen gemeinsam von Tisch zu Tisch. Wer pleite ist, holt sich am Handy
+          einen Nachkredit. Beim Kassensturz zählt nur, was nach Abzug aller Kredite übrig ist.
         </p>
         <div className="cs-option" role="group" aria-label="Startkredit">
           <span>Startkredit</span>
@@ -36,6 +36,34 @@ export function Setup({
               onClick={() => send({ type: "setup", setup: { ...setup, credit } })}
             >
               {money(credit)}
+            </button>
+          ))}
+        </div>
+        <div className="cs-option" role="group" aria-label="Nachkredit">
+          <span>Nachkredit</span>
+          {extras.map((extra) => (
+            <button
+              key={extra}
+              className="cs-choice"
+              aria-pressed={setup.extra === extra}
+              disabled={!online}
+              onClick={() => send({ type: "setup", setup: { ...setup, extra } })}
+            >
+              +{money(extra)}
+            </button>
+          ))}
+        </div>
+        <div className="cs-option" role="group" aria-label="Zins auf Nachkredite">
+          <span>Zins darauf</span>
+          {interests.map((interest) => (
+            <button
+              key={interest}
+              className="cs-choice"
+              aria-pressed={setup.interest === interest}
+              disabled={!online}
+              onClick={() => send({ type: "setup", setup: { ...setup, interest } })}
+            >
+              {interest ? interest + " %" : "Ohne"}
             </button>
           ))}
         </div>

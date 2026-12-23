@@ -12,7 +12,7 @@ export const palette = {
 };
 const fills: Record<RouletteColor, string> = { green: "#0f8a57", red: palette.red, black: palette.black };
 
-function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
+export function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const el = document.createElement("canvas");
   el.width = w;
   el.height = h;
@@ -54,6 +54,18 @@ export function blob() {
     g.addColorStop(0, "rgba(0,0,0,.62)");
     g.addColorStop(0.55, "rgba(0,0,0,.34)");
     g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, 128, 128);
+  });
+}
+
+// Lichthof um Lampen und Lichtfleck auf dem Teppich, additiv gezeichnet.
+export function halo() {
+  return canvas(128, 128, (c) => {
+    const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, "rgba(255,226,160,.9)");
+    g.addColorStop(0.3, "rgba(255,196,110,.34)");
+    g.addColorStop(1, "rgba(255,170,80,0)");
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
   });

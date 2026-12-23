@@ -1,17 +1,29 @@
+import type { BlackjackView } from "./blackjack.ts";
+import type { CrashView } from "./crash.ts";
+import type { DerbyView } from "./derby.ts";
 import type { RouletteView } from "./roulette.ts";
 
 // Sofa-Casino: Ansicht, Aktionen und Konstanten (Spec docs/casino-spec.md). Alle Beträge sind ganze Chips.
-export type TableKind = "roulette";
-export type TableView = RouletteView;
+export type TableKind = "roulette" | "blackjack" | "crash" | "derby";
+export type TableView = RouletteView | BlackjackView | CrashView | DerbyView;
 export type TableMove = { type: "hit" | "stand" | "double"; turn: number } | { type: "cashout" };
 
 export type CasinoPhase = "setup" | "lounge" | "table" | "summary";
+// tv = Fernseher getrennt, players = kein Handy mit Konto verbunden. Die Spielzeit steht in beiden Fällen.
+export type Pause = "tv" | "players";
 export type TableStage = "bet" | "play" | "payout";
 export type Exit = "lounge" | "summary";
 export type Slip = readonly { spot: string; amount: number }[];
 
 export const credits = [500, 1000, 2500] as const;
-export type CasinoSetup = { credit: (typeof credits)[number]; auto: boolean };
+export const extras = [250, 500, 1000] as const;
+export const interests = [0, 10] as const;
+export type CasinoSetup = {
+  credit: (typeof credits)[number];
+  extra: (typeof extras)[number]; // Nachkredit je Ziehung
+  interest: (typeof interests)[number]; // Aufschlag in Prozent, wird sofort geschuldet
+  auto: boolean;
+};
 
 export type CasinoAccount = {
   seat: number;
@@ -21,7 +33,7 @@ export type CasinoAccount = {
   chips: number; // Guthaben einschließlich gebundener Einsätze
   inPlay: number; // in der laufenden Runde gebunden, Teil von chips
   startingCredit: number;
-  extraCreditTaken: number;
+  extraCreditTaken: number; // einschließlich Zins
   creditCount: number;
   totalCredit: number;
   net: number;
@@ -50,16 +62,21 @@ export type CasinoMe = {
   spectator: boolean;
   slip?: Slip; // nur der eigene, nur in bet
   repeat?: number; // Summe des letzten gewerteten Zettels an diesem Tisch
+  canCredit: boolean;
 };
 
-export type CasinoSummary = { ranks: { seat: number; rank: number }[]; house: number };
+// roller = höchstes Netto, debt = höchster Nachkredit, lucky = größter Gewinn einer Runde
+export type CasinoAward = { kind: "roller" | "debt" | "lucky"; seats: number[]; value: number };
+export type CasinoSummary = { ranks: { seat: number; rank: number }[]; house: number; awards: CasinoAward[] };
 
 export type CasinoView = {
   id: string;
   step: number;
   phase: CasinoPhase;
+  paused?: Pause;
   setup: CasinoSetup;
   accounts: CasinoAccount[]; // im Setup leer
+  credit?: { n: number; seat: number; amount: number }; // letzter Nachkredit, n zählt hoch
   table?: CasinoTable;
   summary?: CasinoSummary;
   me?: CasinoMe; // nur Handy
@@ -77,6 +94,7 @@ export type CasinoAction =
   | { type: "place"; spot: string; amount: number | "max" }
   | { type: "undo" | "clear" | "repeat" }
   | { type: "ready"; ready: boolean }
+  | { type: "credit" }
   | { type: "join" } // Nachzügler ohne Konto
   | { type: "play"; move: TableMove };
 
@@ -87,6 +105,14 @@ export const minStake = 10; // zugleich Schrittweite
 export const limitFactor = 10; // Hauslimit je Runde als Vielfaches des Startkredits
 export const autoMs = 10_000; // nächste Runde startet von selbst
 export const exitMs = 5_000; // vorgemerkter Wechsel nach der Auszahlung
+
+// Fristen für getrennte Handys, gemessen in Spielzeit seit der Trennung.
+export const awayBetMs = 3_000; // so lange wartet „alle bereit“
+export const awayTurnMs = 3_000; // danach hält die Hand am Zug
+export const awayFlightMs = 2_000; // danach steigt das Ticket aus
+
+// Was ein Nachkredit zur Schuld hinzufügt.
+export const owed = (amount: number, interest: number) => Math.round((amount * (100 + interest)) / 100);
 
 export const slipSum = (slip: Slip) => slip.reduce((sum, bet) => sum + bet.amount, 0);
 

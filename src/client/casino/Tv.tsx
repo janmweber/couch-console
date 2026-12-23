@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { CasinoAction, CasinoTable, CasinoView, Exit } from "../../shared/casino/types.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { useScene } from "../three/useScene.ts";
@@ -7,7 +7,8 @@ import { Lounge } from "./Lounge.tsx";
 import { Setup } from "./Setup.tsx";
 import { Summary } from "./Summary.tsx";
 import { tables } from "./tables/index.ts";
-import { clockText, title, useArrival, useSeconds } from "./util.ts";
+import { useCasinoSound } from "./sound.ts";
+import { clockText, hue, money, nameOf, title, useArrival, useSeconds } from "./util.ts";
 
 type Send = (action: CasinoAction) => void;
 
@@ -30,12 +31,19 @@ export function CasinoTv({
   lobby: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const labels = useRef<HTMLDivElement>(null);
   const input = useArrival(game);
   const mode = useScene(
     canvas,
-    () => import("./scene/Hall.ts").then(({ mount }) => (el) => mount(el, () => input.current)),
+    () => import("./scene/Hall.ts").then(({ mount }) => (el) =>
+          mount(
+            el,
+            () => input.current,
+            () => labels.current,
+          )),
     "3D-Casino",
   );
+  useCasinoSound(game, online);
   const [asking, ask] = useState(false);
   const over = game.phase === "setup" || game.phase === "summary";
   useEffect(() => {
@@ -43,8 +51,9 @@ export function CasinoTv({
   }, [over]);
   const { table } = game;
   return (
-    <div className="cs-stage" data-scene={mode} data-phase={game.phase}>
+    <div className="cs-stage" data-scene={mode} data-phase={game.phase} data-table={table?.game.kind}>
       <canvas ref={canvas} aria-hidden="true" />
+      <div className="cs-vignette" />
       {game.phase === "setup" && <Setup game={game} players={players} online={online} send={send} back={back} />}
       {game.phase === "summary" && <Summary game={game} online={online} again={again} lobby={lobby} />}
       {game.phase === "lounge" && (
@@ -61,10 +70,12 @@ export function CasinoTv({
       )}
       {table && (
         <>
+          <Stage key={table.game.kind} box={labels} flat={mode === "fallback"} game={game} table={table} />
           <TableHud game={game} table={table} online={online} send={send} finish={() => ask(true)} />
           <Accounts game={game} />
         </>
       )}
+      <Stamps game={game} />
       {asking && !over && (
         <div className="cs-ask">
           <div className="cs-panel" role="alertdialog" aria-labelledby="cs-ask-title">
@@ -93,6 +104,66 @@ export function CasinoTv({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// Was ein Tisch über die 3D-Bühne legt: Tafeln und Schilder an 3D-Punkten, denen die Szene --x und --y setzt.
+// Ohne WebGL steht hier stattdessen seine flache Bühne.
+function Stage({
+  box,
+  flat,
+  game,
+  table,
+}: {
+  box: RefObject<HTMLDivElement | null>;
+  flat: boolean;
+  game: CasinoView;
+  table: CasinoTable;
+}) {
+  const { Flat, Info, Labels } = tables[table.game.kind];
+  if (flat)
+    return (
+      <div className="cs-flat">
+        <Flat game={game} table={table} />
+      </div>
+    );
+  return (
+    <>
+      <div ref={box} className="cs-labels">
+        {Labels && <Labels game={game} table={table} />}
+      </div>
+      {Info && <Info game={game} table={table} />}
+    </>
+  );
+}
+
+const stampMs = 4_000;
+
+// „NACHKREDIT · Ada +500“ für vier Sekunden. Was beim ersten Bild schon da war, ist alt und bleibt still.
+function Stamps({ game }: { game: CasinoView }) {
+  const { credit } = game;
+  const seen = useRef(credit?.n ?? 0);
+  const [stamps, setStamps] = useState<NonNullable<CasinoView["credit"]>[]>([]);
+  const timers = useRef(new Set<number>());
+  useEffect(() => {
+    if (!credit || credit.n <= seen.current) return;
+    seen.current = credit.n;
+    setStamps((list) => [...list, credit].slice(-3));
+    const id = window.setTimeout(() => {
+      timers.current.delete(id);
+      setStamps((list) => list.filter((stamp) => stamp.n !== credit.n));
+    }, stampMs);
+    timers.current.add(id);
+  }, [credit?.n]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  return (
+    <div className="cs-stamps" role="status">
+      {stamps.map((stamp) => (
+        <div key={stamp.n} style={hue(stamp.seat)}>
+          Nachkredit · {nameOf(game, stamp.seat)} +{money(stamp.amount)}
+        </div>
+      ))}
     </div>
   );
 }
@@ -136,7 +207,7 @@ function TableHud({
   const ready = present.filter((a) => table.ready.includes(a.seat)).length;
   return (
     <>
-      <div className="cs-top">
+      <div className="cs-top" data-solid>
         <span className="cs-where">
           {ui.title} · Runde {table.round}
         </span>
@@ -155,8 +226,7 @@ function TableHud({
           {exitButton("summary")}
         </div>
       </div>
-      <ui.Info table={table} />
-      <div className="cs-band" data-stage={stage}>
+      <div className="cs-band" data-stage={stage} data-solid>
         <div className="cs-headline" role="status">
           {stage === "bet" ? (
             <>
@@ -173,7 +243,7 @@ function TableHud({
               <span>Alle Einsätze gehen zurück</span>
             </>
           ) : (
-            <ui.Headline table={table} />
+            <ui.Headline game={game} table={table} />
           )}
         </div>
         {stage === "payout" && (

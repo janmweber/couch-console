@@ -9,6 +9,19 @@ const dozenH = 0.5;
 const outerY = 3 * cell.h + dozenH;
 const outer = ["low", "even", "red", "black", "odd", "high"];
 
+// Lage des i-ten von `n` Stapeln auf einem Feld als Vielfaches des Jetonradius, dazu der Radius.
+export function stackAt(i: number, n: number) {
+  const columns = n > 4 ? 4 : n > 1 ? 2 : 1;
+  const rows = n > 4 ? 2 : Math.ceil(n / columns);
+  const radius = columns === 4 ? 0.054 : columns === 2 ? 0.1 : 0.16;
+  const gap = radius * 2.1;
+  return {
+    radius,
+    dx: ((i % columns) - (columns - 1) / 2) * gap,
+    dy: (Math.floor(i / columns) - (rows - 1) / 2) * gap,
+  };
+}
+
 export type Rect = { x: number; y: number; w: number; h: number };
 export function rectOf(spot: string): Rect {
   const n = numberOf(spot);

@@ -1,15 +1,20 @@
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import type { TableKind } from "../../../shared/casino/types.ts";
+import type { CasinoView, TableKind } from "../../../shared/casino/types.ts";
 import { colors } from "../../duel/Booths.tsx";
 import { kit } from "../../hunt/models.ts";
 import { Rig, type Shot } from "../../tavern/scene/Camera.ts";
+import { project } from "../../three/anchors.ts";
 import { disposeTree, release, track } from "../../three/dispose.ts";
 import { startLoop } from "../../three/loop.ts";
+import { clock } from "../clock.ts";
 import { chipPile } from "./Chips.ts";
+import { confetti } from "./Effects.ts";
+import { seated, type Mood, type Seated } from "./Guests.ts";
 import { scenes } from "./index.ts";
+import { labelLayout } from "./labels.ts";
 import type { SceneInput, TableScene } from "./stage.ts";
-import { blob, carpet, palette } from "./textures.ts";
+import { blob, carpet, halo, palette } from "./textures.ts";
 
 const floorY = -3.3; // die Tischplatte liegt auf y = 0
 const wallZ = -24;
@@ -17,16 +22,18 @@ const fadeS = 0.25;
 const haze = "#3a1710";
 
 // Gemeinsame 3D-Bühne des Abends: ein Renderer, eine Halle, eine Kamera. Gewechselt wird nur der Tisch darin.
-// `read` liefert die Host-Ansicht.
-export function mount(canvas: HTMLCanvasElement, read: () => SceneInput) {
+// `read` liefert die Host-Ansicht, `labels` den Kasten mit den HUD-Schildern (data-anchor).
+export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels: () => HTMLElement | null) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
   const report = track("casino");
   const scene = new T.Scene();
-  scene.background = new T.Color(haze);
-  scene.fog = new T.Fog(haze, 26, 66); // lässt die hinteren Tische weich verschwinden
+  const backdrop = new T.Color(haze);
+  const fog = new T.Fog(haze, 26, 66); // lässt die hinteren Tische weich verschwinden
+  scene.background = backdrop;
+  scene.fog = fog;
   const camera = new T.PerspectiveCamera(28, 16 / 9, 0.1, 120);
   const rig = new Rig(camera);
 
@@ -51,6 +58,12 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput) {
   let current: { kind: TableKind; table: TableScene; owned: { dispose(): void }[] } | undefined;
   let dark = 0; // 0 = hell, 1 = abgedunkelt für den Tischwechsel
   let lift = 0;
+  let side = 0;
+  let indoors = true; // zuletzt gezeigte Kulisse, ein Wechsel nach draußen ist ein harter Schnitt
+  let cut: string | undefined;
+  const anchors = new Map<string, T.Vector3>();
+  const arrange = labelLayout();
+  const spot = new T.Vector3();
 
   function clearTable() {
     if (!current) return;
@@ -73,18 +86,37 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput) {
         owned.push(resource);
         return resource;
       },
+      anchor(key, x, y, z) {
+        const at = anchors.get(key);
+        if (at) at.set(x, y, z);
+        else anchors.set(key, new T.Vector3(x, y, z));
+      },
     });
     scene.add(table.root);
     current = { kind, table, owned };
   }
 
+  // Kamera ohne Tisch: weit in der Halle, in der Lounge nah am Filztisch mit den Gästen.
   const wide: Shot = { target: new T.Vector3(0, 1.5, -1), distance: 24, elevation: 0.19, azimuth: 0 };
+  const cosy: Shot = { target: new T.Vector3(0, 1.2, -1.5), distance: 22, elevation: 0.19, azimuth: 0 };
+  // Weich nachgeführtes Ziel des Rigs: Fahrten beginnen dadurch sanft statt mit einem Ruck.
+  const aim: Shot = { target: new T.Vector3(), distance: 0, elevation: 0, azimuth: 0 };
+  let aimed = false;
+  function steer(to: Shot, fit: number, dt: number, direct: boolean) {
+    const k = direct || !aimed ? 1 : 1 - Math.exp(-dt * 6);
+    aimed = true;
+    aim.target.lerp(to.target, k);
+    aim.distance += (to.distance * fit - aim.distance) * k;
+    aim.elevation += (to.elevation - aim.elevation) * k;
+    aim.azimuth += (to.azimuth - aim.azimuth) * k;
+  }
   swap(read().view.table?.game.kind);
 
   const stop = startLoop(
     renderer,
     (frame) => {
-      const { dt, now, width, height, moving } = frame;
+      const { dt, width, height, moving } = frame;
+      const now = clock.now(); // steht in der Pause, damit erstarrt die ganze Bühne
       const input = read();
       const { phase, table } = input.view;
       const wanted = table?.game.kind;
@@ -99,21 +131,48 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput) {
       const opacity = (1 - dark).toFixed(2);
       if (canvas.style.opacity !== opacity) canvas.style.opacity = opacity;
 
-      wide.azimuth = moving ? 0.07 * Math.sin((now / 40_000) * Math.PI * 2) : 0;
-      const stage = current?.table.update(input, frame);
-      const goal = stage?.shot ?? wide;
+      wide.azimuth = cosy.azimuth = moving ? 0.07 * Math.sin((now / 40_000) * Math.PI * 2) : 0;
+      anchors.clear();
+      const stage = current?.table.update(input, { ...frame, now });
+      const goal = stage?.shot ?? (phase === "lounge" ? cosy : wide);
       hall.root.visible = stage?.hall ?? true;
       hall.centre.visible = !current;
+      if (hall.root.visible) hall.update(current ? undefined : input.view, now, moving);
 
       // Schmalere Bilder brauchen mehr Abstand, damit der Tisch in der Breite passt.
       const fit = Math.max(1, 16 / 9 / (width / height));
-      rig.update({ ...goal, distance: goal.distance * fit }, dt, moving, stage?.shake);
+      const inside = stage?.hall ?? true;
+      const scenery = inside !== indoors;
+      const jump = scenery || (stage?.cut !== undefined && stage.cut !== cut);
+      steer(goal, fit, dt, jump || !moving || !!stage?.follow);
+      // Eine neue Kulisse beginnt etwas weiter weg, die Kamera fährt im Aufblenden heran.
+      const start = scenery && moving ? { ...aim, distance: aim.distance * 1.18, elevation: aim.elevation + 0.05 } : aim;
+      rig.update(start, dt, moving && !jump, stage?.shake);
+      indoors = inside;
+      cut = stage?.cut;
+      const sky = stage?.sky;
+      backdrop.set(sky?.color ?? haze);
+      fog.color.copy(backdrop);
+      fog.near = sky?.near ?? 26;
+      fog.far = sky?.far ?? 66;
       // Rückt die Bühne in die freie Fläche zwischen den HUD-Leisten (Werte bei 1280 × 720).
-      const free = current ? 68 : phase === "lounge" ? 110 : 0;
-      lift += (free - lift) * (moving ? 1 - Math.exp(-dt * 3.2) : 1);
+      const free = current ? 68 : phase === "lounge" ? 150 : 0;
+      const glide = moving && !jump ? 1 - Math.exp(-dt * 3.2) : 1;
+      lift += (free - lift) * glide;
+      side += ((stage?.side ?? 0) - side) * glide;
+      const px = Math.min(width / 1280, height / 720);
       camera.aspect = width / height;
-      camera.setViewOffset(width, height, 0, lift * Math.min(width / 1280, height / 720), width, height);
+      camera.setViewOffset(width, height, -side * px, lift * px, width, height);
       renderer.render(scene, camera);
+
+      arrange(
+        labels(),
+        (key) => {
+          const at = anchors.get(key);
+          return at && project(spot.copy(at), camera, width, height);
+        },
+        frame,
+      );
     },
     { maxFps: 60, key: () => read().view },
   );
@@ -172,6 +231,20 @@ function buildHall() {
   });
   root.add(shafts, k.batch(feet));
 
+  // Lichthöfe an den Leuchtern und warme Flecken auf dem Teppich darunter
+  const glow = halo();
+  const shine = new T.MeshBasicMaterial({
+    map: glow,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+  });
+  const pool = shine.clone();
+  pool.opacity = 0.32;
+  const upright = new T.PlaneGeometry(1, 1);
+
   // Zwei Kronleuchter
   for (const x of [-10, 10]) {
     const lamp = new T.Group();
@@ -191,7 +264,15 @@ function buildHall() {
       k.ball(bulbs, "#ffe7b0", Math.cos(a) * r, y, Math.sin(a) * r, 0.13, 0.2, 0.13);
     }
     lamp.add(k.batch(bulbs, true));
+    const aura = new T.Mesh(upright, shine);
+    aura.position.set(0, 0.5, 0.4);
+    aura.scale.set(10, 6.5, 1);
+    lamp.add(aura);
     root.add(lamp);
+    const patch = new T.Mesh(flat, pool);
+    patch.position.set(x, floorY + 0.03, -10);
+    patch.scale.set(17, 1, 13);
+    root.add(patch);
   }
 
   // Tische im Hintergrund
@@ -224,6 +305,42 @@ function buildHall() {
   });
   pile.commit();
   centre.add(k.batch(table), hoop, pile.root);
+  const party = confetti();
+  centre.add(party.mesh);
 
-  return { root, centre, owned: [k, pile, shafts] };
+  // Gäste am Filztisch. Sie bleiben den ganzen Abend stehen und sind an den Spieltischen nur ausgeblendet.
+  const company = new Map<number, Seated>();
+  let partyKey = "";
+  let partyAt = 0;
+  // `view` fehlt, solange ein Spieltisch in der Halle steht.
+  function update(view: CasinoView | undefined, now: number, moving: boolean) {
+    const t = moving ? now / 1000 : 0;
+    shine.opacity = 0.62 + (moving ? 0.04 * Math.sin(t * 1.7) + 0.025 * Math.sin(t * 5.3) : 0);
+    if (!view) return;
+    const { accounts, summary } = view;
+    accounts.forEach((account, i) => {
+      let entry = company.get(account.seat);
+      if (!entry) {
+        entry = seated(k, account.character, account.seat);
+        shade(entry.group, 0, 0, 2.4);
+        centre.add(entry.group);
+        company.set(account.seat, entry);
+      }
+      const a = Math.PI / 2 + ((accounts.length - 1) / 2 - i) * Math.min(0.42, 2.3 / Math.max(1, accounts.length - 1));
+      const [x, z] = [Math.cos(a) * 4.9, -Math.sin(a) * 4.5];
+      entry.group.position.set(x, 0, z);
+      entry.group.rotation.y = Math.atan2(-x, 9 - z);
+      const rank = summary?.ranks.find((r) => r.seat === account.seat)?.rank;
+      const mood: Mood = rank === undefined ? "calm" : rank === 1 ? "cheer" : account.net < 0 ? "sad" : "calm";
+      entry.figure.mood(t, mood);
+      entry.group.visible = true;
+    });
+    for (const [seat, { group }] of company) if (!accounts.some((a) => a.seat === seat)) group.visible = false;
+    const key = summary ? view.id : "";
+    if (key !== partyKey) partyAt = now;
+    partyKey = key;
+    party.update(summary && moving ? now - partyAt : -1, 0, floorY, -1, 17, 11);
+  }
+
+  return { root, centre, update, owned: [k, pile, shafts, party] };
 }

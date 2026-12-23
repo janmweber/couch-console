@@ -10,12 +10,23 @@ export function project(game: Casino, seat: number, slips: Slips): CasinoView {
     id: game.id,
     step: game.step,
     phase: game.phase,
-    setup: { credit: game.setup.credit, auto: game.setup.auto },
+    paused: game.paused,
+    setup: {
+      credit: game.setup.credit,
+      extra: game.setup.extra,
+      interest: game.setup.interest,
+      auto: game.setup.auto,
+    },
     accounts: accounts(game),
+    credit: credit(game),
     table: game.table && table(game, game.table, seat),
     summary: game.phase === "summary" ? game.ledger.summary() : undefined,
     me: seat ? me(game, seat, slips) : undefined,
   };
+}
+
+function credit({ lastCredit }: Casino) {
+  return lastCredit && { n: lastCredit.n, seat: lastCredit.seat, amount: lastCredit.amount };
 }
 
 function accounts(game: Casino): CasinoAccount[] {
@@ -57,11 +68,13 @@ function table(game: Casino, t: Table, seat: number): CasinoTable {
 function me(game: Casino, seat: number, slips: Slips): CasinoMe {
   const t = game.table;
   const spectator = !game.ledger.has(seat);
-  if (!t || spectator || t.stage !== "bet") return { seat, spectator };
+  const canCredit = game.ledger.canCredit(seat);
+  if (!t || spectator || t.stage !== "bet") return { seat, spectator, canCredit };
   const last = slips.last.get(slipKey(t.module.kind, seat));
   return {
     seat,
     spectator,
+    canCredit,
     slip: merge(slips.open.get(seat) ?? []),
     repeat: last && slipSum(last),
   };

@@ -4,13 +4,24 @@ import type { Shot } from "../../tavern/scene/Camera.ts";
 import type { Frame } from "../../three/loop.ts";
 
 // Schnittstelle zwischen Halle und Tischszene. Szenen lesen nur die Host-Ansicht und halten keinen Spielzustand.
-export type SceneInput = { view: CasinoView; at: number }; // at = performance.now() beim Eintreffen der Ansicht
+export type SceneInput = { view: CasinoView; at: number }; // at = clock.now() beim Eintreffen der Ansicht
 export type SceneCtx = {
   own<R extends { dispose(): void }>(resource: R): R; // wird mit dem Tisch freigegeben
+  // Weltpunkt eines HUD-Schilds für dieses Bild. Schilder ohne Punkt sind unsichtbar.
+  anchor(key: string, x: number, y: number, z: number): void;
 };
 export type TableScene = {
   readonly root: T.Group;
-  update(input: SceneInput, frame: Frame): { shot: Shot; shake?: number; hall: boolean }; // hall: Halle sichtbar
+  update(input: SceneInput, frame: Frame): Look; // frame.now läuft auf derselben Uhr und steht in der Pause
+};
+export type Look = {
+  shot: Shot;
+  shake?: number;
+  hall: boolean; // Halle sichtbar
+  sky?: { color: string; near: number; far: number }; // eigene Kulisse: Himmel und Dunst statt der Halle
+  side?: number; // rückt die Bühne nach rechts neben eine HUD-Tafel, in Bildpunkten bei 1280 × 720
+  follow?: boolean; // Ziel wandert stetig mit, die Kamera läuft dann ohne zusätzliche Dämpfung nach
+  cut?: string; // ein neuer Wert ist ein harter Schnitt
 };
 export type SceneFactory = (ctx: SceneCtx) => TableScene;
 

@@ -20,6 +20,7 @@ export type MusicTrackId =
   | "bomb"
   | "tavern"
   | "cah"
+  | "casino"
   | "quiz"
   | "estimate"
   | "duel";
@@ -146,6 +147,16 @@ export function resolveMusic(view?: View): MusicState | null {
       return { track: "estimate", intensity: "rush", active: true };
     if (g.phase === "intro" || g.phase === "guess") return { track: "estimate", intensity: "normal", active: true };
     return { track: "estimate", intensity: "calm", active: true };
+  }
+
+  if (view.casino) {
+    // Sofa-Casino: während die Rakete fliegt, trägt der steigende Ton allein.
+    const { phase, table, paused } = view.casino;
+    if (paused) return { track: "casino", intensity: "calm", active: false };
+    if (table?.stage === "play")
+      return { track: "casino", intensity: "rush", active: table.game.beat?.name !== "flight" };
+    const lively = phase === "lounge" || table?.stage === "bet";
+    return { track: "casino", intensity: lively ? "normal" : "calm", active: true };
   }
 
   if (view.quiz) {
@@ -551,6 +562,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 3, 4],
     hatSteps: [2, 6],
+  },
+
+  // Swingender Casino-Jazz mit laufendem Bass
+  casino: {
+    bpm: 116,
+    rushBpm: 138,
+    calmBpm: 98,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 1900,
+    leadGain: 0.08,
+    bassGain: 0.13,
+    chordGain: 0.026,
+    hatGain: 0.02,
+    kickGain: 0.08,
+    lead: [
+      0, 67, 70, 72, 0, 75, 0, 74,
+      72, 0, 70, 0, 67, 0, 0, 65,
+      0, 68, 72, 75, 0, 77, 0, 75,
+      74, 0, 71, 0, 67, 0, 65, 0,
+    ],
+    bass: [
+      36, 0, 39, 0, 43, 0, 45, 0,
+      46, 0, 45, 0, 43, 0, 39, 0,
+      41, 0, 44, 0, 48, 0, 44, 0,
+      43, 0, 47, 0, 50, 0, 47, 0,
+    ],
+    chords: [
+      [48, 51, 55, 57],
+      [51, 55, 58, 62],
+      [53, 56, 60, 63],
+      [55, 59, 62, 65],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 3, 6, 7],
   },
 
   // Spannungs-Puls für das Reaktionsduell (in `waiting` sehr ruhig, bei `go`/`result` kraftvoll)

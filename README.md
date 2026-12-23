@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk und Augenmaß sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Augenmaß, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch und Spukvilla wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk, Augenmaß und Sofa-Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Augenmaß, Sofa-Casino, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch und Spukvilla wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -256,6 +256,23 @@ Größen schätzen per Regler für eine bis acht Personen, komplett in 2D. Spec:
 - **Ausfälle:** Auf ein getrenntes Handy wartet die Runde 3 Sekunden, sein letzter Stand zählt trotzdem. Wer neu verbindet, landet in der aktuellen Phase. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie mit Restzeit.
 - **Geheimhaltung:** Die Maße liegen nur am Server. Vor der Auflösung enthält keine Ansicht eine Größe, das Verhältnis oder fremde Tipps.
 - **Ton (nur Fernseher):** Ticken in den letzten fünf Sekunden, Plopp beim Einloggen, Maßband-Surren, Einrasten und Fanfare.
+
+## Sofa-Casino
+
+Offener Casino-Abend mit Spielgeld für eine bis acht Personen, Halle und Tische am Fernseher in 3D. Spec: [docs/casino-spec.md](docs/casino-spec.md).
+
+1. Am Laptop **Sofa-Casino** wählen und Startkredit (500 / 1.000 / 2.500), Nachkredit, Zins und automatischen Rundenstart festlegen. Alle Verbundenen starten mit demselben Kredit.
+2. Der Host wählt in der Lounge einen Tisch. Gesetzt wird verdeckt am Handy in Schritten von 10 Chips, **Bereit** sperrt den Zettel. Die Konten gelten an allen Tischen weiter.
+3. Nach der Auszahlung startet die nächste Runde nach 10 Sekunden von selbst (abschaltbar). Der Host kann jederzeit den Tisch wechseln oder den Abend beenden, während einer Runde wird das vorgemerkt.
+4. Beim **Kassensturz** zählt nur der Saldo: Chips minus alle Kredite. Dazu gibt es die Titel „High Roller“, „Schuldenkönig“ und „Glückspilz“.
+
+- **Roulette:** eine Zahl zahlt 36-fach, ein Dutzend 3-fach, alle anderen Außenfelder 2-fach. Bei der 0 verlieren alle Außenfelder.
+- **Blackjack:** Gewinn 2-fach, Blackjack 2,5-fach, Gleichstand Einsatz zurück. Verdoppeln geht mit zwei Karten, Teilen gibt es nicht. Der Croupier hält auf jeder 17.
+- **Crash-Rakete:** Der Multiplikator steigt, bis die Rakete abstürzt. Wer vorher aussteigt, bekommt den aktuellen Wert, bei 50× ist der Mond erreicht.
+- **Derby:** geheime Wette auf eines von sechs Pferden, Quoten von 2,5- bis 8,5-fach.
+- **Kredit:** Unter 10 Chips gibt es beliebig oft Nachkredit, wahlweise mit 10 % Zins. Je Runde gilt das Zehnfache des Startkredits als Limit. Nachzügler steigen mit vollem Startkredit ein.
+- **Ausfälle:** Auf ein getrenntes Handy wartet die Setzphase 3 Sekunden, danach setzt es ohne Verlust aus. Bestätigte Einsätze gelten weiter: Im Blackjack hält die Hand nach 3 Sekunden, in der Rakete wird nach 2 Sekunden ausgezahlt. Ohne Fernseher oder ohne ein einziges Handy am Tisch pausiert das Spiel mit Restzeit.
+- **Geheimhaltung:** Fremde Einsätze, die verdeckte Karte, der Absturzpunkt und der Rennausgang verlassen den Server erst, wenn sie bekannt werden dürfen.
 
 ## Einstellungsmenü (in jedem Spiel)
 
@@ -685,3 +702,12 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `node --test tests/scale.test.ts tests/catalog.test.ts tests/leave.test.ts tests/music.test.ts`: 29 Tests bestanden. Die komplette Suite `npm test` lief nicht.
 - `tests/scale.test.ts` (10 Tests) prüft Skala, Fenster und Wertung, den Katalog (76 Objekte, Client und Server deckungsgleich, keine Server-Importe im Browser-Code), den Planer für 5, 8 und 12 Runden, die Schlüssel-Whitelist aller Ansichten vor der Auflösung sowie Ablauf, Solo, Auszeichnungen, Trennen und Neuverbinden, Pause und `dispose()`.
 - Nicht geprüft: Aussehen und Layout auf Fernseher und Handys, Animationen, Ton, ein Spielablauf im Browser und echte Handys.
+
+### Sofa-Casino (Meilenstein 4)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test tests/casino.test.ts tests/catalog.test.ts tests/leave.test.ts tests/music.test.ts`: 42 Tests bestanden. Vor dem Merge lief einmal die komplette Suite `npm test`: 461 Tests, 459 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- `tests/casino.test.ts` (22 Tests) prüft Konten, Nachkredit mit 0 % und 10 %, Hauslimit, Abbruch, Nachzügler, Tischwechsel und Kassensturz, die Auszahlungen aller vier Tische, die Geheimhaltung in den Ansichten von Fernseher und Handys, Trennung, Zeitablauf, Pause mit Restzeit, Rückkehr und `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel.
+- Nicht geprüft: 3D-Bild, Bildrate, Ton, Pausenhinweis und Bedienung im Browser sowie echte Handys.
