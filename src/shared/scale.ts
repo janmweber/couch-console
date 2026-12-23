@@ -29,6 +29,14 @@ export const positionOf = (f: number, { fMin, fMax }: ScaleWindow) => Math.log(f
 export const errorOf = (tip: number, ratio: number) => Math.abs(Math.log(tip / ratio));
 export const basePoints = (error: number) => Math.round(1000 * Math.exp(-3.5 * error ** 2));
 
+// Abweichung für die Anzeige: immer in Prozent des wahren Maßes, nie als Faktor.
+export const deviation = (tip: number, ratio: number) => Math.round(Math.abs(tip / ratio - 1) * 100);
+export function deviationText(tip: number, ratio: number) {
+  const percent = deviation(tip, ratio);
+  if (!percent) return "0 % · Punktlandung!";
+  return percent.toLocaleString("de-DE") + " % zu " + (tip > ratio ? "groß" : "klein");
+}
+
 // Ablauf der Auflösung bei n Tipps (Spec 1.7).
 export const revealLead = 600;
 export const revealStep = (tips: number) => Math.min(600, 3_600 / Math.max(1, tips));

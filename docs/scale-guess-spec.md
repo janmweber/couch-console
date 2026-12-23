@@ -1,6 +1,6 @@
 # Spec: „Augenmaß“ – Größen schätzen per Slider
 
-Stand: 23.12.2026 · Status: freigegeben, M3 umgesetzt · intern `kind: "scale-guess"`, Raumfeld und Ansicht `scale`, Event `scale`, CSS-Wurzel `.sg`
+Stand: 23.12.2026 · Status: freigegeben, M4 umgesetzt · intern `kind: "scale-guess"`, Raumfeld und Ansicht `scale`, Event `scale`, CSS-Wurzel `.sg`
 
 Alle sehen dasselbe Referenzobjekt und skalieren am Handy verdeckt ein Zielobjekt daneben. Der Fernseher legt erst zur
 Auflösung alle Tipps übereinander und lässt dann die echte Größe einrasten. 1–8 Personen, reines 2D.
@@ -666,6 +666,19 @@ Kein Browser-Skript, keine Simulations- oder Fuzz-Tests, keine E2E-Suite. Am End
 - `npm run typecheck`
 - `npm run build`
 - `node --test tests/scale.test.ts tests/catalog.test.ts tests/leave.test.ts tests/music.test.ts`
+
+*Umsetzungsstand M4 (23.12.2026):*
+- **Härtung:** Eine Tipprunde wartet immer auf verbundene Mitspieler. Vorher konnte sie ohne jemanden enden, der nach der
+  Schonfrist zurückkam, wenn vor dem nächsten Takt jemand einloggte. Nach Funkloch oder Pause sendet das Handy seinen Stand
+  noch einmal, falls der letzte Entwurf unterwegs verloren ging.
+- **Unverändert bestätigt:** Zuschauer-Ansicht, Pause ohne Fernseher oder Handys, `leave` und `dispose()`.
+- `deviation` und `deviationText` liegen jetzt in `src/shared/scale.ts`, damit der Node-Test sie laden kann.
+- `tests/scale.test.ts` (10 Tests) deckt die vier Punkte oben ab. `tests/catalog.test.ts` und `tests/leave.test.ts` waren schon
+  seit M1 angepasst, `tests/music.test.ts` hat keinen Eintrag für „Augenmaß“ und blieb unverändert.
+
+`npm run typecheck`, `npm run build` und die vier Testdateien (29 Tests) sind bestanden, die komplette Suite lief nicht.
+**Weiterhin nicht geprüft:** Aussehen und Layout auf TV und Handys, Animationen, Ton, ein Spielablauf im Browser und echte
+Handys. Offen bleibt auch das Nachschlagen der Maße, deren `source` „Allgemeinwissen“ nennt.
 
 ## 6. Risiken
 

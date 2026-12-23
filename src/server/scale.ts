@@ -165,9 +165,12 @@ export class ScaleGuess {
     this.enter("intro");
   }
 
-  // Beendet die Tipprunde, sobald niemand Erreichbares mehr fehlt.
+  // Beendet die Tipprunde, sobald niemand mehr fehlt, auf den noch gewartet wird: Wer online ist, zählt immer (auch
+  // nach dem Wiederverbinden vor dem nächsten Takt), ein getrenntes Handy nur während der Schonfrist.
   private closeGuess() {
-    const missing = this.players.some((p) => !this.locked.has(p.seat) && (this.away.get(p.seat) ?? 0) < graceMs);
+    const missing = this.players.some(
+      (p) => !this.locked.has(p.seat) && (this.online(p.seat) || (this.away.get(p.seat) ?? 0) < graceMs),
+    );
     if (missing) return false;
     this.startReveal();
     return true;

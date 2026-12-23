@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { box, type ScaleAward, type ScaleView } from "../../shared/scale.ts";
+import { box, deviation, deviationText, type ScaleAward, type ScaleView } from "../../shared/scale.ts";
 import { objectOf, type ScaleId } from "../../shared/scaleCatalog.ts";
 import { colors } from "../duel/Booths.tsx";
 import { frame } from "./art/draw.ts";
@@ -40,12 +40,7 @@ export function lengthText(mm: number, approx: boolean) {
   return approx ? "≈ " + text : text;
 }
 
-// Abweichung immer in Prozent des wahren Maßes, nie als Faktor.
-export const deviation = (tip: number, ratio: number) => Math.round(Math.abs(tip / ratio - 1) * 100);
-export function deviationText(tip: number, ratio: number) {
-  const percent = deviation(tip, ratio);
-  return percent ? number(percent, 0) + " % zu " + (tip > ratio ? "groß" : "klein") : "0 % · Punktlandung!";
-}
+export { deviation, deviationText };
 
 export const ratioText = (ratio: number) => number(ratio, ratio < 1 ? 2 : ratio < 10 ? 1 : 0) + "-mal so groß";
 

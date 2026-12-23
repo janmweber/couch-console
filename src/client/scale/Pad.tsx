@@ -119,10 +119,11 @@ function Guess({
     pending.current = setTimeout(flush, draftMs);
   }, [flush]);
   useEffect(() => () => clearTimeout(pending.current), []);
-  // Wer beim Ablauf noch zieht, gibt den Stand genau dieses Moments ab. Nach Funkloch oder Pause geht der letzte
-  // ungesendete Entwurf nach.
+  // Wer beim Ablauf noch zieht, gibt den Stand genau dieses Moments ab. Nach Funkloch oder Pause geht der Stand
+  // noch einmal raus: Was kurz vor dem Abriss gesendet wurde, kam vielleicht nie an.
   useEffect(() => {
     if (enabled) flush();
+    else if (moved) dirty.current = true;
   }, [over, enabled, flush]);
 
   const lock = () => {

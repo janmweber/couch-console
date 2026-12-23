@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk ist solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch und Spukvilla wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk und Augenmaß sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Augenmaß, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch und Spukvilla wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -240,6 +240,22 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt
 19. **Ton am Fernseher** (Web Audio, ohne Dateien): Wind, Dielenknarren, Donner nach dem Blitz, Lampenklicken, Brutzeln im Licht, Kichern beim Schreck, Schock-Akkord, Hilferuf, Revive-Klang, Batterie und ein Herzschlag, der mit Ohnmächtigen und Restzeit schneller wird. Die Stummschaltung steht im Einstellungsmenü; bis zur ersten Berührung zeigt der Fernseher „Zum Aktivieren des Tons tippen“. Der Ton pausiert, wenn der Tab im Hintergrund liegt.
 
 Die Position des Geists bleibt geheim. Fernseher, Jäger und Zuschauer erhalten eigene Projektionen; die öffentliche enthält den Geist nur in Takten, in denen ein Kegel ihn trifft oder ein Blitz leuchtet. Alle Ansichten gehen im festen 50-ms-Takt raus, Eingaben lösen keinen zusätzlichen Frame aus. Der Näherungswert steht ausschließlich in der eigenen Jäger-Ansicht (nie am Fernseher, beim Geist oder bei Zuschauern); Sprint-Spuren und der Schreck sind öffentliche Ereignisse, die nur Daten enthalten, die der Fernseher ohnehin zeigt.
+
+## Augenmaß
+
+Größen schätzen per Regler für eine bis acht Personen, komplett in 2D. Spec: [docs/scale-guess-spec.md](docs/scale-guess-spec.md).
+
+1. Am Laptop **Augenmaß** wählen, die Rundenzahl festlegen (5, 8 oder 12, Standard 8), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Der Fernseher zeigt ein Vergleichsobjekt und ein Zielobjekt, zunächst gleich groß. Am Handy zieht jeder verdeckt das Ziel so groß, wie es neben dem Vergleichsobjekt wirklich wäre. `−` und `+` stellen fein nach.
+3. Nach höchstens 20 Sekunden ist Schluss. **Einloggen** ist endgültig, danach verschwindet die Bühne vom Handy. Ohne Einloggen zählt der letzte Stand, wer den Regler nie bewegt hat, gibt keinen Tipp ab.
+4. Der Fernseher deckt die Tipps auf und lässt dann die echte Größe mit Maßlinien einrasten. Die Handys zeigen ihr Ergebnis erst danach.
+
+- **Wertung:** bis 1000 Punkte, je nachdem, um welchen Faktor der Tipp daneben liegt (10 % zu groß: 969, doppelt oder halb so groß: 186). Ab zwei Tipps bekommt der knappste 100 dazu. „Punktlandung!“ (unter 3 % daneben) ist ein Abzeichen ohne Extrapunkte.
+- **Rundentypen:** Klassik, Kette (das letzte Ziel wird Vergleichsobjekt) und zum Schluss der Zoom-Schock mit extremen Verhältnissen und doppelten Punkten.
+- **Endstand:** Rangliste und die Auszeichnungen „Laser-Auge“, „Größenwahnsinnig“ und „Minimalist“, solo mit mittlerer Abweichung. Die Revanche meidet die zuletzt gezeigten Objekte.
+- **Ausfälle:** Auf ein getrenntes Handy wartet die Runde 3 Sekunden, sein letzter Stand zählt trotzdem. Wer neu verbindet, landet in der aktuellen Phase. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie mit Restzeit.
+- **Geheimhaltung:** Die Maße liegen nur am Server. Vor der Auflösung enthält keine Ansicht eine Größe, das Verhältnis oder fremde Tipps.
+- **Ton (nur Fernseher):** Ticken in den letzten fünf Sekunden, Plopp beim Einloggen, Maßband-Surren, Einrasten und Fanfare.
 
 ## Einstellungsmenü (in jedem Spiel)
 
@@ -660,3 +676,12 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Mit Chrome headless (SwiftShader) gegen den laufenden Server durchgespielt (`node scripts/mansion-browser.mjs`, Szenario 1 aus Meilenstein 2 und neues Szenario 3): Setup mit Kartenwahl „Spiegel-Bibliothek“, Rotation und 2:30; Spiegelgleiten per Stick auf den Spiegel zu (Geist steht danach hinter dem Spiegel, Abklingzeit am Geist-Handy, öffentliches Ereignis `spiegel` ohne Position); FLACKERN (Fernseher zeigt Flackern, das Jäger-Handy „Licht gestört!“, Ende nach 1,5 Sekunden); Runde abbrechen, Vorschau „nächster Geist“, **Nächste Runde** mit neuem Geist; danach höchstens ein lebendiger WebGL-Kontext und ein Canvas, **Serie beenden** und Rückkehr zur Spielauswahl mit null Kontexten und null Canvas. Rund 3 300 Fernseher-Frames der Bibliothek-Serie ohne geheime Felder (`proximity`, `canScare`, `nextFlash`, `mirrorCool`, `flickerCool`, `scareCool`, `corners`) und keine Konsolenfehler. Die Wartezeiten sind großzügig, weil Software-WebGL die Seiten stark ausbremst (Fernseher während der Jagd klein gerendert). Mit `ONLY_M3=1` läuft nur das neue Szenario.
 - Das Wandfarbenthema der Bibliothek (Dielen, Wände) wurde nach den ersten Screenshots aufgehellt, damit sie aus 3 m lesbar ist.
 - Nicht geprüft: der tatsächliche Klang, Vibration und Touch auf echten Geräten sowie iOS-Safari, die Bildrate mit Grafikbeschleunigung (Staub, Spuren und Wackeln wurden nur unter Software-Rendering gesehen) und der Test mit einem Host und drei echten Handys im WLAN. Die Balance mit menschlichen Spielern ist offen.
+
+### Augenmaß (Meilenstein 4)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test tests/scale.test.ts tests/catalog.test.ts tests/leave.test.ts tests/music.test.ts`: 29 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/scale.test.ts` (10 Tests) prüft Skala, Fenster und Wertung, den Katalog (76 Objekte, Client und Server deckungsgleich, keine Server-Importe im Browser-Code), den Planer für 5, 8 und 12 Runden, die Schlüssel-Whitelist aller Ansichten vor der Auflösung sowie Ablauf, Solo, Auszeichnungen, Trennen und Neuverbinden, Pause und `dispose()`.
+- Nicht geprüft: Aussehen und Layout auf Fernseher und Handys, Animationen, Ton, ein Spielablauf im Browser und echte Handys.
