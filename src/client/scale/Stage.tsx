@@ -34,7 +34,17 @@ export const Artwork = memo(function Artwork({ id }: { id: ScaleId }) {
 
 // Tipp einer Person in ihrer Farbe. Sobald das Original steht, bleibt nur die Kontur: Mehrere getönte Flächen
 // übereinander würden es verdecken.
-export const Silhouette = memo(function Silhouette({ id, color, filled }: { id: ScaleId; color: string; filled: boolean }) {
+export const Silhouette = memo(function Silhouette({
+  id,
+  color,
+  filled,
+  focus,
+}: {
+  id: ScaleId;
+  color: string;
+  filled: boolean;
+  focus?: boolean;
+}) {
   const clip = useId();
   const art = useArt();
   if (!art) return null;
@@ -45,7 +55,7 @@ export const Silhouette = memo(function Silhouette({ id, color, filled }: { id: 
         <path d={silhouette} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
-        <path d={silhouette} fill={color} fillOpacity={filled ? 0.16 : 0} />
+        <path d={silhouette} fill={color} fillOpacity={filled ? (focus ? 0.4 : 0.16) : 0} />
         <path d={silhouette} fill="none" stroke={tones.ink} strokeWidth={10} vectorEffect="non-scaling-stroke" />
         <path d={silhouette} fill="none" stroke={color} strokeWidth={7} vectorEffect="non-scaling-stroke" />
       </g>

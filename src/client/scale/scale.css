@@ -139,13 +139,14 @@
 }
 .sg-setup,
 .sg-finale {
+  /* Unten links liegt das Zahnrad, deshalb nie schmaler als 72 px Rand. */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: calc(24 * var(--u));
   min-height: 0;
-  padding: calc(24 * var(--u)) calc(84 * var(--u));
+  padding: calc(24 * var(--u)) max(72px, calc(84 * var(--u)));
   text-align: center;
 }
 .sg-setup h1 {
@@ -194,8 +195,20 @@
 .sg-top .sg-clock {
   font-size: calc(64 * var(--u));
 }
-.sg-pair {
+.sg-table {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(8 * var(--u));
+  min-height: 0;
+}
+.sg-ask {
+  text-align: center;
+  font-size: calc(32 * var(--u));
+  font-weight: 750;
+}
+.sg-pair {
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: calc(30 * var(--u));
@@ -221,8 +234,32 @@
   font-size: calc(38 * var(--u));
   line-height: 1.15;
 }
-.sg-card[data-wander] {
-  animation: sg-wander 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+/* Auftritte zur Runde. Kette: Das alte Ziel wandert nach links, erst dann erscheint das neue. */
+.sg-card[data-enter="rise"] {
+  animation: sg-rise 0.4s ease-out both;
+}
+.sg-card[data-enter="wander"] {
+  position: relative;
+  z-index: 1;
+  animation: sg-wander 1s cubic-bezier(0.6, 0, 0.2, 1) 0.25s both;
+}
+.sg-card[data-enter="follow"] {
+  animation: sg-rise 0.5s ease-out 1.15s both;
+}
+.sg-card[data-enter="zoom-small"] .sg-portrait {
+  animation: sg-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 1.6s both;
+}
+.sg-card[data-enter="zoom-big"] .sg-portrait {
+  animation: sg-shrink 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 1.6s both;
+}
+.sg-top .sg-kind {
+  animation: sg-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes sg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(calc(24 * var(--u)));
+  }
 }
 @keyframes sg-wander {
   from {
@@ -230,27 +267,72 @@
     border-color: var(--truth);
   }
 }
+@keyframes sg-grow {
+  from {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+}
+@keyframes sg-shrink {
+  from {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes sg-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+/* Ankündigung des Zoom-Schocks: schlägt ein, steht kurz und gibt die Karten vor Ablauf der 2,5 s wieder frei. */
 .sg-shock {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  padding: calc(14 * var(--u)) calc(44 * var(--u));
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: #f4f1e8d9;
+  pointer-events: none;
+  animation: sg-announce 2s ease-in both;
+}
+.sg-shock div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(18 * var(--u)) calc(56 * var(--u));
   background: var(--truth);
   color: var(--sheet);
   border: calc(5 * var(--u)) solid var(--tint);
   border-radius: 14px;
-  font-size: calc(76 * var(--u));
+  transform: rotate(-5deg);
+  animation: sg-slam 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.sg-shock strong {
+  font-size: calc(96 * var(--u));
   font-weight: 900;
   white-space: nowrap;
   text-transform: uppercase;
-  transform: translate(-50%, -50%) rotate(-5deg);
-  animation: sg-slam 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.sg-shock span {
+  font-size: calc(40 * var(--u));
+  font-weight: 800;
+}
+@keyframes sg-announce {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes sg-slam {
   from {
-    opacity: 0;
-    transform: translate(-50%, -50%) rotate(-5deg) scale(2.6);
+    transform: rotate(-5deg) scale(2.6);
   }
 }
 .sg-role {
@@ -275,9 +357,11 @@
 .sg-play .sg-seats {
   flex-wrap: nowrap;
   min-height: calc(58 * var(--u));
+  padding-top: calc(14 * var(--u)); /* Platz für den Zugewinn über den Schildern */
   margin-left: max(48px, calc(44 * var(--u)));
 }
 .sg-seats li {
+  position: relative;
   display: flex;
   align-items: center;
   gap: calc(7 * var(--u));
@@ -293,6 +377,22 @@
 .sg-seats .avatar {
   width: calc(34 * var(--u));
   height: calc(34 * var(--u));
+}
+.sg-seats strong {
+  font-variant-numeric: tabular-nums;
+}
+.sg-gain {
+  position: absolute;
+  right: calc(-4 * var(--u));
+  bottom: calc(100% - 10 * var(--u));
+  padding: 0 calc(8 * var(--u));
+  background: var(--tint);
+  color: var(--sheet);
+  border-radius: 999px;
+  font-size: calc(22 * var(--u));
+  font-weight: 850;
+  white-space: nowrap;
+  animation: sg-pop 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 .sg-seats li[data-off] {
   opacity: 0.55;
@@ -316,6 +416,7 @@
   width: 100%;
   height: 100%;
   min-height: 0;
+  animation: sg-fade 0.35s ease-out both;
 }
 .sg-ground {
   stroke: var(--tint);
@@ -326,10 +427,23 @@
   stroke: var(--soft);
   stroke-width: 2;
 }
-.sg-measure {
+.sg-measure,
+.sg-measure-halo {
   fill: none;
   stroke: var(--truth);
   stroke-width: 5;
+}
+.sg-measure-halo {
+  stroke: var(--sheet);
+  stroke-width: 11;
+  stroke-linecap: square;
+}
+.sg-burst circle,
+.sg-burst path {
+  fill: none;
+  stroke: var(--truth);
+  stroke-width: 7;
+  stroke-linecap: round;
 }
 .sg-tag {
   fill: var(--sheet);
@@ -352,10 +466,15 @@
 .sg-tag-value {
   font-weight: 850;
 }
-.sg-tag-stamp {
+.sg-tag-stamp rect {
+  fill: var(--sheet);
+  stroke: var(--truth);
+  stroke-width: 3;
+}
+.sg-tag-stamp text {
   fill: var(--truth);
-  font-size: 16px;
-  font-weight: 850;
+  font-size: 22px;
+  font-weight: 900;
 }
 .sg-facts {
   display: grid;
@@ -378,23 +497,39 @@
   line-height: 1.1;
 }
 .sg-ratio {
-  font-size: calc(32 * var(--u));
+  font-size: calc(40 * var(--u));
+}
+.sg-fact strong[data-in],
+.sg-ratio[data-in] {
+  animation: sg-pop 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
-/* Endstand */
+/* Endstand: Rangliste (im Solo die Abweichung) links, Auszeichnungen als Museumsschilder rechts. */
+.sg-finale {
+  gap: calc(16 * var(--u));
+}
+.sg-honors {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(32 * var(--u));
+  max-width: 100%;
+  min-height: 0;
+}
 .sg-finale h1 {
   font-size: calc(54 * var(--u));
 }
 .sg-ranks {
   display: grid;
   gap: calc(6 * var(--u));
-  width: calc(720 * var(--u));
+  width: calc(560 * var(--u));
 }
 .sg-ranks li {
   display: flex;
   align-items: center;
   gap: calc(14 * var(--u));
   padding: calc(4 * var(--u)) calc(18 * var(--u));
+  animation: sg-rise 0.4s ease-out both;
   background: var(--sheet);
   border: calc(2 * var(--u)) solid var(--tint);
   border-left: calc(14 * var(--u)) solid var(--hue);
@@ -403,8 +538,8 @@
   font-weight: 700;
 }
 .sg-ranks .avatar {
-  width: calc(38 * var(--u));
-  height: calc(38 * var(--u));
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
 }
 .sg-ranks strong {
   margin-left: auto;
@@ -412,6 +547,80 @@
 }
 .sg-ranks li[data-first] {
   background: #ffe39a;
+}
+.sg-average {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(440 * var(--u));
+  padding: calc(20 * var(--u));
+  background: var(--sheet);
+  border: calc(2 * var(--u)) solid var(--tint);
+  border-bottom: calc(12 * var(--u)) solid var(--hue);
+  border-radius: 12px;
+  font-weight: 750;
+  animation: sg-rise 0.4s ease-out both;
+}
+.sg-average .avatar {
+  width: calc(72 * var(--u));
+  height: calc(72 * var(--u));
+}
+.sg-average strong {
+  font-size: calc(96 * var(--u));
+  line-height: 1.1;
+}
+.sg-plaques {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+  width: calc(520 * var(--u));
+}
+.sg-plaque {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: calc(14 * var(--u));
+  padding: calc(8 * var(--u)) calc(16 * var(--u));
+  background: var(--sheet);
+  border: 6px double var(--tint);
+  border-radius: 4px;
+  text-align: left;
+  animation: sg-rise 0.5s ease-out both;
+}
+.sg-plaque:nth-child(1) {
+  animation-delay: 0.4s;
+}
+.sg-plaque:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.sg-plaque:nth-child(3) {
+  animation-delay: 1.2s;
+}
+.sg-plaque > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.sg-plaque strong {
+  color: var(--truth);
+  font-size: calc(28 * var(--u));
+  letter-spacing: 0.02em;
+}
+.sg-plaque-name {
+  align-self: flex-start;
+  border-bottom: 5px solid var(--hue);
+  font-size: calc(28 * var(--u));
+  font-weight: 850;
+}
+.sg-tv .sg-plaque span:last-child {
+  font-size: calc(22 * var(--u));
+  font-weight: 650;
+}
+.sg-tv .sg-plaque .sg-portrait {
+  flex: none;
+  width: calc(78 * var(--u));
+  height: calc(78 * var(--u));
+  margin: 0;
 }
 
 /* ---------- Handy ---------- */
@@ -480,6 +689,12 @@
   font-size: 18px;
   line-height: 1.2;
 }
+.sg-names > * {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
 .sg-names strong {
   text-align: right;
   color: var(--truth);
@@ -545,40 +760,181 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
+  min-height: 0;
   text-align: center;
-  font-size: 19px;
+  font-size: clamp(15px, 2.4dvh, 19px);
+}
+.sg-part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
 }
 .sg-wait h1 {
-  font-size: 34px;
+  font-size: clamp(24px, 4.4dvh, 34px);
+}
+.sg-result {
+  animation: sg-rise 0.4s ease-out both;
 }
 .sg-stamp {
+  padding: 2px 14px;
+  border: 3px solid var(--truth);
+  border-radius: 6px;
   color: var(--truth);
   font-size: 24px;
+  transform: rotate(-4deg);
+  animation: sg-stamp 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) 0.3s both;
+}
+@keyframes sg-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(2.2);
+  }
 }
 .sg-big {
-  font-size: 44px;
+  font-size: clamp(30px, 6dvh, 44px);
   line-height: 1.1;
 }
-@media (orientation: landscape) and (max-height: 520px) {
-  .sg-guess {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 150px;
-    grid-template-rows: minmax(0, 1fr) auto;
-    column-gap: 16px;
+.sg-note {
+  color: var(--soft);
+  font-weight: 700;
+}
+.sg-pad .sg-plaque {
+  width: 100%;
+  max-width: 380px;
+  gap: 10px;
+  padding: 4px 10px;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.sg-pad .sg-plaque strong {
+  font-size: 18px;
+}
+.sg-pad .sg-plaque .sg-portrait {
+  width: 48px;
+  height: 48px;
+  margin: 0;
+}
+
+/* Zuschauer */
+.sg-duo {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+.sg-duo figure {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 170px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sg-duo .sg-portrait {
+  width: min(28vw, 13dvh);
+  height: min(28vw, 13dvh);
+  margin: 0;
+}
+.sg-duo strong {
+  color: var(--truth);
+}
+.sg-list {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  max-width: 380px;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.sg-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 8px;
+  background: var(--sheet);
+  border-left: 8px solid var(--hue);
+  border-radius: 6px;
+}
+.sg-list .sg-name {
+  flex: 1;
+  text-align: left;
+}
+/* style.css gibt jedem li eine Trennlinie und dehnt jedes strong darin. */
+.sg-list li {
+  border-bottom: 0;
+}
+.sg-list strong {
+  flex: none;
+}
+
+/* Schmale und niedrige Handys: kleinerer Griff, damit dem Regler genug Weg bleibt. */
+@media (max-width: 360px) {
+  .sg-control {
+    --knob: 56px;
+    gap: 6px;
   }
-  .sg-view {
-    grid-area: 1 / 1;
+  .sg-pad .sg-step {
+    width: 46px;
   }
   .sg-names {
-    grid-area: 2 / 1;
+    font-size: 16px;
+  }
+}
+@media (orientation: portrait) and (max-height: 620px) {
+  .sg-hand,
+  .sg-guess {
+    gap: 8px;
+  }
+  .sg-control {
+    --knob: 58px;
+  }
+  .sg-pad .sg-go {
+    min-height: 52px;
+  }
+  .sg-wait,
+  .sg-part {
+    gap: 8px;
+  }
+}
+
+/* Quer: links Kopfzeile, Bühne und Namen, rechts der senkrechte Regler über die volle Höhe und darunter „Einloggen“. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .sg-hand {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 150px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px 16px;
+  }
+  .sg-bar {
+    grid-area: 1 / 1;
+    max-width: 45vw;
+  }
+  .sg-hand > .sg-kind {
+    grid-area: 1 / 2;
+    align-self: center;
+    justify-self: start;
+  }
+  .sg-guess {
+    display: contents;
+  }
+  .sg-view {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+  .sg-names {
+    grid-area: 3 / 1 / 4 / 3;
     align-self: center;
   }
   /* Quer steht „+“ oben und „−“ unten, passend zur Richtung des Reglers. */
   .sg-control {
-    grid-area: 1 / 2;
+    grid-area: 1 / 3 / 3 / 4;
     flex-direction: column-reverse;
     justify-self: center;
-    height: 100%;
     min-height: 0;
   }
   .sg-pad .sg-step {
@@ -595,19 +951,70 @@
     left: 0;
   }
   .sg-pad .sg-go {
-    grid-area: 2 / 2;
+    grid-area: 3 / 3;
     min-height: 54px;
     padding: 0 8px;
     font-size: 20px;
   }
+  .sg-wait {
+    grid-area: 2 / 1 / 4 / 4;
+    flex-direction: row;
+    gap: 24px;
+    font-size: 15px;
+  }
+  .sg-wait .sg-part {
+    flex: 1;
+    gap: 6px;
+  }
+  .sg-wait h1 {
+    font-size: 26px;
+  }
+  .sg-big {
+    font-size: 32px;
+  }
+  .sg-duo .sg-portrait {
+    width: min(16vw, 24dvh);
+    height: min(16vw, 24dvh);
+  }
+}
+/* Sehr niedrig: „+“ und „−“ neben statt über und unter den Regler, sonst bliebe ihm kaum Weg. */
+@media (orientation: landscape) and (max-height: 360px) {
+  .sg-control {
+    --knob: 60px;
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: 1fr 1fr;
+    align-items: stretch;
+    height: 100%;
+  }
+  .sg-pad .sg-step {
+    width: 56px;
+    height: auto;
+    max-height: 72px;
+  }
+  .sg-pad .sg-step:first-child {
+    grid-area: 2 / 1;
+    align-self: start;
+    min-height: 56px;
+  }
+  .sg-pad .sg-step:last-child {
+    grid-area: 1 / 1;
+    align-self: end;
+    min-height: 56px;
+  }
+  .sg-slider {
+    grid-area: 1 / 2 / 3 / 3;
+    height: auto;
+  }
 }
 
+/* Bewegung reduzieren: gleiche Zeiten und Reihenfolge, aber nur Einblenden. */
 @media (prefers-reduced-motion: reduce) {
-  .sg-card[data-wander] {
-    animation-name: sg-fade;
+  .sg * {
+    animation-name: sg-fade !important;
   }
-  .sg-shock {
-    animation-name: sg-fade;
+  .sg .sg-shock {
+    animation-name: sg-announce !important;
   }
 }
 @keyframes sg-fade {

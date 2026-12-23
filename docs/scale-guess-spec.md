@@ -1,6 +1,6 @@
 # Spec: „Augenmaß“ – Größen schätzen per Slider
 
-Stand: 23.12.2026 · Status: freigegeben, M2 umgesetzt · intern `kind: "scale-guess"`, Raumfeld und Ansicht `scale`, Event `scale`, CSS-Wurzel `.sg`
+Stand: 23.12.2026 · Status: freigegeben, M3 umgesetzt · intern `kind: "scale-guess"`, Raumfeld und Ansicht `scale`, Event `scale`, CSS-Wurzel `.sg`
 
 Alle sehen dasselbe Referenzobjekt und skalieren am Handy verdeckt ein Zielobjekt daneben. Der Fernseher legt erst zur
 Auflösung alle Tipps übereinander und lässt dann die echte Größe einrasten. 1–8 Personen, reines 2D.
@@ -224,6 +224,7 @@ export type ScaleView = {
   seats: { seat: number; name: string; character: number; online: boolean; points: number; locked: boolean }[];
   reveal?: ScaleReveal;
   awards?: ScaleAward[];                               // nur finished
+  average?: number;                                    // nur finished im Solo: mittlere Abweichung in Prozent
   winners?: number[];                                  // nur finished
   me?: ScaleMe;                                        // nur Handy
 };
@@ -634,6 +635,21 @@ Ergänzende Dateien: `src/client/scale/art/load.ts`.
 **M3 – Politur.** Feinschliff an Aufdeckung und Kamera, Maßband- und Stempel-Effekt, Auszeichnungen, Solo-Auswertung, Hoch- und Querformat,
 „Bewegung reduzieren“, Zuschaueransicht.
 *Fertig, wenn* alle Ansichten aus 4.2 und 4.3 umgesetzt sind. *Prüfung: nur `npm run typecheck`.*
+
+*Umsetzungsstand M3 (23.12.2026):*
+- **Endstand:** Auszeichnungen (1.6) als Museumsschilder mit Objektbild, links Rangliste, im Solo die mittlere Abweichung; das
+  Laser-Auge heißt dort „Bester Tipp“. Handys zeigen Platz und eigene Auszeichnungen.
+- **Auflösung:** neuester Tipp hervorgehoben, Maßband wird ausgezogen und rastet ein, Maße erscheinen mit dem Band,
+  Stempel und Strahlenkranz bei Punktlandung, Punkte zählen hoch und der Zugewinn steht über jedem Schild.
+- **Übergänge:** Kette (altes Ziel wandert, dann erscheint das neue), Zoom-Schock als Vollbild-Ankündigung, Frage unter den
+  Karten als „Wie groß wäre „Ziel“ neben „Referenz“?“ (so braucht der Katalog keine Artikel).
+- **Handy:** eigene Zuschaueransicht mit Objekten, Einlogg-Status und nach dem Einrasten Maßen und Rangliste; kleinere Griffe
+  auf schmalen Geräten, quer über die volle Höhe. Unter 360 px Höhe stehen „+“ und „−“ abweichend von 4.3 neben dem Regler.
+- **Bewegung reduzieren:** nur Einblenden, keine Kamerafahrt, kein Strahlenkranz, Punkte springen.
+
+`npm run typecheck` ist fehlerfrei. **Nicht geprüft:** Aussehen, Layout auf TV und Handys, Animationen und ein Spielablauf –
+alle Maße sind nur gerechnet. Tests, Build und Browser folgen in M4.
+Ergänzende Datei: `src/client/scale/Plaque.tsx`.
 
 **M4 – Ausfälle und Test.** Alle Fälle aus 1.8, README und eine kompakte Datei `tests/scale.test.ts`:
 

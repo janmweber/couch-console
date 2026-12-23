@@ -24,7 +24,7 @@ import {
 } from "../shared/scale.ts";
 import type { ScaleId } from "../shared/scaleCatalog.ts";
 import { makeWindow, planGame, ratioOf } from "./scalePairs.ts";
-import { projectMe, projectPublic, projectReveal } from "./scaleView.ts";
+import { projectFinale, projectMe, projectPublic, projectReveal } from "./scaleView.ts";
 import { cryptoRng, type Rng } from "./tavern/rng.ts";
 
 export type Person = { seat: number; name: string; character: number };
@@ -38,7 +38,10 @@ export type Secret = {
   start: number;
   drafts: Map<number, number>; // Platz → Reglerstellung
   tips: ScaleTip[];
+  history: PastTip[]; // alle gewerteten Tipps für die Auszeichnungen, nach Runde und Platz
 };
+
+export type PastTip = { seat: number; round: number; target: ScaleId; factor: number; ratio: number };
 
 // Was eine Revanche übernimmt.
 export type ScaleCarry = { rounds: ScaleRounds; recent: ScaleId[] };
@@ -135,6 +138,7 @@ export class ScaleGuess {
       start: 0,
       drafts: new Map(),
       tips: [],
+      history: [],
     };
     this.timer = setInterval(() => this.tick(), tickMs);
     this.timer.unref();
@@ -186,6 +190,8 @@ export class ScaleGuess {
         bullseye: t.error < bullseyeError,
       }))
       .sort((a, b) => b.error - a.error || a.seat - b.seat);
+    for (const { seat, factor } of [...tips].sort((a, b) => a.seat - b.seat))
+      secret.history.push({ seat, round: this.round, target: this.pair!.target, factor, ratio: secret.ratio });
     this.beat = { elapsed: 0, ...revealTiming(tips.length) };
     this.enter("reveal");
   }
@@ -235,6 +241,7 @@ export class ScaleGuess {
     // Fernseher ab Beginn der Auflösung, Handys erst nach dem Einrasten.
     if (secret && this.pair && this.phase === "reveal" && (seat === 0 || this.settled))
       view.reveal = projectReveal(this.pair, secret);
+    if (secret && this.phase === "finished") Object.assign(view, projectFinale(secret.history, this.players.length === 1));
     if (seat) view.me = projectMe(this, seat, secret);
     return view;
   }

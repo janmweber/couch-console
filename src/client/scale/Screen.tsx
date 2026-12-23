@@ -2,9 +2,10 @@ import type { CSSProperties } from "react";
 import { roundOptions, type ScaleAction, type ScaleView } from "../../shared/scale.ts";
 import { objectOf, type ScaleId } from "../../shared/scaleCatalog.ts";
 import { Avatar } from "../Character.tsx";
+import { Plaque } from "./Plaque.tsx";
 import { Reveal } from "./Reveal.tsx";
 import { Portrait } from "./Stage.tsx";
-import { kindLabel, nameOf, placeOf, ranking, seatColor, title, useClock } from "./util.ts";
+import { kindLabel, nameOf, placeOf, ranking, seatColor, title, useClock, useCountUp } from "./util.ts";
 
 const hue = (seat: number) => ({ "--hue": seatColor(seat) }) as CSSProperties;
 
@@ -73,17 +74,18 @@ export function ScaleScreen({
 }) {
   const clock = useClock(game);
   if (game.phase === "finished") return <Finale game={game} online={online} rematch={rematch} lobby={lobby} />;
-  const { pair, reveal, kind } = game;
+  const { pair, reveal, kind, round } = game;
   const banner = kindLabel(game);
   const chained = kind === "chain";
+  const zoom = kind === "zoom";
   return (
     <div className="sg-play">
       <div className="sg-top">
         <span>
-          Runde {game.round} / {game.rounds}
+          Runde {round} / {game.rounds}
         </span>
         {banner && (
-          <span className="sg-kind" data-kind={kind} role="status">
+          <span key={round} className="sg-kind" data-kind={kind} role="status">
             {banner}
           </span>
         )}
@@ -97,16 +99,25 @@ export function ScaleScreen({
         (game.phase === "reveal" && reveal ? (
           <Reveal game={game} pair={pair} reveal={reveal} />
         ) : (
-          <div className="sg-pair">
-            <Card
-              id={pair.ref}
-              role={chained ? "Aus der letzten Runde" : "Zum Vergleich"}
-              wander={chained && game.phase === "intro"}
-            />
-            <Card id={pair.target} role="Wie groß daneben?" sought />
-            {kind === "zoom" && game.phase === "intro" && (
+          // Die Auftritte hängen nur am Rundentyp, damit beim Wechsel zu `guess` nichts noch einmal losläuft.
+          <div key={round} className="sg-table">
+            <div className="sg-pair">
+              <Card
+                id={pair.ref}
+                role={chained ? "Aus der letzten Runde" : "Zum Vergleich"}
+                enter={chained ? "wander" : zoom ? "zoom-small" : "rise"}
+              />
+              <Card id={pair.target} role="Wie groß daneben?" sought enter={chained ? "follow" : zoom ? "zoom-big" : "rise"} />
+            </div>
+            <p className="sg-ask">
+              Wie groß wäre „{objectOf(pair.target).name}“ neben „{objectOf(pair.ref).name}“?
+            </p>
+            {zoom && game.phase === "intro" && (
               <div className="sg-shock" aria-hidden="true">
-                Zoom-Schock!
+                <div>
+                  <strong>Zoom-Schock!</strong>
+                  <span>Doppelte Punkte</span>
+                </div>
               </div>
             )}
           </div>
@@ -121,11 +132,10 @@ export function ScaleScreen({
   );
 }
 
-// `wander`: In der Kette rutscht das alte Ziel von rechts auf den Platz der Referenz.
-function Card({ id, role, sought, wander }: { id: ScaleId; role: string; sought?: boolean; wander?: boolean }) {
+function Card({ id, role, sought, enter }: { id: ScaleId; role: string; sought?: boolean; enter: string }) {
   const { name } = objectOf(id);
   return (
-    <div className="sg-card" data-sought={sought} data-wander={wander || undefined}>
+    <div className="sg-card" data-sought={sought} data-enter={enter}>
       <span className="sg-role">{role}</span>
       <Portrait id={id} />
       <strong>{name}</strong>
@@ -135,22 +145,34 @@ function Card({ id, role, sought, wander }: { id: ScaleId; role: string; sought?
 
 // Spielerleiste. Links unten bleibt Platz für das Zahnrad des Einstellungsmenüs.
 function Seats({ game }: { game: ScaleView }) {
-  const setup = game.phase === "setup";
   return (
     <ul className="sg-seats">
       {game.seats.map((s) => (
-        <li
-          key={s.seat}
-          style={hue(s.seat)}
-          data-off={!s.online || undefined}
-          data-locked={(game.phase === "guess" && s.locked) || undefined}
-        >
-          <Avatar id={s.character} />
-          <span className="sg-name">{s.name}</span>
-          <strong>{!s.online ? "offline" : setup ? "dabei" : game.phase === "guess" ? (s.locked ? "✓" : "…") : s.points}</strong>
-        </li>
+        <Seat key={s.seat} game={game} seat={s} />
       ))}
     </ul>
+  );
+}
+
+function Seat({ game, seat }: { game: ScaleView; seat: ScaleView["seats"][number] }) {
+  const { phase, beat, reveal } = game;
+  const points = useCountUp(seat.points);
+  // Zugewinn erst, wenn der Server die Punkte gebucht hat.
+  const gain =
+    beat && beat.elapsed >= beat.snapAt ? reveal?.tips.find((t) => t.seat === seat.seat)?.points : undefined;
+  return (
+    <li
+      style={hue(seat.seat)}
+      data-off={!seat.online || undefined}
+      data-locked={(phase === "guess" && seat.locked) || undefined}
+    >
+      <Avatar id={seat.character} />
+      <span className="sg-name">{seat.name}</span>
+      <strong>
+        {!seat.online ? "offline" : phase === "setup" ? "dabei" : phase === "guess" ? (seat.locked ? "✓" : "…") : points}
+      </strong>
+      {gain !== undefined && <span className="sg-gain">+{gain}</span>}
+    </li>
   );
 }
 
@@ -166,6 +188,7 @@ function Finale({
   lobby: () => void;
 }) {
   const winners = game.winners ?? [];
+  const awards = game.awards ?? [];
   const solo = game.seats.length === 1;
   const names = winners.map((seat) => nameOf(game, seat));
   return (
@@ -176,16 +199,34 @@ function Finale({
           ? `${names[0]}: ${game.seats[0].points} Punkte`
           : `${new Intl.ListFormat("de").format(names)} ${names.length > 1 ? "haben" : "hat"} das beste Augenmaß`}
       </h1>
-      <ol className="sg-ranks">
-        {ranking(game).map((s) => (
-          <li key={s.seat} style={hue(s.seat)} data-first={winners.includes(s.seat) || undefined}>
-            <span className="sg-place">{placeOf(game, s.points)}.</span>
-            <Avatar id={s.character} />
-            <span className="sg-name">{s.name}</span>
-            <strong>{s.points}</strong>
-          </li>
-        ))}
-      </ol>
+      <div className="sg-honors">
+        {solo ? (
+          <div className="sg-average" style={hue(game.seats[0].seat)}>
+            <Avatar id={game.seats[0].character} />
+            <span>Mittlere Abweichung</span>
+            <strong>{game.average === undefined ? "–" : game.average.toLocaleString("de-DE") + " %"}</strong>
+            {game.average === undefined && <span>Kein Tipp abgegeben</span>}
+          </div>
+        ) : (
+          <ol className="sg-ranks">
+            {ranking(game).map((s) => (
+              <li key={s.seat} style={hue(s.seat)} data-first={winners.includes(s.seat) || undefined}>
+                <span className="sg-place">{placeOf(game, s.points)}.</span>
+                <Avatar id={s.character} />
+                <span className="sg-name">{s.name}</span>
+                <strong>{s.points}</strong>
+              </li>
+            ))}
+          </ol>
+        )}
+        {awards.length > 0 && (
+          <ul className="sg-plaques" aria-label="Auszeichnungen">
+            {awards.map((award) => (
+              <Plaque key={award.kind} game={game} award={award} named />
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="sg-actions">
         <button className="sg-quiet" disabled={!online} onClick={lobby}>
           Zur Spielauswahl

@@ -3,8 +3,9 @@ import type { Player } from "../../shared/protocol.ts";
 import { factor, type ScaleAction, type ScalePair, type ScaleView, type ScaleWindow } from "../../shared/scale.ts";
 import { objectOf } from "../../shared/scaleCatalog.ts";
 import { Avatar } from "../Character.tsx";
-import { PadStage } from "./Stage.tsx";
-import { deviation, deviationText, kindLabel, lengthText, placeOf, seatColor, title, useClock } from "./util.ts";
+import { Plaque } from "./Plaque.tsx";
+import { PadStage, Portrait } from "./Stage.tsx";
+import { deviation, deviationText, kindLabel, lengthText, placeOf, ranking, seatColor, title, useClock } from "./util.ts";
 
 const nudge = 0.005;
 const holdMs = 400; // ab dann wiederholt ein gehaltener Knopf
@@ -54,8 +55,10 @@ export function ScalePad({
           enabled={online && !game.paused}
           send={send}
         />
+      ) : spectator && phase !== "setup" ? (
+        <Watch game={game} />
       ) : (
-        <Wait game={game} player={player} spectator={spectator} />
+        <Wait game={game} player={player} />
       )}
       {game.paused && (
         <div className="sg-pause" role="status">
@@ -287,26 +290,41 @@ function Slider({
 }
 
 // Alles außer dem Tippen selbst. Nach dem Einloggen bleibt die Bühne weg, damit niemand abguckt.
-function Wait({ game, player, spectator }: { game: ScaleView; player: Player; spectator: boolean }) {
+// Zwei Blöcke je Ansicht: hochkant untereinander, quer nebeneinander.
+function Wait({ game, player }: { game: ScaleView; player: Player }) {
   const { phase, pair, reveal } = game;
   const names = pair && `${objectOf(pair.ref).name} und ${objectOf(pair.target).name}`;
   const seat = game.seats.find((s) => s.seat === player.seat);
-  const next = spectator && <p>Du bist bei der nächsten Partie dabei.</p>;
+  const solo = game.seats.length === 1;
   if (phase === "setup")
     return (
       <div className="sg-wait" role="status">
-        <h1>{title}</h1>
-        <p>Zieh das zweite Objekt so groß, wie es neben dem ersten wirklich wäre.</p>
-        <p>Gleich geht es am Fernseher los.</p>
+        <div className="sg-part">
+          <h1>{title}</h1>
+          <p>Zieh das zweite Objekt so groß, wie es neben dem ersten wirklich wäre.</p>
+          <p>Gleich geht es am Fernseher los.</p>
+        </div>
       </div>
     );
   if (phase === "finished") {
-    const solo = game.seats.length === 1;
+    const own = (game.awards ?? []).filter((a) => a.seat === player.seat);
     return (
       <div className="sg-wait" role="status">
-        <h1>{!seat ? "Die Partie ist vorbei" : solo ? "Geschafft!" : `Platz ${placeOf(game, seat.points)}`}</h1>
-        {seat && <strong className="sg-big">{seat.points} Punkte</strong>}
-        {next || <p>Die Revanche startet am Fernseher.</p>}
+        <div className="sg-part">
+          <h1>{!seat ? "Die Partie ist vorbei" : solo ? "Geschafft!" : `Platz ${placeOf(game, seat.points)}`}</h1>
+          {seat && <strong className="sg-big">{seat.points} Punkte</strong>}
+          {solo && game.average !== undefined && (
+            <p>Mittlere Abweichung: {game.average.toLocaleString("de-DE")} %</p>
+          )}
+          <p>Die Revanche startet am Fernseher.</p>
+        </div>
+        {own.length > 0 && (
+          <ul className="sg-part" aria-label="Deine Auszeichnungen">
+            {own.map((award) => (
+              <Plaque key={award.kind} game={game} award={award} />
+            ))}
+          </ul>
+        )}
       </div>
     );
   }
@@ -314,9 +332,10 @@ function Wait({ game, player, spectator }: { game: ScaleView; player: Player; sp
     const waiting = game.seats.filter((s) => s.online && !s.locked).length;
     return (
       <div className="sg-wait" role="status">
-        <h1>{spectator ? names : "Eingeloggt"}</h1>
-        <p>{waiting ? `Warte auf ${waiting === 1 ? "eine Person" : waiting + " Personen"}` : "Gleich kommt die Auflösung."}</p>
-        {next}
+        <div className="sg-part">
+          <h1>Eingeloggt</h1>
+          <p>{waiting ? `Warte auf ${waiting === 1 ? "eine Person" : waiting + " Personen"}` : "Gleich kommt die Auflösung."}</p>
+        </div>
       </div>
     );
   }
@@ -324,33 +343,86 @@ function Wait({ game, player, spectator }: { game: ScaleView; player: Player; sp
     const tip = reveal.tips.find((t) => t.seat === player.seat);
     return (
       <div className="sg-wait" role="status">
-        {!spectator && (
-          <>
-            <h1>{tip ? deviationText(tip.factor, reveal.ratio) : "Kein Tipp"}</h1>
-            {tip?.bullseye && deviation(tip.factor, reveal.ratio) > 0 && <strong className="sg-stamp">Punktlandung!</strong>}
-            <strong className="sg-big">+{tip?.points ?? 0}</strong>
-            {tip?.bonus && <p>Knappster Tipp der Runde, 100 Punkte sind schon dabei.</p>}
-          </>
-        )}
-        <p>
-          {objectOf(pair.ref).name}: {lengthText(reveal.refMm, reveal.refApprox)}
-          <br />
-          {objectOf(pair.target).name}: {lengthText(reveal.targetMm, reveal.targetApprox)}
-        </p>
-        {seat && game.seats.length > 1 && (
+        <div className="sg-part sg-result">
+          <h1>{tip ? deviationText(tip.factor, reveal.ratio) : "Kein Tipp"}</h1>
+          {tip?.bullseye && deviation(tip.factor, reveal.ratio) > 0 && <strong className="sg-stamp">Punktlandung!</strong>}
+          <strong className="sg-big">+{tip?.points ?? 0}</strong>
+          {tip?.bonus && <p>Knappster Tipp der Runde, 100 Punkte sind schon dabei.</p>}
+        </div>
+        <div className="sg-part">
           <p>
-            Platz {placeOf(game, seat.points)} mit {seat.points} Punkten
+            {objectOf(pair.ref).name}: {lengthText(reveal.refMm, reveal.refApprox)}
+            <br />
+            {objectOf(pair.target).name}: {lengthText(reveal.targetMm, reveal.targetApprox)}
           </p>
-        )}
-        {next}
+          {seat && !solo && (
+            <p>
+              Platz {placeOf(game, seat.points)} mit {seat.points} Punkten
+            </p>
+          )}
+        </div>
       </div>
     );
   }
   return (
     <div className="sg-wait" role="status">
-      <h1>{phase === "reveal" ? "Schau auf den Fernseher" : names}</h1>
-      {phase === "intro" && <p>Gleich darfst du ziehen.</p>}
-      {next}
+      <div className="sg-part">
+        <h1>{phase === "reveal" ? "Schau auf den Fernseher" : names}</h1>
+        {phase === "intro" && <p>Gleich darfst du ziehen.</p>}
+      </div>
+    </div>
+  );
+}
+
+// Zuschauer (Nachzügler): beide Objekte, wer schon eingeloggt ist, und nach dem Einrasten Ergebnis und Rangliste.
+// Nie eine Bühne oder ein Regler, sonst könnten Mitspielende abgucken.
+function Watch({ game }: { game: ScaleView }) {
+  const { phase, pair, reveal } = game;
+  const done = phase === "finished";
+  const solved = phase === "reveal" && !!reveal;
+  const rows = solved || done ? ranking(game) : game.seats;
+  return (
+    <div className="sg-wait">
+      <div className="sg-part">
+        <span className="sg-role">Du schaust zu</span>
+        {done && <h1>Die Partie ist vorbei</h1>}
+        {phase === "reveal" && !solved && <h1>Schau auf den Fernseher</h1>}
+        {pair && (
+          <div className="sg-duo">
+            {[pair.ref, pair.target].map((id, i) => (
+              <figure key={id}>
+                <Portrait id={id} />
+                <figcaption>{objectOf(id).name}</figcaption>
+                {solved && (
+                  <strong>
+                    {i
+                      ? lengthText(reveal.targetMm, reveal.targetApprox)
+                      : lengthText(reveal.refMm, reveal.refApprox)}
+                  </strong>
+                )}
+              </figure>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="sg-part" role="status">
+        <ul className="sg-list" aria-label={solved || done ? "Rangliste" : "Mitspieler"}>
+          {rows.map((s) => {
+            const tip = solved ? reveal.tips.find((t) => t.seat === s.seat) : undefined;
+            return (
+              <li key={s.seat} style={{ "--hue": seatColor(s.seat) } as CSSProperties}>
+                {(solved || done) && <span>{placeOf(game, s.points)}.</span>}
+                <span className="sg-name">{s.name}</span>
+                {solved && <span>{tip ? deviationText(tip.factor, reveal.ratio) : "kein Tipp"}</span>}
+                <strong>
+                  {solved || done ? s.points : !s.online ? "offline" : phase === "guess" ? (s.locked ? "✓" : "…") : s.points}
+                </strong>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="sg-note">Du bist bei der nächsten Partie dabei.</p>
+      </div>
     </div>
   );
 }

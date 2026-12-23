@@ -1,8 +1,16 @@
 // Augenmaß: einzige Stelle, an der Ansichten entstehen (Spec 2.5 und 2.6). Jedes Feld wird einzeln aufgebaut.
-// projectPublic bekommt den geheimen Zustand gar nicht. projectReveal darf erst ab der Auflösung laufen, das prüft
-// ScaleGuess.view(). projectMe gibt nur eigene Daten des Platzes heraus.
-import { guessMs, kindOf, type ScaleMe, type ScalePair, type ScaleReveal, type ScaleView } from "../shared/scale.ts";
-import type { ScaleGuess, Secret } from "./scale.ts";
+// projectPublic bekommt den geheimen Zustand gar nicht. projectReveal darf erst ab der Auflösung laufen und
+// projectFinale erst im Endstand, das prüft ScaleGuess.view(). projectMe gibt nur eigene Daten des Platzes heraus.
+import {
+  guessMs,
+  kindOf,
+  type ScaleAward,
+  type ScaleMe,
+  type ScalePair,
+  type ScaleReveal,
+  type ScaleView,
+} from "../shared/scale.ts";
+import type { PastTip, ScaleGuess, Secret } from "./scale.ts";
 import { scaleSizes } from "./scaleData.ts";
 
 export function projectPublic(game: ScaleGuess): ScaleView {
@@ -51,6 +59,37 @@ export function projectReveal(pair: ScalePair, secret: Secret): ScaleReveal {
       bullseye: t.bullseye,
     })),
   };
+}
+
+// Auszeichnungen (Spec 1.6). `history` ist nach Runde und Platz sortiert: Nur ein echt besserer Tipp löst ab, bei
+// Gleichstand gilt also der frühere, danach der kleinere Platz.
+const awardRules: { kind: ScaleAward["kind"]; score: (log: number) => number; min: number }[] = [
+  { kind: "laser", score: (log) => -Math.abs(log), min: -Infinity },
+  { kind: "mega", score: (log) => log, min: Math.log(1.1) },
+  { kind: "mini", score: (log) => -log, min: Math.log(1.1) },
+];
+
+export function projectFinale(history: PastTip[], solo: boolean): Pick<ScaleView, "awards" | "average"> {
+  const awards: ScaleAward[] = [];
+  for (const { kind, score, min } of awardRules) {
+    let best: PastTip | undefined;
+    let top = -Infinity;
+    for (const tip of history) {
+      const value = score(Math.log(tip.factor / tip.ratio));
+      if (value >= min && value > top) [best, top] = [tip, value];
+    }
+    if (best)
+      awards.push({
+        kind,
+        seat: best.seat,
+        round: best.round,
+        target: best.target,
+        factor: best.factor,
+        ratio: best.ratio,
+      });
+  }
+  const off = history.reduce((sum, t) => sum + Math.abs(t.factor / t.ratio - 1), 0);
+  return { awards, average: solo && history.length ? Math.round((off / history.length) * 100) : undefined };
 }
 
 // Nach dem Einloggen gibt es weder Fenster noch Entwurf zurück: Auch ein Neuladen zeigt den Tipp nicht wieder.

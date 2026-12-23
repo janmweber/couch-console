@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { box, type ScaleView } from "../../shared/scale.ts";
+import { box, type ScaleAward, type ScaleView } from "../../shared/scale.ts";
 import { objectOf, type ScaleId } from "../../shared/scaleCatalog.ts";
 import { colors } from "../duel/Booths.tsx";
 import { frame } from "./art/draw.ts";
@@ -19,6 +19,12 @@ export const kindLabel = ({ kind, round }: ScaleView) =>
     : kind === "chain"
       ? `Kette: bekannt aus Runde ${round - 1}`
       : undefined;
+
+export const awardTitle: Record<ScaleAward["kind"], string> = {
+  laser: "Laser-Auge",
+  mega: "Größenwahnsinnig",
+  mini: "Minimalist",
+};
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -108,4 +114,26 @@ export function useBeat(game: ScaleView, settleMs: number) {
   }, [running, end, at]);
   if (!beat) return 0;
   return beat.elapsed + (paused ? 0 : performance.now() - at.current.time);
+}
+
+// Punkte zählen zum neuen Stand hoch; mit „Bewegung reduzieren“ springen sie direkt.
+export function useCountUp(value: number, ms = 900) {
+  const [shown, set] = useState(value);
+  const current = useRef(value);
+  useEffect(() => {
+    const from = current.current;
+    if (from === value) return;
+    if (calm()) {
+      set((current.current = value));
+      return;
+    }
+    const start = performance.now();
+    let id = requestAnimationFrame(function step(now) {
+      const p = Math.max(0, Math.min(1, (now - start) / ms));
+      set((current.current = Math.round(from + (value - from) * (1 - (1 - p) ** 3))));
+      if (p < 1) id = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [value, ms]);
+  return calm() ? value : shown;
 }

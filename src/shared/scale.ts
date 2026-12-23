@@ -79,6 +79,16 @@ export type ScaleReveal = {
   tips: ScaleTip[]; // größte Abweichung zuerst
 };
 
+// Auszeichnung im Endstand (Spec 1.6): der eine Tipp, für den es sie gibt.
+export type ScaleAward = {
+  kind: "laser" | "mega" | "mini";
+  seat: number;
+  round: number;
+  target: ScaleId;
+  factor: number;
+  ratio: number;
+};
+
 // Nur für das eigene Handy. Nach dem Einloggen fehlen Fenster, Start und Entwurf.
 export type ScaleMe = {
   seat: number;
@@ -111,6 +121,8 @@ export type ScaleView = {
   seats: ScaleSeat[];
   reveal?: ScaleReveal;
   winners?: number[];
+  awards?: ScaleAward[]; // nur finished
+  average?: number; // nur im Solo-Endstand: mittlere Abweichung in Prozent
   me?: ScaleMe;
 };
 
