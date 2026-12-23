@@ -19,6 +19,14 @@ export function fullDeck(jokers = false): { rank: DeckRank; suit?: Suit }[] {
   if (jokers) cards.push({ rank: "joker" }, { rank: "joker" });
   return cards;
 }
+// Klassisches Lügen: Skatblatt (Sieben bis Ass) oder das ganze 52er-Blatt, jeweils ohne Joker.
+export const liesRanks: Record<DeckCards, readonly TableRank[]> = {
+  classic: fullRanks.slice(fullRanks.indexOf("7")),
+  full: fullRanks,
+};
+export function liesDeck(cards: DeckCards) {
+  return suits.flatMap((suit) => liesRanks[cards].map((rank) => ({ rank, suit })));
+}
 // Kartenzahl je Platz beim kompletten Verteilen: ab dem Startspieler je eine mehr, Differenz höchstens 1.
 export function shares(total: number, players: number): number[] {
   return Array.from({ length: players }, (_, i) => Math.floor(total / players) + (i < total % players ? 1 : 0));
@@ -33,8 +41,10 @@ export function effectOf(cards: readonly DeckRank[]): Effect | undefined {
   return cards.find((c): c is Effect => c === "devil" || c === "master" || c === "chaos");
 }
 
+// Varianten mit Revolver; „lies“ hat eigene Regeln (`src/server/tavern/lies.ts`).
+export type RevolverVariant = Exclude<DeckVariant, "lies">;
 export const variantRules: Record<
-  DeckVariant,
+  RevolverVariant,
   { hand: number; maxPlay: number; ranks: readonly TableRank[]; deck: () => DeckRank[] }
 > = {
   basic: { hand: handSize, maxPlay, ranks: tableRanks, deck: () => classic() },
@@ -63,7 +73,7 @@ function classic(): DeckRank[] {
   ];
 }
 
-export function deckFor(variant: DeckVariant = "basic"): DeckRank[] {
+export function deckFor(variant: RevolverVariant = "basic"): DeckRank[] {
   return variantRules[variant].deck();
 }
 

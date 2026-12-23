@@ -16,16 +16,18 @@ export function seatColor(game: TavernView, seat: number) {
 }
 
 export function tableWord(game: TavernView) {
-  return game.deck ? rankNames[game.deck.tableRank].toUpperCase() : "";
+  const rank = game.deck?.tableRank;
+  return rank ? rankNames[rank].toUpperCase() : "";
 }
 
 // Echtes Deck: „Tisch: KÖNIGE · 4 im Deck“ (Joker zählen mit).
 export function fullTableLine(game: TavernView) {
   const full = game.deck?.full;
-  if (!full) return "";
+  const rank = game.deck?.tableRank;
+  if (!full || !rank) return "";
   return (
     "Tisch: " +
-    rankPlurals[game.deck!.tableRank].toUpperCase() +
+    rankPlurals[rank].toUpperCase() +
     " · " +
     full.hits +
     " im Deck" +
@@ -48,6 +50,7 @@ export type News = { big?: string; line: string; tone?: "red" | "gold" };
 export function headline(game: TavernView): News {
   if (game.mode === "dice") return diceHeadline(game);
   if (game.mode === "poker") return pokerHeadline(game);
+  if (game.deck?.lies) return liesHeadline(game);
   const name = (s?: number) => seatName(game, s);
   const deck = game.deck;
   const beat = game.beat;
@@ -125,6 +128,49 @@ export function headline(game: TavernView): News {
       return game.winner == null
         ? { big: "Das Haus gewinnt.", line: "Niemand hat überlebt" }
         : { big: name(game.winner) + " gewinnt!", line: "Letzte Person am Tisch", tone: "gold" };
+  }
+}
+
+// Lügen ohne Revolver: Ansage, Anzweifeln, Stapel aufnehmen, Quartette.
+function liesHeadline(game: TavernView): News {
+  const name = (s?: number) => seatName(game, s);
+  const deck = game.deck!;
+  const { take, set } = deck.lies!;
+  const reveal = deck.reveal;
+  const said = (n: number) => n + " × " + tableWord(game);
+  switch (game.phase) {
+    case "deal":
+      return { big: "Lügen", line: "Alle Karten werden verteilt · wer zuerst leer ist, gewinnt" };
+    case "turn": {
+      const actor = game.actors[0];
+      if (actor === undefined) return deck.last ? { big: said(deck.last.count), line: name(deck.last.seat) + " legt " + said(deck.last.count), tone: "gold" } : { line: "" };
+      return { line: name(actor) + (deck.tableRank ? " ist dran" : " eröffnet und sagt einen Wert an") };
+    }
+    case "reveal":
+      if (!reveal) return { line: "" };
+      if (game.beat?.kind === "accuse")
+        return reveal.forced
+          ? { big: "LETZTE KARTEN", line: name(reveal.accuser) + " prüft " + name(reveal.seat), tone: "red" }
+          : { big: "LÜGNER!", line: name(reveal.accuser) + " zweifelt an " + name(reveal.seat), tone: "red" };
+      if (reveal.truthful === undefined)
+        return { line: name(reveal.seat) + " legte: " + (reveal.cards ?? []).map((c, i) => (reveal.suits?.[i] ? suitNames[reveal.suits[i]!] + " " : "") + rankNames[c]).join(", ") };
+      if (!reveal.truthful) return { big: "GELOGEN", line: name(reveal.seat) + " nimmt den Stapel", tone: "red" };
+      return !game.seats.find((s) => s.seat === reveal.seat)?.cards
+        ? { big: "WAHR", line: name(reveal.seat) + " ist alle Karten los", tone: "gold" }
+        : { big: "WAHR", line: name(reveal.accuser) + " nimmt den Stapel", tone: "gold" };
+    case "resolve":
+      if (set) return {
+          big: set.ranks.length > 1 ? set.ranks.length + " QUARTETTE" : "QUARTETT",
+          line: name(set.seat) + " legt ab: alle " + set.ranks.map((r) => rankPlurals[r]).join(", "),
+          tone: "gold",
+        };
+      return take ? { big: "+" + take.count, line: name(take.seat) + " nimmt " + count(take.count, "Karte", "Karten") + " auf" } : { line: "" };
+    case "finished":
+      return game.winner == null
+        ? { big: "Unentschieden", line: "Niemand sitzt mehr am Tisch" }
+        : { big: name(game.winner) + " gewinnt!", line: "Alle Karten los", tone: "gold" };
+    default:
+      return { line: "" };
   }
 }
 

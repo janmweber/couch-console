@@ -17,6 +17,10 @@ export const bangMs = 2_500;
 export const roundEndMs = 2_000;
 export const victoryMs = 3_000;
 
+// Lügen ohne Revolver
+export const takeMs = 1_600; // Stapel aufnehmen
+export const setMs = 2_000; // Quartett ablegen
+
 // Meilenstein 2: Teufelskarte und Chaos
 export const aimMs = 10_000; // Ziel wählen und abdrücken
 export const devilMs = 2_400; // Teufel schwebt über dem Tisch, Licht wird rot

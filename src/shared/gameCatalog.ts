@@ -158,6 +158,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#e8c36a",
   },
   {
+    kind: "draw",
+    title: "Kritzel-Bluff",
+    summary: "Absurdes am Handy zeichnen, falsche Titel erfinden, das Original entlarven",
+    category: "show",
+    minPlayers: 3,
+    maxPlayers: 8,
+    playersLabel: "3–8 Personen",
+    duration: "5–15 Min.",
+    tags: ["2D", "Zeichnen", "Bluff"],
+    accent: "#f2b880",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -234,6 +246,7 @@ export const allGameKinds: readonly GameKind[] = [
   "kniffel",
   "scale-guess",
   "casino",
+  "draw",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

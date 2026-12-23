@@ -4,16 +4,19 @@ import {
   clockSettings,
   isPlayable,
   type ClockSetting,
-  type DeckVariant,
   type DiceVariant,
+  deckCards,
   fullDeckOn,
+  liesOn,
   tableLimit,
   type TavernPhase,
   type TavernSetup,
   type TavernView,
 } from "../../shared/tavern/types.ts";
+import type { RevolverVariant } from "../../shared/tavern/deck.ts";
 import { DeckGame } from "./deck.ts";
 import { DiceGame } from "./dice.ts";
+import { LiesGame } from "./lies.ts";
 import { PokerGame } from "./poker.ts";
 import { Director } from "./director.ts";
 import { cryptoRng, type Rng } from "./rng.ts";
@@ -25,7 +28,7 @@ export class Tavern {
   readonly id = randomUUID();
   setup: TavernSetup;
   readonly candidates: Candidate[];
-  private game?: DeckGame | DiceGame | PokerGame;
+  private game?: DeckGame | LiesGame | DiceGame | PokerGame;
   private readonly director: Director;
   private readonly notify: () => void;
   private readonly online: (seat: number) => boolean;
@@ -52,7 +55,7 @@ export class Tavern {
     const mode = previous?.mode ?? "deck";
     const variant = previous?.variant ?? "basic";
     // Standard bleibt das klassische 20er-Deck; eine Revanche übernimmt die Wahl.
-    const cards = fullDeckOn({ mode, variant, cards: previous?.cards }) ? "full" : "classic";
+    const cards = deckCards({ mode, variant, cards: previous?.cards });
     const limit = tableLimit({ mode, variant, cards });
     const kept =
       previous?.seats.filter((s) => this.candidates.some((c) => c.seat === s)).slice(0, limit.max) ?? [];
@@ -62,7 +65,7 @@ export class Tavern {
       clock: previous?.clock ?? 30,
       seats: kept.length >= limit.min ? kept : this.candidates.slice(0, limit.max).map((c) => c.seat),
       cards,
-      jokers: cards === "full" && !!previous?.jokers,
+      jokers: fullDeckOn({ mode, variant, cards }) && !!previous?.jokers,
     };
   }
 
@@ -102,6 +105,8 @@ export class Tavern {
       if (a.type === "play") game.play(seat, a.cards);
       else if (a.type === "trigger") game.trigger(seat);
       else if (a.type === "aim") game.aim(seat, a.target);
+    } else if (game instanceof LiesGame) {
+      if (a.type === "play") game.play(seat, a.cards, a.rank);
     } else if (a.type === "bid") game.bidAction(seat, a);
     else if (a.type === "spotOn") game.spotOn(seat);
   }
@@ -122,8 +127,8 @@ export class Tavern {
       return;
     const mode = s.mode as TavernSetup["mode"];
     const variant = s.variant as TavernSetup["variant"];
-    // Das echte Deck gilt nur im klassischen Kartenbluff; sonst fällt die Wahl auf den Standard zurück.
-    const cards = fullDeckOn({ mode, variant, cards: s.cards as TavernSetup["cards"] }) ? "full" : "classic";
+    // Eine Deckwahl gibt es nur im klassischen Kartenbluff und beim Lügen; sonst fällt die Wahl auf den Standard zurück.
+    const cards = deckCards({ mode, variant, cards: s.cards as TavernSetup["cards"] });
     // Zu viele Gäste (etwa beim Zurückschalten auf Klassisch): die ersten Plätze bleiben, der Rest schaut zu.
     const max = tableLimit({ mode, variant, cards }).max;
     this.setup = {
@@ -135,7 +140,7 @@ export class Tavern {
         .filter((x) => seats.includes(x))
         .slice(0, max),
       cards,
-      jokers: cards === "full" && s.jokers === true,
+      jokers: fullDeckOn({ mode, variant, cards }) && s.jokers === true,
     };
     this.notify();
   }
@@ -158,9 +163,11 @@ export class Tavern {
         ? new PokerGame(players, options)
         : this.setup.mode === "dice"
         ? new DiceGame(players, { ...options, variant: this.setup.variant as DiceVariant })
+        : liesOn(this.setup)
+        ? new LiesGame(players, { ...options, cards: this.setup.cards })
         : new DeckGame(players, {
             ...options,
-            variant: this.setup.variant as DeckVariant,
+            variant: this.setup.variant as RevolverVariant,
             cards: this.setup.cards,
             jokers: this.setup.jokers,
           });
@@ -245,7 +252,7 @@ export class Tavern {
       clock: this.director.clockView(),
       autopilot: game?.autopilot,
       beat: this.director.beatView(),
-      deck: game instanceof DeckGame ? game.table() : undefined,
+      deck: game instanceof DeckGame || game instanceof LiesGame ? game.table() : undefined,
       dice: game instanceof DiceGame ? game.table() : undefined,
       poker: game instanceof PokerGame ? game.table() : undefined,
       winner: game?.winner,
@@ -269,7 +276,7 @@ export class Tavern {
     base.me = {
       seat,
       spectator: !seated,
-      hand: seated && (game instanceof DeckGame || game instanceof PokerGame) ? game.hand(seat) : undefined,
+      hand: seated && (game instanceof DeckGame || game instanceof LiesGame || game instanceof PokerGame) ? game.hand(seat) : undefined,
       dice: seated && game instanceof DiceGame ? game.diceOf(seat) : undefined,
       legal: seated && game && !this.director.paused ? game.legal(seat) : {},
       aim: seated && game instanceof DeckGame ? game.aimOf(seat) : undefined,

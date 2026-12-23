@@ -12,7 +12,8 @@ function Question({
   available?: boolean;
 }) {
   const open = game.phase === "question";
-  const locked = !available || !open || game.choice !== undefined;
+  const locked = !available || !open;
+  const all = game.scores.every((p) => p.answered);
   return (
     <>
       <div className="quiz-meta">
@@ -59,17 +60,21 @@ function Question({
           ? open
             ? game.choice === undefined
               ? "Wähle eine Antwort."
-              : "Antwort gespeichert"
+              : all
+                ? "Alle haben geantwortet – letzte Chance zum Ändern!"
+                : "Antwort gespeichert – du kannst sie noch ändern."
             : game.choice === undefined
               ? "Zeit abgelaufen"
               : game.choice === game.correct
                 ? "Richtig! +1 Punkt"
                 : "Leider falsch"
           : open
-            ? game.scores.filter((p) => p.answered).length +
-              " von " +
-              game.scores.length +
-              " haben geantwortet"
+            ? all
+              ? "Alle haben geantwortet – letzte Änderungen!"
+              : game.scores.filter((p) => p.answered).length +
+                " von " +
+                game.scores.length +
+                " haben geantwortet"
             : "Richtig ist " + game.options[game.correct!]}
       </p>
     </>

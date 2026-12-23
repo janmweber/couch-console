@@ -10,6 +10,7 @@ import {
   type DeckCards,
   type DeckRank,
   type Effect,
+  type RevolverVariant,
   type Suit,
   type TableRank,
 } from "../../shared/tavern/deck.ts";
@@ -36,7 +37,6 @@ import {
 import type {
   Card,
   DeckTable,
-  DeckVariant,
   Legal,
   TavernPhase,
   TavernSeat,
@@ -104,7 +104,7 @@ export class DeckGame {
   private readonly online: (seat: number) => boolean;
   private readonly rng: Rng;
   private readonly clockMs: number;
-  readonly variant: DeckVariant;
+  readonly variant: RevolverVariant;
   // Echtes 52er-Deck (nur Klassisch): komplett verteilt, fester zufälliger Tischwert je Runde.
   readonly full: boolean;
   readonly jokers: boolean;
@@ -117,7 +117,7 @@ export class DeckGame {
       online: (seat: number) => boolean;
       rng: Rng;
       clockMs: number;
-      variant?: DeckVariant;
+      variant?: RevolverVariant;
       cards?: DeckCards;
       jokers?: boolean;
     },

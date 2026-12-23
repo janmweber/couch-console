@@ -37,7 +37,7 @@ test("Simulation echtes Deck: 1.000 Partien, 2–6 Spieler, kein Deadlock, keine
       assert(++steps < 20_000, "Partie " + g + " endet nicht");
       const host = bar.view(0);
       check(bar, host, seats, jokers);
-      ranks.add(host.deck!.tableRank);
+      ranks.add(host.deck!.tableRank!);
       const reveal = host.deck?.reveal;
       if (reveal?.truthful !== undefined && judged !== host.turn) {
         judged = host.turn;

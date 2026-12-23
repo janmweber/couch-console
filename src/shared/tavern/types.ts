@@ -4,7 +4,7 @@ import type { Bid } from "./dice.ts";
 import type { PlayingCard, Street } from "./poker.ts";
 
 export type TavernMode = "deck" | "dice" | "poker" | "slots";
-export type DeckVariant = "basic" | "devil" | "chaos";
+export type DeckVariant = "basic" | "devil" | "chaos" | "lies";
 export type DiceVariant = "basic" | "traditional";
 export type PokerVariant = "holdem";
 export type TavernVariant = DeckVariant | DiceVariant | PokerVariant;
@@ -17,6 +17,7 @@ export type TavernSetup = {
   seats: number[];
   clock: ClockSetting;
   // Kartenbluff Klassisch: optional echtes 52er-Deck (Standard „classic“), dazu optional zwei Joker.
+  // Lügen ohne Revolver: „classic“ ist das Skatblatt (32), „full“ das 52er-Blatt.
   cards?: DeckCards;
   jokers?: boolean;
 };
@@ -26,11 +27,21 @@ export function fullDeckOn(setup: Pick<TavernSetup, "mode" | "variant" | "cards"
   return setup.mode === "deck" && setup.variant === "basic" && setup.cards === "full";
 }
 
+// Klassisches Lügen ohne Revolver?
+export function liesOn(setup: Pick<TavernSetup, "mode" | "variant">) {
+  return setup.mode === "deck" && setup.variant === "lies";
+}
+// Gültige Deckwahl: Wo es nur ein Deck gibt, gilt der Standard.
+export function deckCards(setup: Pick<TavernSetup, "mode" | "variant" | "cards">): DeckCards {
+  return fullDeckOn(setup) || (liesOn(setup) && setup.cards === "full") ? "full" : "classic";
+}
+
 // Was in diesem Stand spielbar ist. Alles andere zeigt die Auswahl als „Bald“.
 export const playable: readonly { mode: TavernMode; variant: string }[] = [
   { mode: "deck", variant: "basic" },
   { mode: "deck", variant: "devil" },
   { mode: "deck", variant: "chaos" },
+  { mode: "deck", variant: "lies" },
   { mode: "dice", variant: "basic" },
   { mode: "dice", variant: "traditional" },
   { mode: "poker", variant: "holdem" },
@@ -46,9 +57,9 @@ export const seatLimits: Record<TavernMode, { min: number; max: number }> = {
   poker: { min: 2, max: 6 },
   slots: { min: 2, max: 4 },
 };
-// Tischgröße für eine konkrete Einstellung: Das echte Deck reicht für sechs.
+// Tischgröße für eine konkrete Einstellung: Das echte Deck und das Lügen reichen für sechs.
 export function tableLimit(setup: Pick<TavernSetup, "mode" | "variant" | "cards">) {
-  return fullDeckOn(setup) ? fullSeats : seatLimits[setup.mode];
+  return fullDeckOn(setup) || liesOn(setup) ? fullSeats : seatLimits[setup.mode];
 }
 
 export type TavernAction =
@@ -56,7 +67,7 @@ export type TavernAction =
   | { type: "begin" }
   | { type: "back" }
   | { type: "forfeit"; seat: number }
-  | { type: "play"; cards: string[] }
+  | { type: "play"; cards: string[]; rank?: TableRank } // rank: Ansage beim Eröffnen (nur Lügen ohne Revolver)
   | { type: "liar" }
   | { type: "trigger" }
   | { type: "aim"; target: number } // Chaos: Ziel wählen und zugleich abdrücken
@@ -107,6 +118,8 @@ export type BeatKind =
   | "fold" // Kugelpoker: Aussteigen (auch feige)
   | "load" // Kugelpoker: Trommel wird mit dem Einsatz geladen
   | "roundEnd"
+  | "take" // Lügen: Stapel aufnehmen
+  | "set" // Lügen: Quartett ablegen
   | "victory";
 
 export type Beat = {
@@ -148,7 +161,7 @@ export type Shot = {
 };
 
 export type DeckTable = {
-  tableRank: TableRank;
+  tableRank?: TableRank; // fehlt nur beim Lügen, solange noch nichts angesagt ist
   pile: number; // verdeckt liegende Karten dieser Runde, inklusive letztem Zug
   full?: { hits: number; jokers: number }; // nur im echten Deck: echte Treffer und Joker im Spiel
   last?: { seat: number; count: number };
@@ -163,6 +176,12 @@ export type DeckTable = {
     effect?: DeckEffect; // ab Beat „flip“: aufgedeckte Sonderkarte
   };
   shots?: Shot[];
+  // Nur beim Lügen ohne Revolver:
+  lies?: {
+    gone: TableRank[]; // abgelegte Quartette
+    take?: { seat: number; count: number }; // nimmt gerade den Stapel
+    set?: { seat: number; ranks: TableRank[] }; // legt gerade Quartette ab
+  };
 };
 
 export type DiceTable = {
@@ -196,7 +215,7 @@ export type PokerTable = {
 };
 
 export type Legal = {
-  play?: { min: number; max: number; devilAlone?: boolean };
+  play?: { min: number; max: number; devilAlone?: boolean; ranks?: TableRank[] }; // ranks: Eröffnen, Ansage nötig
   liar?: boolean;
   forcedLiar?: boolean;
   trigger?: boolean;

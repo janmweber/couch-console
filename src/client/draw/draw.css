@@ -1,0 +1,772 @@
+/* Kritzel-Bluff – alles unter .draw, globale Element-Styles werden bewusst überschrieben. */
+.draw {
+  --gold: #e3b45c;
+  --wall: #2a2130;
+  --night: #15101a;
+  --light: #fbf3e4;
+  --soft: #bfb1c4;
+  position: fixed;
+  inset: 0;
+  color: var(--light);
+  font-family: system-ui, sans-serif;
+  background: radial-gradient(ellipse at 50% -10%, #6b5245 0%, var(--wall) 48%, var(--night) 100%);
+  -webkit-tap-highlight-color: transparent;
+}
+.draw :where(button) {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  text-align: center;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.draw button:hover,
+.draw button:active {
+  transform: none;
+}
+.draw button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+.draw button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.draw :where(h1, h2, p, ol, ul, li, figure, label) {
+  margin: 0;
+  padding: 0;
+}
+.draw :where(li) {
+  display: block;
+}
+.draw :where(small) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+.draw h1 {
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.draw .avatar {
+  width: 1.8em;
+  height: 1.8em;
+  flex: none;
+}
+.draw .draw-go {
+  padding: 14px 30px;
+  border-radius: 12px;
+  background: var(--gold);
+  color: var(--night);
+  font-size: 21px;
+}
+.draw .draw-quiet {
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: 2px solid #7d6c85;
+  font-size: 19px;
+}
+.draw-letter {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: var(--night);
+  color: var(--light);
+  font-size: 0.85em;
+  font-weight: 800;
+}
+.draw-clock {
+  font-size: 34px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.draw-clock.low {
+  color: #ff9a7a;
+}
+
+/* ---------- Fernseher ---------- */
+.draw-tv {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 28px;
+  overflow: hidden;
+}
+.draw-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 20px;
+  min-height: 56px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.draw-top h1 {
+  font-size: 34px;
+}
+.draw-host {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+}
+.draw .draw-host .draw-go {
+  padding: 10px 24px;
+  font-size: 20px;
+}
+.draw-status {
+  min-height: 28px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+}
+.draw-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 36px;
+}
+.draw-frame {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.draw-frame canvas {
+  display: block;
+  box-sizing: content-box;
+  width: min(38vw, 56vh);
+  height: min(38vw, 56vh);
+  border: 14px solid var(--gold);
+  border-color: #f0ca7c #b98833 #9a6e24 #d9a94e;
+  box-shadow: 0 18px 44px #000a;
+}
+.draw-frame figcaption {
+  display: grid;
+  min-width: 220px;
+  max-width: min(38vw, 56vh);
+  padding: 6px 16px;
+  background: var(--light);
+  color: var(--night);
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.2;
+}
+.draw-frame figcaption.known {
+  box-shadow: 0 0 0 3px var(--gold);
+}
+.draw-side {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  align-items: center;
+}
+.draw-big {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.draw-options {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  max-height: 100%;
+  font-size: 28px;
+}
+.draw-options:is(.n5, .n6) {
+  gap: 8px;
+  font-size: 23px;
+}
+.draw-options:is(.n7, .n8) {
+  gap: 6px;
+  font-size: 19px;
+}
+.draw-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--light);
+  color: var(--night);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.draw-options:is(.n7, .n8) .draw-option {
+  padding: 5px 12px;
+}
+.draw-option > div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.draw-text {
+  overflow-wrap: anywhere;
+}
+.draw-facts {
+  flex: none;
+  max-width: 48%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 16px;
+  text-align: right;
+}
+.draw-option.lie {
+  background: #d8cbd6;
+}
+.draw-option.real {
+  background: var(--gold);
+}
+.draw-option.current {
+  box-shadow: 0 0 0 5px var(--light);
+}
+.draw-people {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 6px;
+}
+.draw-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 4px;
+  border-radius: 20px;
+  background: var(--night);
+  color: var(--light);
+  box-shadow: inset 0 0 0 2px var(--hue);
+}
+/* Viele Titel: Nur die Köpfe zeigen, sonst wachsen die Zeilen über die Bühne hinaus. */
+.draw-options:is(.n6, .n7, .n8) .draw-person {
+  padding: 2px 4px;
+}
+.draw-options:is(.n6, .n7, .n8) .draw-person span {
+  display: none;
+}
+.draw-gains {
+  display: grid;
+  gap: 10px;
+  font-size: 26px;
+  font-weight: 800;
+}
+.draw-gains li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+.draw-gains strong {
+  color: var(--gold);
+  font-size: 32px;
+}
+.draw-studio {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  place-content: center;
+  gap: 22px;
+}
+.draw-easel {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 210px;
+  height: 200px;
+  border: 8px solid #77624a;
+  background: #efe5d2;
+  color: var(--night);
+  font-size: 22px;
+  font-weight: 800;
+}
+.draw-easel .avatar {
+  width: 84px;
+  height: 84px;
+}
+.draw-easel.done {
+  border-color: var(--gold);
+  background: var(--gold);
+}
+.draw-name {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.draw-mark {
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+/* Links unten liegt das Zahnrad des Einstellungsmenüs. */
+.draw-scores {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding-left: 60px;
+  font-size: 18px;
+}
+.draw-seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 14px 4px 8px;
+  border-radius: 10px;
+  background: #0006;
+  border-bottom: 4px solid var(--hue);
+  font-weight: 700;
+}
+.draw-seat strong {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.draw-seat.off {
+  opacity: 0.5;
+}
+.draw-laughs {
+  font-size: 1.35em;
+  font-weight: 800;
+}
+.draw-setup {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.draw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.draw-head h1 {
+  font-size: 54px;
+  line-height: 1;
+}
+.draw-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 28px;
+}
+.draw-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 8px;
+}
+.draw-group.wide {
+  grid-column: 1 / -1;
+}
+.draw-group h2 {
+  width: 100%;
+  font-size: 19px;
+}
+.draw-group > small {
+  width: 100%;
+  color: var(--soft);
+  font-size: 15px;
+}
+.draw .draw-chip {
+  min-width: 60px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 2px solid #7d6c85;
+  font-size: 19px;
+}
+.draw .draw-chip[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--night);
+}
+/* Das letzte Pack ist gesperrt, aber aktiv: gut lesbar lassen. */
+.draw .draw-chip[aria-pressed="true"]:disabled {
+  opacity: 0.85;
+}
+.draw-pack small {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+.draw-setup .draw-scores {
+  padding-left: 0;
+}
+.draw-setup .draw-actions {
+  justify-content: center;
+}
+.draw-finale {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 40px;
+}
+.draw-podium {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  /* Links unten liegt das Zahnrad. */
+  padding-bottom: 56px;
+}
+.draw-podium .draw-scores {
+  flex-direction: column;
+  align-self: stretch;
+  gap: 5px;
+  padding-left: 0;
+}
+.draw-podium .draw-seat {
+  padding-block: 1px;
+}
+.draw-podium .draw-seat strong {
+  margin-left: auto;
+}
+.draw-jokers {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 18px;
+}
+.draw-gallery {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.draw-gallery h2 {
+  font-size: 28px;
+}
+.draw-wall {
+  --mini: 250px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 20px;
+}
+.draw-wall:is(.n5, .n6) {
+  --mini: 205px;
+}
+.draw-wall:is(.n7, .n8) {
+  --mini: 172px;
+}
+.draw .draw-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: var(--mini);
+  font-size: 15px;
+  line-height: 1.2;
+}
+.draw-mini canvas {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 5px;
+  border: 6px solid #d9a94e;
+  box-shadow: 0 8px 20px #0008;
+}
+.draw-mini strong {
+  overflow-wrap: anywhere;
+}
+.draw-mini span {
+  color: var(--soft);
+  font-weight: 600;
+}
+.draw-tagline {
+  color: var(--gold);
+  font-size: 28px;
+  font-weight: 800;
+}
+.draw-rules {
+  text-align: left;
+  font-size: 20px;
+  line-height: 1.4;
+}
+.draw .draw-rules li {
+  display: list-item;
+  list-style: decimal inside;
+}
+.draw-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.draw-champions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+}
+.draw-champion {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.draw-champion .avatar {
+  width: 120px;
+  height: 120px;
+}
+.draw-champion h1 {
+  font-size: 34px;
+  overflow-wrap: anywhere;
+}
+/* Geteilter Sieg: kleiner, damit auch die Rangliste darunter Platz hat. */
+.draw-champions:not(.n1) .avatar {
+  width: 64px;
+  height: 64px;
+}
+.draw-champions:not(.n1) h1 {
+  font-size: 22px;
+}
+
+/* ---------- Handy ---------- */
+.draw-pad {
+  overflow: auto;
+  overscroll-behavior: none;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.draw-pad:has(.draw-sketch) {
+  overflow: hidden;
+  touch-action: none;
+}
+.draw-lost {
+  position: fixed;
+  inset: auto 0 0;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: #a83a2a;
+  text-align: center;
+  font-weight: 800;
+}
+.draw-wait,
+.draw-form {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  font-size: 19px;
+}
+.draw-wait h1 {
+  margin-bottom: 12px;
+  font-size: 36px;
+}
+.draw-gain {
+  color: var(--gold);
+  font-size: 56px;
+  font-weight: 900;
+}
+.draw-form {
+  justify-content: flex-start;
+}
+.draw-form h1 {
+  font-size: 29px;
+}
+.draw-form label {
+  text-align: left;
+  font-size: 16px;
+  color: var(--soft);
+}
+.draw-form input {
+  margin-top: 8px;
+  border: 0;
+  background: var(--light);
+  color: var(--night);
+  font-size: 21px;
+}
+.draw-count {
+  color: var(--soft);
+  font-size: 15px;
+  text-align: right;
+}
+.draw-refused {
+  min-height: 24px;
+  color: #ffb49c;
+  font-weight: 800;
+}
+.draw .draw-form input[aria-invalid="true"] {
+  box-shadow: 0 0 0 3px #ff9a7a;
+}
+.draw-list {
+  display: grid;
+  gap: 10px;
+}
+.draw-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.draw .draw-laugh {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  border-radius: 12px;
+  border: 2px solid #7d6c85;
+  font-size: 26px;
+  filter: grayscale(0.9);
+}
+.draw .draw-laugh[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: var(--gold);
+  filter: none;
+}
+.draw .draw-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--light);
+  color: var(--night);
+  font-size: 18px;
+  line-height: 1.2;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.draw .draw-choice[aria-pressed="true"] {
+  background: var(--gold);
+  box-shadow: 0 0 0 3px var(--light);
+}
+.draw-choice small {
+  display: block;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.draw-sketch {
+  --size: min(100vw - 32px, 100dvh - 330px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.draw-task {
+  width: 100%;
+  min-height: 78px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+.draw-task > span {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 700;
+}
+.draw-task h1 {
+  font-size: 23px;
+}
+.draw-paper {
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 4px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.draw-tools {
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  gap: 10px;
+}
+.draw-colors,
+.draw-brushes {
+  display: flex;
+  gap: 10px;
+}
+.draw .draw-color,
+.draw .draw-brush {
+  flex: 1;
+  height: 52px;
+  border-radius: 12px;
+}
+.draw .draw-color {
+  border: 4px solid var(--light);
+}
+.draw .draw-brush {
+  display: grid;
+  place-items: center;
+  background: var(--light);
+  color: var(--night);
+  font-size: 18px;
+}
+.draw .draw-color[aria-pressed="true"],
+.draw .draw-brush[aria-pressed="true"] {
+  box-shadow: 0 0 0 4px var(--gold);
+}
+.draw-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.draw-dot.thick {
+  width: 24px;
+  height: 24px;
+}
+.draw-ask {
+  display: grid;
+  gap: 10px;
+  text-align: center;
+  font-size: 20px;
+}
+.draw-note {
+  min-height: 20px;
+  text-align: center;
+  font-size: 15px;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .draw-sketch {
+    --size: min(100dvh - 24px, 100vw - 400px);
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  .draw-task {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .draw-task h1 {
+    font-size: 20px;
+  }
+  .draw-tools {
+    flex: 1;
+    min-width: 170px;
+  }
+  .draw-colors,
+  .draw-brushes {
+    gap: 8px;
+  }
+}

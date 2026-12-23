@@ -1,4 +1,4 @@
-import { matches, type TableRank } from "../../shared/tavern/deck.ts";
+import { matches, maxPlay, suits, type TableRank } from "../../shared/tavern/deck.ts";
 import { countDice, faces, minCount, type Bid } from "../../shared/tavern/dice.ts";
 import type { Card, DiceVariant } from "../../shared/tavern/types.ts";
 import type { Rng } from "./rng.ts";
@@ -20,6 +20,27 @@ export function deckAutopilot(
   const good = pool.filter((c) => matches(c.rank, table));
   const from = good.length ? good : pool;
   return { type: "play", cards: [from[rng.int(from.length)].id] };
+}
+
+// Lügen ohne Revolver: legt ehrlich, was passt, sonst eine zufällige Karte. Eröffnet mit dem häufigsten Wert.
+// Zweifelt nur, wenn die letzte Ansage mit den eigenen Karten unmöglich stimmen kann.
+export function liesAutopilot(
+  hand: readonly Card[],
+  rank: TableRank | undefined,
+  lastCount: number,
+  rng: Rng,
+): { type: "liar" } | { type: "play"; cards: string[]; rank?: TableRank } {
+  const of = (r: TableRank) => hand.filter((c) => c.rank === r);
+  if (rank) {
+    const good = of(rank);
+    if (lastCount && good.length + lastCount > suits.length) return { type: "liar" };
+    const cards = good.length ? good.slice(0, maxPlay) : [hand[rng.int(hand.length)]];
+    return { type: "play", cards: cards.map((c) => c.id) };
+  }
+  const best = hand
+    .map((c) => c.rank as TableRank)
+    .reduce((a, b) => (of(b).length > of(a).length ? b : a));
+  return { type: "play", cards: of(best).slice(0, maxPlay).map((c) => c.id), rank: best };
 }
 
 // Chaos: zufälliges lebendes Ziel.

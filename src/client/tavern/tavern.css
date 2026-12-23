@@ -667,7 +667,16 @@
   justify-content: center;
   align-items: center;
   gap: 2dvh;
-  touch-action: none;
+  touch-action: manipulation;
+}
+.tavern .fan-toggle {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
+  border: 2px solid var(--amber-dim);
+  background: #0006;
+  color: var(--amber);
+  font-weight: 900;
 }
 .fan-row {
   display: flex;
@@ -1081,7 +1090,10 @@
 }
 /* Kartenbluff: Varianten etwas flacher, damit Deck und Joker-Schalter in die Spalte passen. */
 .setup-cols.with-deck .tile {
-  padding: 0.5em 0.9em;
+  padding: 0.35em 0.9em;
+}
+.setup-cols.with-deck section {
+  gap: 0.45em;
 }
 .deck-jokers {
   display: flex;
@@ -1127,6 +1139,9 @@
 .fan.compact {
   gap: 1dvh;
 }
+.fan.compact .fan-toggle {
+  min-height: 44px;
+}
 .fan.compact .fan-row {
   display: grid;
   grid-template-columns: repeat(var(--cols), auto);
@@ -1153,6 +1168,34 @@
 }
 .tavern .fan.compact .fan-card.chosen.hit .card-svg {
   box-shadow: 0 0 0 7px #e9b949;
+}
+
+/* ---------- Lügen ohne Revolver: Wert ansagen ---------- */
+.rank-pick {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 6px 5px;
+}
+.tavern .rank-pick button {
+  min-height: 46px;
+  border-radius: 12px;
+  border: 2px solid var(--amber-dim);
+  background: #1c0f08;
+  color: #f4e4c8;
+  font: 900 1.25em Georgia, serif;
+}
+.tavern .rank-pick button[aria-pressed="true"] {
+  border-color: var(--hue);
+  background: var(--hue);
+  color: #180c05;
+}
+@media (max-height: 760px) {
+  .tavern .rank-pick button {
+    min-height: 42px;
+  }
+  .tavern .opening .fan.compact .fan-card {
+    width: min(calc((100vw - 32px - (var(--cols) - 1) * 5px) / var(--cols)), calc(27dvh / var(--rows) * 0.69));
+  }
 }
 
 /* ---------- Kugelpoker ---------- */
@@ -1200,6 +1243,21 @@
 }
 .poker-actions .call-row button {
   min-height: 60px;
+}
+/* Niedrige Bildschirme (z. B. iPhone mit Browserleisten): Platz für den Knopf „Karten zeigen“. */
+@media (max-height: 760px) {
+  .fan {
+    gap: 1dvh;
+  }
+  .tavern .fan-toggle {
+    min-height: 44px;
+  }
+  .tavern .fan.compact .fan-card {
+    width: min(calc((100vw - 32px - (var(--cols) - 1) * 5px) / var(--cols)), calc(34dvh / var(--rows) * 0.69));
+  }
+  .tavern .poker-pad .fan-card {
+    width: min(27vw, 15dvh * 0.714);
+  }
 }
 .pad-actions .raise {
   background: linear-gradient(#d98b3a, #9c5418);

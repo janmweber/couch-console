@@ -38,6 +38,8 @@ function shuffle<T>(values: T[]) {
   }
   return copy;
 }
+// Haben im Quiz alle geantwortet, bleibt so lange Zeit, die Antwort noch zu ändern.
+const lastCall = 3000;
 export class Quiz {
   readonly id = randomUUID();
   phase: QuizState["phase"] = "question";
@@ -57,6 +59,7 @@ export class Quiz {
   private notify: () => void;
   private timer?: NodeJS.Timeout;
   private next?: NodeJS.Timeout;
+  private closing?: NodeJS.Timeout;
   private deadline = 0;
 
   constructor(
@@ -82,6 +85,7 @@ export class Quiz {
   dispose() {
     clearInterval(this.timer);
     clearTimeout(this.next);
+    clearTimeout(this.closing);
   }
   private get current() {
     return this.deck[this.round - 1];
@@ -90,6 +94,7 @@ export class Quiz {
     this.phase = "question";
     this.answers.clear();
     this.winners.clear();
+    this.closing = undefined;
     this.deadline = performance.now() + 15000;
     this.timer = setInterval(() => {
       if (performance.now() >= this.deadline) this.reveal();
@@ -132,17 +137,30 @@ export class Quiz {
       choice < 0 ||
       choice >=
         (this.mode === "estimate" ? 1000000000 : this.current.options.length) ||
-      this.answers.has(seat) ||
+      // Tipps im Schätzspiel sind endgültig, Quizantworten bis zum Zeitablauf änderbar.
+      (this.mode === "estimate" && this.answers.has(seat)) ||
       !this.scores.some((p) => p.seat === seat)
     )
       return;
     if (performance.now() >= this.deadline) return this.reveal();
     this.answers.set(seat, choice);
-    if (this.answers.size === this.scores.length) this.reveal();
-    else this.notify();
+    if (this.answers.size === this.scores.length) {
+      if (this.mode === "estimate") return this.reveal();
+      // Einmalig: Weitere Änderungen verlängern die Nachfrist nicht.
+      if (!this.closing) {
+        const now = performance.now();
+        this.deadline = Math.min(this.deadline, now + lastCall);
+        this.closing = setTimeout(
+          () => this.reveal(),
+          this.deadline - now,
+        ).unref();
+      }
+    }
+    this.notify();
   }
   private reveal() {
     clearInterval(this.timer);
+    clearTimeout(this.closing);
     this.phase = "reveal";
     this.winners =
       this.mode === "estimate"

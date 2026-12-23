@@ -2,6 +2,7 @@
 // Nutzt einen eigenen AudioContext, damit Spiele, die beim Verlassen ihren SFX-Context schließen,
 // die Lobby- und Modusmusik nicht unterbrechen. Alle Zustände werden rein aus der öffentlichen Host-View abgeleitet.
 import { useEffect, useRef } from "react";
+import { rushMs } from "../shared/draw.ts";
 import type { View } from "../shared/protocol.ts";
 import {
   getMusicMuted,
@@ -20,6 +21,7 @@ export type MusicTrackId =
   | "bomb"
   | "tavern"
   | "cah"
+  | "draw"
   | "casino"
   | "quiz"
   | "estimate"
@@ -128,6 +130,14 @@ export function resolveMusic(view?: View): MusicState | null {
     if (g.phase === "select" && g.clock && g.clock.left <= 5)
       return { track: "cah", intensity: "rush", active: true };
     return { track: "cah", intensity: "normal", active: true };
+  }
+
+  if (view.draw) {
+    // Kritzel-Bluff: Galerie-Jazz, beim Betrachten, Lügen und Enthüllen zurückgenommen.
+    const { phase, clock } = view.draw;
+    if (clock && clock.left <= rushMs) return { track: "draw", intensity: "rush", active: true };
+    const lively = phase === "draw" || phase === "vote";
+    return { track: "draw", intensity: lively ? "normal" : "calm", active: true };
   }
 
   if (view.kniffel) {
@@ -492,6 +502,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0],
     hatSteps: [4],
+  },
+
+  // Langsamer Galerie-Jazz für Kritzel-Bluff: Vernissage mit Sekt, weiche Septakkorde, sparsames Vibraphon
+  draw: {
+    bpm: 84,
+    rushBpm: 104,
+    calmBpm: 76,
+    leadType: "sine",
+    bassType: "triangle",
+    cutoff: 1250,
+    leadGain: 0.065,
+    bassGain: 0.12,
+    chordGain: 0.026,
+    hatGain: 0.01,
+    kickGain: 0.045,
+    lead: [
+      76, 0, 0, 79, 0, 0, 74, 0,
+      0, 72, 0, 76, 0, 0, 0, 0,
+      77, 0, 0, 76, 0, 72, 0, 69,
+      0, 0, 71, 0, 74, 0, 0, 0,
+    ],
+    bass: [
+      36, 0, 0, 43, 0, 0, 40, 0,
+      45, 0, 0, 40, 0, 0, 43, 0,
+      38, 0, 0, 45, 0, 0, 41, 0,
+      43, 0, 0, 38, 0, 0, 47, 0,
+    ],
+    chords: [
+      [52, 55, 59, 62],
+      [52, 55, 57, 60],
+      [53, 57, 60, 64],
+      [53, 55, 59, 64],
+    ],
+    kickSteps: [0],
+    hatSteps: [2, 5, 6],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

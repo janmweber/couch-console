@@ -1,7 +1,8 @@
 import { type CSSProperties, type RefObject } from "react";
+import { suits } from "../../shared/tavern/deck.ts";
 import { matchesFace } from "../../shared/tavern/dice.ts";
 import type { DiceVariant, TavernView } from "../../shared/tavern/types.ts";
-import { count, rankPlurals, title } from "../../shared/tavern/text.ts";
+import { count, rankLetters, rankPlurals, title } from "../../shared/tavern/text.ts";
 import { Avatar } from "../Character.tsx";
 import { CardBack, CardFace } from "./Cards.tsx";
 import { Bottles, Cup, Die } from "./Dice.tsx";
@@ -39,6 +40,7 @@ export function Hud({
   // Wie die Würfel: nur beim Aufdecken an den Schildern, danach zeigt die Szene die Karten.
   const shown = game.phase === "reveal" ? poker?.showdown?.hands : undefined;
   const best = poker?.showdown?.winners ?? poker?.winners;
+  const lies = deck?.lies;
   const showReveal = !!reveal?.cards && (game.phase === "reveal" || game.phase === "trigger" || game.phase === "resolve");
   return (
     <div className={"bar-hud" + (flat ? " hud-flat" : "")}>
@@ -49,12 +51,14 @@ export function Hud({
       {deck && (
         <div className="table-card">
           <div className="table-card-svg">
-            <CardFace rank={deck.tableRank} />
+            {deck.tableRank ? <CardFace rank={deck.tableRank} /> : <CardBack />}
           </div>
           <div>
-            <small>Runde {game.round} · {deck.full ? "Tisch" : "Tischkarte"}</small>
+            <small>Runde {game.round} · {lies ? "Ansage" : deck.full ? "Tisch" : "Tischkarte"}</small>
             <b>
-              {deck.full
+              {!deck.tableRank
+                ? "OFFEN"
+                : deck.full || lies
                 ? rankPlurals[deck.tableRank].toUpperCase()
                 : deck.tableRank === "ace"
                   ? "ASS"
@@ -62,6 +66,12 @@ export function Hud({
                     ? "KÖNIG"
                     : "DAME"}
             </b>
+            {lies && (
+              <small className="full-hits">
+                {count(deck.pile, "Karte", "Karten")} am Stapel
+                {lies.gone.length > 0 && <> · weg: {lies.gone.map((r) => rankLetters[r]).join(" ")}</>}
+              </small>
+            )}
             {deck.full && (
               <small className="full-hits">
                 {deck.full.hits} im Deck{deck.full.jokers ? " + " + deck.full.jokers + " Joker" : ""} · {deck.pile} am Stapel
@@ -172,6 +182,8 @@ export function Hud({
                     <Bottles lives={s.lives ?? 0} />
                     <span>{s.alive ? count(s.dice ?? 0, "Würfel", "Würfel") : s.out === "forfeit" ? "aufgegeben" : "vergiftet"}</span>
                   </span>
+                ) : lies ? (
+                  <span className="plate-count">{s.alive ? count(s.cards, "Karte", "Karten") : "aufgegeben"}</span>
                 ) : (
                 <span className="plate-info">
                   <Drum pulls={s.pulls} dead={!s.alive} />
@@ -207,7 +219,7 @@ export function Hud({
                 {deck && s.alive && game.phase !== "finished" && deck?.full && (
                   <span className="plate-count">{count(s.cards, "Karte", "Karten")}</span>
                 )}
-                {deck && s.alive && game.phase !== "finished" && !deck?.full && (
+                {deck && s.alive && game.phase !== "finished" && !deck?.full && !lies && (
                   <span className="plate-cards" aria-label={s.cards + " Karten"}>
                     {Array.from({ length: s.cards }, (_, i) => (
                       <i key={i} />
@@ -241,6 +253,13 @@ export function Hud({
           ))}
         </div>
       )}
+      {lies?.set?.ranks.length === 1 && (
+        <div className="reveal-strip" aria-label="Abgelegtes Quartett">
+          {suits.map((suit) => (
+            <CardFace key={suit} rank={lies.set!.ranks[0]} suit={suit} />
+          ))}
+        </div>
+      )}
       {game.phase === "turn" && deck?.last && !game.actors.length && (
         <div className="reveal-strip small" aria-hidden="true">
           {Array.from({ length: deck.last.count }, (_, i) => (
@@ -251,7 +270,7 @@ export function Hud({
 
       <p className="hud-line" aria-live="polite">
         {game.phase === "turn" && deck?.last && game.actors.length
-          ? seatName(game, deck.last.seat) + " legte " + deck.last.count + " × Tischkarte · " + news.line
+          ? seatName(game, deck.last.seat) + " legte " + deck.last.count + " × " + (lies ? tableWord(game) : "Tischkarte") + " · " + news.line
           : news.line}
       </p>
 

@@ -7,11 +7,11 @@ import type { TavernAction, TavernView } from "../../shared/tavern/types.ts";
 import { Avatar } from "../Character.tsx";
 import { CardBack, CardFace } from "./Cards.tsx";
 import { Drum } from "./Drum.tsx";
-import { Fan } from "./Peek.tsx";
+import { Fan, useOpenHand } from "./Peek.tsx";
 import { TriggerPad } from "./TriggerPad.tsx";
 import { bullets, headline, moveText, seatColor, seatName, useFresh } from "./util.ts";
 
-// Handy im Kugelpoker: Handkarten spicken, setzen, aussteigen (halten = abdrücken), feige raus, tauschen.
+// Handy im Kugelpoker: Handkarten ansehen, setzen, aussteigen (halten = abdrücken), feige raus, tauschen.
 export function PokerPad({
   game,
   seat,
@@ -30,6 +30,7 @@ export function PokerPad({
   const myTurn = game.phase === "turn" && game.actors[0] === seat;
   const enabled = online && !game.paused;
   const [selected, setSelected] = useState<string[]>([]);
+  const [open, setOpen] = useOpenHand();
   useEffect(() => setSelected([]), [game.turn]);
   useFresh(myTurn ? game.turn : undefined, () => {
     if (myTurn) navigator.vibrate?.(60);
@@ -128,7 +129,7 @@ export function PokerPad({
       </div>
     );
   } else {
-    // Setzen: Handkarten (halten = ansehen, antippen = zum Tauschen wählen) und Setzknöpfe.
+    // Setzen: Handkarten (Knopf = auf-/zudecken, antippen = zum Tauschen wählen) und Setzknöpfe.
     const value = hand.length ? evaluate([...hand.map((c) => ({ rank: c.rank as TableRank, suit: c.suit! })), ...board]) : undefined;
     const canSwap = myTurn && !!legal?.swap && enabled;
     body = (
@@ -136,11 +137,13 @@ export function PokerPad({
         <Board cards={board} />
         <Fan
           hand={hand}
+          open={open}
+          setOpen={setOpen}
           selected={selected}
           enabled={canSwap}
           toggle={(id) => setSelected((s) => (s.includes(id) ? [] : [id]))}
           hint={value ? "Du hast: " + handName(value) : undefined}
-          idle={canSwap ? "Halten = ansehen · antippen = zum Tauschen wählen" : "Daumen auflegen zum Ansehen"}
+          pick="Antippen zum Tauschen"
         />
         {myTurn && legal ? (
           <div className="pad-actions poker-actions">

@@ -102,6 +102,8 @@ export function TavernScreen({
         for (let i = 0; i < n; i++) setTimeout(() => sounds.tick(i + 1), 200 + i * 250);
         setTimeout(sounds.cock, 200 + n * 250);
       },
+      take: () => sounds.rustle(10),
+      set: () => sounds.truth(),
       roundEnd: () => {},
       victory: () => sounds.bell(),
     };

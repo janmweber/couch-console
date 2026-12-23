@@ -3,10 +3,11 @@ import assert from "node:assert/strict";
 import { seeded } from "../src/server/tavern/rng.ts";
 import { Tavern } from "../src/server/tavern/tavern.ts";
 import { variantRules } from "../src/shared/tavern/deck.ts";
-import type { DeckVariant, TavernView } from "../src/shared/tavern/types.ts";
+import type { RevolverVariant } from "../src/shared/tavern/deck.ts";
+import type { TavernView } from "../src/shared/tavern/types.ts";
 
 const games = 900;
-const variants: DeckVariant[] = ["basic", "devil", "chaos"];
+const variants: RevolverVariant[] = ["basic", "devil", "chaos"];
 
 // Simuliert viele Partien mit zufälligen gültigen und ungültigen Eingaben.
 // Prüft nach jedem Schritt Invarianten und dass keine Ansicht fremde Geheimnisse enthält.
@@ -98,7 +99,7 @@ test("Simulation: jede Partie endet, Invarianten halten, keine Lecks", (t) => {
   assert(timeouts > 50);
 });
 
-function check(bar: Tavern, seats: number[], variant: DeckVariant) {
+function check(bar: Tavern, seats: number[], variant: RevolverVariant) {
   const host = bar.view(0);
   const json = JSON.stringify(host);
   assert(!("me" in host) && !json.includes('"hand"'), "Host sieht keine Hände");
@@ -126,7 +127,7 @@ function check(bar: Tavern, seats: number[], variant: DeckVariant) {
   invariants(host, variant);
 }
 
-function invariants(v: TavernView, variant: DeckVariant) {
+function invariants(v: TavernView, variant: RevolverVariant) {
   const alive = v.seats.filter((s) => s.alive);
   assert(alive.length >= (variant === "chaos" ? 0 : 1));
   assert(v.seats.every((s) => s.pulls <= 6 && (s.alive || s.out === "shot")));

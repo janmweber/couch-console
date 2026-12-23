@@ -61,8 +61,9 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
   const n = first.seats.length;
   const diceMode = first.mode === "dice";
   const pokerMode = first.mode === "poker";
+  const liesMode = !!first.deck?.lies; // Lügen ohne Revolver: keine Waffen auf dem Tisch
   // Echtes Deck: bis zu 27 Handkarten – auf dem Tisch liegt ein Fächer von höchstens neun, der Stapel wächst höher.
-  const fanSize = pokerMode ? holeCards : first.deck?.full ? 9 : handSize;
+  const fanSize = pokerMode ? holeCards : first.deck?.full || liesMode ? 9 : handSize;
   const seats: Seat[] = first.seats.map((s, i) => {
     const spot = seatSpot(i, n);
     const p = patron(k, s.character, spot.angle, colors[i % colors.length]);
@@ -80,7 +81,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
       -Math.cos(spot.angle) * d + side.z * 0.7,
     );
     gun.root.rotation.set(0, Math.atan2(inw.x, inw.z) + 1.1, Math.PI / 2, "YXZ");
-    gun.root.visible = !diceMode;
+    gun.root.visible = !diceMode && !liesMode;
     scene.add(gun.root);
     let cupMesh: T.Object3D | undefined;
     const dice: T.Mesh[] = [];
@@ -126,7 +127,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     };
   });
   const bySeat = new Map(seats.map((s) => [s.seat, s]));
-  const pileCards = Array.from({ length: pokerMode || diceMode ? 0 : first.deck?.full ? 32 : 20 }, () => {
+  const pileCards = Array.from({ length: pokerMode || diceMode ? 0 : first.deck?.full || liesMode ? 32 : 20 }, () => {
     const c = cards.card();
     scene.add(c);
     return c;
@@ -342,6 +343,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
         tint: 0.5,
       };
     }
+    // Lügen: Stapel aufnehmen und Quartette aus der Tischübersicht.
+    if (game.deck?.lies && game.phase === "resolve") return { shot: overview, tint: 0.2 };
     if (game.phase === "trigger") return { shot: roulette(shotsOf(game)[0]?.target), tint: 1 };
     if (game.phase === "resolve") return { shot: roulette(beat?.seat ?? shotsOf(game)[0]?.target), tint: 1 };
     if (game.phase === "finished" && game.winner != null) {
@@ -774,10 +777,20 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
 
     // Stapel der Runde (ohne letzten Zug)
     const lastCount = deck?.last?.count ?? 0;
-    const stacked = Math.max(0, (deck?.pile ?? 0) - lastCount);
+    // Lügen: Der aufgenommene Stapel wandert Karte für Karte zum Platz.
+    const take = beat?.kind === "take" && p < 1 ? deck?.lies?.take : undefined;
+    const taker = take && bySeat.get(take.seat);
+    const stacked = take ? take.count : Math.max(0, (deck?.pile ?? 0) - lastCount);
     pileCards.forEach((c, j) => {
       c.visible = j < stacked;
       c.position.set(pile.x + Math.sin(j * 2.3) * 0.06, tableTop + 0.012 + j * 0.013, pile.z + Math.cos(j * 1.7) * 0.06);
+      if (taker) {
+        const e = ease(p * 1.5 - (1 - j / Math.min(stacked, pileCards.length)) * 0.4);
+        const f = fanSpot(taker, 4, 9);
+        c.position.x += (f.x - c.position.x) * e;
+        c.position.z += (f.z - c.position.z) * e;
+        c.position.y += Math.sin(Math.PI * e) * 0.5;
+      }
       c.rotation.set(0, j * 0.9, 0);
     });
 
@@ -827,9 +840,9 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
       c.rotation.set(0, rot, flip * Math.PI);
     });
 
-    // Tischaufsteller zeigt die Tischkarte.
-    stand.visible = !!deck;
-    if (deck) cards.setStand(stand, deck.tableRank);
+    // Tischaufsteller zeigt die Tischkarte (beim Lügen die Ansage).
+    stand.visible = !!deck?.tableRank;
+    if (deck?.tableRank) cards.setStand(stand, deck.tableRank);
 
     const { shot, tint } = shotFor(game, camera.aspect, t);
     const shake = beat?.kind === "bang" && p * beat.ms < 400 ? 0.12 : beat?.kind === "chaos" ? 0.04 : 0;

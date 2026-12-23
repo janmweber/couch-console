@@ -71,11 +71,12 @@ export const modes: readonly {
   {
     mode: "deck",
     name: "Kartenbluff",
-    info: "Karten verdeckt legen, Lügner entlarven, Revolver",
+    info: "Karten verdeckt legen, Lügner entlarven",
     variants: [
-      { id: "basic", name: "Klassisch", info: "20 Karten · 5 auf die Hand · 1–3 legen" },
-      { id: "devil", name: "Teufelskarte", info: "Wer den Teufel aufdeckt, lässt alle schießen" },
+      { id: "basic", name: "Klassisch", info: "Mit Revolver · 1–3 Karten legen" },
+      { id: "devil", name: "Teufelskarte", info: "Teufel aufgedeckt: alle schießen" },
       { id: "chaos", name: "Chaos", info: "12 Karten · auf Gegner schießen" },
+      { id: "lies", name: "Lügen ohne Revolver", info: "Wer lügt, nimmt den Stapel" },
     ],
   },
   {

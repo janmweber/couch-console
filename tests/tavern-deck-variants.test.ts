@@ -23,14 +23,14 @@ import {
   verdictMs,
   victoryMs,
 } from "../src/shared/tavern/timing.ts";
-import type { DeckVariant } from "../src/shared/tavern/types.ts";
+import type { RevolverVariant } from "../src/shared/tavern/deck.ts";
 
 const names = ["", "Ada", "Ben", "Cem", "Dana"];
 const slack = 50;
 const people = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ seat: i + 1, name: names[i + 1], character: i }));
 
-function table(t: TestContext, variant: DeckVariant, n = 3, starter = 1) {
+function table(t: TestContext, variant: RevolverVariant, n = 3, starter = 1) {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
   const director = new Director(() => {});
   const game = new DeckGame(people(n), {

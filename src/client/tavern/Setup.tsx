@@ -4,6 +4,7 @@ import {
   clockSettings,
   fullDeckOn,
   isPlayable,
+  liesOn,
   tableLimit,
   type TavernAction,
   type TavernSetup,
@@ -36,6 +37,8 @@ export function SetupScreen({
   const chosen = setup.candidates.filter((c) => setup.seats.includes(c.seat));
   const limit = tableLimit(setup);
   const full = fullDeckOn(setup);
+  const lies = liesOn(setup);
+  const big = full || (lies && setup.cards === "full");
   const ready = chosen.length >= limit.min && chosen.every((c) => c.online);
   return (
     <div className="setup">
@@ -45,7 +48,9 @@ export function SetupScreen({
           ? "Eine Spelunke. Ein Becher pro Gast. Zwei Flaschen Gift. Wer lügt, trinkt."
           : setup.mode === "poker"
             ? "Eine Spelunke. Gesetzt wird mit Kugeln. Wer verliert, lädt nach."
-            : "Eine Spelunke. Ein Tisch. Ein Revolver pro Gast. Wer lügt, zahlt."}
+            : lies
+              ? "Eine Spelunke. Ein Tisch. Kein Revolver. Wer lügt, nimmt den Stapel."
+              : "Eine Spelunke. Ein Tisch. Ein Revolver pro Gast. Wer lügt, zahlt."}
       </p>
       <div className={"setup-cols" + (setup.mode === "deck" ? " with-deck" : "")}>
         <section>
@@ -78,7 +83,7 @@ export function SetupScreen({
                   className="tile"
                   aria-pressed={setup.variant === v.id}
                   disabled={!online || !open}
-                  onClick={() => change({ variant: v.id as TavernSetup["variant"] })}
+                  onClick={() => change({ variant: v.id as TavernSetup["variant"], ...(lies !== (v.id === "lies") && { cards: "classic", jokers: false }) })}
                 >
                   <b>{v.name}</b>
                   <small>{open ? v.info : "Bald"}</small>
@@ -91,20 +96,20 @@ export function SetupScreen({
               <div className="deck-choice">
                 <button
                   className="tile"
-                  aria-pressed={!full}
+                  aria-pressed={!big}
                   disabled={!online}
                   onClick={() => change({ cards: "classic", jokers: false })}
                 >
-                  <b>Klassisch (Standard)</b>
+                  <b>{lies ? "Skatblatt (32)" : "Klassisch (Standard)"}</b>
                 </button>
                 <button
                   className="tile"
-                  aria-pressed={full}
-                  disabled={!online || setup.variant !== "basic"}
+                  aria-pressed={big}
+                  disabled={!online || (setup.variant !== "basic" && !lies)}
                   onClick={() => change({ cards: "full" })}
                 >
                   <b>Echtes Deck (52)</b>
-                  {setup.variant !== "basic" && <small>nur bei Klassisch</small>}
+                  {setup.variant !== "basic" && !lies && <small>nicht bei Teufel und Chaos</small>}
                 </button>
               </div>
               {full && (
@@ -151,6 +156,8 @@ export function SetupScreen({
           <p className="setup-note">
             {full
               ? "Echtes Deck: alle " + (setup.jokers ? 54 : 52) + " Karten werden verteilt, fester Tischwert, nur 4 echte Treffer" + (setup.jokers ? " + 2 Joker" : "") + ". "
+              : lies
+                ? "Alle Karten werden verteilt. Der Erste sagt einen Wert an, alle legen verdeckt nach oder rufen „Lügner“. Vier Gleiche kommen weg. "
               : setup.mode === "poker"
                 ? "Ante 1 Kugel, erhöhen um 1, höchstens 6. Aussteigen = abdrücken mit dem eigenen Einsatz. "
                 : "Antippen setzt an den Tisch oder an den Tresen. "}

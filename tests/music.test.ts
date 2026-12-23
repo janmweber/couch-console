@@ -172,6 +172,21 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
     { track: "cah", intensity: "calm", active: false },
   );
 
+  // Kritzel-Bluff: beim Zeichnen und Abstimmen lebhafter, ab zehn Sekunden Rest drängend
+  const draw = (phase: string, left?: number) =>
+    resolveMusic(
+      hostView({
+        draw: { phase, clock: left && { left, total: 60_000 } } as unknown as View["draw"],
+      }),
+    );
+  assert.deepEqual(draw("setup"), { track: "draw", intensity: "calm", active: true });
+  assert.deepEqual(draw("draw", 40_000), { track: "draw", intensity: "normal", active: true });
+  assert.deepEqual(draw("draw", 10_000), { track: "draw", intensity: "rush", active: true });
+  assert.deepEqual(draw("bluff", 40_000), { track: "draw", intensity: "calm", active: true });
+  assert.deepEqual(draw("vote", 25_000), { track: "draw", intensity: "normal", active: true });
+  assert.deepEqual(draw("reveal"), { track: "draw", intensity: "calm", active: true });
+  assert.deepEqual(draw("finished"), { track: "draw", intensity: "calm", active: true });
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -237,6 +252,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "bomb",
     "tavern",
     "cah",
+    "draw",
     "casino",
     "quiz",
     "estimate",

@@ -135,6 +135,16 @@ async function touch(p, { x, y }, holdMs = 60, during) {
   if (during) await during();
   await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }, p.sessionId);
 }
+// Karten per Knopf aufdecken: bleiben ohne Finger offen und lassen sich wieder verdecken.
+async function toggleHand(p) {
+  await touch(p, await center(p, ".fan-toggle"));
+  await p.until(`!!document.querySelector(".fan.open")`, 3000);
+  await sleep(500);
+  if (!(await p.ev(`!!document.querySelector(".fan.open")`))) throw Error("Karten bleiben nicht offen");
+  await p.shot("04-pad-peek");
+  await touch(p, await center(p, ".fan-toggle"));
+  await p.until(`!document.querySelector(".fan.open")`, 3000);
+}
 async function waitFor(pred, ms = 15000, what = "Bedingung") {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -256,8 +266,7 @@ try {
       const pad = bySeat(seat);
       await waitFor(() => pad.view()?.tavern?.turn === g.turn, 4000, "Handy-Ansicht");
       const legal = pad.view().tavern.me.legal.poker;
-      const first = !shots.has("pad-peek");
-      await touch(pad, await center(pad, ".fan-card"), first ? 500 : 60, first ? () => once("pad-peek", () => pad.shot("04-pad-peek")) : undefined);
+      await once("pad-peek", () => toggleHand(pad));
       if (legal.swap && !did.has("swap") && g.poker.street === "flop") {
         // Tausch: Karte antippen, dann tauschen – der Zug geht weiter.
         did.add("swap");
@@ -328,10 +337,10 @@ try {
         await pad.click("LÜGNER");
         specialLast = false;
       } else {
-        const first = !shots.has("pad-peek");
+        await once("pad-peek", () => toggleHand(pad));
         const index = special >= 0 ? special : 0;
         specialLast = special >= 0;
-        await touch(pad, await center(pad, ".fan-card", index), first ? 400 : 60, first ? () => once("pad-peek", () => pad.shot("04-pad-peek")) : undefined);
+        await touch(pad, await center(pad, ".fan-card", index));
         await pad.until(`document.querySelectorAll(".fan-card.chosen").length === 1`, 3000);
         await once("pad-chosen", () => pad.shot("04-pad-chosen"));
         await pad.click("legen");

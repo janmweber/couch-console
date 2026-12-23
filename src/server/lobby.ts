@@ -17,6 +17,8 @@ import { Kniffel } from "./kniffel.ts";
 import { ScaleGuess } from "./scale.ts";
 import { minPlayers as scaleMin } from "../shared/scale.ts";
 import { Casino } from "./casino/casino.ts";
+import { Draw } from "./draw/draw.ts";
+import { minPlayers as drawMin } from "../shared/draw.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -41,6 +43,7 @@ type Room = {
   kniffel?: Kniffel;
   scale?: ScaleGuess;
   casino?: Casino;
+  draw?: Draw;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -146,6 +149,7 @@ export function attachLobby(
           kniffel: room.kniffel?.view(seat),
           scale: room.scale?.view(seat),
           casino: room.casino?.view(seat),
+          draw: room.draw?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -165,6 +169,7 @@ export function attachLobby(
           kniffel: room.kniffel?.view(seat),
           scale: room.scale?.view(seat),
           casino: room.casino?.view(seat),
+          draw: room.draw?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -241,7 +246,7 @@ export function attachLobby(
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern || room.heist || room.mansion || room.cah || room.kniffel || room.scale || room.casino) return;
+      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern || room.heist || room.mansion || room.cah || room.kniffel || room.scale || room.casino || room.draw) return;
       active.character = value;
       update(room);
     });
@@ -249,7 +254,7 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous =
-        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale ?? room.casino;
+        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale ?? room.casino ?? room.draw;
       if (
         (previous?.id ?? null) !== previousId ||
         (previous &&
@@ -263,6 +268,8 @@ export function attachLobby(
       )
         return;
       if (kind === "lobby") {
+        room.draw?.dispose();
+        delete room.draw;
         room.casino?.dispose();
         delete room.casino;
         room.scale?.dispose();
@@ -298,12 +305,15 @@ export function attachLobby(
         kind !== "cah" &&
         kind !== "kniffel" &&
         kind !== "scale-guess" &&
-        kind !== "casino"
+        kind !== "casino" &&
+        kind !== "draw"
       )
         return;
       const players = room.members.slice(1).filter((p) => p.connection);
       if (kind === "platformer") {
         if (players.length !== 1) return;
+        room.draw?.dispose();
+        delete room.draw;
         room.casino?.dispose();
         delete room.casino;
         room.scale?.dispose();
@@ -330,7 +340,7 @@ export function attachLobby(
         update(room);
         return;
       }
-      if (players.length < (kind === "cah" ? cahMin : kind === "scale-guess" ? scaleMin : kind === "casino" ? 1 : 2)) return;
+      if (players.length < (kind === "cah" ? cahMin : kind === "draw" ? drawMin : kind === "scale-guess" ? scaleMin : kind === "casino" ? 1 : 2)) return;
       if (
         (kind === "quiz" || kind === "estimate" || kind === "duel") &&
         topics !== undefined &&
@@ -363,6 +373,23 @@ export function attachLobby(
       const previousCasino = room.casino;
       previousCasino?.dispose();
       delete room.casino;
+      const previousDraw = room.draw;
+      previousDraw?.dispose();
+      delete room.draw;
+      if (kind === "draw") {
+        delete room.tavern;
+        delete room.bomb;
+        delete room.quiz;
+        delete room.duel;
+        room.draw = new Draw(
+          players,
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+          previousDraw?.carry(),
+        );
+        update(room);
+        return;
+      }
       if (kind === "casino") {
         delete room.tavern;
         delete room.bomb;
@@ -562,7 +589,7 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const current =
-        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale ?? room.casino;
+        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale ?? room.casino ?? room.draw;
       if (!current || typeof id !== "string" || current.id !== id) return;
       room.platformer?.dispose();
       room.duel?.dispose();
@@ -576,6 +603,8 @@ export function attachLobby(
       room.kniffel?.dispose();
       room.scale?.dispose();
       room.casino?.dispose();
+      room.draw?.dispose();
+      delete room.draw;
       delete room.casino;
       delete room.scale;
       delete room.kniffel;
@@ -680,6 +709,11 @@ export function attachLobby(
     socket.on("casino", (id, step, action) => {
       if (active?.connection !== socket) return;
       const game = active.room.casino;
+      if (game && game.id === id) game.act(active.seat, step, action);
+    });
+    socket.on("draw", (id, step, action) => {
+      if (active?.connection !== socket) return;
+      const game = active.room.draw;
       if (game && game.id === id) game.act(active.seat, step, action);
     });
     socket.on("press", (id, round) => {

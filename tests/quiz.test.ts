@@ -8,7 +8,7 @@ const players = [
   { seat: 1, name: "Ada" },
   { seat: 2, name: "Ben" },
 ];
-test("Quiz: private Auswahl, einmalige Wertung, fünf verschiedene Fragen und Revanche", (t) => {
+test("Quiz: private und änderbare Auswahl, einmalige Wertung, fünf verschiedene Fragen und Revanche", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const quiz = new Quiz(players, () => {});
   const seen = new Set<string>();
@@ -25,8 +25,9 @@ test("Quiz: private Auswahl, einmalige Wertung, fünf verschiedene Fragen und Re
     quiz.answer(1, quiz.id, round, 4);
     assert.equal(quiz.view(3).choice, undefined);
     assert.equal(quiz.view(1).choice, undefined);
-    quiz.answer(1, quiz.id, round, 1);
     quiz.answer(1, quiz.id, round, 2);
+    assert.equal(quiz.view(1).choice, 2);
+    quiz.answer(1, quiz.id, round, 1);
     assert.equal(quiz.view(1).choice, 1);
     for (const seat of [0, 2, 3]) {
       const view = quiz.view(seat);
@@ -39,6 +40,8 @@ test("Quiz: private Auswahl, einmalige Wertung, fünf verschiedene Fragen und Re
       );
     }
     quiz.answer(2, quiz.id, round, 2);
+    assert.equal(quiz.phase, "question");
+    t.mock.timers.tick(3000);
     const result = quiz.view(0);
     assert.equal(result.phase, "reveal");
     assert(result.correct !== undefined);
@@ -74,10 +77,63 @@ test("Quiz: nach 15 Sekunden endet die Frage auch ohne Eingaben", (t) => {
   );
 });
 
-test("Der Fragenpool enthält je 20 eindeutige Fragen mit vier Antworten", () => {
+test("Quiz: Nachfrist zum Ändern, gewertet wird die letzte Auswahl", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const tick = (ms: number) => {
+    now += ms;
+    t.mock.timers.tick(ms);
+  };
+  const quiz = new Quiz(players, () => {});
+  const right = quiz
+    .view(0)
+    .options.indexOf(
+      Object.values(questions)
+        .flat()
+        .find(([text]) => text === quiz.view(0).question)![1],
+    );
+  const wrong = (right + 1) % 4;
+  quiz.answer(1, quiz.id, 1, wrong);
+  quiz.answer(2, quiz.id, 1, right);
+  assert.equal(quiz.view(0).seconds, 3);
+  tick(2000);
+  // Ändern geht noch, verlängert die Nachfrist aber nicht.
+  quiz.answer(1, quiz.id, 1, right);
+  quiz.answer(2, quiz.id, 1, wrong);
+  assert.equal(quiz.view(0).seconds, 1);
+  assert.equal(quiz.view(0).correct, undefined);
+  tick(999);
+  assert.equal(quiz.phase, "question");
+  tick(1);
+  assert.equal(quiz.phase, "reveal");
+  assert.deepEqual(
+    quiz.view(0).scores.map((s) => s.points),
+    [1, 0],
+  );
+  quiz.answer(2, quiz.id, 1, right);
+  assert.equal(quiz.view(2).choice, wrong);
+  // Antworten alle erst kurz vor Schluss, bleibt es bei den 15 Sekunden.
+  tick(3500);
+  tick(14000);
+  quiz.answer(1, quiz.id, 2, 0);
+  quiz.answer(2, quiz.id, 2, 0);
+  assert.equal(quiz.view(0).seconds, 1);
+  tick(1000);
+  assert.equal(quiz.phase, "reveal");
+  // Abbruch in der Nachfrist: keine Auflösung mehr.
+  tick(3500);
+  quiz.answer(1, quiz.id, 3, 0);
+  quiz.answer(2, quiz.id, 3, 0);
+  quiz.dispose();
+  tick(20000);
+  assert.equal(quiz.phase, "question");
+});
+
+test("Der Fragenpool enthält je 40 eindeutige Fragen mit vier Antworten", () => {
   const seen = new Set<string>();
   for (const topic of categories) {
-    assert.equal(questions[topic].length, 20, topic);
+    assert.equal(questions[topic].length, 40, topic);
     for (const [question, ...answers] of questions[topic]) {
       assert(question.trim() && !seen.has(question), question);
       seen.add(question);
@@ -104,6 +160,7 @@ test("Alle Kategorien liefern zwei vollständige Partien ohne Wiederholung", (t)
         assert.deepEqual(new Set(state.options), new Set(card.slice(1)));
         quiz.answer(1, quiz.id, round, 0);
         quiz.answer(2, quiz.id, round, 1);
+        t.mock.timers.tick(3000);
         assert.equal(state.options[quiz.view(1).correct!], card[1]);
         t.mock.timers.tick(3500);
       }
@@ -119,6 +176,7 @@ test("Mehrfachauswahl verteilt fünf Fragen gleichmäßig", (t) => {
     seen.push(quiz.view(0).category);
     quiz.answer(1, quiz.id, i, 0);
     quiz.answer(2, quiz.id, i, 0);
+    t.mock.timers.tick(3000);
     t.mock.timers.tick(3500);
   }
   assert.deepEqual(new Set(seen), new Set(["Geografie", "Sport"]));

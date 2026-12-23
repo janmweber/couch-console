@@ -111,7 +111,7 @@ test("Standard bleibt Klassisch: 20er-Deck, höchstens vier, kein Feld „full�
   const v = bar.view(0);
   assert.equal(v.deck?.full, undefined);
   assert(v.seats.every((s) => s.cards === 5));
-  assert(["ace", "king", "queen"].includes(v.deck!.tableRank));
+  assert(["ace", "king", "queen"].includes(v.deck!.tableRank!));
   assert(bar.view(1).me!.hand!.every((c) => c.suit === undefined));
 });
 

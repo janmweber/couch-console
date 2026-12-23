@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import type { TavernAction, TavernView } from "../../shared/tavern/types.ts";
-import { rankNames, title } from "../../shared/tavern/text.ts";
+import type { TableRank } from "../../shared/tavern/deck.ts";
+import { count as amount, rankLetters, rankNames, title } from "../../shared/tavern/text.ts";
 import { Avatar } from "../Character.tsx";
 import { CardFace } from "./Cards.tsx";
 import { Drum } from "./Drum.tsx";
 import { AimPad } from "./AimPad.tsx";
-import { Fan } from "./Peek.tsx";
+import { Fan, useOpenHand } from "./Peek.tsx";
 import { TriggerPad } from "./TriggerPad.tsx";
 import { fullTableLine, headline, seatColor, seatName, tableWord, useFresh } from "./util.ts";
 
@@ -23,10 +24,17 @@ export function DeckPad({
   const me = game.me!;
   const mine = game.seats.find((s) => s.seat === seat);
   const [selected, setSelected] = useState<string[]>([]);
+  const [said, setSaid] = useState<TableRank>(); // Lügen: Ansage beim Eröffnen
+  const [open, setOpen] = useOpenHand();
   const legal = me.legal;
   const myTurn = game.phase === "turn" && game.actors[0] === seat;
   const enabled = online && !game.paused;
-  useEffect(() => setSelected([]), [game.turn]);
+  const lies = game.deck?.lies;
+  const ranks = legal.play?.ranks; // nur beim Eröffnen im Lügen-Modus
+  useEffect(() => {
+    setSelected([]);
+    setSaid(undefined);
+  }, [game.turn]);
   useFresh(myTurn ? game.turn : undefined, () => {
     if (myTurn) navigator.vibrate?.(60);
   });
@@ -125,14 +133,16 @@ export function DeckPad({
     const hand = me.hand ?? [];
     const count = selected.length;
     const canPlay =
-      myTurn && !!legal.play && count >= legal.play.min && count <= legal.play.max && enabled;
+      myTurn && !!legal.play && count >= legal.play.min && count <= legal.play.max && enabled && (!ranks || !!said);
     body = (
       <>
         <Fan
           hand={hand}
+          open={open}
+          setOpen={setOpen}
           selected={selected}
           enabled={myTurn && !!legal.play && enabled}
-          table={game.deck?.full ? game.deck.tableRank : undefined}
+          table={game.deck?.full || lies ? game.deck?.tableRank : undefined}
           toggle={(id) =>
             setSelected((s) => {
               if (s.includes(id)) return s.filter((x) => x !== id);
@@ -144,6 +154,20 @@ export function DeckPad({
             })
           }
         />
+        {ranks && (
+          <div
+            className="rank-pick"
+            role="group"
+            aria-label="Wert ansagen"
+            style={{ "--cols": ranks.length > 8 ? 7 : ranks.length } as CSSProperties}
+          >
+            {ranks.map((r) => (
+              <button key={r} aria-label={rankNames[r]} aria-pressed={said === r} disabled={!enabled} onClick={() => setSaid(r)}>
+                {rankLetters[r]}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="pad-actions">
           {legal.liar && (
             <button className="liar" disabled={!enabled} onClick={() => send({ type: "liar" })}>
@@ -155,12 +179,16 @@ export function DeckPad({
               className="play"
               disabled={!canPlay}
               onClick={() => {
-                send({ type: "play", cards: selected });
+                send({ type: "play", cards: selected, ...(ranks && { rank: said }) });
                 setSelected([]);
               }}
             >
               {myTurn
-                ? count
+                ? ranks && count
+                  ? said
+                    ? count + " × " + rankNames[said].toUpperCase() + " ansagen"
+                    : "Wert ansagen"
+                  : count
                   ? count + (count === 1 ? " Karte" : " Karten") + " als " + tableWord(game) + " legen"
                   : legal.play?.max === 1
                     ? "1 Karte wählen"
@@ -175,22 +203,20 @@ export function DeckPad({
 
   const last = game.deck?.last;
   return (
-    <div className={"bar-pad" + (myTurn ? " my-turn" : "")} style={style}>
+    <div className={"bar-pad" + (myTurn ? " my-turn" : "") + (ranks ? " opening" : "")} style={style}>
       <div className="pad-head">
         <div className="pad-me">
           <Avatar id={mine.character} />
           <div>
             <b>{mine.name}</b>
-            <small>
-              Kammer {Math.min(6, mine.pulls + 1)}/6
-            </small>
+            <small>{lies ? amount(mine.cards, "Karte", "Karten") : "Kammer " + Math.min(6, mine.pulls + 1) + "/6"}</small>
           </div>
-          <Drum pulls={mine.pulls} dead={!mine.alive} />
+          {!lies && <Drum pulls={mine.pulls} dead={!mine.alive} />}
         </div>
         {game.deck && (
-          <div className="pad-table" aria-label={"Tischkarte " + rankNames[game.deck.tableRank]}>
-            <small>Tisch</small>
-            <b>{tableWord(game)}</b>
+          <div className="pad-table" aria-label={(lies ? "Ansage " : "Tischkarte ") + (game.deck.tableRank ? rankNames[game.deck.tableRank] : "offen")}>
+            <small>{lies ? "Stapel " + game.deck.pile : "Tisch"}</small>
+            <b>{tableWord(game) || "OFFEN"}</b>
           </div>
         )}
       </div>
@@ -200,7 +226,11 @@ export function DeckPad({
             ? "Nur du hast noch Karten – du musst anklagen!"
             : last
               ? seatName(game, last.seat) + " legte " + last.count + " × " + tableWord(game) + ". Glauben oder LÜGNER?"
-              : "Du eröffnest die Runde."
+              : ranks
+                ? "Du eröffnest: Karten wählen und einen Wert ansagen."
+                : lies
+                  ? "Leg verdeckt nach: " + tableWord(game) + "."
+                  : "Du eröffnest die Runde."
           : news.line}
       </p>
       {myTurn && game.clock && (

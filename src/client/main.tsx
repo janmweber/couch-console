@@ -21,6 +21,7 @@ import { KniffelGame } from "./kniffel/KniffelGame.tsx";
 import { CahGame } from "./cah/CahGame.tsx";
 import { ScaleGame } from "./scale/ScaleGame.tsx";
 import { CasinoGame } from "./casino/CasinoGame.tsx";
+import { DrawGame } from "./draw/DrawGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
@@ -364,7 +365,8 @@ function Host({
         {onlineCount < 2 && (
           <p className="game-hint">
             Sprungwerk braucht genau eine Person, Augenmaß und Sofa-Casino
-            gehen ab einer, „Kein Anstand“ ab drei, alle anderen Spiele ab zwei.
+            gehen ab einer, „Kein Anstand“ und Kritzel-Bluff ab drei, alle
+            anderen Spiele ab zwei.
           </p>
         )}
       </section>
@@ -434,6 +436,7 @@ function App() {
     view?.kniffel?.id ??
     view?.scale?.id ??
     view?.casino?.id ??
+    view?.draw?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -515,6 +518,19 @@ function App() {
         <CasinoGame
           key={view.casino.id}
           game={view.casino}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.draw)
+    return (
+      <>
+        <DrawGame
+          key={view.draw.id}
+          game={view.draw}
           view={view}
           socket={socket}
           online={available}
