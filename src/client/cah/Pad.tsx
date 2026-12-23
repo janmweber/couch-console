@@ -361,6 +361,7 @@ function Choose({ game, ready, send }: Part) {
 function Reveal({ game, ready, send }: Part) {
   const t = i18n(game.lang);
   const opened = game.submissions.filter((s) => s.texts);
+  const allOpen = opened.length === game.submissions.length;
   return (
     <div className="cah-choose">
       <p className="cah-hint">
@@ -370,7 +371,7 @@ function Reveal({ game, ready, send }: Part) {
         <Prompt game={game} answers={opened.at(-1)?.texts} />
       </div>
       <button className="cah-go" disabled={!ready} onClick={() => send({ type: "reveal" })}>
-        {t.revealNext}
+        {allOpen ? t.toVerdict : t.revealNext}
       </button>
     </div>
   );

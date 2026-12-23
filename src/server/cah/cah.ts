@@ -392,10 +392,12 @@ export class Cah {
     this.enter("reveal");
   }
 
+  // Jede Antwort bleibt groß stehen, bis weitergeschaltet wird, auch die letzte: Erst der Druck danach wertet.
   private revealNext() {
-    this.open++;
-    if (this.open < this.submissions.length) this.enter("reveal");
-    else if (this.submissions.length === 1) this.finishRound([this.submissions[0]]); // kampflos
+    if (this.open < this.submissions.length) {
+      this.open++;
+      this.enter("reveal");
+    } else if (this.submissions.length === 1) this.finishRound([this.submissions[0]]); // kampflos
     else this.enter("judge");
   }
 

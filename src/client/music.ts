@@ -138,6 +138,16 @@ export function resolveMusic(view?: View): MusicState | null {
     return { track: "tavern", intensity: g.round === g.rounds ? "rush" : "normal", active: true };
   }
 
+  if (view.scale) {
+    // „Augenmaß“ nutzt das ruhige Schätz-Thema. Den Countdown sieht der TV nur über die Zusatzansicht bei 5 s.
+    const g = view.scale;
+    if (g.paused) return { track: "estimate", intensity: "calm", active: false };
+    if (g.phase === "guess" && g.clock && g.clock.left <= 5000)
+      return { track: "estimate", intensity: "rush", active: true };
+    if (g.phase === "intro" || g.phase === "guess") return { track: "estimate", intensity: "normal", active: true };
+    return { track: "estimate", intensity: "calm", active: true };
+  }
+
   if (view.quiz) {
     const g = view.quiz;
     const track: MusicTrackId = g.mode === "estimate" ? "estimate" : "quiz";

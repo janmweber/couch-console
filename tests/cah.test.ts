@@ -139,6 +139,9 @@ test("Runde mit zwei Lücken: Abgabe, Reveal, Kür, Punkt, Nachziehen, Zar-Wechs
   assert.equal(game.phase, "reveal", "Kür erst nach vollständigem Reveal");
   act(czar, { type: "reveal" });
   act(czar, { type: "reveal" });
+  assert.equal(game.phase, "reveal", "auch die letzte Antwort bleibt zum Vorlesen stehen");
+  assert(game.view(0).submissions.every((s) => s.texts));
+  act(czar, { type: "reveal" });
   assert.equal(game.phase, "judge");
   audit(game);
 
@@ -168,7 +171,7 @@ test("Partie endet beim Ziel, Stapel reichen durch Neumischen", (t) => {
     assert(i < 60);
     const czar = game.view(0).czar!;
     for (const seat of others()) submit(seat);
-    for (let j = 0; j < 3; j++) act(czar, { type: "reveal" });
+    for (let j = 0; j < 4; j++) act(czar, { type: "reveal" });
     act(czar, { type: "pick", submission: game.view(0).submissions[0].id });
     act(0, { type: "next" });
     const ids = people.flatMap((p) => game.view(p.seat).me!.hand.map((c) => c.id));
@@ -200,6 +203,7 @@ test("Ausfälle: Schonfrist, Fernseher offline, Zar offline, zu wenige online", 
   act(0, { type: "reveal" });
   assert(game.view(0).submissions.every((s) => !s.texts), "Zar ist online, der Host deckt nicht auf");
   offline.add(czar);
+  act(0, { type: "reveal" });
   act(0, { type: "reveal" });
   act(0, { type: "reveal" });
   assert.equal(game.phase, "judge");
@@ -260,6 +264,7 @@ test("Blanko-Joker: bereinigt, begrenzt, mit Karte kombinierbar, bleibt anonym, 
   act(0, { type: "reveal" });
   act(0, { type: "reveal" });
   act(0, { type: "reveal" });
+  act(0, { type: "reveal" });
   assert.equal(game.phase, "judge");
   act(0, { type: "skip" });
   assert.equal(game.phase, "result");
@@ -283,7 +288,7 @@ test("Rando-Bot: Standard bei drei Spielern, anonym im Reveal, punktet und kann 
     for (const seat of others()) submit(seat);
     assert.equal(game.view(0).seats.length, 3, "Rando ist kein Platz");
     assert(game.view(0).seats.every((p) => !p.done || p.seat !== czar));
-    for (let j = 0; j < 3; j++) act(czar, { type: "reveal" });
+    for (let j = 0; j < 4; j++) act(czar, { type: "reveal" });
     audit(game);
     const entries = secret(game).submissions;
     assert.equal(entries.length, 3, "zwei Menschen und Rando");
@@ -363,7 +368,7 @@ test("Demokratie: alle reichen ein, Host deckt auf, anonym abstimmen, keine Selb
 
   act(1, { type: "reveal" });
   assert(game.view(0).submissions.every((s) => !s.texts), "nur der Host blättert auf");
-  for (let i = 0; i < 3; i++) act(0, { type: "reveal" });
+  for (let i = 0; i < 4; i++) act(0, { type: "reveal" });
   assert.equal(game.phase, "judge");
   audit(game);
   const own = Object.fromEntries([1, 2, 3].map((seat) => [seat, game.view(seat).me!.own!]));
@@ -403,7 +408,7 @@ test("Demokratie: Host schließt die Abstimmung, Zeit ohne Stimmen gibt keinen P
   const { game, act, submit } = begun({ mode: "vote", clock: 45 });
   t.after(() => game.dispose());
   for (const { seat } of people) submit(seat);
-  for (let i = 0; i < 4; i++) act(0, { type: "reveal" });
+  for (let i = 0; i < 5; i++) act(0, { type: "reveal" });
   assert.equal(game.phase, "judge");
   assert.equal(game.view(0).clock!.total, 45);
   act(0, { type: "close" });
@@ -416,7 +421,7 @@ test("Demokratie: Host schließt die Abstimmung, Zeit ohne Stimmen gibt keinen P
 
   t.mock.timers.tick(resultMs);
   for (const { seat } of people) submit(seat);
-  for (let i = 0; i < 4; i++) act(0, { type: "reveal" });
+  for (let i = 0; i < 5; i++) act(0, { type: "reveal" });
   t.mock.timers.tick(45_000);
   assert.equal(game.phase, "result");
   assert.deepEqual(game.view(0).winners, []);

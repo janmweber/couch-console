@@ -37,7 +37,8 @@ Offene Festlegungen aus dem Auftrag sind mit **[Annahme]** markiert.
 2. **Reveal (`reveal`)** – Der Server mischt die Einreichungen und vergibt neue Zufalls-IDs. Zar oder, im
    Demokratie-Modus, der Host am TV deckt mit „Nächste Karte aufdecken“ einzeln auf. Bei `pick: 2` erscheinen beide
    Karten eines Paars zusammen.
-3. **Kür (`judge`)** – Erst wenn alles offen liegt, wählt der Zar am Handy den Sieger. Im Demokratie-Modus
+   Auch die letzte Antwort bleibt groß stehen; erst „Zur Wertung“ bzw. „Zur Abstimmung“ schaltet weiter.
+3. **Kür (`judge`)** – Erst wenn alles offen liegt und weitergeschaltet ist, wählt der Zar am Handy den Sieger. Im Demokratie-Modus
    stimmen alle ab, nicht für die eigene Karte; auch wer nichts eingereicht hat, stimmt mit. Solange die
    Abstimmung läuft, ist nur sichtbar, wie viele schon abgestimmt haben.
 4. **Enthüllung (`result`)** – Alle Autoren erscheinen, der Sieger erhält 1 Punkt. Danach gehen gespielte Karten auf
@@ -47,7 +48,7 @@ Offene Festlegungen aus dem Auftrag sind mit **[Annahme]** markiert.
 
 ```text
 setup ──begin──▶ select ──alle abgegeben / Zeit / Host schließt──▶ reveal
-                   ▲   └─keine Einreichung─▶ result                  │ letzte Karte offen
+                   ▲   └─keine Einreichung─▶ result                  │ letzte Karte gelesen
                    │                          ▲                      ▼
                    └───── Ziel nicht erreicht ┴──Sieger / Skip─── judge
                                               └─ Ziel erreicht ─▶ finished

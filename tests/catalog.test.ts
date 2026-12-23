@@ -61,7 +61,7 @@ test("Filter und Zufallsspiel wählen nur passende Modi", () => {
   const soloPlayable = filterGames({ onlyPlayable: true, onlineCount: 1 });
   assert.deepEqual(
     soloPlayable.map((g) => g.kind),
-    ["platformer"],
+    ["scale-guess", "platformer"],
   );
 
   const groupPlayable = filterGames({ onlyPlayable: true, onlineCount: 4 });

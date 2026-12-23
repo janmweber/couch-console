@@ -19,6 +19,7 @@ import { MansionGame } from "./Mansion.tsx";
 import { TavernGame } from "./tavern/TavernGame.tsx";
 import { KniffelGame } from "./kniffel/KniffelGame.tsx";
 import { CahGame } from "./cah/CahGame.tsx";
+import { ScaleGame } from "./scale/ScaleGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
@@ -361,8 +362,8 @@ function Host({
         )}
         {onlineCount < 2 && (
           <p className="game-hint">
-            Sprungwerk braucht genau eine Person, „Kein Anstand“ mindestens drei,
-            alle anderen Spiele mindestens zwei.
+            Sprungwerk braucht genau eine Person, Augenmaß geht ab einer, „Kein
+            Anstand“ ab drei, alle anderen Spiele ab zwei.
           </p>
         )}
       </section>
@@ -430,6 +431,7 @@ function App() {
     view?.tavern?.id ??
     view?.cah?.id ??
     view?.kniffel?.id ??
+    view?.scale?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -485,6 +487,19 @@ function App() {
         <KniffelGame
           key={view.kniffel.id}
           game={view.kniffel}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.scale)
+    return (
+      <>
+        <ScaleGame
+          key={view.scale.id}
+          game={view.scale}
           view={view}
           socket={socket}
           online={available}

@@ -170,6 +170,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#72ecc2",
   },
   {
+    kind: "scale-guess",
+    title: "Augenmaß",
+    summary: "Objekte am Handy auf ihre echte Größe ziehen · auch allein spielbar",
+    category: "show",
+    minPlayers: 1,
+    maxPlayers: 8,
+    playersLabel: "1–8 Personen",
+    duration: "3–6 Min.",
+    tags: ["2D", "Schätzen", "Solo"],
+    accent: "#e8dcc0",
+  },
+  {
     kind: "duel",
     title: "Reaktionsduell",
     summary: "5 schnelle Runden · Erst bei „JETZT“ auf den Buzzer drücken",
@@ -208,6 +220,7 @@ export const allGameKinds: readonly GameKind[] = [
   "ghost-mansion",
   "cah",
   "kniffel",
+  "scale-guess",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

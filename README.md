@@ -172,7 +172,7 @@ Ein bitterböses Kartenspiel ab 18 für drei bis acht Personen, komplett in 2D.
 
 1. Am Laptop **Kein Anstand starten** wählen und das Setup festlegen (siehe unten), dann **Los geht’s**.
 2. Der Fernseher zeigt eine schwarze Karte mit einer oder zwei Lücken. Alle außer dem Zar wählen aus acht privaten Handkarten; das Handy zeigt den fertigen Satz vor dem Abschicken. Eine Abgabe ist endgültig.
-3. **Karten-Zar:** Der Zar deckt die gemischten Antworten am Handy einzeln auf, liest vor und kürt danach den Sieger. **Demokratie:** Alle reichen ein, der Gastgeber blättert am Fernseher auf, danach stimmen alle anonym für ihren Favoriten ab, nur nicht für die eigene Karte. Auch wer nichts eingereicht hat, stimmt mit. Bei Gleichstand punkten alle Einreichungen mit den meisten Stimmen, ohne Stimmen gibt es keinen Punkt. Erst nach der Wertung erscheinen die Namen.
+3. **Karten-Zar:** Der Zar deckt die gemischten Antworten am Handy einzeln auf und liest vor. Auch die letzte bleibt groß stehen, erst **Zur Wertung** öffnet die Übersicht, dann kürt er den Sieger. **Demokratie:** Alle reichen ein, der Gastgeber blättert am Fernseher auf, danach stimmen alle anonym für ihren Favoriten ab, nur nicht für die eigene Karte. Auch wer nichts eingereicht hat, stimmt mit. Bei Gleichstand punkten alle Einreichungen mit den meisten Stimmen, ohne Stimmen gibt es keinen Punkt. Erst nach der Wertung erscheinen die Namen.
 4. Der Sieger bekommt einen Punkt, alle ziehen nach, und im Zar-Modus wird der nächste Platz Zar. Wer zuerst die Zielpunktzahl erreicht, gewinnt; erreichen mehrere gleichzeitig das Ziel, gewinnen sie gemeinsam.
 
 Das Setup bietet:

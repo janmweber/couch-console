@@ -347,6 +347,7 @@ export function CahScreen({
   const czar = find(game.czar);
   const opened = game.submissions.filter((s) => s.texts);
   const current = opened.at(-1);
+  const allOpen = opened.length === game.submissions.length;
   const done = game.seats.filter((p) => p.done).length;
   const backs = game.phase === "select" ? done : game.submissions.length - opened.length;
   const won = game.submissions.filter((s) => s.id && game.winners?.includes(s.id));
@@ -387,7 +388,13 @@ export function CahScreen({
           )}
           {hostReveals && (
             <button className="cah-go" disabled={!online} onClick={() => send({ type: "reveal" })}>
-              {vote ? t.revealNext : t.revealForCzar}
+              {allOpen
+                ? vote && opened.length > 1
+                  ? t.toVote
+                  : t.toVerdict
+                : vote
+                  ? t.revealNext
+                  : t.revealForCzar}
             </button>
           )}
           {game.phase === "judge" && vote && done > 0 && (
@@ -458,7 +465,7 @@ export function CahScreen({
             (current ? (
               <WhiteCard key={current.id} texts={current.texts!} flip />
             ) : (
-              <div className="cah-card cah-closed">{t.awkwardSoon}</div>
+              <div className="cah-card cah-closed" aria-hidden="true" />
             ))}
           <div className="cah-backs" aria-hidden="true">
             {game.phase === "reveal" &&
