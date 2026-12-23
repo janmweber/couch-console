@@ -15,6 +15,7 @@ import type { MansionCommand, MansionView } from "./mansion.ts";
 import type { CahAction, CahView } from "./cah.ts";
 import type { KniffelAction, KniffelView } from "./kniffel.ts";
 import type { ScaleAction, ScaleView } from "./scale.ts";
+import type { CasinoAction, CasinoView } from "./casino/types.ts";
 import type { TavernAction, TavernView } from "./tavern/types.ts";
 export const characters = [
   "Fuchs",
@@ -57,6 +58,7 @@ export type View = {
   cah?: CahView;
   kniffel?: KniffelView;
   scale?: ScaleView;
+  casino?: CasinoView;
 } & (
   | { role: "host"; link: string; alternatives?: string[]; players: Player[] }
   | { role: "player"; player: Player; count: number }
@@ -71,7 +73,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "lobby",
     topics?: Category[],
     hard?: boolean,
   ) => void;
@@ -86,6 +88,7 @@ export interface ClientEvents {
   cah: (id: string, step: number, action: CahAction) => void;
   kniffel: (id: string, step: number, action: KniffelAction) => void;
   scale: (id: string, step: number, action: ScaleAction) => void;
+  casino: (id: string, step: number, action: CasinoAction) => void;
   answer: (id: string, round: number, choice: number) => void;
   press: (id: string, round: number) => void;
   enter: (action: Action, reply: (result: Reply) => void) => void;

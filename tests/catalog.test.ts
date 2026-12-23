@@ -61,7 +61,7 @@ test("Filter und Zufallsspiel wählen nur passende Modi", () => {
   const soloPlayable = filterGames({ onlyPlayable: true, onlineCount: 1 });
   assert.deepEqual(
     soloPlayable.map((g) => g.kind),
-    ["scale-guess", "platformer"],
+    ["casino", "scale-guess", "platformer"],
   );
 
   const groupPlayable = filterGames({ onlyPlayable: true, onlineCount: 4 });
@@ -72,7 +72,7 @@ test("Filter und Zufallsspiel wählen nur passende Modi", () => {
   );
 
   assert.equal(pickRandomPlayable(0), undefined);
-  assert.equal(pickRandomPlayable(1, () => 0.5)?.kind, "platformer");
+  assert.equal(pickRandomPlayable(1, () => 0.5)?.kind, "scale-guess");
   const picked = pickRandomPlayable(4, () => 0);
   assert(picked && picked.kind !== "platformer");
 });

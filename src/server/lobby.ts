@@ -16,6 +16,7 @@ import { Tavern } from "./tavern/tavern.ts";
 import { Kniffel } from "./kniffel.ts";
 import { ScaleGuess } from "./scale.ts";
 import { minPlayers as scaleMin } from "../shared/scale.ts";
+import { Casino } from "./casino/casino.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -39,6 +40,7 @@ type Room = {
   cah?: Cah;
   kniffel?: Kniffel;
   scale?: ScaleGuess;
+  casino?: Casino;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -143,6 +145,7 @@ export function attachLobby(
           cah: room.cah?.view(seat),
           kniffel: room.kniffel?.view(seat),
           scale: room.scale?.view(seat),
+          casino: room.casino?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -161,6 +164,7 @@ export function attachLobby(
           cah: room.cah?.view(seat),
           kniffel: room.kniffel?.view(seat),
           scale: room.scale?.view(seat),
+          casino: room.casino?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -237,7 +241,7 @@ export function attachLobby(
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern || room.heist || room.mansion || room.cah || room.kniffel || room.scale) return;
+      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern || room.heist || room.mansion || room.cah || room.kniffel || room.scale || room.casino) return;
       active.character = value;
       update(room);
     });
@@ -245,7 +249,7 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous =
-        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale;
+        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale ?? room.casino;
       if (
         (previous?.id ?? null) !== previousId ||
         (previous &&
@@ -254,10 +258,13 @@ export function attachLobby(
           !(previous === room.heist && room.heist.leavable()) &&
           // Spukvilla und Lampionjagd: auch aus dem Setup heraus zurück zur Auswahl.
           !(previous === room.mansion && room.mansion.leavable()) &&
-          !(previous === room.hunt && room.hunt.leavable()))
+          !(previous === room.hunt && room.hunt.leavable()) &&
+          !(previous === room.casino && room.casino.leavable()))
       )
         return;
       if (kind === "lobby") {
+        room.casino?.dispose();
+        delete room.casino;
         room.scale?.dispose();
         delete room.scale;
         room.kniffel?.dispose();
@@ -290,12 +297,15 @@ export function attachLobby(
         kind !== "ghost-mansion" &&
         kind !== "cah" &&
         kind !== "kniffel" &&
-        kind !== "scale-guess"
+        kind !== "scale-guess" &&
+        kind !== "casino"
       )
         return;
       const players = room.members.slice(1).filter((p) => p.connection);
       if (kind === "platformer") {
         if (players.length !== 1) return;
+        room.casino?.dispose();
+        delete room.casino;
         room.scale?.dispose();
         delete room.scale;
         room.kniffel?.dispose();
@@ -320,7 +330,7 @@ export function attachLobby(
         update(room);
         return;
       }
-      if (players.length < (kind === "cah" ? cahMin : kind === "scale-guess" ? scaleMin : 2)) return;
+      if (players.length < (kind === "cah" ? cahMin : kind === "scale-guess" ? scaleMin : kind === "casino" ? 1 : 2)) return;
       if (
         (kind === "quiz" || kind === "estimate" || kind === "duel") &&
         topics !== undefined &&
@@ -350,6 +360,26 @@ export function attachLobby(
       const previousScale = room.scale;
       previousScale?.dispose();
       delete room.scale;
+      const previousCasino = room.casino;
+      previousCasino?.dispose();
+      delete room.casino;
+      if (kind === "casino") {
+        delete room.tavern;
+        delete room.bomb;
+        delete room.quiz;
+        delete room.duel;
+        room.casino = new Casino(
+          () =>
+            room.members
+              .slice(1)
+              .map(({ seat, name, character }) => ({ seat, name, character })),
+          () => update(room),
+          (seat) => !!room.members[seat]?.connection,
+          previousCasino?.carry(),
+        );
+        update(room);
+        return;
+      }
       if (kind === "scale-guess") {
         delete room.tavern;
         delete room.bomb;
@@ -532,7 +562,7 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const current =
-        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale;
+        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale ?? room.casino;
       if (!current || typeof id !== "string" || current.id !== id) return;
       room.platformer?.dispose();
       room.duel?.dispose();
@@ -545,6 +575,8 @@ export function attachLobby(
       room.cah?.dispose();
       room.kniffel?.dispose();
       room.scale?.dispose();
+      room.casino?.dispose();
+      delete room.casino;
       delete room.scale;
       delete room.kniffel;
       delete room.cah;
@@ -643,6 +675,11 @@ export function attachLobby(
     socket.on("scale", (id, step, action) => {
       if (active?.connection !== socket) return;
       const game = active.room.scale;
+      if (game && game.id === id) game.act(active.seat, step, action);
+    });
+    socket.on("casino", (id, step, action) => {
+      if (active?.connection !== socket) return;
+      const game = active.room.casino;
       if (game && game.id === id) game.act(active.seat, step, action);
     });
     socket.on("press", (id, round) => {

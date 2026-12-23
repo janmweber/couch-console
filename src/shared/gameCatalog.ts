@@ -134,6 +134,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#9fd08a",
   },
   {
+    kind: "casino",
+    title: "Sofa-Casino",
+    summary: "3D · Offener Casino-Abend auf Kredit, am Ende zählt der Kassensturz",
+    category: "coop-bluff",
+    minPlayers: 1,
+    maxPlayers: 8,
+    playersLabel: "1–8 Personen",
+    duration: "Offen",
+    tags: ["3D", "Tischspiel", "Solo"],
+    accent: "#d9b25f",
+  },
+  {
     kind: "cah",
     title: "Kein Anstand",
     summary: "Ab 18 · Bitterböse Antwortkarten, ein Zar und keine Gnade",
@@ -221,6 +233,7 @@ export const allGameKinds: readonly GameKind[] = [
   "cah",
   "kniffel",
   "scale-guess",
+  "casino",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

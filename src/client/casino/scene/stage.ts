@@ -1,0 +1,37 @@
+import type * as T from "three";
+import type { CasinoView } from "../../../shared/casino/types.ts";
+import type { Shot } from "../../tavern/scene/Camera.ts";
+import type { Frame } from "../../three/loop.ts";
+
+// Schnittstelle zwischen Halle und Tischszene. Szenen lesen nur die Host-Ansicht und halten keinen Spielzustand.
+export type SceneInput = { view: CasinoView; at: number }; // at = performance.now() beim Eintreffen der Ansicht
+export type SceneCtx = {
+  own<R extends { dispose(): void }>(resource: R): R; // wird mit dem Tisch freigegeben
+};
+export type TableScene = {
+  readonly root: T.Group;
+  update(input: SceneInput, frame: Frame): { shot: Shot; shake?: number; hall: boolean }; // hall: Halle sichtbar
+};
+export type SceneFactory = (ctx: SceneCtx) => TableScene;
+
+export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+export const ease = (x: number) => ((x = clamp01(x)), x * x * (3 - 2 * x));
+
+// Fester Zufall aus einer Zahl, damit ein Wiederaufbau der Szene dieselbe Lage zeigt.
+export function noise(n: number) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+// Beginn eines Abschnitts auf der lokalen Uhr. Spätere Ansichten desselben Abschnitts verschieben ihn nur bei großer
+// Abweichung, sonst ruckte die Bewegung um Takt und Netzlaufzeit. Ohne `resync` zählt nur die erste Ansicht.
+export function sectionClock(resync = true) {
+  let key = "";
+  let start = 0;
+  return (next: string, elapsed: number, { at }: SceneInput) => {
+    const measured = at - elapsed;
+    if (next !== key || (resync && Math.abs(measured - start) > 400)) start = measured;
+    key = next;
+    return start;
+  };
+}
