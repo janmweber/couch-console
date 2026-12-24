@@ -1,11 +1,13 @@
 # Spec: „Augen auf!“ – hinschauen, merken, richtig tippen
 
-Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 und M2 umgesetzt (Branch `feat/eyes-open`) · intern `kind: "eyes"`, Raumfeld `room.eyes`, Wurzelklasse `.eyes`, CSS-Präfix `ey-`
+Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 bis M3 umgesetzt (Branch `feat/eyes-open`) · intern `kind: "eyes"`, Raumfeld `room.eyes`, Wurzelklasse `.eyes`, CSS-Präfix `ey-`
 
 Am TV läuft wenige Sekunden eine lebendige 3D-Szene. Dann fällt der Vorhang, und erst jetzt kommt die Frage, verdeckt am Handy mit vier Antworten.
 Zur Auflösung öffnet sich der Vorhang wieder und die Szene zeigt die Lösung. 2–8 Personen, 3, 5 oder 7 Runden.
 
-**Umsetzungsstand:** M1 steht. M2 steht im Code: drei Kulissen, `missing` und `diff` samt Auflösung, Stufen und Aufgabenfolge, Bots, Ton und Musik. Danach kamen Schattenkarte, gemalte Oberflächen und ein neues Jonglieren dazu. Geprüft sind `npm run typecheck` und Standbilder aller drei Kulissen im Browser. Offen sind der Durchlauf im ganzen Spiel samt Ton am Fernseher, die ergänzten Fälle in `bots.test.ts` und `music.test.ts` (noch nicht ausgeführt) sowie M3 und M4.
+**Umsetzungsstand:** M1 steht. M2 steht im Code: drei Kulissen, `missing` und `diff` samt Auflösung, Stufen und Aufgabenfolge, Bots, Ton und Musik. Danach kamen Schattenkarte, gemalte Oberflächen und ein neues Jonglieren dazu. Geprüft sind `npm run typecheck` und Standbilder aller drei Kulissen im Browser. 
+M3 steht im Code: Zählnummern mit Zählton, Kamerafahrt, Lichtkegel und beschrifteter Vorher/Nachher-Vergleich, 2D-Ersatz ohne WebGL, `prefers-reduced-motion`, Handy im Hoch- und Querformat und Zuschauer-Ansicht. Geprüft ist dafür nur `npm run typecheck`, angesehen wurde noch nichts davon.
+Offen sind der Durchlauf im ganzen Spiel samt Ton am Fernseher und am Handy, ein Blick auf den 2D-Ersatz (Bild und Tempo), die ergänzten Fälle in `bots.test.ts` und `music.test.ts` (noch nicht ausgeführt) sowie M4.
 
 Technische Vorlage ist Augenmaß (`src/server/scale.ts`: 100-ms-Takt, `#secret`, Schonfrist). Eigene Festlegungen sind mit **[Annahme]** markiert, die entschiedenen Design-Fragen stehen in Kapitel 7.
 
@@ -148,7 +150,13 @@ src/server/eyes/view.ts        einzige Stelle für Ansichten
 src/server/bots/games/eyes.ts  Bot-Adapter
 src/client/eyes/EyesGame.tsx   Weiche TV/Handy
 src/client/eyes/{Screen,Stage,Plan2d,Pad}.tsx, clock.ts, sound.ts, eyes.css
-src/client/eyes/scene/{scene,Sets,Props,Goods,Pets,Actors}.ts, timeline.ts
+src/client/eyes/{timeline,juggle}.ts   Posen und Orte je Szenenzeit
+src/client/eyes/reveal.ts      Auflösung: Zähltakt, Ausschnitt und Markierungen, rein aus der Zeit
+src/client/eyes/marks.ts       Nummern, Ringe, Lichtkegel als HTML über der Bühne, für 3D und 2D
+src/client/eyes/show.ts        was die Bühne gerade zeigt, Wechsel nur hinter dem Vorhang
+src/client/eyes/scene/{scene,Sets,craft,Props,Goods,Pets,Actors}.ts
+src/client/eyes/scene/content.ts       Aufbau und Haltung einer Szene, ohne WebGL
+src/client/eyes/scene/{flat,raster}.ts 2D-Ersatz mit eigenem Software-Renderer
 tests/eyes.test.ts
 ```
 
@@ -268,24 +276,27 @@ watch                                              answer
 
 | Aufgabe | Bild |
 |---|---|
-| `count` | Nummern 1, 2, 3 … ploppen nacheinander über den gezählten Objekten auf (`three/anchors.ts`), der Rest wird blasser |
-| `event` | Kamera fährt zur Figur, das Ereignis läuft noch einmal ab, danach Lichtkegel und Name |
-| `detail` | Durchfahrt in halbem Tempo mit Kameraschwenk; bei Hut, Schild oder Requisite Fahrt dorthin und Ring |
-| `missing`, `diff` | Szene wechselt alle 0,9 s zwischen „Vorher“ und „Nachher“, ein Ring markiert die Stelle in beiden Bildern |
+| `count` | Nummern 1, 2, 3 … ploppen von links nach rechts an den gezählten Objekten auf, bei Ballons an der Schnur, alles andere wird blasser. Die letzte steht spätestens nach 2,3 s |
+| `event` | Ausschnitt mit dem ganzen Schauplatz und Ring um die Figur, das Ereignis läuft noch einmal ab, danach Fahrt zur Figur, Lichtkegel und Name |
+| `detail` | Durchfahrt in halbem Tempo mit Kameraschwenk, andere Fahrzeuge fehlen; bei Hut, Schild oder Requisite Fahrt dorthin, Ring und Lichtkegel. Mit `settled` steht die Lösung als Wort daran |
+| `missing`, `diff` | Szene wechselt alle 1,2 s zwischen „Vorher“ und „Nachher“ (0,9 s waren zum Lesen zu kurz). Ring und Wort in beiden Bildern: „Der Globus“ → „Weg!“, „Rot“ → „Blau“, „Stand hier“ → „Steht jetzt hier“. Leere Stellen sind gestrichelt |
+
+„Kamerafahrt“ heißt hier: Die Kamera bleibt stehen, `cropOf` vergrößert einen Ausschnitt ihres Bildes (bis 2,2-fach). So ist nie zu sehen, was neben der Kulisse liegt.
 
 Die richtige Antwort leuchtet nach 2,5 s auf, darunter stehen die Figuren derer, die sie gewählt haben. Langsamer als 3 Hz bleibt jeder Wechsel, ein echtes Flimmern gibt es nicht.
 
 ### 4.4 Fallback und weniger Bewegung
 
-- **Ohne WebGL** oder nach `webglcontextlost` zeichnet `Plan2d.tsx` denselben Plan als SVG: Plätze über `screen()`, Figuren mit `Face`, Bewegungen aus `timeline.ts`. Alle fünf Aufgaben bleiben lösbar.
-- **`prefers-reduced-motion`:** Ereignisse und Durchfahrten laufen, denn sie sind Spielinhalt. Es entfallen Wippen, Kamerafahrten und Vorhangbewegung (kurze Überblendung). Vorher und Nachher wechseln nur einmal.
+- **Ohne WebGL** oder nach `webglcontextlost` zeichnet `Plan2d.tsx` denselben Plan auf eine 2D-Canvas. `scene/flat.ts` nutzt dafür dieselben Bauteile, Posen und Markierungen wie die 3D-Bühne, `scene/raster.ts` rechnet sie ohne Grafikkarte in Bilder.
+  Die Kulisse entsteht einmal je Szene, danach wird nur neu gerechnet, was sich bewegt (höchstens 30 Bilder je Sekunde, ohne Schatten und Wippen). Alle fünf Aufgaben bleiben lösbar.
+- **`prefers-reduced-motion`:** Ereignisse und Durchfahrten laufen, denn sie sind Spielinhalt. Es entfallen Wippen, Kamerafahrten und Vorhangbewegung (kurze Überblendung). Vorher und Nachher wechseln nur einmal, statt der Fahrt gibt es einen Schnitt, und die Nummern erscheinen ohne Ploppen.
 
 ### 4.5 Ton (nur TV)
 
 `sound.ts` nach dem Muster von `ice/sound.ts`: Web Audio über `output(ctx)`, ausgelöst durch Übergänge der Host-Ansicht, stumm beim ersten Stand und kurz nach dem Wiederverbinden, `dispose()` beim Verlassen.
 
 - Vorhang-Swoosh auf und zu, Einlogg-Plopp je Spieler, Tick-Tack in den letzten 5 s, Zählton je Nummer, Fanfare, wenn jemand richtig lag, sonst ein absteigendes „Wah-wah“.
-- Der Zählton folgt mit den Nummern aus 4.3 in M3.
+- Der Zählton steigt mit jeder Nummer eine Stufe. Bild und Ton nehmen den Takt aus `countAt` in `reveal.ts`.
 - In `watch` gibt es keine Klänge zu Ereignissen. Sie würden verraten, wo man hinschauen soll.
 - **Musik:** Track `eyes`, schleichender Detektiv-Loop in Moll mit gezupftem Bass (112 / Rush 132 / ruhig 100 BPM). `watch` und `answer` `normal`, ab 5 s Rest `rush`, sonst `calm`, in der Pause inaktiv.
 
@@ -310,7 +321,7 @@ Hochformat 390 × 844            nach dem Tippen          Querformat 844 × 390
 - `onPointerDown` plus `onClick` mit `detail === 0`. Die ersten 250 ms sind gesperrt, damit kein Tipp aus der Wartezeit durchrutscht.
 - Der Tipp deckt sofort alles mit „Wird eingeloggt …“ ab, mit `me.locked` heißt es „Eingeloggt – warte auf die anderen“. Die Abdeckung nennt die eigene Wahl nicht. Bricht die Verbindung vor der Bestätigung ab, kehren die Kacheln zurück.
 - `reveal`: bis `settled` „Schau auf den Fernseher!“, danach „Richtig! +873“ oder „Leider falsch“ mit der Lösung und dem Platz in der Rangliste. Statuswechsel über `aria-live`.
-- **Zuschauer:** Hinweis auf die nächste Partie, in `answer` die Frage ohne Kacheln, danach die Rangliste.
+- **Zuschauer:** Hinweis auf die nächste Partie, in `answer` die Frage ohne Kacheln, danach Lösung und Rangliste. Nichts davon steht nicht auch am Fernseher.
 
 ## 6. Meilensteine und Prüfung
 

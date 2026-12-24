@@ -27,6 +27,9 @@ export function EyesScreen(props: Props) {
     <>
       {/* Die Bühne hängt schon im Setup, damit die 3D-Szene rechtzeitig geladen ist. */}
       <Stage game={game} online={online} send={send} />
+      {(phase === "watch" || phase === "answer" || phase === "reveal") && (
+        <p className="ey-round">{game.finale ? "Finale" : `Runde ${game.round} von ${game.rounds}`}</p>
+      )}
       {phase === "setup" && <Setup {...props} />}
       {phase === "intro" && (
         <section key={game.round} className="ey-intro" role="status">
@@ -137,6 +140,15 @@ function Reveal({ game }: Pick<Props, "game">) {
         {ask.options.map((option, i) => (
           <li key={i} data-tile={tileOf(i, ask.options)} data-long={isLong(option)} data-right={(settled && i === reveal.correct) || undefined}>
             <OptionFace option={option} index={i} />
+            {settled && i === reveal.correct && (
+              <span className="ey-picked" aria-hidden="true">
+                {game.seats
+                  .filter((s) => reveal.answers.some((a) => a.seat === s.seat && a.choice === i))
+                  .map((s) => (
+                    <Avatar key={s.seat} id={s.character} />
+                  ))}
+              </span>
+            )}
           </li>
         ))}
       </ol>

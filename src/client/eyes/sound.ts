@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { rushMs, type EyesBeat, type EyesPhase, type EyesView } from "../../shared/eyes.ts";
 import { output } from "../settings.ts";
+import { countAt, counted } from "./reveal.ts";
 
 // Augen auf!: Effekte per Web Audio, nur am Fernseher (Spec 4.5). Der Ausgang läuft über output(ctx), damit Lautstärke
 // und Stummschaltung aus dem Einstellungsmenü wirken. Ausgelöst wird nur durch Übergänge der Host-Ansicht, nie beim
@@ -86,6 +87,15 @@ const plop = () => {
 function tick(tock: boolean) {
   hiss({ length: 0.03, from: tock ? 1500 : 2300, volume: 0.16, attack: 0.002, q: 5 });
   tone({ length: 0.05, from: tock ? 620 : 880, volume: 0.07, type: "triangle", attack: 0.002 });
+}
+
+// Zählton: je Nummer eine Stufe höher auf der Tonleiter, wie auf einem Xylophon.
+const scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16];
+function ping(index: number) {
+  const from = 523.3 * 2 ** (scale[Math.min(index, scale.length - 1)] / 12);
+  tone({ length: 0.34, from, volume: 0.22, attack: 0.003 });
+  tone({ length: 0.12, from: from * 3, volume: 0.05, attack: 0.002 });
+  hiss({ length: 0.02, from: 2600, volume: 0.07, attack: 0.002, q: 3 });
 }
 
 function brass(from: number, at: number, length: number, volume: number) {
@@ -184,6 +194,21 @@ export function useEyesSound(game: EyesView, online: boolean) {
     next();
     return () => clearInterval(id);
   }, [hurry]);
+
+  // Zählton zu jeder Nummer der Auflösung, im selben Takt wie das Bild. Nach einer Pause geht es an der Stelle weiter.
+  const scene = game.phase === "reveal" ? game.reveal?.scene : undefined;
+  const numbers = scene && online && !game.paused ? counted(scene.a, scene.target).length : 0;
+  useEffect(() => {
+    if (!scene || !numbers) return;
+    const timers = Array.from({ length: numbers }, (_, i) => i).flatMap((i) => {
+      const wait = countAt(i, numbers) - scene.elapsed;
+      if (wait < 0) return [];
+      return setTimeout(() => {
+        if (performance.now() >= quiet.current) play(() => ping(i));
+      }, wait);
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [numbers, game.step]);
 
   // Beim Verlassen des Spiels wird der Audio-Context geschlossen.
   useEffect(() => dispose, []);

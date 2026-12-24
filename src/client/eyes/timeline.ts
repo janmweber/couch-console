@@ -158,17 +158,19 @@ export function showsAfter(elapsed: number, moving: boolean) {
   return moving ? n % 2 === 1 : n >= 2;
 }
 
+export const replayLead = 600; // Vorhang auf, dann beginnt die Wiederholung
+
 // Szenenzeit der Auflösung: Ereignis und Durchfahrt laufen noch einmal, alles andere zeigt das letzte Bild.
 export function replayTime(plan: EyesPlan, target: EyesTarget, elapsed: number) {
-  const lead = 600;
+  const played = Math.max(0, elapsed - replayLead);
   if (target.type === "act") {
     const act = plan.acts[target.index];
-    return Math.min(act.t + act.ms, act.t - 200 + Math.max(0, elapsed - lead));
+    return Math.min(act.t + act.ms, act.t - 200 + played);
   }
   if (target.type === "pass") {
-    // Bleibt mitten im Bild stehen, damit der Ring etwas zu zeigen hat.
+    // Halbes Tempo ab dem Rand der Kulisse. Bleibt mitten im Bild stehen, damit der Ring etwas zu zeigen hat.
     const pass = plan.passes[target.index];
-    return pass.t + Math.min(pass.ms / 2, Math.max(0, elapsed - lead) * 0.7);
+    return pass.t + Math.min(pass.ms / 2, pass.ms * 0.06 + played * 0.5);
   }
   return restTime;
 }

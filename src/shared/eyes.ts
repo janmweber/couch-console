@@ -12,7 +12,7 @@ export const revealMs = 6_000;
 export const settleMs = 2_500; // ab hier gelten die Punkte, und die Handys erfahren ihr Ergebnis
 export const rushMs = 5_000; // Restzeit, ab der es drängt
 export const cutMs = 1_000; // Vorhang zwischen Vorher und Nachher
-export const swapMs = 900; // so lange stehen Vorher und Nachher in der Auflösung abwechselnd
+export const swapMs = 1_200; // so lange stehen Vorher und Nachher in der Auflösung abwechselnd
 export const quiet = { before: 800, after: 600 }; // direkt nach und vor dem Vorhang passiert nichts
 
 export const basePoints = 600;

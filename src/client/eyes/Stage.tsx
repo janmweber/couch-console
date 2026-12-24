@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { EyesAction, EyesView } from "../../shared/eyes.ts";
 import { useScene } from "../three/useScene.ts";
 import { createClock } from "./clock.ts";
-import type { Show } from "./scene/scene.ts";
+import { Plan2d } from "./Plan2d.tsx";
+import type { Read, Show } from "./show.ts";
 
 const closing = 500; // so lange ist beim Zuziehen noch etwas zu sehen
 
@@ -20,15 +21,24 @@ export default function Stage({
   const layer = useRef<HTMLDivElement>(null);
   const [clock] = useState(createClock);
   const [built, setBuilt] = useState("");
+  const [flat, setFlat] = useState(""); // fertiger Inhalt des 2D-Ersatzes
+  const [blind, setBlind] = useState(false); // auch 2D geht nicht
   const shown = useRef<Omit<Show, "elapsed" | "hidden">>(undefined);
-  const { phase, stage, reveal, paused } = game;
+  const { phase, stage, reveal, paused, ask } = game;
 
   // In answer schickt der Server keinen Plan: Das letzte Bild bleibt hinter dem Vorhang stehen. Im Vergleich entsteht
   // Szene B, sobald der Vorhang zu ist, und für die Auflösung stehen beide Szenen bereit.
   const scene = reveal?.scene;
   const round = game.id + "/" + game.round;
   if (stage) shown.current = { key: round + (stage.beat === "a" ? "" : "/b"), plan: stage.plan };
-  else if (scene) shown.current = { key: round + (scene.b ? "/ab" : ""), plan: scene.a, after: scene.b, target: scene.target };
+  else if (scene)
+    shown.current = {
+      key: round + (scene.b ? "/ab" : ""),
+      plan: scene.a,
+      after: scene.b,
+      target: scene.target,
+      answer: ask?.options[reveal.correct],
+    };
   const seen = useRef<EyesView>(undefined);
   if (seen.current !== game || !online) {
     seen.current = game;
@@ -37,29 +47,25 @@ export default function Stage({
     if (elapsed !== undefined) clock.set(game.step + (stage?.beat ?? ""), online ? elapsed : clock.now(), still || !!paused || !online);
   }
 
+  const closedAt = useRef(Infinity);
+  const read: Read = () =>
+    shown.current && {
+      ...shown.current,
+      elapsed: clock.now,
+      hidden: () => performance.now() - closedAt.current > closing,
+    };
   const mode = useScene(
     canvas,
     () =>
       import("./scene/scene.ts").then(
         ({ mount }) =>
           (el: HTMLCanvasElement) =>
-            mount(
-              el,
-              layer.current!,
-              () =>
-                shown.current && {
-                  ...shown.current,
-                  elapsed: clock.now,
-                  hidden: () => performance.now() - closedAt.current > closing,
-                },
-              setBuilt,
-            ),
+            mount(el, layer.current!, read, setBuilt),
       ),
     "Augen auf!",
   );
-  const ready = mode === "fallback" || (!!shown.current && built === shown.current.key);
+  const ready = blind || (!!shown.current && (mode === "fallback" ? flat : built) === shown.current.key);
   const open = ready && ((phase === "watch" && !paused && stage?.beat !== "cut") || phase === "reveal");
-  const closedAt = useRef(Infinity);
   if (open) closedAt.current = Infinity;
   else if (closedAt.current === Infinity) closedAt.current = performance.now();
 
@@ -70,10 +76,9 @@ export default function Stage({
   return (
     <div className="ey-frame" data-small={phase === "reveal" || undefined} data-open={open || undefined} data-scene={mode}>
       <canvas ref={canvas} aria-hidden="true" />
+      {mode === "fallback" && !blind && <Plan2d layer={layer} read={read} built={setFlat} failed={() => setBlind(true)} />}
       <div ref={layer} className="ey-anchors" aria-hidden="true" />
-      {mode === "fallback" && (
-        <p className="ey-nogl">Dieser Browser zeigt keine 3D-Bilder. Bitte WebGL einschalten und die Seite neu laden.</p>
-      )}
+      {blind && <p className="ey-nogl">Dieser Browser kann die Szene nicht zeichnen. Bitte die Seite neu laden.</p>}
       <div className="ey-curtain" aria-hidden="true">
         <span />
         <span />
