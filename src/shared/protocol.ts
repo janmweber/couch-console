@@ -15,6 +15,7 @@ import type { MansionCommand, MansionView } from "./mansion.ts";
 import type { CahAction, CahView } from "./cah.ts";
 import type { KniffelAction, KniffelView } from "./kniffel.ts";
 import type { DrawAction, DrawView } from "./draw.ts";
+import type { EyesAction, EyesView } from "./eyes.ts";
 import type { IceCommand, IceView } from "./ice.ts";
 import type { ScaleAction, ScaleView } from "./scale.ts";
 import type { CasinoAction, CasinoView } from "./casino/types.ts";
@@ -71,6 +72,7 @@ export type View = {
   casino?: CasinoView;
   draw?: DrawView;
   ice?: IceView;
+  eyes?: EyesView;
 } & (
   | {
       role: "host";
@@ -91,7 +93,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "ice" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "ice" | "eyes" | "lobby",
     topics?: Category[],
     hard?: boolean,
   ) => void;
@@ -110,6 +112,7 @@ export interface ClientEvents {
   scale: (id: string, step: number, action: ScaleAction) => void;
   casino: (id: string, step: number, action: CasinoAction) => void;
   draw: (id: string, step: number, action: DrawAction) => void;
+  eyes: (id: string, step: number, action: EyesAction) => void;
   ice: (id: string, round: number, cmd: IceCommand) => void;
   // Stick der Eisschollen-Arena: volatile, höchstens 20 Hz. x nach rechts, y nach unten.
   iceStick: (id: string, round: number, x: number, y: number) => void;

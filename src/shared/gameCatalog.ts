@@ -182,6 +182,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#7fd4ff",
   },
   {
+    kind: "eyes",
+    title: "Augen auf!",
+    summary: "3D · Kurz hinschauen, alles merken und danach die Frage dazu beantworten",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "1–3 Min.",
+    tags: ["3D", "Beobachten", "Tempo"],
+    accent: "#ff9f8a",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -260,6 +272,7 @@ export const allGameKinds: readonly GameKind[] = [
   "casino",
   "draw",
   "ice",
+  "eyes",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

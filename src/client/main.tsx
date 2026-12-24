@@ -23,6 +23,7 @@ import { ScaleGame } from "./scale/ScaleGame.tsx";
 import { CasinoGame } from "./casino/CasinoGame.tsx";
 import { DrawGame } from "./draw/DrawGame.tsx";
 import { IceGame } from "./ice/IceGame.tsx";
+import { EyesGame } from "./eyes/EyesGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
@@ -499,6 +500,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.casino?.id ??
     view?.draw?.id ??
     view?.ice?.id ??
+    view?.eyes?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -606,6 +608,19 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         <IceGame
           key={view.ice.id}
           game={view.ice}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.eyes)
+    return (
+      <>
+        <EyesGame
+          key={view.eyes.id}
+          game={view.eyes}
           view={view}
           socket={socket}
           online={available}

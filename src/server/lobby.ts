@@ -20,6 +20,7 @@ import { Casino } from "./casino/casino.ts";
 import { Draw } from "./draw/draw.ts";
 import { minPlayers as drawMin } from "../shared/draw.ts";
 import { Ice } from "./ice/ice.ts";
+import { Eyes } from "./eyes/eyes.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -53,6 +54,7 @@ type Room = {
   casino?: Casino;
   draw?: Draw;
   ice?: Ice;
+  eyes?: Eyes;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -76,6 +78,7 @@ const gameFields = [
   "casino",
   "draw",
   "ice",
+  "eyes",
 ] as const satisfies readonly GameField[];
 
 // Das laufende Spiel. Der Endstand zählt dazu, bis der Host in die Lobby zurückkehrt.
@@ -216,6 +219,7 @@ export function attachLobby(
           casino: room.casino?.view(seat),
           draw: room.draw?.view(seat),
           ice: room.ice?.view(seat),
+          eyes: room.eyes?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -239,6 +243,7 @@ export function attachLobby(
           casino: room.casino?.view(seat),
           draw: room.draw?.view(seat),
           ice: room.ice?.view(seat),
+          eyes: room.eyes?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -399,6 +404,11 @@ export function attachLobby(
         const [, id, round, cmd] = action;
         return room.ice?.command(seat, id, round, cmd);
       }
+      case "eyes": {
+        const [, id, step, move] = action;
+        if (room.eyes?.id === id) room.eyes.act(seat, step, move);
+        return;
+      }
       case "iceStick": {
         const [, id, round, x, y] = action;
         if (seat) room.ice?.stick(seat, id, round, x, y);
@@ -493,6 +503,8 @@ export function attachLobby(
       )
         return;
       if (kind === "lobby") {
+        room.eyes?.dispose();
+        delete room.eyes;
         room.ice?.dispose();
         delete room.ice;
         room.draw?.dispose();
@@ -535,12 +547,15 @@ export function attachLobby(
         kind !== "scale-guess" &&
         kind !== "casino" &&
         kind !== "draw" &&
-        kind !== "ice"
+        kind !== "ice" &&
+        kind !== "eyes"
       )
         return;
       const players = room.members.slice(1).filter(present);
       if (kind === "platformer") {
         if (players.length !== 1) return;
+        room.eyes?.dispose();
+        delete room.eyes;
         room.ice?.dispose();
         delete room.ice;
         room.draw?.dispose();
@@ -610,6 +625,28 @@ export function attachLobby(
       const previousIce = room.ice;
       previousIce?.dispose();
       delete room.ice;
+      const previousEyes = room.eyes;
+      previousEyes?.dispose();
+      delete room.eyes;
+      if (kind === "eyes") {
+        delete room.tavern;
+        delete room.bomb;
+        delete room.quiz;
+        delete room.duel;
+        room.eyes = new Eyes(
+          () =>
+            room.members
+              .slice(1)
+              .map(({ seat, name, character }) => ({ seat, name, character })),
+          () => update(room),
+          (seat) => present(room.members[seat]),
+          previousEyes?.carry(),
+        );
+        // „Nochmal“ geht ohne Umweg über das Setup weiter.
+        if (previousEyes) room.eyes.act(0, room.eyes.step, { type: "begin" });
+        update(room);
+        return;
+      }
       if (kind === "ice") {
         delete room.tavern;
         delete room.bomb;
@@ -857,6 +894,8 @@ export function attachLobby(
       room.casino?.dispose();
       room.draw?.dispose();
       room.ice?.dispose();
+      room.eyes?.dispose();
+      delete room.eyes;
       delete room.ice;
       delete room.draw;
       delete room.casino;

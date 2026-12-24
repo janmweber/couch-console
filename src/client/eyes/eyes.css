@@ -1,0 +1,491 @@
+/* Augen auf! – alles unter .eyes gescoped; globale Element-Styles bewusst überschrieben. */
+.eyes {
+  --night: #2a0f1c;
+  --velvet: #a3172f;
+  --paper: #fff6e6;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #1c0a13;
+  color: var(--night);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.eyes h1,
+.eyes h2 {
+  display: block;
+  margin: 0;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+.eyes p,
+.eyes ul,
+.eyes ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.eyes li {
+  justify-content: flex-start;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+}
+.eyes .avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.eyes button {
+  width: auto;
+  min-height: 56px;
+  padding: 12px 26px;
+  border: 3px solid var(--night);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--night);
+  box-shadow: none;
+  font-size: 20px;
+  transform: none;
+  touch-action: manipulation;
+}
+.eyes button[aria-pressed="true"] {
+  background: var(--night);
+  color: #fff;
+  border-color: var(--paper);
+}
+.eyes button.ey-go {
+  background: #ffca53;
+}
+.eyes button.ey-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: #fff;
+}
+.eyes button:disabled {
+  opacity: 0.5;
+}
+
+/* --- Bühne und Vorhang --------------------------------------------------------------------------- */
+.ey-frame,
+.ey-frame canvas,
+.ey-anchors,
+.ey-curtain {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ey-frame {
+  overflow: hidden;
+  transform-origin: 50% 0;
+  transition: transform 0.45s ease;
+}
+/* In der Auflösung rückt die Bühne hoch, darunter stehen Antworten und Punkte. */
+.ey-frame[data-small] {
+  transform: scale(0.72);
+  border-radius: 0 0 24px 24px;
+}
+.ey-frame canvas {
+  display: block;
+}
+.ey-frame[data-scene="fallback"] canvas {
+  visibility: hidden;
+}
+.ey-anchors {
+  overflow: hidden;
+  pointer-events: none;
+}
+.ey-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: clamp(90px, 10vw, 190px);
+  aspect-ratio: 1;
+  /* `translate` statt `transform`: Sonst skalierte das Pulsieren die Position mit. */
+  translate: calc(var(--x, -400px) - 50%) calc(var(--y, -400px) - 50%);
+  border: clamp(6px, 0.65vw, 12px) solid #fff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px var(--night),
+    inset 0 0 0 4px var(--night);
+  animation: ey-ring 0.9s ease-in-out infinite alternate;
+}
+@keyframes ey-ring {
+  from {
+    scale: 0.92;
+  }
+  to {
+    scale: 1.06;
+  }
+}
+.eyes .ey-nogl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 10vw;
+  background: #3a1526;
+  color: #fff;
+  font-size: 28px;
+  text-align: center;
+}
+.ey-curtain span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background:
+    linear-gradient(#0000 70%, #0006),
+    repeating-linear-gradient(90deg, #6d0c1e 0 1.1vw, #b31d37 2.6vw, #8c1329 3.9vw, #6d0c1e 5vw);
+  box-shadow: 0 0 40px #0009;
+  transition: transform 0.4s cubic-bezier(0.6, 0, 0.35, 1);
+}
+.ey-curtain span:first-child {
+  left: 0;
+}
+.ey-curtain span:last-child {
+  right: 0;
+}
+.ey-frame[data-open] .ey-curtain span:first-child {
+  transform: translateX(-104%);
+}
+.ey-frame[data-open] .ey-curtain span:last-child {
+  transform: translateX(104%);
+}
+
+/* --- Fernseher ------------------------------------------------------------------------------------- */
+.ey-setup,
+.eyes .ey-intro,
+.eyes .ey-question,
+.eyes .ey-end {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: clamp(12px, 2.6vh, 32px);
+  margin: 0;
+  padding: 20px 84px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  text-align: center;
+  overflow: auto;
+}
+.ey-setup h1,
+.ey-intro h1 {
+  font-size: clamp(52px, 8vw, 130px);
+  text-shadow: 0 5px 0 var(--night);
+}
+.ey-setup p,
+.ey-intro p {
+  font-size: clamp(20px, 2.1vw, 36px);
+  text-shadow: 0 2px 4px #0008;
+}
+.ey-problem {
+  min-height: 1.4em;
+}
+.ey-options {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+.ey-crew,
+.ey-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.eyes .ey-crew li,
+.eyes .ey-chips li {
+  padding: 6px 16px 6px 8px;
+  border: 4px solid var(--seat);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--night);
+  font-size: clamp(16px, 1.5vw, 26px);
+}
+.eyes .ey-chips li {
+  opacity: 0.72;
+}
+.eyes .ey-chips li[data-done] {
+  opacity: 1;
+  background: #d5f5c9;
+}
+.eyes li[data-off] {
+  opacity: 0.45;
+}
+.ey-intro {
+  animation: ey-in 0.35s ease-out both;
+}
+@keyframes ey-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+.ey-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vw, 48px);
+}
+.ey-question h1 {
+  font-size: clamp(34px, 4.6vw, 84px);
+  text-shadow: 0 3px 0 var(--night);
+}
+.ey-clock {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--night);
+  font-size: clamp(30px, 3.6vw, 64px);
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+}
+.ey-clock[data-low] {
+  background: #ffca53;
+}
+.ey-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(10px, 1.4vw, 24px);
+  width: min(100%, 1500px);
+}
+.eyes .ey-tiles > * {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(12px, 1.4vw, 26px);
+  min-height: clamp(84px, 15vh, 190px);
+  padding: 10px clamp(14px, 2vw, 34px);
+  border: 4px solid var(--night);
+  border-radius: 22px;
+  color: var(--night);
+  font-size: clamp(26px, 3vw, 56px);
+  text-align: left;
+}
+.eyes [data-tile="a"] {
+  background: #ffb199;
+}
+.eyes [data-tile="b"] {
+  background: #a9d3ff;
+}
+.eyes [data-tile="c"] {
+  background: #b9e8b0;
+}
+.eyes [data-tile="d"] {
+  background: #ffe08a;
+}
+.eyes [data-tile="plain"] {
+  background: #d9cfd4;
+}
+.eyes .ey-tiles .avatar {
+  width: 1.7em;
+  height: 1.7em;
+}
+.ey-letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 0.4em;
+  background: var(--night);
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 950;
+}
+.ey-swatch {
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  border: 4px solid var(--night);
+  border-radius: 50%;
+}
+.eyes .ey-reveal {
+  position: absolute;
+  inset: 72% 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.1vh, 16px);
+  margin: 0;
+  padding: 6px 84px 8px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  /* erst, wenn die Bühne nach oben gerückt ist */
+  animation: ey-in 0.3s 0.4s ease-out both;
+}
+.ey-reveal h2 {
+  font-size: clamp(20px, 2vw, 38px);
+}
+.ey-reveal .ey-tiles {
+  grid-template-columns: repeat(4, 1fr);
+}
+.eyes .ey-reveal .ey-tiles > * {
+  min-height: clamp(48px, 7.4vh, 90px);
+  padding: 4px 14px;
+  gap: 10px;
+  font-size: clamp(17px, 1.6vw, 32px);
+  transition: opacity 0.3s;
+}
+.ey-reveal[data-settled] .ey-tiles > :not([data-right]) {
+  opacity: 0.35;
+}
+.eyes .ey-reveal [data-right] {
+  outline: 6px solid #fff;
+}
+.ey-reveal .ey-chips {
+  gap: 8px;
+}
+.eyes .ey-reveal .ey-chips li {
+  gap: 8px;
+  padding: 2px 12px 2px 6px;
+  font-size: clamp(14px, 1.2vw, 24px);
+}
+.eyes .ey-reveal .ey-chips .avatar {
+  width: 30px;
+  height: 30px;
+}
+.ey-end h1 {
+  font-size: clamp(38px, 5vw, 92px);
+  text-shadow: 0 4px 0 var(--night);
+}
+.ey-end ol {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 720px);
+}
+.eyes .ey-end li {
+  padding: 5px 20px 5px 14px;
+  border-left: 12px solid var(--seat);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--night);
+  font-size: clamp(18px, 1.9vw, 34px);
+}
+.ey-end li strong {
+  flex: 1;
+  text-align: left;
+}
+.ey-lost {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  transform: translateX(-50%);
+  padding: 12px 28px;
+  border-radius: 16px;
+  background: var(--night);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+/* --- Handy ------------------------------------------------------------------------------------------- */
+.ey-pad {
+  height: 100dvh;
+  background: #3a1526;
+  touch-action: none;
+}
+.ey-hand {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+  color: #fff;
+}
+.ey-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 5px solid var(--seat);
+  font-size: 18px;
+}
+.ey-bar strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ey-note {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+.ey-note h1 {
+  font-size: clamp(34px, 10vmin, 56px);
+}
+.ey-note p {
+  font-size: 20px;
+}
+.ey-note[data-tone="right"] h1 {
+  color: #a8f0a0;
+}
+.ey-note[data-tone="wrong"] h1 {
+  color: #ffb199;
+}
+.ey-answer {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding-top: 12px;
+}
+.ey-answer h1 {
+  flex: 1;
+  font-size: clamp(22px, 6.4vmin, 32px);
+}
+.ey-pad .ey-clock {
+  font-size: 24px;
+}
+.ey-pad .ey-tiles {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: 1fr;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+.eyes.ey-pad .ey-tiles button {
+  width: 100%;
+  min-height: 0;
+  font-size: 26px;
+  touch-action: none;
+}
+@media (orientation: landscape) {
+  .ey-pad .ey-tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ey-ring,
+  .ey-intro,
+  .eyes .ey-reveal {
+    animation: none;
+  }
+  .ey-frame,
+  .ey-curtain span {
+    transition: none;
+  }
+}
