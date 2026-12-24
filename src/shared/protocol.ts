@@ -130,14 +130,15 @@ export interface ServerEvents {
 
 export const rounds = 5; // Fragen in Quizduell und Schätzspiel
 export const duelRounds: number = 1;
+export const duelGrace = 2000; // Reaktionsduell: so lange dürfen die anderen nach dem ersten Treffer noch drücken
 export const minPlayers = 2; // Quizduell, Schätzspiel, Reaktionsduell und Bombe
 export type DuelState = {
   id: string;
   round: number;
   phase: "setup" | "waiting" | "go" | "result" | "finished";
-  scores: { seat: number; name: string; points: number; early: boolean }[];
+  scores: { seat: number; name: string; points: number; early: boolean; ms?: number }[]; // ms: eigene Reaktionszeit
   winner?: number;
-  elapsedMs?: number;
+  elapsedMs?: number; // läuft ab dem Signal, steht ab dem ersten Treffer
 };
 export type DuelAction = { type: "begin" };
 

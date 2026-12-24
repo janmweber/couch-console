@@ -39,13 +39,15 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: clamp(44px, 10vh, 120px);
+  /* so groß wie möglich, aber nie breiter als das Fenster */
+  font-size: min(clamp(44px, 10vh, 120px), calc(150vw / var(--chars)));
   line-height: 1.3; /* sonst schneidet overflow die Unterlängen ab */
 }
 .on-go .duel-news h1 {
   color: #fff;
   font-size: clamp(110px, 25vh, 300px);
   line-height: 1;
+  overflow: visible; /* die Kontur ragt über den Textkasten hinaus */
   font-weight: 950;
   -webkit-text-stroke: 0.06em var(--night);
   paint-order: stroke fill;
@@ -62,7 +64,8 @@
 .on-go .duel-time {
   color: var(--night);
 }
-/* Feste 16:9-Fläche, damit die Namensschilder in jeder Fenstergröße auf den Pulten sitzen */
+/* Feste 16:9-Fläche, damit die Namensschilder in jeder Fenstergröße auf den Pulten sitzen.
+   Das Bild dahinter ist breiter und füllt das ganze Fenster, siehe Kamera in Stage.ts. */
 .duel-booths {
   position: absolute;
   left: 50%;
@@ -73,16 +76,18 @@
 }
 .duel-booths canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  left: 50%;
+  width: 100vw;
   height: 100%;
+  transform: translateX(-50%);
 }
 .duel-station {
   position: absolute;
   bottom: 0;
   height: 100%;
   transform: translateX(-50%);
-  container-type: inline-size;
+  container-type: size;
   pointer-events: none;
 }
 .duel-panel {
@@ -96,29 +101,26 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  font-size: min(11.8cqw, 3.6vh);
-  line-height: 1.15;
+  text-align: center;
+  line-height: 1.1;
   font-weight: 800;
+}
+/* Lange Namen werden kleiner und brechen bei vielen Pulten um, statt abgeschnitten zu werden. */
+.duel-name {
+  max-width: 100%;
+  font-size: max(2.8cqh, min(11.8cqw, 5.4cqh, calc(126cqw / var(--chars))));
+  overflow-wrap: anywhere;
+}
+.duel-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: min(13cqw, 6cqh);
+  white-space: nowrap;
 }
 .duel-station.won .duel-panel {
   background: var(--sun);
   color: #2f0a1a;
-}
-.duel-notice {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  transform: translateX(-50%);
-  padding: 0.2em 0.7em;
-  border-radius: 10px;
-  background: var(--light, #fff);
-  color: #2f0a1a;
-  font-size: min(10.5cqw, 3vh);
-  font-weight: 800;
-  white-space: nowrap;
-}
-.won .duel-notice {
-  background: var(--sun);
 }
 .duel-guests {
   position: absolute;
@@ -200,6 +202,11 @@
 .show .duel-buzzer:disabled span {
   background: #7d5560;
   color: #f0dfe2;
+}
+.show .duel-buzzer.timed:disabled span {
+  background: var(--night);
+  color: var(--sun);
+  font-variant-numeric: tabular-nums;
 }
 .on-go .duel-hand .show-status {
   color: var(--night);

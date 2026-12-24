@@ -47,7 +47,7 @@ Commit-Messages auf Deutsch.
   (`<Spiel>Game.tsx` routet zu `Screen.tsx` und `Pad.tsx`). Beide beginnen mit der Vorphase `setup` (Host-Events `quiz(id, action)` und `duel(id, action)`, `begin` nimmt alle dann Verbundenen auf);
   „Revanche“ und „Nochmal“ überspringen sie, `lobby.ts` ruft dann sofort `begin()`. Gemeinsame Bausteine stehen in `src/client/show/` (`Setup`, `Ranks`, `Encore`, `PadHead`, `Wait`, `Lost`; Wurzelklasse `.show`,
   Farben als Variablen je Spiel in `quiz.css` und `duel.css`). Ton nur am TV: `show/sound.ts` (`useShowSound`, gemeinsamer Audio-Context) spielt, was die reinen Funktionen `quiz/cues.ts` und `duel/cues.ts`
-  aus zwei aufeinanderfolgenden Host-Ansichten ableiten (`tests/show-cues.test.ts`); die Töne stehen in `sound.ts` je Spiel. Im Duell bleibt vor „JETZT“ alles tief, damit niemand es für das Signal hält. Die 3D-Szenen (`studio/`, `duel/Stage.ts`) laden dynamisch und fallen auf SVG zurück.
+  aus zwei aufeinanderfolgenden Host-Ansichten ableiten (`tests/show-cues.test.ts`); die Töne stehen in `sound.ts` je Spiel. Im Duell endet die Runde nicht mit dem ersten Treffer: Der Sieg steht dann fest, `duelGrace` lässt den anderen Zeit für ihr eigenes `ms`. Vor „JETZT“ bleibt alles tief, damit niemand es für das Signal hält. Die 3D-Szenen (`studio/`, `duel/Stage.ts`) laden dynamisch und fallen auf SVG zurück.
 - Museums-Einbruch (Spec `docs/museum-heist-3d-spec.md`): `src/shared/heist.ts` (Typen, Sichtlinien, Stationen),
   `src/server/heist.ts` (100-ms-Takt, geheimer Dieb-Zustand nur in `#secret`), `src/server/heistView.ts` (einzige
   Stelle für Projektionen). Der Dieb löst nie `notify()` aus; `tests/heist.test.ts` prüft Nichtinterferenz.

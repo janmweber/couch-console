@@ -1,7 +1,7 @@
 import type { DuelState } from "../../shared/protocol.ts";
 import { champions, verdict } from "../show/parts.tsx";
 
-export const seconds = (ms: number) => (ms / 1000).toLocaleString("de-DE", { minimumFractionDigits: 3 }) + " s";
+export const seconds = (ms: number) => (ms / 1000).toLocaleString("de-DE", { minimumFractionDigits: 3 }) + "\u00a0s";
 
 // Überschrift der Phase, gleich für Fernseher und Handy.
 export function headline({ phase, scores, winner }: DuelState): string {

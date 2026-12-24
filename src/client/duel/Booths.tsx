@@ -2,6 +2,7 @@ import { BotTag } from "../BotTag.tsx";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { duelRounds, type DuelState, type Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
+import { seconds } from "./util.ts";
 
 export const colors = [
   "#288aff",
@@ -20,6 +21,7 @@ export type Station = {
   color: string;
   early: boolean;
   go: boolean;
+  hit: boolean;
   won: boolean;
 };
 export function Booths({
@@ -37,6 +39,7 @@ export function Booths({
   const done = game.phase === "finished";
   const stations = game.scores.map((s, i) => {
     const player = players[s.seat - 1];
+    const early = (!done || duelRounds === 1) && s.early;
     const won = done ? high > 0 && s.points === high : game.winner === s.seat;
     return {
       ...s,
@@ -47,7 +50,18 @@ export function Booths({
       span,
       color: colors[(s.seat - 1) % colors.length],
       go: game.phase === "go",
-      early: (!done || duelRounds === 1) && s.early,
+      hit: s.ms !== undefined,
+      early,
+      // Steht auf dem Display am Pult.
+      note: early
+        ? "Zu früh"
+        : s.ms !== undefined
+          ? seconds(s.ms)
+          : !player.online
+            ? "Offline"
+            : done || game.phase === "result"
+              ? "–"
+              : undefined,
       won,
     };
   });
@@ -97,20 +111,12 @@ export function Booths({
           }
         >
           {!ready && <Avatar id={s.character} />}
-          {(!s.online || s.early || s.won) && (
-            <span className="duel-notice">
-              {!s.online
-                ? "Offline"
-                : s.early
-                  ? "Zu früh"
-                  : "+1"}
-            </span>
-          )}
-          <div className="duel-panel" title={s.name}>
-            <span className="show-name">{s.name}</span>
-            {(duelRounds > 1 || s.bot) && (
-              <span>
+          <div className="duel-panel" title={s.name} style={{ "--chars": s.name.length } as CSSProperties}>
+            <span className="duel-name">{s.name}</span>
+            {(duelRounds > 1 || s.bot || s.note) && (
+              <span className="duel-line">
                 {duelRounds > 1 && <span aria-label={s.points + " Punkte"}>{s.points}</span>}
+                {s.note && <strong>{s.note}</strong>}
                 <BotTag seat={s.seat} />
               </span>
             )}

@@ -16,7 +16,7 @@ export function DuelPad({
   const { phase, winner, elapsedMs } = game;
   const me = game.scores.find((s) => s.seat === player.seat);
   const live = phase === "waiting" || phase === "go";
-  const time = elapsedMs === undefined ? undefined : seconds(elapsedMs);
+  const mine = me?.ms;
   const face = () => {
     if (phase === "setup")
       return <Wait title="Reaktionsduell" text="Sobald der Fernseher „JETZT“ zeigt, drückst du als Erstes." />;
@@ -24,19 +24,27 @@ export function DuelPad({
     if (!live)
       return winner === player.seat ? (
         <Wait title={phase === "finished" ? "Du hast gewonnen!" : "Du warst am schnellsten!"} text="Deine Zeit">
-          <div className="duel-time">{time}</div>
+          {mine !== undefined && <div className="duel-time">{seconds(mine)}</div>}
+        </Wait>
+      ) : mine !== undefined && elapsedMs !== undefined ? (
+        <Wait title={headline(game)} text="Deine Zeit">
+          <div className="duel-time">{seconds(mine)}</div>
+          <p>{mine > elapsedMs ? seconds(mine - elapsedMs) + " langsamer als die Siegerzeit" : "Gleiche Zeit, aber einen Hauch später."}</p>
         </Wait>
       ) : (
         <Wait
           title={headline(game)}
-          text={me.early ? "Du hast zu früh gedrückt." : time ? "Siegerzeit " + time : "Niemand hat rechtzeitig gedrückt."}
+          text={
+            (me.early ? "Du hast zu früh gedrückt." : winner === undefined ? "Niemand hat rechtzeitig gedrückt." : "Du hast nicht gedrückt.") +
+            (elapsedMs === undefined ? "" : " Siegerzeit\u00a0" + seconds(elapsedMs))
+          }
         />
       );
     return (
       <div className="duel-hand">
         <button
-          className="duel-buzzer"
-          disabled={!online || me.early}
+          className={"duel-buzzer" + (mine !== undefined ? " timed" : "")}
+          disabled={!online || me.early || mine !== undefined}
           onPointerDown={(e) => {
             if (e.button === 0) press();
           }}
@@ -44,10 +52,16 @@ export function DuelPad({
             if (e.detail === 0) press();
           }}
         >
-          <span>{me.early ? "Zu früh!" : phase === "go" ? "JETZT!" : "Bereit?"}</span>
+          <span>{mine !== undefined ? seconds(mine) : me.early ? "Zu früh!" : phase === "go" ? "JETZT!" : "Bereit?"}</span>
         </button>
         <p className="show-status" role="status">
-          {me.early ? "Diese Runde setzt du aus." : "Drück erst, wenn der Fernseher „JETZT“ zeigt."}
+          {mine !== undefined
+            ? winner === player.seat
+              ? "Du warst am schnellsten!"
+              : "Deine Zeit. Gleich kommt das Ergebnis."
+            : me.early
+              ? "Diese Runde setzt du aus."
+              : "Drück erst, wenn der Fernseher „JETZT“ zeigt."}
         </p>
       </div>
     );

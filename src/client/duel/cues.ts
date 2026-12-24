@@ -10,10 +10,12 @@ export function duelCues(last: DuelState, now: DuelState): DuelCue[] {
   if (last.id !== now.id) return [];
   const cues: DuelCue[] = [];
   if (last.phase === "waiting" && early(now) > early(last)) cues.push("early");
+  // Der erste Treffer klingt sofort, die Runde läuft danach für die Zeiten der anderen noch weiter.
+  if (now.winner !== undefined && last.winner === undefined) cues.push("win");
   if (last.phase === now.phase) return cues;
   if (now.phase === "go") cues.push("go");
-  // Der Endstand nach einem Rundenergebnis ist kein neuer Treffer.
-  else if ((now.phase === "result" || now.phase === "finished") && last.phase !== "result")
-    cues.push(now.winner === undefined ? "none" : "win");
+  // Der Endstand nach einem Rundenergebnis ist nichts Neues.
+  else if ((now.phase === "result" || now.phase === "finished") && last.phase !== "result" && now.winner === undefined)
+    cues.push("none");
   return cues;
 }
