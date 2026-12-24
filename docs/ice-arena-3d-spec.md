@@ -1,6 +1,6 @@
 # Spec: „Eisschollen-Arena“ – rammen, schlittern, nicht baden gehen
 
-Stand: 24.12.2026 · Status: freigegeben, M1 und M2 umgesetzt (nur Typprüfung, Proberunde steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
+Stand: 24.12.2026 · Status: freigegeben, M1 bis M3 umgesetzt (nur Typprüfung, Proberunde steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
 
 Alle stehen gleichzeitig auf einer runden Eisscholle, die Ring für Ring abbricht. Gesteuert wird mit Stick und Ramm-Dash am Handy,
 gespielt wird auf dem gemeinsamen 3D-Bild am TV. Wer zuletzt auf dem Eis steht, gewinnt die Runde. 2–8 Personen, 3, 5 oder 7 Runden.
@@ -242,7 +242,7 @@ src/client/ice/IceGame.tsx       Weiche TV/Handy, sendet Befehle
 src/client/ice/Screen.tsx        TV: Setup, HUD, Rundenende, Endstand
 src/client/ice/Stage.tsx         useScene-Hülle mit Canvas und 2D-Fallback, per lazy() geladen
 src/client/ice/Pad.tsx           Handy: alle Ansichten
-src/client/ice/Plan.tsx          2D-Fallback als SVG (M3)
+src/client/ice/Plan.tsx          2D-Fallback auf einer Canvas, Avatare als DOM darüber (M3)
 src/client/ice/motion.ts         Schnappschuss-Puffer und Interpolation, ohne three
 src/client/ice/sound.ts          Klänge und useIceSound (M2)
 src/client/ice/ice.css           alles unter .ice
@@ -321,8 +321,8 @@ Boden, Positionsringe und Effekte tragen `toneMapped: false`, sonst verblassen d
 - Beim Verlassen: Schleife stoppen, DOM-Schilder entfernen, dann `release()` aus `three/dispose.ts`. `disposeTree` kennt nur Textur-Slots normaler Materialien. **Extra übergeben**
   werden deshalb der Baukasten, jedes `InstancedMesh`, gemeinsam genutzte Texturen und alles in Shader-Uniforms.
 - Ein Rundenwechsel tauscht nur die Instanzdaten der Ringe. Er gibt nichts frei, was die nächste Runde noch braucht.
-- **Ohne WebGL oder nach `webglcontextlost`** läuft das Spiel weiter. M1 zeigt HUD und Hinweistext, M3 ersetzt ihn durch `Plan.tsx`: Aufsicht als SVG mit Scholle, Warnring, Figuren als Avatare, Dash-Ring und Modifikatoren.
-- **`prefers-reduced-motion`:** kein Wackeln, kein Hitstop, kein Zittern, keine Kamerafahrt, weniger Teilchen. Die Figuren bewegen sich weiter flüssig, denn das ist das Spiel. Deshalb bekommt `startLoop` hier kein `key`.
+- **Ohne WebGL oder nach `webglcontextlost`** läuft das Spiel weiter. M1 zeigt HUD und Hinweistext, M3 ersetzt ihn durch `Plan.tsx`: Aufsicht auf einer 2D-Canvas (laut Auftrag zu M3, zuerst war SVG geplant) mit Scholle, Warnring, Figuren als Avatare, Dash-Ring und Modifikatoren.
+- **`prefers-reduced-motion`:** kein Wackeln, kein Hitstop, kein Zittern, Kameraschnitte statt Fahrten, keine treibenden Bruchstücke, weniger Teilchen. Die Figuren bewegen sich weiter flüssig, denn das ist das Spiel. Deshalb bekommt `startLoop` hier kein `key`.
 
 ### 3.6 HUD (1280 × 720, aus 3 m lesbar)
 
@@ -406,7 +406,13 @@ Die volle Suite `npm test` läuft laut `AGENTS.md` einmal vor dem Merge. Sie geh
 - **M2:** umgesetzt, geprüft nur mit `npm run typecheck`. `tests/music.test.ts` ist um den Track `ice` ergänzt, aber noch nicht ausgeführt. Weder Bild noch Ton noch Spielwerte der
   Modifikatoren sind bisher in einer Partie erprobt.
 - Klänge hängen an der Host-Ansicht statt an der 3D-Szene, um 75 ms (Platscher zusätzlich um die Flugzeit) versetzt. So passen sie zum Bild und laufen auch ohne WebGL.
-- **M3 und M4:** offen.
+- **M3:** umgesetzt, geprüft nur mit `npm run typecheck`. Shader, Kamerafahrten, 2D-Aufsicht und Handy-Layouts hat noch niemand im Bild gesehen; das ist die in 4.1 vorgesehene Proberunde.
+  - **Bruchstücke** sind die Instanzen des gebrochenen Rings selbst, Splitter, Tropfen und Wasserkronen kommen aus festen Pools in `Fx.ts`. Während der Partie entsteht so keine neue
+    Geometrie. Ein Rundenwechsel leert die Pools und setzt die Ringe zurück, freigegeben wird alles beim Verlassen (siehe 3.5).
+  - **Kamerafahrt:** Vor Runde 1 richtet sie sich nach dem Countdown und endet 0,25 s vor „LOS!“, die Serverzeiten sind unverändert. Im Finale dauert sie 5,6 s, der Endstand
+    erscheint nach 2,8 s. Nach dem Neuladen entfällt sie.
+  - **Handy:** Im Wasser, als Zuschauer und zwischen den Runden zeigt es Runde, Modifikator, Punkteliste und die Reaktionen mit Sperrzeit.
+- **M4:** offen.
 
 ### 4.2 Testumfang `tests/ice.test.ts`
 

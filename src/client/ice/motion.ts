@@ -6,6 +6,9 @@ const tickMs = 1000 / tps,
   delay = 1.5, // Ticks
   window = 20, // Ankünfte für den Uhrenabgleich
   keep = 12;
+const hitstopMs = 60,
+  maxBehind = 120, // mehr Rückstand sammelt sich auch bei vielen Treffern nicht an
+  catchUp = 0.5; // danach läuft die Anzeige um so viel schneller, bis der Rückstand weg ist
 
 export type Shown = IceBody & { vx: number; vz: number };
 type Props = Pick<IceTvView, "bumpers" | "crystal" | "wind">; // springen von Stand zu Stand, wie die Brüche
@@ -23,15 +26,24 @@ export function createMotion() {
   let round = -1;
   let shown = -Infinity; // zuletzt gezeichneter Tick, läuft nie rückwärts
   let frozen = false;
+  let stopUntil = -Infinity, // Hitstop: bis dahin steht die Anzeigezeit
+    behind = 0, // Rückstand in ms
+    sampled: number | undefined;
 
   return {
+    // Hält nur die Anzeige kurz an, der Server weiß davon nichts.
+    hitstop(now: number) {
+      stopUntil = now + hitstopMs;
+    },
+
     push(view: IceTvView, now: number) {
       const newest = Math.max(0, ...view.events.map((e) => e.id));
       if (view.round !== round) {
         round = view.round;
         snaps = [];
         queue = [];
-        shown = -Infinity;
+        shown = stopUntil = -Infinity;
+        behind = 0;
       }
       // Beim ersten Stand (auch nach dem Neuladen) gilt alles Vorhandene als schon gezeigt.
       if (seen === undefined) seen = newest;
@@ -52,8 +64,11 @@ export function createMotion() {
     sample(now: number): Frame | undefined {
       const last = snaps.at(-1);
       if (!last) return undefined;
+      const passed = Math.min(100, now - (sampled ?? now));
+      sampled = now;
+      behind = now < stopUntil ? Math.min(maxBehind, behind + passed) : Math.max(0, behind - passed * catchUp);
       // Die schnellste Ankunft bestimmt den Versatz, ein einzelnes spätes Paket ruckelt dann nicht.
-      if (!frozen && arrivals.length) shown = Math.max(shown, (now - Math.min(...arrivals)) / tickMs - delay);
+      if (!frozen && arrivals.length) shown = Math.max(shown, (now - behind - Math.min(...arrivals)) / tickMs - delay);
       let i = snaps.length - 1;
       while (i > 0 && snaps[i].tick > shown) i--;
       const from = snaps[i],

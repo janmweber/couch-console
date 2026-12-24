@@ -1,6 +1,17 @@
-// Eisschollen-Arena: Handy mit schwebendem Stick und Ramm-Knopf, reines 2D (Spec 3.8).
+// Eisschollen-Arena: Handy mit schwebendem Stick und Ramm-Knopf, reines 2D (Spec 3.8). Wer nicht auf dem Eis steht, sieht
+// Spielstand, Runde und Reaktionen.
 import { useEffect, useRef, type CSSProperties } from "react";
-import { dash, emoteKinds, emoteTexts, modTexts, tps, type IceCommand, type IceEmote, type IcePadView } from "../../shared/ice.ts";
+import {
+  dash,
+  emoteKinds,
+  emoteTexts,
+  emoteTicks,
+  modTexts,
+  tps,
+  type IceCommand,
+  type IceEmote,
+  type IcePadView,
+} from "../../shared/ice.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { Stick } from "../mansion/Stick.tsx";
@@ -10,6 +21,7 @@ function status(game: IcePadView, online: boolean, seat: number) {
   const { me, phase, count } = game;
   if (!online) return "Verbindung unterbrochen";
   if (game.paused) return "Fernseher getrennt";
+  if (phase === "setup") return "Bereit";
   if (phase === "finished") return "Partie vorbei";
   if (!me) return "Du schaust zu";
   if (phase === "roundEnd") {
@@ -19,7 +31,8 @@ function status(game: IcePadView, online: boolean, seat: number) {
   }
   if (me.state === "absent") return "Nächste Runde wieder dabei";
   if (me.state === "out") return "Im Wasser";
-  if (phase === "roundIntro") return `${game.mod ? modTexts[game.mod].title : "Gleich geht’s los"} … ${count ?? ""}`;
+  // Die Zahl steht vorn, damit sie auch auf schmalen Handys nicht abgeschnitten wird.
+  if (phase === "roundIntro") return `${count ? `${count} … ` : ""}${game.mod ? modTexts[game.mod].title : "Gleich geht’s los"}`;
   if (me.heavy && me.state === "in") return `Schwergewicht! ${Math.ceil(me.heavy / tps)}`;
   return me.state === "edge" ? "Kante!" : "Auf dem Eis";
 }
@@ -29,13 +42,102 @@ function message(game: IcePadView, seat: number): [string, string] {
   const { me, phase, champions = [], seats } = game;
   if (phase === "setup") return ["Eisschollen-Arena", "Links steuern, rechts rammen. Der Gastgeber startet am Fernseher."];
   if (phase === "finished") {
-    if (!champions.includes(seat)) return ["Das war’s!", "Schau auf den Fernseher: Dort steht der Endstand."];
+    if (!me) return ["Das war’s!", "Bei der nächsten Partie bist du dabei."];
+    if (!champions.includes(seat)) return ["Das war’s!", "Den Endstand zeigt auch der Fernseher."];
     return champions.length > 1 ? ["Geteilter Sieg!", "Ihr habt gleich viele Punkte."] : ["Gewonnen!", "Standfester war niemand."];
   }
   if (!me) return ["Du schaust zu", "Du bist bei der nächsten Partie dabei."];
-  if (phase === "roundEnd") return me.state === "in" ? ["Letzter auf dem Eis!", "Gleich geht es weiter."] : ["Runde vorbei", "Gleich geht es weiter."];
+  if (phase === "roundEnd") return [me.state === "in" ? "Letzter auf dem Eis!" : "Runde vorbei", "Gleich geht es weiter."];
   const left = seats.filter((s) => s.alive).length;
   return [me.state === "out" ? "Platsch!" : "Willkommen zurück!", `Nächste Runde bist du wieder dabei. Noch ${left} auf dem Eis.`];
+}
+
+function Board({ game, seat }: { game: IcePadView; seat: number }) {
+  const { phase } = game;
+  // In der Runde bleibt die Reihenfolge fest, am Ende zählt der Rang.
+  const list = phase === "finished" ? [...game.seats].sort((a, b) => b.points - a.points || a.seat - b.seat) : game.seats;
+  return (
+    <ol className="ic-table" aria-label="Spielstand">
+      {list.map((s) => {
+        const wet = phase === "play" && !s.alive;
+        return (
+          <li key={s.seat} style={seatStyle(s.seat)} data-me={s.seat === seat || undefined} data-wet={wet || undefined}>
+            <Avatar id={s.character} />
+            <div>
+              <strong>{s.name}</strong>
+              {!s.online ? <small>getrennt</small> : phase === "play" && <small>{wet ? "im Wasser" : "auf dem Eis"}</small>}
+            </div>
+            <span>{s.points}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Watch({
+  game,
+  seat,
+  usable,
+  send,
+}: {
+  game: IcePadView;
+  seat: number;
+  usable: boolean;
+  send: (cmd: IceCommand) => void;
+}) {
+  const { me, phase, mod, round, rounds } = game;
+  const [title, text] = message(game, seat);
+  const ready = usable && !!game.emote?.ready;
+  const cooling = usable && game.emote?.ready === false;
+  // Vor dem Start sind die Knöpfe schon da, aber gesperrt: So springt beim „LOS!“ nichts.
+  const bar = game.emote || phase === "roundIntro";
+  // Wer reagieren darf und wann wieder, entscheidet der Server.
+  const cheer = (emote: IceEmote) => {
+    if (ready) send({ type: "emote", emote });
+  };
+  return (
+    <div className="ic-watch" data-bar={bar ? true : undefined}>
+      <div className="ic-news">
+        <h1>{title}</h1>
+        <p className={me || phase === "finished" ? undefined : "ic-soon"}>{text}</p>
+        {phase !== "setup" && phase !== "finished" && (
+          <p className="ic-now">
+            <strong>
+              Runde {round} von {rounds}
+            </strong>
+            <span>{mod ? modTexts[mod].title : "Blankes Eis"}</span>
+          </p>
+        )}
+      </div>
+      {phase !== "setup" && <Board game={game} seat={seat} />}
+      {bar && (
+        <div className="ic-cheer">
+          <div className="ic-emotes" role="group" aria-label="Reaktion am Fernseher zeigen">
+            {emoteKinds.map((emote) => (
+              <button
+                key={emote}
+                disabled={!ready}
+                onPointerDown={() => cheer(emote)}
+                onClick={(e) => e.detail === 0 && cheer(emote)}
+              >
+                {emoteTexts[emote]}
+              </button>
+            ))}
+          </div>
+          <p className="ic-cool" data-on={cooling || undefined} style={{ "--cool": `${emoteTicks / tps}s` } as CSSProperties}>
+            {!usable
+              ? "Gerade nicht möglich"
+              : cooling
+                ? "Gleich wieder …"
+                : ready
+                  ? "Reaktion am Fernseher zeigen"
+                  : "Reaktionen ab „LOS!“"}
+          </p>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function IcePad({
@@ -74,11 +176,6 @@ export function IcePad({
   const ram = () => {
     if (usable && phase === "play") send({ type: "dash" });
   };
-  // Wer reagieren darf und wann wieder, entscheidet der Server.
-  const cheer = (emote: IceEmote) => {
-    if (usable && game.emote?.ready) send({ type: "emote", emote });
-  };
-  const [title, text] = message(game, player.seat);
   return (
     <div
       className="ic-hand"
@@ -90,43 +187,33 @@ export function IcePad({
         <Avatar id={player.character} />
         <strong>{player.name}</strong>
         <span className="ic-status" role="status">
-          {phase === "setup" && online ? "Bereit" : status(game, online, player.seat)}
+          {status(game, online, player.seat)}
         </span>
+        {phase !== "setup" && (
+          <span className="ic-lap">
+            Runde {game.round}/{game.rounds}
+          </span>
+        )}
         {points !== undefined && phase !== "setup" && <span className="ic-points">{points} Pkt</span>}
       </header>
       {playing ? (
         <>
           <Stick send={steer} disabled={!usable} />
-          <button
-            className="ic-ram"
-            disabled={!usable || phase !== "play"}
-            data-ready={armed || undefined}
-            style={{ "--charge": 1 - cool / dash.cool } as CSSProperties}
-            onPointerDown={ram}
-            onClick={(e) => e.detail === 0 && ram()}
-          >
-            <span>RAMMEN</span>
-          </button>
+          <div className="ic-ramspot">
+            <button
+              className="ic-ram"
+              disabled={!usable || phase !== "play"}
+              data-ready={armed || undefined}
+              style={{ "--charge": 1 - cool / dash.cool } as CSSProperties}
+              onPointerDown={ram}
+              onClick={(e) => e.detail === 0 && ram()}
+            >
+              <span>RAMMEN</span>
+            </button>
+          </div>
         </>
       ) : (
-        <div className="ic-note">
-          <h1>{title}</h1>
-          <p>{text}</p>
-          {game.emote && (
-            <div className="ic-emotes" role="group" aria-label="Reaktion am Fernseher zeigen">
-              {emoteKinds.map((emote) => (
-                <button
-                  key={emote}
-                  disabled={!usable || !game.emote?.ready}
-                  onPointerDown={() => cheer(emote)}
-                  onClick={(e) => e.detail === 0 && cheer(emote)}
-                >
-                  {emoteTexts[emote]}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <Watch game={game} seat={player.seat} usable={usable} send={send} />
       )}
     </div>
   );

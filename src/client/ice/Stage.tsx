@@ -1,9 +1,10 @@
-// Eisschollen-Arena: 3D-Bühne mit Lebenszyklus über useScene. Ohne WebGL läuft das Spiel mit HUD und Hinweis weiter;
-// die 2D-Aufsicht folgt mit Meilenstein 3.
+// Eisschollen-Arena: 3D-Bühne mit Lebenszyklus über useScene. Ohne WebGL oder nach verlorenem Kontext übernimmt die
+// 2D-Aufsicht aus Plan.tsx mit derselben Interpolation.
 import { useLayoutEffect, useRef, useState } from "react";
 import type { IceTvView } from "../../shared/ice.ts";
 import { useScene } from "../three/useScene.ts";
 import { createMotion } from "./motion.ts";
+import { Plan } from "./Plan.tsx";
 
 export default function Stage({ game }: { game: IceTvView }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -26,11 +27,7 @@ export default function Stage({ game }: { game: IceTvView }) {
     <div className="ic-stage" data-scene={mode}>
       <canvas ref={canvas} aria-hidden="true" />
       <div ref={layer} className="ic-anchors" aria-hidden="true" />
-      {mode === "fallback" && (
-        <p className="ic-flat" role="status">
-          Dieser Browser zeigt gerade kein 3D-Bild. Die Runde läuft weiter, Punkte und Status stehen rechts.
-        </p>
-      )}
+      {mode === "fallback" && <Plan seats={game.seats} read={() => latest.current} motion={motion} />}
     </div>
   );
 }

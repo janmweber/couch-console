@@ -160,6 +160,9 @@ function Arena({ game, online, again, lobby }: Props) {
   // „LOS!“ nur, wenn der Countdown hier auch zu sehen war, nicht nach dem Neuladen mitten in der Runde.
   const counted = useRef(0);
   if (phase === "roundIntro") counted.current = round;
+  // Die Kamerafahrt im Finale gibt es nur, wenn hier auch gespielt wurde; so lange wartet die Karte mit dem Endstand.
+  const watched = useRef(false);
+  if (phase !== "finished") watched.current = true;
   return (
     <>
       <Suspense fallback={null}>
@@ -220,7 +223,7 @@ function Arena({ game, online, again, lobby }: Props) {
       )}
       {phase === "play" && counted.current === round && <div className="ic-count ic-los">LOS!</div>}
       {phase === "roundEnd" && <RoundEnd game={game} />}
-      {phase === "finished" && <Finale game={game} online={online} again={again} lobby={lobby} />}
+      {phase === "finished" && <Finale game={game} online={online} again={again} lobby={lobby} late={watched.current} />}
       {game.paused && (
         <div className="ic-lost" role="status">
           Pause
@@ -256,13 +259,19 @@ function RoundEnd({ game }: { game: IceTvView }) {
   );
 }
 
-function Finale({ game, online, again, lobby }: Pick<Props, "game" | "online" | "again" | "lobby">) {
+function Finale({
+  game,
+  online,
+  again,
+  lobby,
+  late,
+}: Pick<Props, "game" | "online" | "again" | "lobby"> & { late: boolean }) {
   const { champions = [], awards = [] } = game;
   const named = (seats: number[]) => listed.format(game.seats.filter((s) => seats.includes(s.seat)).map((s) => s.name));
   const names = game.seats.filter((s) => champions.includes(s.seat)).map((s) => s.name);
   const ranking: IceSeat[] = [...game.seats].sort((a, b) => b.points - a.points || a.seat - b.seat);
   return (
-    <section className="ic-card ic-end" aria-live="polite">
+    <section className="ic-card ic-end" data-late={late || undefined} aria-live="polite">
       <h2>{names.length > 1 ? `${listed.format(names)} teilen sich den Sieg!` : `${names[0]} gewinnt!`}</h2>
       <div className="ic-result">
         <ol className="ic-gains">

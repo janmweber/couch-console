@@ -1,15 +1,16 @@
 // Eisschollen-Arena: 3D-Diorama am TV (Spec 3.1 bis 3.5). Wird per import() geladen, nie auf Handys. Eine Szene
 // lebt für die ganze Partie; sie hält keinen Spielzustand, sondern liest Ansicht und Interpolation.
 import * as T from "three";
-import type { IceTvView } from "../../../shared/ice.ts";
+import { countTicks, radii, tps, type IcePhase, type IceTvView } from "../../../shared/ice.ts";
 import { colors } from "../../duel/Booths.tsx";
 import { kit, texture } from "../../hunt/models.ts";
 import { place, project } from "../../three/anchors.ts";
 import { release, track } from "../../three/dispose.ts";
-import { startLoop } from "../../three/loop.ts";
+import { startLoop, type Frame } from "../../three/loop.ts";
 import type { Motion } from "../motion.ts";
 import { iceFigure } from "./Figures.ts";
 import { createFloe } from "./Floe.ts";
+import { createFx } from "./Fx.ts";
 import { createMods } from "./Mods.ts";
 import { createSea, haze, seaY } from "./Sea.ts";
 
@@ -17,13 +18,65 @@ const elevation = (50 * Math.PI) / 180,
   fov = 32,
   tanV = Math.tan((fov * Math.PI) / 360),
   minFit = 4; // näher als eine 4-m-Scholle geht die Kamera nie heran
-const popupMs = 1200;
+const popupMs = 1200,
+  hitstopFrom = 7; // m/s Aufprall
+// Leistungsstufen wie in hunt/scene.ts: erst die Auflösung senken, zuletzt die Bildrate.
+const levels = [
+  { maxFps: 60, maxPixelRatio: 1.5 },
+  { maxFps: 60, maxPixelRatio: 1.1 },
+  { maxFps: 60, maxPixelRatio: 0.8 },
+  { maxFps: 30, maxPixelRatio: 0.8 },
+];
+const budget = 1 / 45; // längste mittlere Bildzeit, bevor es eine Stufe hinuntergeht
 
 // Kameraabstand, bei dem eine Scholle mit Radius r samt Figuren zwischen HUD und Bildrändern Platz hat.
 function distance(r: number, aspect: number) {
   const sin = Math.sin(elevation),
     cos = Math.cos(elevation);
   return Math.max((r * sin) / (0.86 * tanV) + r * cos, r / (0.62 * tanV * aspect) + r * 0.3);
+}
+
+const smooth = (k: number) => {
+  const c = Math.min(1, Math.max(0, k));
+  return c * c * (3 - 2 * c);
+};
+
+// Kamerafahrten vor Runde 1 und im Finale (Spec 3.1). Liefert je Bild, wie weit die Kamera beim Himmel ist: 1 = flach über
+// dem Wasser mit Polarlicht, 0 = Kampfansicht. Bei reduzierter Bewegung wird geschnitten statt gefahren.
+function createTour() {
+  let clock = 0;
+  let phase: IcePhase | undefined, count: number | undefined;
+  let opening: { done: number; until: number } | undefined, // done 0..1; until: spätestens dann ist die Kampfansicht erreicht
+    closing: number | undefined; // Sekunden seit dem Finale
+  const up = 1.3,
+    leave = 3.8,
+    down = 1.8;
+  return (view: IceTvView, dt: number, moving: boolean) => {
+    clock += dt;
+    // Nur wer den Anfang wirklich miterlebt, sieht die Fahrt; nach dem Neuladen geht es direkt in den Kampf.
+    if (phase === undefined && view.phase === "roundIntro" && view.round === 1 && (view.count ?? 3) === 3)
+      opening = { done: 0, until: Infinity };
+    if (phase !== undefined && phase !== "finished" && view.phase === "finished") closing = 0;
+    // Der Countdown gibt den Takt vor, damit die Kamera auch nach langsamem Laden vor „LOS!“ steht.
+    if (opening && (count !== view.count || opening.until === Infinity))
+      opening.until = clock + ((view.count ?? 0) * countTicks) / tps - 0.25;
+    phase = view.phase;
+    count = view.count;
+    if (opening) {
+      const left = opening.until - clock;
+      opening.done = view.phase !== "roundIntro" || left <= dt ? 1 : opening.done + (1 - opening.done) * (dt / left);
+      const { done } = opening;
+      if (done >= 1) opening = undefined;
+      return moving ? 1 - smooth((done - 0.22) / 0.78) : done < 0.45 ? 1 : 0;
+    }
+    if (closing !== undefined) {
+      closing += dt;
+      const s = closing;
+      if (s >= leave + down) closing = undefined;
+      return moving ? smooth(s / up) * (1 - smooth((s - leave) / down)) : s < leave ? 1 : 0;
+    }
+    return 0;
+  };
 }
 
 export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: Motion, layer: HTMLElement) {
@@ -48,7 +101,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
   const floe = createFloe();
   const sea = createSea();
   const mods = createMods();
-  scene.add(floe.root, sea.root, mods.root);
+  const fx = createFx();
+  scene.add(floe.root, sea.root, mods.root, fx.root);
   // Weicher Schatten als Decal, eine Textur für alle.
   const shade = texture(128, (c) => {
     const g = c.createRadialGradient(64, 64, 8, 64, 64, 62);
@@ -82,72 +136,144 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
     popups.push({ el, x, z, at: now });
   }
 
-  const v = new T.Vector3();
+  const tour = createTour();
+  const v = new T.Vector3(),
+    from = new T.Vector3(),
+    aim = new T.Quaternion();
   let fit = 0; // gezeigter Radius, 0 = noch keiner
   let round = -1;
 
-  const stop = startLoop(
-    renderer,
+  function draw({ now, dt, width, height, moving }: Frame) {
+    const view = read();
+    measure(dt);
+    const frame = motion.sample(now);
+    if (!frame) return;
+    const t = now / 1000;
+    if (frame.round !== round) {
+      round = frame.round;
+      for (const c of cast) c.figure.reset();
+      for (const { el } of popups.splice(0)) el.remove();
+      fx.clear();
+    }
+    for (const e of frame.events)
+      if (e.kind === "splash") {
+        cast.find((c) => c.seat === e.seat)?.figure.drop(e.x, e.z, e.vx, e.vz);
+        if (e.by !== undefined) knocked(e.by, e.x, e.z, now);
+      } else if (e.kind === "hit" || e.kind === "bump") {
+        if (e.kind === "bump") mods.bump(e.post);
+        fx.hit(e.x, e.z, e.power, moving);
+        fx.jolt(e.power / 13);
+        if (moving && e.power >= hitstopFrom) motion.hitstop(now);
+      } else if (e.kind === "dash") {
+        const b = frame.bodies.find((p) => p.seat === e.seat);
+        if (b) fx.dash(b.x, b.z, b.yaw, moving);
+      } else if (e.kind === "break") {
+        const outer = Math.min(...radii.filter((r) => r > e.radius + 0.01));
+        fx.shatter(e.radius, outer, moving);
+        fx.jolt(0.6);
+        if (moving)
+          for (let n = 0; n < 3; n++) {
+            const angle = ((n + Math.random() * 0.6) / 3) * 2 * Math.PI;
+            sea.ripple(Math.cos(angle) * outer, Math.sin(angle) * outer, 0.5);
+          }
+      }
+
+    const ended = view.phase === "roundEnd" || view.phase === "finished";
+    let reach = Math.max(minFit, frame.floe.safe);
+    for (const c of cast) {
+      const b = frame.bodies.find((p) => p.seat === c.seat);
+      if (!b) {
+        c.figure.root.visible = c.figure.ground.visible = false;
+        continue;
+      }
+      // Bei reduzierter Bewegung folgt der Ausschnitt nur der Scholle, sonst ruckte er mit jeder Figur an der Kante.
+      if (b.state !== "out" && moving) reach = Math.max(reach, Math.min(9, Math.hypot(b.x, b.z)));
+      const wet = c.figure.update(b, { t, dt: view.paused ? 0 : dt, moving, cheer: ended && b.state === "in" });
+      if (wet) {
+        sea.ripple(wet.x, wet.z, 1);
+        fx.splash(wet.x, wet.z, moving);
+        fx.jolt(0.35);
+      }
+    }
+    floe.update(frame.floe, frame.round, t, moving, view.mod === "glatt");
+    mods.update(frame, { dt: view.paused ? 0 : dt, moving });
+    sea.update(t, dt, frame.floe.safe, moving);
+    fx.update(view.paused ? 0 : dt, frame.floe.safe);
+
+    fit = fit && moving ? fit + (reach - fit) * (1 - Math.exp(-dt * 4)) : reach;
+    const aspect = width / height;
+    const d = distance(fit, aspect);
+    camera.aspect = aspect;
+    camera.position.set(0, Math.sin(elevation) * d, Math.cos(elevation) * d);
+    camera.lookAt(0, 0, 0);
+    const sky = tour(view, view.paused ? 0 : dt, moving);
+    if (sky > 0) {
+      from.copy(camera.position);
+      aim.copy(camera.quaternion);
+      camera.position.set(-5, 2.3, 9 + fit);
+      camera.lookAt(2, 6.4, fit - 37);
+      camera.position.lerp(from, 1 - sky);
+      camera.quaternion.slerp(aim, 1 - sky);
+    }
+    fx.sway(camera, t, dt, moving);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    renderer.render(scene, camera);
+
+    for (const { seat, figure, tag } of cast) {
+      const on = figure.root.visible && figure.ground.visible;
+      tag.hidden = !on;
+      if (!on) continue;
+      tag.classList.toggle("off", !view.seats.find((p) => p.seat === seat)?.online);
+      const { x, z } = figure.root.position;
+      place(tag, project(v.set(x, figure.height, z), camera, width, height));
+    }
+    while (popups.length && now - popups[0].at > popupMs) popups.shift()!.el.remove();
+    for (const p of popups) place(p.el, project(v.set(p.x, seaY + 1.4, p.z), camera, width, height));
+  }
+
+  // Mittelwert über 2 s; reicht er nicht, startet die Schleife mit der nächsten Stufe neu (Muster hunt/scene.ts).
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let level = 0,
+    time = 0,
+    frames = 0,
+    before = 0, // Bildzeit der vorigen Stufe
+    settled = false;
+  let stop = () => {};
+  function measure(dt: number) {
+    time += dt;
+    frames++;
+    if (time < 2) return;
+    const mean = time / frames;
+    time = frames = 0;
+    if (settled || document.hidden || still.matches) return;
+    const next = mean <= budget ? level : before && mean > before * 0.95 ? -1 : level + 1;
+    if (next === level || next >= levels.length) return;
+    if (next < 0) {
+      // Die niedrigere Auflösung brachte nichts: Der Bildschirm selbst ist langsamer (z. B. 30 Hz). Volle Qualität zurück.
+      settled = true;
+      level = 0;
+    } else {
+      before = mean;
+      level = next;
+    }
+    stop();
+    run();
+  }
+  // Nach einem verborgenen Tab zählt die Messung neu.
+  const reset = () => void (time = frames = 0);
+  document.addEventListener("visibilitychange", reset);
+  function run() {
     // Bewusst ohne `key`: Auch bei reduzierter Bewegung gleiten die Figuren, nur das Beiwerk steht still.
-    ({ now, dt, width, height, moving }) => {
-      const view = read();
-      const frame = motion.sample(now);
-      if (!frame) return;
-      const t = now / 1000;
-      if (frame.round !== round) {
-        round = frame.round;
-        for (const c of cast) c.figure.reset();
-      }
-      for (const e of frame.events)
-        if (e.kind === "splash") {
-          cast.find((c) => c.seat === e.seat)?.figure.drop(e.x, e.z, e.vx, e.vz);
-          if (e.by !== undefined) knocked(e.by, e.x, e.z, now);
-        } else if (e.kind === "bump") mods.bump(e.post);
-
-      const ended = view.phase === "roundEnd" || view.phase === "finished";
-      let reach = Math.max(minFit, frame.floe.safe);
-      for (const c of cast) {
-        const b = frame.bodies.find((p) => p.seat === c.seat);
-        if (!b) {
-          c.figure.root.visible = c.figure.ground.visible = false;
-          continue;
-        }
-        if (b.state !== "out") reach = Math.max(reach, Math.min(9, Math.hypot(b.x, b.z)));
-        const wet = c.figure.update(b, { t, dt: view.paused ? 0 : dt, moving, cheer: ended && b.state === "in" });
-        if (wet) sea.ripple(wet.x, wet.z, 1);
-      }
-      floe.update(frame.floe, frame.round, t, moving, view.mod === "glatt");
-      mods.update(frame, { dt: view.paused ? 0 : dt, moving });
-      sea.update(t, dt, frame.floe.safe, moving);
-
-      fit = fit && moving ? fit + (reach - fit) * (1 - Math.exp(-dt * 4)) : reach;
-      const aspect = width / height;
-      const d = distance(fit, aspect);
-      camera.aspect = aspect;
-      camera.position.set(0, Math.sin(elevation) * d, Math.cos(elevation) * d);
-      camera.lookAt(0, 0, 0);
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
-      renderer.render(scene, camera);
-
-      for (const { seat, figure, tag } of cast) {
-        const on = figure.root.visible && figure.ground.visible;
-        tag.hidden = !on;
-        if (!on) continue;
-        tag.classList.toggle("off", !view.seats.find((p) => p.seat === seat)?.online);
-        const { x, z } = figure.root.position;
-        place(tag, project(v.set(x, figure.height, z), camera, width, height));
-      }
-      while (popups.length && now - popups[0].at > popupMs) popups.shift()!.el.remove();
-      for (const p of popups) place(p.el, project(v.set(p.x, seaY + 1.4, p.z), camera, width, height));
-    },
-    { maxFps: 60 },
-  );
+    stop = startLoop(renderer, draw, levels[level]);
+  }
+  run();
 
   return () => {
     stop();
+    document.removeEventListener("visibilitychange", reset);
     for (const { tag } of cast) tag.remove();
     for (const { el } of popups) el.remove();
-    release(renderer, scene, [k, floe, mods], report);
+    release(renderer, scene, [k, floe, mods, fx], report);
   };
 }

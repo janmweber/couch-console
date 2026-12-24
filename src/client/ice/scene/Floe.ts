@@ -1,4 +1,5 @@
-// Eisschollen-Arena: Scholle aus Ringen gleicher Segmente (Spec 3.2). Jeder Ring ist ein InstancedMesh.
+// Eisschollen-Arena: Scholle aus Ringen gleicher Segmente (Spec 3.2). Jeder Ring ist ein InstancedMesh. Beim Bruch treiben
+// genau diese Instanzen als Bruchstücke davon; es entsteht also nichts Neues, und die nächste Runde setzt sie nur zurück.
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { core, radii, type IceFloe } from "../../../shared/ice.ts";
@@ -7,13 +8,18 @@ import { texture } from "../../hunt/models.ts";
 const thick = 0.7,
   across = 6, // Unterteilungen quer zum Radius
   along = 4, // und entlang des Radius
-  sinkS = 0.45;
+  sinkS = 0.45, // Restscholle
+  driftS = 6, // so lange treiben Bruchstücke
+  drownS = 1.4; // davon gehen sie am Ende so lange unter
 const snow = new T.Color("#ffffff"),
   ice = new T.Color("#d9f1fb"),
-  deep = new T.Color("#4fb3d6");
+  deep = new T.Color("#4fb3d6"),
+  whole = new T.Color("#ffffff"),
+  adrift = new T.Color("#74b4d2"); // dunkler als die Scholle, damit niemand Bruchstücke für sicheres Eis hält
 
 // Seitenversatz der Fugen je Radiusschritt. Beide Seiten eines Segments nutzen ihn gleich, so passen sie ineinander.
 const jag = [0, 0.16, -0.1, 0.13, 0];
+const jagged = jag.reduce((sum, j) => sum + j, 0) / jag.length;
 // Der Rand weicht höchstens 5 cm nach innen ab, damit das Bild nie über die Kante lügt.
 const chip = [0, 0.04, 0.015, 0.05, 0.02, 0.045, 0];
 
@@ -194,7 +200,11 @@ export function createFloe() {
     turn = new T.Quaternion(),
     at = new T.Vector3(),
     one = new T.Vector3(1, 1, 1),
-    up = new T.Vector3(0, 1, 0);
+    up = new T.Vector3(0, 1, 0),
+    lean = new T.Quaternion(),
+    axis = new T.Vector3(),
+    shift = new T.Matrix4(),
+    tint = new T.Color();
 
   const rings = radii.map((outer, i) => {
     const inner: number = radii[i + 1] ?? 0;
@@ -230,8 +240,44 @@ export function createFloe() {
       }
       mesh.instanceMatrix.needsUpdate = true;
     };
+    const dye = (color: T.Color) => {
+      for (let n = 0; n < count; n++) mesh.setColorAt(n, color);
+      mesh.instanceColor!.needsUpdate = true;
+    };
     place(0, 0);
-    return { outer, inner, mesh, group, crack, heat, sheen, mark, place, sunk: Infinity, shaking: false };
+    dye(whole);
+
+    // Schwerpunkt eines Segments in seiner eigenen Lage; um ihn kippt das Bruchstück.
+    const middle = (0.5 + jagged) * width,
+      reach = (inner + outer) / 2;
+    const heart = new T.Vector3(Math.cos(middle) * reach, -thick / 2, Math.sin(middle) * reach);
+    const pieces = Array.from({ length: count }, () => ({
+      tilt: 0.28 + Math.random() * 0.3,
+      push: 0.22 + Math.random() * 0.22, // Abdrift in m/s
+      side: (Math.random() - 0.5) * 0.16,
+      spin: (Math.random() - 0.5) * 0.24,
+    }));
+    // `s` Sekunden nach dem Bruch: Außenkante kippt weg, das Stück taucht ein, schwimmt auf, treibt ab und geht unter.
+    const drift = (s: number) => {
+      const drown = Math.max(0, (s - driftS + drownS) / drownS);
+      const y = -thick / 2 - 0.24 * (1 - Math.exp(-4 * s)) - 0.16 * Math.sin(Math.min(Math.PI, s * 3)) - 1.5 * drown * drown;
+      pieces.forEach((p, n) => {
+        const angle = n * width + middle;
+        const cos = Math.cos(angle),
+          sin = Math.sin(angle);
+        const r = reach + 0.8 * (1 - Math.exp(-1.6 * s)) + p.push * s,
+          aside = p.side * s;
+        at.set(cos * r - sin * aside, y + 0.05 * Math.sin(s * 2.3 + n * 1.9) * Math.min(1, s), sin * r + cos * aside);
+        const slope = p.tilt * (0.3 + 1.1 * Math.exp(-1.6 * s)) + 0.05 * Math.sin(s * 1.9 + n);
+        lean.setFromAxisAngle(axis.set(sin, 0, -cos), slope * (1 - Math.exp(-7 * s)));
+        lean.multiply(turn.setFromAxisAngle(up, -n * width + p.spin * s));
+        shift.makeTranslation(-heart.x, -heart.y, -heart.z);
+        mesh.setMatrixAt(n, matrix.compose(at, lean, one).multiply(shift));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      dye(tint.copy(whole).lerp(adrift, Math.min(1, s / 0.8)));
+    };
+    return { outer, inner, mesh, group, crack, heat, sheen, mark, place, drift, dye, sunk: Infinity, shaking: false, loose: false };
   });
   let round = -1;
 
@@ -254,18 +300,27 @@ export function createFloe() {
         if (there) r.sunk = Infinity;
         else if (fresh) r.sunk = -Infinity; // war in dieser Runde nie da
         else if (r.sunk === Infinity) r.sunk = t;
-        const gone = there ? 0 : moving ? Math.min(1, (t - r.sunk) / sinkS) : 1;
+        // Ohne Bewegung (reduced motion) verschwindet ein gebrochener Ring sofort.
+        const gone = there ? 0 : moving ? Math.min(1, (t - r.sunk) / (last ? sinkS : driftS)) : 1;
         r.group.visible = gone < 1;
-        r.sheen.visible = slick;
-        r.group.position.y = -1.3 * gone * gone;
+        r.sheen.visible = slick && there;
+        r.group.position.y = last ? -1.3 * gone * gone : 0;
+        if (!last && !there && gone < 1) {
+          r.drift(t - r.sunk);
+          r.loose = true;
+        } else if (there && r.loose) {
+          r.place(0, t);
+          r.dye(whole);
+          r.loose = false;
+        }
         const size = last && floe.safe < core ? Math.max(0.001, floe.safe / core) : 1;
         r.group.scale.set(size, 1, size);
         // Gewarnt ist immer der äußerste noch stehende Ring.
         const warned = there && floe.next !== undefined && floe.next === r.inner;
-        r.crack.visible = r.heat.visible = warned || (!there && r.group.visible);
+        r.crack.visible = r.heat.visible = warned || (last && !there && r.group.visible);
         if (r.mark) r.mark.visible = warned;
         const shaking = warned && moving && size === 1;
-        if (shaking || r.shaking) r.place(shaking ? 0.04 * crack : 0, t);
+        if (there && (shaking || r.shaking)) r.place(shaking ? 0.04 * crack : 0, t);
         r.shaking = shaking;
       }
     },

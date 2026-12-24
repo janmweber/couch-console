@@ -1,4 +1,5 @@
-// Eisschollen-Arena: Meer mit Wellenringen und ferne Eisberge (Spec 3.2). Himmel und Polarlicht folgen mit M3.
+// Eisschollen-Arena: Meer mit Wellenringen, Eisberge, Himmelskuppel und Polarlicht (Spec 3.2). Himmel und ferne Eisberge
+// sind nur auf den Kamerafahrten im Bild, im Kampf bleibt vom Polarlicht der Schimmer auf dem Wasser.
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -26,6 +27,7 @@ const fragment = /* glsl */ `
   uniform vec3 deep;
   uniform vec3 light;
   uniform vec3 sky;
+  uniform vec3 aurora;
   uniform vec4 rings[${maxRings}]; // x, z, Alter in s, Stärke
   varying vec3 world;
   varying float crest;
@@ -33,6 +35,9 @@ const fragment = /* glsl */ `
     float glint = sin(world.x * 2.3 + time * 1.3 + sin(world.z * 1.9 - time)) * sin(world.z * 2.9 - time * 1.1 + sin(world.x * 1.3));
     vec3 c = mix(deep, light, smoothstep(-0.9, 1.1, crest) * 0.75);
     c = mix(c, sky, smoothstep(0.72, 0.98, glint) * 0.45);
+    // Polarlicht spiegelt sich im hinteren Wasser
+    float veil = 0.5 + 0.5 * sin(world.x * 0.35 + 1.4 * sin(world.z * 0.6 + time * 0.25) + time * 0.15);
+    c = mix(c, aurora, veil * (1.0 - smoothstep(-15.0, -4.0, world.z)) * 0.2);
     // Schaumsaum um die Scholle
     float r = length(world.xz);
     float wobble = 0.12 * sin(atan(world.z, world.x) * 17.0 + time * 1.6);
@@ -51,10 +56,72 @@ const fragment = /* glsl */ `
     }
     // Zum Horizont hin im Dunst
     float far = distance(world, cameraPosition);
-    c = mix(c, sky, smoothstep(30.0, 62.0, far) * 0.8);
+    c = mix(c, sky, smoothstep(30.0, 60.0, far));
     gl_FragColor = vec4(c, 1.0);
     #include <colorspace_fragment>
   }`;
+
+// Himmel vom Dunst am Horizont bis ins tiefe Blau, darüber einzelne Sterne
+const skyVertex = /* glsl */ `
+  varying vec3 dir;
+  void main() {
+    dir = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+const skyFragment = /* glsl */ `
+  uniform vec3 low;
+  uniform vec3 middle;
+  uniform vec3 high;
+  varying vec3 dir;
+  void main() {
+    vec3 d = normalize(dir);
+    vec3 c = mix(low, middle, smoothstep(0.0, 0.17, d.y));
+    c = mix(c, high, smoothstep(0.1, 0.42, d.y));
+    vec2 cell = vec2(atan(d.z, d.x) * 48.0, d.y * 60.0);
+    float luck = fract(sin(dot(floor(cell), vec2(127.1, 311.7))) * 43758.5453);
+    float star = step(0.93, luck) * (1.0 - smoothstep(0.03, 0.13, length(fract(cell) - 0.5)));
+    c += star * smoothstep(0.12, 0.3, d.y) * 0.8;
+    gl_FragColor = vec4(c, 1.0);
+    #include <colorspace_fragment>
+  }`;
+
+// Polarlicht: Vorhang aus senkrechten Strahlen, unten grün, oben violett
+const veilVertex = /* glsl */ `
+  uniform float time;
+  varying vec2 at;
+  void main() {
+    at = uv;
+    vec3 p = position;
+    p.y += 2.0 * sin(uv.x * 11.0 + time * 0.35);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }`;
+const veilFragment = /* glsl */ `
+  uniform float time;
+  uniform vec3 foot;
+  uniform vec3 crown;
+  varying vec2 at;
+  void main() {
+    float rays = 0.6 + 0.4 * sin(at.x * 95.0 + 3.0 * sin(at.x * 21.0 + time * 0.4) + time * 0.5);
+    float drift = 0.55 + 0.45 * sin(at.x * 9.0 - time * 0.3);
+    float tall = smoothstep(0.0, 0.14, at.y) * pow(1.0 - at.y, 1.4);
+    float ends = smoothstep(0.0, 0.15, at.x) * (1.0 - smoothstep(0.85, 1.0, at.x));
+    gl_FragColor = vec4(mix(foot, crown, smoothstep(0.15, 0.8, at.y)), rays * drift * tall * ends);
+    #include <colorspace_fragment>
+  }`;
+
+// Gewelltes Band im Bogen um die Szene, `turn` ist die Richtung seiner Mitte (0 = nach hinten).
+function ribbon(radius: number, foot: number, height: number, turn: number, arc: number) {
+  const geo = new T.PlaneGeometry(1, 1, 90, 1);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i),
+      v = p.getY(i) + 0.5;
+    const angle = turn + u * arc;
+    const r = radius + 5 * Math.sin(u * 14);
+    p.setXYZ(i, Math.sin(angle) * r, foot + 2.5 * Math.sin(u * 9 + turn) + v * height, -Math.cos(angle) * r);
+  }
+  return geo;
+}
 
 function berg(x: number, z: number, size: number, seed: number) {
   const geo = new T.IcosahedronGeometry(1, 1);
@@ -69,6 +136,9 @@ function berg(x: number, z: number, size: number, seed: number) {
   }
   geo.rotateY(seed);
   geo.translate(x, seaY + size * 0.15, z);
+  // Je weiter weg, desto mehr Dunst
+  const tint = new T.Color("#e6f6fd").lerp(new T.Color(haze), Math.min(0.75, Math.max(0, (Math.hypot(x, z) - 22) / 30)));
+  geo.setAttribute("color", new T.Float32BufferAttribute(Array.from({ length: p.count }, () => tint.toArray()).flat(), 3));
   return geo;
 }
 
@@ -85,6 +155,7 @@ export function createSea() {
       deep: { value: new T.Color("#0c4a78") },
       light: { value: new T.Color("#2f8fb8") },
       sky: { value: new T.Color(haze) },
+      aurora: { value: new T.Color("#4fe3b0") },
       rings: { value: rings },
     },
   });
@@ -103,13 +174,53 @@ export function createSea() {
     berg(17, -9, 2.8, 5.2),
     berg(-19, 3, 1.3, 6.5),
     berg(18.5, 2.5, 1.1, 7.7),
+    // Am Horizont, nur auf den Kamerafahrten zu sehen
+    berg(-27, -36, 5, 8.4),
+    berg(-7, -42, 3.2, 9.2),
+    berg(11, -40, 4.2, 10.6),
+    berg(31, -34, 5.6, 11.3),
   ];
   const bergs = new T.Mesh(
     mergeGeometries(parts),
-    new T.MeshLambertMaterial({ color: "#e6f6fd", flatShading: true, toneMapped: false }),
+    new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, toneMapped: false }),
   );
   for (const p of parts) p.dispose();
   root.add(bergs);
+
+  const dome = new T.Mesh(
+    new T.SphereGeometry(100, 32, 20),
+    new T.ShaderMaterial({
+      vertexShader: skyVertex,
+      fragmentShader: skyFragment,
+      side: T.BackSide,
+      depthWrite: false,
+      toneMapped: false,
+      uniforms: {
+        low: { value: new T.Color(haze) },
+        middle: { value: new T.Color("#4b86c4") },
+        high: { value: new T.Color("#152a63") },
+      },
+    }),
+  );
+  dome.renderOrder = -1;
+  const veil = new T.ShaderMaterial({
+    vertexShader: veilVertex,
+    fragmentShader: veilFragment,
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    side: T.DoubleSide,
+    toneMapped: false,
+    uniforms: {
+      time: { value: 0 },
+      foot: { value: new T.Color("#5dffb4") },
+      crown: { value: new T.Color("#a06bff") },
+    },
+  });
+  const bands = [ribbon(82, 13, 20, -0.12, 1.5), ribbon(74, 21, 17, 0.3, 1.2)].map((geo) => new T.Mesh(geo, veil));
+  // Die Wellen im Shader kennt die Hüllkugel nicht.
+  for (const m of [dome, ...bands]) m.frustumCulled = false;
+  root.add(dome, ...bands);
 
   let next = 0;
   return {
@@ -119,7 +230,7 @@ export function createSea() {
       next = (next + 1) % maxRings;
     },
     update(t: number, dt: number, edge: number, moving: boolean) {
-      if (moving) water.uniforms.time.value = t;
+      if (moving) water.uniforms.time.value = veil.uniforms.time.value = t;
       water.uniforms.edge.value = edge;
       for (const r of rings) {
         if (r.w <= 0) continue;
