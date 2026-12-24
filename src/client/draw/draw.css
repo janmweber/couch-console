@@ -510,16 +510,10 @@
 .draw-option.lie {
   background: #d8cbd6;
 }
-.draw-option.lie:not(.current, .funny) {
+.draw-option.lie:not(.current) {
   opacity: 0.72;
 }
 .draw-option.real {
-  background: var(--gold);
-}
-.draw-option.funny {
-  background: #fff;
-}
-.draw-option.funny.real {
   background: var(--gold);
 }
 
@@ -648,21 +642,6 @@
 .draw-facts .avatar {
   width: 20px;
   height: 20px;
-}
-.draw-laughs {
-  display: inline-grid;
-  justify-items: center;
-  font-size: 26px;
-  line-height: 1;
-  font-weight: 900;
-  white-space: nowrap;
-  animation: draw-pop 0.45s calc(var(--i) * 0.08s) ease-out backwards;
-}
-.draw-options:is(.n7, .n8) .draw-laughs {
-  font-size: 22px;
-}
-.draw-laughs small {
-  font-size: 14px;
 }
 .draw-gains {
   display: grid;
@@ -853,7 +832,7 @@
 }
 .draw-choices {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px 28px;
 }
 .draw-group {
@@ -1004,15 +983,6 @@
   height: 30px;
   background: var(--gold);
   color: var(--night);
-}
-.draw-jokers {
-  display: grid;
-  justify-items: center;
-  gap: 5px;
-  font-size: 17px;
-}
-.draw-jokers .draw-people {
-  justify-content: center;
 }
 .draw-podium .draw-go,
 .draw-podium .draw-quiet {
@@ -1296,29 +1266,7 @@
   gap: 7px;
   font-size: 15px;
 }
-.draw-row {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 0;
-}
-.draw .draw-laugh {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 54px;
-  border-radius: 12px;
-  border: 2px solid var(--line);
-  font-size: 25px;
-  filter: grayscale(0.9);
-}
-.draw .draw-laugh[aria-pressed="true"] {
-  border-color: var(--gold);
-  background: var(--gold);
-  filter: none;
-}
 .draw .draw-choice {
-  flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -1588,9 +1536,6 @@
   }
   .draw-list:is(.n6, .n7, .n8) {
     font-size: 14px;
-  }
-  .draw .draw-laugh {
-    width: 48px;
   }
 
   .draw-sketch {

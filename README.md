@@ -200,17 +200,16 @@ Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplet
 1. Am Laptop **Kritzel-Bluff starten** wählen, Optionen festlegen, dann **Los geht’s**.
 2. **Zeichnen:** Alle zeichnen gleichzeitig einen geheimen, absurden Titel am Handy, mit vier Farben, zwei Pinseln und ohne Radiergummi. Einmal pro Bild lässt sich der letzte Strich zurücknehmen.
 3. **Lügen (45 s):** Der Fernseher zeigt ein Bild nach dem anderen. Alle außer dem Künstler erfinden dazu einen falschen Titel. Wer dem Original zu nahe kommt, auch mit Tippfehler, oder eine schon vergebene Lüge schreibt, muss sich etwas Neues ausdenken. Haus-Lügen füllen auf mindestens vier Titel auf.
-4. **Abstimmen (30 s):** Alle außer dem Künstler suchen den echten Titel und dürfen dazu einen Lacher vergeben, beides nie für die eigene Lüge.
-5. **Enthüllen:** Der Fernseher deckt erst die erfolgreichen Lügen auf, dann das Original, die Lacher und die Punkte. Am Ende folgen Podest, „Meiste Lacher“ und die Galerie aller Bilder.
+4. **Abstimmen (30 s):** Alle außer dem Künstler suchen den echten Titel. Die eigene Lüge ist gesperrt.
+5. **Enthüllen:** Der Fernseher deckt erst die erfolgreichen Lügen auf, dann das Original und die Punkte. Am Ende folgen Podest und die Galerie aller Bilder.
 
 | Ereignis | Punkte |
 |---|---|
 | Echten Titel gefunden | +1000 |
 | Jemand fällt auf deine Lüge herein | +500 je Stimme |
 | Jemand findet den echten Titel deines Bildes | +500 je Stimme |
-| Lacher auf deine Lüge | +100 je Lacher |
 
-- **Optionen:** Sprache, Bilder je Person (zwei nur bei drei bis vier Personen), Zeichenzeit (45, 60 oder 75 s), Packs und Lacher. Eine Revanche behält die Optionen und meidet schon gespielte Titel.
+- **Optionen:** Sprache, Bilder je Person (zwei nur bei drei bis vier Personen), Zeichenzeit (45, 60 oder 75 s) und Packs. Eine Revanche behält die Optionen und meidet schon gespielte Titel.
 - **Packs:** Deutsch _Skurril_ (60 Titel) und _Bissig_ (40, ab 18), Englisch `en-quirky` (60) und `en-biting` (40, ab 18). Sie liegen unter `src/server/draw/prompts/`.
 - **Eigenes Pack:** `src/server/draw/prompts/custom.local.json` im Format der mitgelieferten Packs (`"id": "custom"`, IDs mit Präfix `custom-`). `lang` (`de` oder `en`) und `decoys` (höchstens zwei Haus-Lügen je Titel) sind optional; ohne `lang` steht das Pack in beiden Sprachen bereit. Die Datei steht in der `.gitignore` und wird bei jeder neuen Partie frisch gelesen. Ist sie fehlerhaft, schreibt der Server eine Warnung ins Log und lässt sie aus.
 - **Ausfälle:** Auf ein getrenntes Handy wartet eine Phase höchstens 15 Sekunden. Der Gastgeber kann mit **Ohne Nachzügler weiter** (zweimal klicken) früher weiterschalten. Ein angefangenes Bild zählt auch ohne „Fertig“, ein leeres wird übersprungen. Wer zurückkommt, findet Striche, Lüge und Stimme wieder vor. Ist der Fernseher getrennt, pausiert die Partie mit Restzeit. Ohne ein einziges Handy steht die Uhr, mit nur einem beginnt kein neues Bild von selbst.

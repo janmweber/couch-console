@@ -1,6 +1,6 @@
 # Spec: „Kritzel-Bluff“ – Zeichnen, lügen, entlarven
 
-Stand: 24.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt · Titel „Kritzel-Bluff“ / „Doodle Bluff“ · intern `kind: "draw"`, Raumfeld `room.draw`
+Stand: 24.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt, Lacher danach entfernt (Abschnitt 6) · Titel „Kritzel-Bluff“ / „Doodle Bluff“ · intern `kind: "draw"`, Raumfeld `room.draw`
 
 Alle zeichnen gleichzeitig einen geheimen, absurden Bildtitel auf dem Handy. Danach hängt der TV Bild für Bild in die
 Galerie, die anderen erfinden falsche Titel und müssen den echten finden. 3–8 Personen, reines 2D, kein WebGL.
@@ -17,7 +17,6 @@ Eigene Festlegungen, die der Auftrag offen lässt, sind mit **[Annahme]** markie
 | Bilder je Spieler (`rounds`) | 1; bei 3–4 Spielern auch 2 | 1 |
 | Zeichenzeit | 45 / 60 / 75 s | 60 s |
 | Prompt-Packs (Mehrfachauswahl) | `skurril`, `bissig`, ggf. eigenes Pack | `skurril` |
-| „Lacher“-Likes | an / aus | an |
 
 - **Zwei Bilder** gibt es nur bei 3–4 verbundenen Spielern, damit große Runden nicht zu lang werden. Ab fünf ist die Option gesperrt; maßgeblich ist die
   Zahl bei „Los geht’s“, der Server spielt dann mit einem Bild.
@@ -43,18 +42,16 @@ setup ─begin─▶ draw ─alle fertig / Zeit / Host─▶ bluff ─▶ vote �
 2. **Lügen (`bluff`, 45 s)** – Das nächste Bild in zufälliger Reihenfolge erscheint auf der Staffelei und zeichnet sich in
    2 s selbst nach (Teil der 45 s). Alle außer dem Künstler schreiben einen falschen Titel mit 1–60 Zeichen. Abgaben sind endgültig.
 3. **Abstimmen (`vote`, 30 s)** – Echter Titel und Lügen stehen gemischt als A, B, C … am TV. Alle außer dem Künstler wählen den vermeintlich
-   echten; die eigene Lüge ist gesperrt. Stimme und optionaler Lacher gehen **gemeinsam in einer Aktion** ab. So kann die Phase
-   nicht schließen, während jemand noch den Lacher vergeben will. **[Annahme]**
+   echten; die eigene Lüge ist gesperrt.
 4. **Enthüllen (`reveal`)** – Der Server schaltet Takte (`beat`) weiter, automatisch oder per Host-Knopf:
 
 | `beat` | Inhalt | Dauer |
 |---|---|---|
 | `trap` (0–7×) | je eine Lüge **mit** Stimmen: erst die Reingefallenen, dann der Autor; wenigste Stimmen zuerst | 3 s, ab vier Fallen 2,2 s |
 | `truth` | echter Titel, Künstler, richtige Rater; zugleich die Autoren der Lügen ohne Stimmen | 4 s |
-| `laughs` | Lacher je Titel; entfällt ohne Lacher | 2,5 s |
 | `scores` | Punktezuwachs und neuer Stand | 8 s, dann nächstes Bild |
 
-5. **Finale (`finished`)** – Podest, Award „Meiste Lacher“ und Museums-Galerie mit allen Bildern, dazu „Revanche“ und „Zur Spielauswahl“.
+5. **Finale (`finished`)** – Podest und Museums-Galerie mit allen Bildern, dazu „Revanche“ und „Zur Spielauswahl“.
 
 Bluff- und Abstimmzeit sind feste Konstanten. Sind alle fertig, endet eine Phase sofort. Eine Partie dauert rechnerisch höchstens rund
 6 Minuten (3 Spieler, 1 Bild) bis 16 Minuten (4 Spieler mit 2 Bildern oder 8 Spieler mit einem), wenn jede Uhr ausläuft.
@@ -72,16 +69,14 @@ und verspätete Pakete laufen ins Leere.
 | Echten Titel gefunden | **+1000** für den Rater |
 | Jemand fällt auf deine Lüge herein | **+500** je Stimme für den Lügner |
 | Jemand findet den echten Titel | **+500** je Stimme für den Künstler |
-| Lacher auf deine Lüge | **+100** je Lacher |
 
-Beispiel mit 5 Spielern: Zwei finden den Titel, zwei fallen auf Bens Lüge herein, die dazu einen Lacher bekommt.
-Die Rater erhalten je 1000, der Künstler 1000, Ben 1100. Lacher entscheiden also knappe Partien, ersetzen aber keinen guten Bluff.
+Beispiel mit 5 Spielern: Zwei finden den Titel, zwei fallen auf Bens Lüge herein.
+Die Rater erhalten je 1000, der Künstler 1000, Ben 1000.
 
 - Berechnet wird beim Schließen von `vote`; in Ansichten erscheinen die neuen Punkte erst mit `scores`.
 - **Gleiche Lügen** (gleicher `titleKey`) gibt es nicht: Wer eine schon abgegebene Lüge tippt, bekommt sie zurück (1.4). Entschieden mit dem Auftrag zu M2, vorher war Zusammenlegen vorgesehen.
-- Lacher auf den echten Titel oder eine Haus-Lüge werden gezeigt, zählen aber für niemanden. Der echte Titel darf nicht gesperrt werden, sonst wäre er erkennbar.
 - Haus-Lügen kassieren nichts: „Das Haus gewinnt.“ Wer nicht abstimmt, bekommt nichts und verliert nichts.
-- Gleichstand an der Spitze oder beim Award: geteilter Sieg. Ohne Lacher entfällt der Award.
+- Gleichstand an der Spitze: geteilter Sieg.
 
 ### 1.4 Titel-Vergleich, Original-Sperre und Haus-Bluff
 
@@ -258,7 +253,7 @@ tests/draw.test.ts
 ```ts
 draw: (id: string, step: number, action: DrawAction) => void;
 
-export type DrawSetup = { lang: "de" | "en"; rounds: 1 | 2; seconds: 45 | 60 | 75; packs: string[]; laughs: boolean };
+export type DrawSetup = { lang: "de" | "en"; rounds: 1 | 2; seconds: 45 | 60 | 75; packs: string[] };
 
 export type DrawAction =
   // Host
@@ -272,17 +267,16 @@ export type DrawAction =
   | { type: "done" }
   // Alle außer dem Künstler
   | { type: "lie"; text: string }
-  | { type: "vote"; option: string; laugh?: string };         // laugh nie auf die eigene Lüge
+  | { type: "vote"; option: string };                         // nie auf die eigene Lüge
 ```
 
 Der Platz kommt immer aus der Sitzung. Ungültiges wird still ignoriert; einzige Rückmeldung ist `me.rejected` bei einer abgelehnten Lüge.
-Bei ausgeschalteten Lachern zählt die Stimme, `laugh` wird verworfen.
 
 ### 3.4 Ansicht
 
 ```ts
 export type DrawPhase = "setup" | "draw" | "bluff" | "vote" | "reveal" | "finished";
-export type DrawBeat = "trap" | "truth" | "laughs" | "scores";
+export type DrawBeat = "trap" | "truth" | "scores";
 
 export type DrawOption = {
   id: string;
@@ -291,7 +285,6 @@ export type DrawOption = {
   isReal?: boolean;
   authors?: (number | "house")[];
   voters?: number[];
-  laughs?: number;
 };
 
 export type DrawPicture = { title: string; artist: number; palette: number; strokes: DrawStroke[] };
@@ -299,7 +292,7 @@ export type DrawPicture = { title: string; artist: number; palette: number; stro
 export type DrawView = {
   id: string; lang: "de" | "en"; phase: DrawPhase; step: number;
   paused: boolean; waiting: boolean;
-  round: number; rounds: 1 | 2; laughs: boolean;
+  round: number; rounds: 1 | 2;
   clock?: { left: number; total: number };    // ms, nur draw, bluff, vote
   seats: { seat: number; name: string; character: number; online: boolean; points: number; drawn?: boolean }[]; // drawn nur in draw
   progress?: { done: number; total: number }; // bluff, vote: nur Zahlen, nie wer
@@ -307,7 +300,6 @@ export type DrawView = {
   options?: DrawOption[];                     // ab vote, in gemischter Reihenfolge = A, B, C …
   reveal?: { beat: DrawBeat; option?: string; gains?: { seat: number; points: number }[] }; // gains erst bei scores
   champions?: number[];                       // finished
-  jokers?: { seats: number[]; laughs: number }; // finished: „Meiste Lacher“
   gallery?: DrawPicture[];                    // finished, nur TV
   exhibited?: { title: string; artist: number }[]; // nur Zuschauer: am TV schon aufgelöste Bilder, ohne Striche
   setup?: DrawSetup & { available: { id: string; title: string; note: string; count: number }[]; problem?: string };
@@ -317,7 +309,7 @@ export type DrawView = {
     palette?: number; strokes?: DrawStroke[]; undo?: boolean; done?: boolean; // nur draw
     lie?: string;
     rejected?: { n: number; reason: "original" | "taken" }; // n zählt abgelehnte Versuche in diesem Bild
-    own?: string; voted?: string; laughed?: string; // Options-IDs ab vote
+    own?: string; voted?: string; // Options-IDs ab vote
   };
 };
 ```
@@ -333,7 +325,7 @@ nicht jede Sekunde. So gehen die Zeichnungen nicht unnötig oft über die Leitun
 |---|---|---|
 | `draw` | wer fertig ist | eigener Prompt und Entwurf |
 | `bluff` | Bild (TV), Anzahl der Abgaben | eigene Lüge; beim Künstler Rolle und Titel |
-| `vote` | anonyme Optionen, Anzahl der Stimmen | eigene Lüge, Stimme und Lacher |
+| `vote` | anonyme Optionen, Anzahl der Stimmen | eigene Lüge und Stimme |
 | `reveal` | nur, was der aktuelle `beat` schon aufgedeckt hat | – |
 
 - **Keine Haken an Avataren in `bluff` und `vote`:** Wer nie „fertig“ wird, wäre der Künstler. Deshalb gibt es nur „3 von 5“, und `total` bleibt immer
@@ -363,13 +355,13 @@ Das helle Papier ist die hellste Fläche. Gold steht nur für Original und Siege
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- **Setup:** Galerie-Eingang mit den fünf Optionen aus 1.1, ohne Scrollen bei 720 px Höhe.
+- **Setup:** Galerie-Eingang mit den vier Optionen aus 1.1, ohne Scrollen bei 720 px Höhe.
 - **`draw`:** eine leere Staffelei je Spieler mit Avatar; „fertig“ dreht das Bild mit der Rückseite nach vorn. Große Uhr.
 - **`bluff`:** Bild groß in der Mitte, Museumsschild darunter mit „Ohne Titel“. Der Zeitraffer leitet seinen Fortschritt aus der Uhr ab
   (`total − left`, 2000 ms), verteilt nach Strichlänge. Nach einem Neuladen läuft er deshalb nicht noch einmal ab.
 - **`vote`:** Bild links, bis zu 8 Optionen rechts. Schrift 34 px bei vier, mindestens 20 px bei acht zweizeiligen Titeln.
 - **`reveal`:** `trap`: Karte hebt sich, Avatare der Reingefallenen rutschen darunter, Stempel „ERWISCHT!“, dann der Autor mit Punkten. `truth`: Spot auf die Karte, Goldrand,
-  das Museumsschild bekommt Titel und Künstler. `laughs`: 😂-Zähler ploppen auf.
+  das Museumsschild bekommt Titel und Künstler.
 - **`finished`:** Podest links, Galerie rechts mit höchstens 8 Miniaturen, also ohne Blättern. Ein Klick zeigt ein Bild groß. Das ist reiner Anzeigezustand am TV.
 - Punkteleiste mit `Avatar` und `colors[seat - 1]` aus `Booths.tsx`. Unten links bleiben 72 × 72 px für das Zahnrad frei.
 - `prefers-reduced-motion`: Bild sofort fertig, Überblenden statt Bewegung. Die Takte bleiben gleich lang.
@@ -384,7 +376,6 @@ und nach dem Wiederverbinden, `dispose()` beim Verlassen.
 | `scratch` | leises Stiftkratzen während des Zeitraffers (ohne Zeitraffer kein Klang) |
 | `trap` | kurzer Trommelwirbel, dann Pling mit dem Stempel |
 | `truth` | warmer Jubel-Akkord |
-| `laugh` | Plopp mit kurzem Kichern bei `laughs` |
 
 Musik: Track `draw`, langsamer Galerie-Jazz mit etwa 84 BPM. `draw` und `vote` `normal`, `bluff`, `reveal`, `setup` und `finished` `calm`, bei höchstens 10 s Rest `rush`, in der Pause inaktiv.
 
@@ -413,7 +404,7 @@ Musik: Track `draw`, langsamer Galerie-Jazz mit etwa 84 BPM. `draw` und `vote` `
 **Übrige Ansichten:**
 
 - **Lüge:** großes Textfeld (mindestens 16 px, sonst zoomt iOS), Zähler bis 60, „Abschicken“. Die Ablehnung erscheint per `aria-live` am Feld.
-- **Abstimmung:** Liste mit denselben Buchstaben wie am TV, eigene Lüge gesperrt und als „Deine Lüge“ beschriftet. Daneben je Titel ein 😂-Knopf, höchstens einer aktiv. Ein Knopf „Abgeben“.
+- **Abstimmung:** Liste mit denselben Buchstaben wie am TV, eigene Lüge gesperrt und als „Deine Lüge“ beschriftet. Ein Knopf „Abgeben“.
 - **Künstler:** „Dein Bild hängt. Pokerface! Tipp ruhig ein bisschen mit.“, in Farbe und Helligkeit wie die Eingabeansicht, damit ein Seitenblick nichts verrät.
 - **Enthüllung:** eigenes Ergebnis erst, wenn der TV den Takt zeigt. **Zuschauer:** Phase, Fortschritt und Punktestand.
 - Offline oder `paused`: alles gesperrt, Status sichtbar.
@@ -520,6 +511,6 @@ Musik: Track `draw`, langsamer Galerie-Jazz mit etwa 84 BPM. `draw` und `vote` `
 ## 6. Entscheidungen (23.12.2026)
 
 1. **Titel:** „Kritzel-Bluff“ / „Doodle Bluff“.
-2. **Lacher:** +100 Punkte je Lacher plus Award am Ende.
+2. **Lacher:** zunächst +100 Punkte je Lacher plus Award am Ende; am 24.12.2026 auf Wunsch ganz entfernt. Die Umsetzungsstände in Abschnitt 5 nennen sie noch.
 3. **Haus-Lügen:** immer auf mindestens vier Titel auffüllen.
 4. **Tempo:** Standard ein Bild je Spieler, zwei nur bei 3–4 Spielern.

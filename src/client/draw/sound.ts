@@ -6,7 +6,7 @@ import { calm } from "./util.ts";
 // Kritzel-Bluff: Effekte per Web Audio, nur am Fernseher (Spec 4.2). Der Ausgang läuft über output(ctx), damit
 // Lautstärke und Stummschaltung aus dem Einstellungsmenü wirken. Ausgelöst wird nur durch Änderungen der
 // Host-Ansicht, nie beim ersten Rendern oder nach dem Wiederverbinden.
-export type Cue = "scratch" | "trap" | "truth" | "laugh";
+export type Cue = "scratch" | "trap" | "truth";
 
 const settleMs = 1000; // so lange bleibt es nach dem Wiederverbinden still
 
@@ -116,13 +116,6 @@ const cues: Record<Cue, () => void> = {
     );
     note(0.24, 1.1, 1046.5, 0.035, "sine");
   },
-  // Plopp mit kurzem, absteigendem Kichern
-  laugh() {
-    note(0, 0.09, 300, 0.14, "sine", 720);
-    [620, 700, 590, 660, 540].forEach((freq, i) =>
-      note(0.13 + i * 0.085, 0.07, freq, 0.06, "triangle", freq * 0.78, 1900),
-    );
-  },
 };
 
 export function play(cue: Cue) {
@@ -164,7 +157,6 @@ export function useDrawSound(game: DrawView, enabled: boolean, online: boolean) 
     if (game.phase === "bluff" && !calm()) play("scratch");
     const beat = game.reveal?.beat;
     if (beat === "trap" || beat === "truth") play(beat);
-    else if (beat === "laughs") play("laugh");
   }, [game, enabled, online]);
   // Beim Verlassen des Spiels wird der Audio-Context geschlossen.
   useEffect(() => (enabled ? dispose : undefined), [enabled]);

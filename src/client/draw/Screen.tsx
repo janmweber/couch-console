@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import {
   artistPoints,
   foundPoints,
-  laughPoints,
   maxDouble,
   minPlayers,
   palettes,
@@ -177,9 +176,9 @@ function Story({ game, option }: { game: DrawView; option: DrawOption }) {
 }
 
 // Was über einen schon aufgedeckten Titel bekannt ist, kurz am Rand seiner Karte.
-function Facts({ game, option, index }: { game: DrawView; option: DrawOption; index: number }) {
+function Facts({ game, option }: { game: DrawView; option: DrawOption }) {
   const t = i18n(game.lang);
-  const { isReal, authors = [], voters = [], laughs } = option;
+  const { isReal, authors = [], voters = [] } = option;
   const author = authors.find((a) => a !== "house");
   return (
     <div className="draw-facts">
@@ -193,24 +192,13 @@ function Facts({ game, option, index }: { game: DrawView; option: DrawOption; in
         )}
         {!!voters.length && <People game={game} seats={voters} />}
       </div>
-      {!!laughs && (
-        <span
-          className="draw-laughs"
-          style={nth(index)}
-          role="img"
-          aria-label={t.laughCount(laughs)}
-        >
-          😂 {laughs}
-          {author !== undefined && <small>{t.gain(laughs * laughPoints)}</small>}
-        </span>
-      )}
     </div>
   );
 }
 
 function Option({ game, option, index }: { game: DrawView; option: DrawOption; index: number }) {
   const t = i18n(game.lang);
-  const { isReal, laughs } = option;
+  const { isReal } = option;
   const known = isReal !== undefined;
   const current = known && game.reveal?.option === option.id;
   return (
@@ -218,15 +206,14 @@ function Option({ game, option, index }: { game: DrawView; option: DrawOption; i
       className={
         "draw-option" +
         (known ? (isReal ? " real" : " lie") : "") +
-        (current ? " current" : "") +
-        (laughs ? " funny" : "")
+        (current ? " current" : "")
       }
       style={nth(index)}
     >
       <span className="draw-letter">{letter(index)}</span>
       <div className="draw-text">{option.text}</div>
       {current && <Story game={game} option={option} />}
-      {known && !current && <Facts game={game} option={option} index={index} />}
+      {known && !current && <Facts game={game} option={option} />}
       {current && !isReal && <span className="draw-stamp">{t.stamp}</span>}
     </li>
   );
@@ -260,7 +247,7 @@ function Studio({ game }: { game: DrawView }) {
   );
 }
 
-function Group<T extends string | number | boolean>({
+function Group<T extends string | number>({
   title,
   hint,
   value,
@@ -309,9 +296,9 @@ function Setup({
 }) {
   const t = i18n(game.lang);
   const setup = game.setup!;
-  const { lang, rounds, seconds, packs, laughs } = setup;
+  const { lang, rounds, seconds, packs } = setup;
   const change = (patch: Partial<DrawSetup>) =>
-    send({ type: "setup", setup: { lang, rounds, seconds, packs, laughs, ...patch } });
+    send({ type: "setup", setup: { lang, rounds, seconds, packs, ...patch } });
   const off = !online;
   // In großen Runden spielt der Server mit einem Bild; die Wahl selbst bleibt erhalten.
   const crowd = game.seats.filter((p) => p.online).length > maxDouble;
@@ -364,17 +351,6 @@ function Setup({
           options={times.map((v) => [v, t.secondsOption(v)] as const)}
           disabled={off}
           onPick={(seconds) => change({ seconds })}
-        />
-        <Group
-          title={t.laughs}
-          hint={t.laughsHint}
-          value={laughs}
-          options={[
-            [true, t.on],
-            [false, t.off],
-          ]}
-          disabled={off}
-          onPick={(laughs) => change({ laughs })}
         />
         <div role="group" aria-label={t.packs} className="draw-group wide">
           <h2>{t.packs}</h2>
@@ -536,14 +512,6 @@ function Finale({
           })}
         </div>
         <Ranks game={game} seats={order.slice(top.length)} />
-        {game.jokers && (
-          <div className="draw-jokers">
-            <strong>
-              {t.jokers} · 😂 {game.jokers.laughs}
-            </strong>
-            <People game={game} seats={game.jokers.seats} />
-          </div>
-        )}
         <div className="draw-actions">
           <button className="draw-quiet" disabled={!online} onClick={lobby}>
             {t.lobby}

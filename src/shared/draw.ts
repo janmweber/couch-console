@@ -13,7 +13,6 @@ export const replayMs = 2000; // so lange zeichnet sich ein Bild am TV selbst na
 export const foundPoints = 1000;
 export const trapPoints = 500;
 export const artistPoints = 500;
-export const laughPoints = 100;
 
 export const langs = ["de", "en"] as const;
 export type DrawLang = (typeof langs)[number];
@@ -134,7 +133,6 @@ export type DrawSetup = {
   rounds: 1 | 2; // Bilder je Person; ab fünf Personen spielt der Server immer mit einem
   seconds: DrawTime;
   packs: string[];
-  laughs: boolean;
 };
 export type DrawPackInfo = { id: string; title: string; note: string; count: number };
 
@@ -150,10 +148,10 @@ export type DrawAction =
   | { type: "done" }
   // Alle außer dem Künstler
   | { type: "lie"; text: string }
-  | { type: "vote"; option: string; laugh?: string }; // Stimme und Lacher gemeinsam, nie auf die eigene Lüge
+  | { type: "vote"; option: string }; // nie auf die eigene Lüge
 
 export type DrawPhase = "setup" | "draw" | "bluff" | "vote" | "reveal" | "finished";
-export type DrawBeat = "trap" | "truth" | "laughs" | "scores";
+export type DrawBeat = "trap" | "truth" | "scores";
 export type DrawAuthor = number | "house";
 // Warum das Handy eine Lüge zurückbekommt: zu nah am Original oder schon von jemand anderem abgegeben.
 export type DrawRejection = "original" | "taken";
@@ -174,7 +172,6 @@ export type DrawOption = {
   isReal?: boolean;
   authors?: DrawAuthor[];
   voters?: number[];
-  laughs?: number; // ab „laughs“
 };
 
 export type DrawPicture = { title: string; artist: number; palette: number; strokes: DrawStroke[] };
@@ -188,7 +185,6 @@ export type DrawView = {
   waiting: boolean; // es fehlen Mitspieler: Uhr bzw. Wechsel zum nächsten Bild stehen, bis jemand zurückkommt
   round: number;
   rounds: 1 | 2;
-  laughs: boolean; // Lacher eingeschaltet
   clock?: { left: number; total: number }; // ms; läuft auf den Clients lokal weiter
   seats: DrawSeat[];
   progress?: { done: number; total: number }; // bluff, vote: nur Zahlen, nie wer
@@ -202,7 +198,6 @@ export type DrawView = {
   options?: DrawOption[]; // ab vote, Reihenfolge = A, B, C …
   reveal?: { beat: DrawBeat; option?: string; gains?: { seat: number; points: number }[] };
   champions?: number[]; // finished
-  jokers?: { seats: number[]; laughs: number }; // finished: „Meiste Lacher“
   gallery?: DrawPicture[]; // finished, nur TV
   exhibited?: { title: string; artist: number }[]; // nur Zuschauer: am TV bereits aufgelöste Bilder, ohne Striche
   setup?: DrawSetup & { available: DrawPackInfo[]; problem?: string };
@@ -218,6 +213,5 @@ export type DrawView = {
     rejected?: { n: number; reason: DrawRejection }; // zählt abgelehnte Versuche in diesem Bild
     own?: string; // ID der eigenen Lüge ab vote
     voted?: string;
-    laughed?: string;
   };
 };

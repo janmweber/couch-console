@@ -35,7 +35,6 @@ export function DrawPad({ game, seat, online, send }: Part & { seat: number }) {
           title={game.champions?.includes(seat) ? t.wonTitle : t.lostTitle}
           text={t.standing(own.points)}
         >
-          {game.jokers?.seats.includes(seat) && <p>{t.jokerPad(game.jokers.laughs)}</p>}
           <Ranks game={game} />
         </Wait>
       );
@@ -183,16 +182,13 @@ function Lie({ game, online, send, artist }: Part & { artist: boolean }) {
 function Vote({ game, online, send, artist }: Part & { artist: boolean }) {
   const t = i18n(game.lang);
   const [picked, pick] = useState<string>();
-  const [funny, laugh] = useState<string>();
   const options = game.options ?? [];
   const submit = () => {
-    if (artist) {
-      pick(undefined);
-      laugh(undefined);
-    } else if (picked) send({ type: "vote", option: picked, laugh: funny });
+    if (artist) pick(undefined);
+    else if (picked) send({ type: "vote", option: picked });
   };
   const over = useTimeout(game, online, submit);
-  const hint = over ? t.timeUp : artist ? t.artistVote : game.laughs ? t.laughAsk : "";
+  const hint = over ? t.timeUp : artist ? t.artistVote : "";
   return (
     <div className="draw-form draw-vote">
       <div className="draw-intro">
@@ -206,31 +202,19 @@ function Vote({ game, online, send, artist }: Part & { artist: boolean }) {
         {options.map((option, i) => {
           const mine = option.id === game.me?.own;
           return (
-            <div key={option.id} className="draw-row">
-              <button
-                className="draw-choice"
-                aria-pressed={picked === option.id}
-                disabled={mine || !online || over}
-                onClick={() => pick(option.id)}
-              >
-                <span className="draw-letter">{letter(i)}</span>
-                <span>
-                  {option.text}
-                  {mine && <small>{t.ownLie}</small>}
-                </span>
-              </button>
-              {game.laughs && (
-                <button
-                  className="draw-laugh"
-                  aria-label={t.laughFor(option.text)}
-                  aria-pressed={funny === option.id}
-                  disabled={mine || !online || over}
-                  onClick={() => laugh(funny === option.id ? undefined : option.id)}
-                >
-                  😂
-                </button>
-              )}
-            </div>
+            <button
+              key={option.id}
+              className="draw-choice"
+              aria-pressed={picked === option.id}
+              disabled={mine || !online || over}
+              onClick={() => pick(option.id)}
+            >
+              <span className="draw-letter">{letter(i)}</span>
+              <span>
+                {option.text}
+                {mine && <small>{t.ownLie}</small>}
+              </span>
+            </button>
           );
         })}
       </div>
@@ -273,7 +257,6 @@ function Result({ game, seat }: { game: DrawView; seat: number }) {
   return (
     <Wait title={title} text={t.realWas(real.text)}>
       {lured && <p>{lured}</p>}
-      {!!own?.laughs && <p role="status">{t.gotLaughs(own.laughs)}</p>}
       {reveal?.beat === "scores" && (
         <div role="status" className="draw-news">
           <div className="draw-gain">{t.gain(gain)}</div>
@@ -355,7 +338,7 @@ function Watch({ game }: { game: DrawView }) {
 
 function Seen({ game, option, index }: { game: DrawView; option: DrawOption; index: number }) {
   const t = i18n(game.lang);
-  const { isReal, authors = [], voters = [], laughs } = option;
+  const { isReal, authors = [], voters = [] } = option;
   const [author] = authors;
   const nameOf = (seat?: number) => seatOf(game, seat)?.name ?? "?";
   return (
@@ -371,7 +354,6 @@ function Seen({ game, option, index }: { game: DrawView; option: DrawOption; ind
                 ? t.houseLie
                 : t.lieBy(nameOf(author))}
             {" · " + t.votes(voters.length)}
-            {!!laughs && " · 😂 " + laughs}
           </small>
         )}
       </span>

@@ -6,7 +6,6 @@ import {
   display,
   foundPoints,
   langs,
-  laughPoints,
   maxDouble,
   maxPoints,
   maxStrokes,
@@ -42,7 +41,7 @@ import {
 } from "./prompts.ts";
 
 type Candidate = { seat: number; name: string; character: number };
-type Player = Candidate & { points: number; laughs: number };
+type Player = Candidate & { points: number };
 type Picture = {
   artist: number;
   prompt: Prompt;
@@ -89,7 +88,6 @@ export class Draw {
   private readonly housed = new Set<string>(); // Haus-Lügen dieser Partie
   private options: Option[] = [];
   private readonly votes = new Map<number, string>(); // Platz → Options-ID
-  private readonly laughs = new Map<number, string>(); // ebenso
   private beats: Beat[] = [];
   private at = 0;
   private gains = new Map<number, number>();
@@ -114,7 +112,6 @@ export class Draw {
       rounds: 1,
       seconds: 60,
       packs: [defaultPack.de],
-      laughs: true,
     };
     // Das eigene Pack kann seit der letzten Partie verschwunden sein.
     const { lang } = this.setup;
@@ -173,7 +170,7 @@ export class Draw {
         if (a.type === "lie") this.lie(seat, a.text);
         return;
       case "vote":
-        if (a.type === "vote") this.vote(seat, a.option, a.laugh);
+        if (a.type === "vote") this.vote(seat, a.option);
         return;
       case "reveal":
         if (host && a.type === "next") this.nextBeat();
@@ -192,7 +189,6 @@ export class Draw {
       !langs.includes(lang) ||
       (s.rounds !== 1 && s.rounds !== 2) ||
       !times.includes(s.seconds as DrawTime) ||
-      typeof s.laughs !== "boolean" ||
       !Array.isArray(s.packs)
     )
       return;
@@ -210,7 +206,6 @@ export class Draw {
       rounds: s.rounds,
       seconds: s.seconds as DrawTime,
       packs: chosen,
-      laughs: s.laughs,
     };
     this.notify();
   }
@@ -243,7 +238,7 @@ export class Draw {
     if (this.problem()) return;
     this.players = this.candidates
       .filter((c) => this.online(c.seat))
-      .map((c) => ({ ...c, points: 0, laughs: 0 }));
+      .map((c) => ({ ...c, points: 0 }));
     this.rounds = this.roundsFor(this.players.length);
     this.prompts = deal(this.pool(), this.players.length * this.rounds, this.used);
     for (const { id } of this.prompts) this.dealt.add(id);
@@ -358,7 +353,6 @@ export class Draw {
     this.lies.clear();
     this.rejected.clear();
     this.votes.clear();
-    this.laughs.clear();
     this.options = [];
     this.beats = [];
     this.gains = new Map();
@@ -414,16 +408,11 @@ export class Draw {
     this.enter("vote", voteMs);
   }
 
-  // Stimme und Lacher kommen in einer Aktion, damit die Phase nicht vor dem Lacher schließt.
-  private vote(seat: number, input: unknown, laugh: unknown) {
+  private vote(seat: number, input: unknown) {
     if (!this.guesses(seat) || this.votes.has(seat)) return;
-    const allowed = (id: unknown) =>
-      this.options.find((o) => o.id === id && !o.authors.includes(seat));
-    const chosen = allowed(input);
-    const funny = this.setup.laughs && laugh !== undefined ? allowed(laugh) : undefined;
-    if (!chosen || (this.setup.laughs && laugh !== undefined && !funny)) return;
+    const chosen = this.options.find((o) => o.id === input && !o.authors.includes(seat));
+    if (!chosen) return;
     this.votes.set(seat, chosen.id);
-    if (funny) this.laughs.set(seat, funny.id);
     if (!this.closeIfDone()) this.notify();
   }
 
@@ -431,32 +420,23 @@ export class Draw {
     return [...this.votes].filter(([, id]) => id === option.id).map(([seat]) => seat);
   }
 
-  private laughsFor(option: Option) {
-    return [...this.laughs.values()].filter((id) => id === option.id).length;
-  }
-
   // ---------- Enthüllung ----------
   private startReveal() {
     const { artist } = this.queue[this.index];
     const add = (seat: number, points: number) =>
       this.gains.set(seat, (this.gains.get(seat) ?? 0) + points);
-    for (const option of this.options) {
+    for (const option of this.options)
       for (const seat of this.voters(option))
         if (option.real) {
           add(seat, foundPoints);
           add(artist, artistPoints);
         } else for (const author of option.authors) add(author, trapPoints);
-      // Lacher auf das Original oder eine Haus-Lüge zählen für niemanden, beide haben hier keine Autoren.
-      const laughs = this.laughsFor(option);
-      if (laughs) for (const author of option.authors) add(author, laughs * laughPoints);
-    }
     const traps = this.options
       .filter((o) => !o.real && this.voters(o).length)
       .sort((a, b) => this.voters(a).length - this.voters(b).length);
     this.beats = [
       ...traps.map((o): Beat => ({ beat: "trap", option: o.id })),
       { beat: "truth", option: this.options.find((o) => o.real)!.id },
-      ...(this.laughs.size ? [{ beat: "laughs" } as const] : []),
       { beat: "scores" },
     ];
     this.at = -1;
@@ -475,13 +455,9 @@ export class Draw {
     }
     // Der Punktestand ändert sich erst mit diesem Takt, vorher verriete er das Ergebnis.
     if (current.beat === "scores")
-      for (const player of this.players) {
-        player.points += this.gains.get(player.seat) ?? 0;
-        for (const option of this.options)
-          if (option.authors.includes(player.seat)) player.laughs += this.laughsFor(option);
-      }
+      for (const player of this.players) player.points += this.gains.get(player.seat) ?? 0;
     const traps = this.beats.filter((b) => b.beat === "trap").length;
-    const length = { trap: traps > 3 ? 2200 : 3000, truth: 4000, laughs: 2500, scores: 8000 };
+    const length = { trap: traps > 3 ? 2200 : 3000, truth: 4000, scores: 8000 };
     this.enter("reveal", length[current.beat]);
   }
 
@@ -510,8 +486,7 @@ export class Draw {
   view(seat: number): DrawView {
     const { phase, picture } = this;
     const beat = phase === "reveal" ? this.beats[this.at] : undefined;
-    const solved = !!beat && beat.beat !== "trap"; // ab „truth“ ist alles bis auf Lacher und Punkte offen
-    const laughed = beat?.beat === "laughs" || beat?.beat === "scores";
+    const solved = !!beat && beat.beat !== "trap"; // ab „truth“ ist alles bis auf die Punkte offen
     const opened = new Set(
       phase === "reveal" ? this.beats.slice(0, this.at + 1).map((b) => b.option) : [],
     );
@@ -526,7 +501,6 @@ export class Draw {
       waiting: this.waiting,
       round: this.round,
       rounds: this.rounds,
-      laughs: this.setup.laughs,
       clock:
         phase === "draw" || phase === "bluff" || phase === "vote"
           ? { left: Math.max(0, this.left), total: this.total }
@@ -564,7 +538,6 @@ export class Draw {
                     isReal: o.real,
                     authors: o.real || o.authors.length ? [...o.authors] : ["house" as const],
                     voters: this.voters(o),
-                    laughs: laughed ? this.laughsFor(o) : undefined,
                   }
                 : { id: o.id, text: display(o.text, this.setup.lang) },
             )
@@ -581,12 +554,6 @@ export class Draw {
     if (phase === "finished") {
       const most = Math.max(...this.players.map((p) => p.points));
       view.champions = this.players.filter((p) => p.points === most).map((p) => p.seat);
-      const laughs = Math.max(...this.players.map((p) => p.laughs));
-      if (laughs)
-        view.jokers = {
-          seats: this.players.filter((p) => p.laughs === laughs).map((p) => p.seat),
-          laughs,
-        };
       if (seat === 0)
         view.gallery = this.gallery.map((p) => ({
           title: p.prompt.text,
@@ -601,7 +568,6 @@ export class Draw {
         rounds: this.setup.rounds,
         seconds: this.setup.seconds,
         packs: [...this.setup.packs],
-        laughs: this.setup.laughs,
         available: this.available(this.setup.lang).map((p) => ({
           id: p.id,
           title: p.title,
@@ -634,7 +600,6 @@ export class Draw {
         rejected: phase === "bluff" ? this.rejected.get(seat) : undefined,
         own: picture && this.options.find((o) => o.authors.includes(seat))?.id,
         voted: picture && this.votes.get(seat),
-        laughed: picture && this.laughs.get(seat),
       };
     }
     return view;

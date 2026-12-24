@@ -35,7 +35,6 @@ export function headOf(game: DrawView): string {
       return {
         trap: t.trapHead,
         truth: t.truthHead,
-        laughs: t.laughsHead,
         scores: t.scoresHead,
       }[game.reveal?.beat ?? "scores"];
   }

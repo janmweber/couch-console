@@ -30,7 +30,7 @@ import { attachLobby } from "../src/server/lobby.ts";
 import type { ClientEvents, ServerEvents, View } from "../src/shared/protocol.ts";
 
 const names = ["Ada", "Ben", "Cem", "Dana", "Eli"];
-const base: DrawSetup = { lang: "de", rounds: 1, seconds: 60, packs: ["skurril"], laughs: true };
+const base: DrawSetup = { lang: "de", rounds: 1, seconds: 60, packs: ["skurril"] };
 const line = (n = 0): DrawStroke => ({ c: 1, w: 0, p: [n, 10, n + 5, 20] });
 const spectator = 8;
 
@@ -244,16 +244,15 @@ test("Lügen: Original und Doppeltes kommen zurück, das Haus füllt auf vier Ti
   assert.equal(new Set(options.map((o) => titleKey(o.text))).size, minOptions);
   assert(options.some((o) => titleKey(o.text) === titleKey(original)));
 
-  // Weder Stimme noch Lacher für die eigene Lüge; der Künstler und Zuschauer stimmen nicht ab.
+  // Keine Stimme für die eigene Lüge; der Künstler und Zuschauer stimmen nicht ab.
   act(a, { type: "vote", option: own(a) });
-  act(a, { type: "vote", option: own(b), laugh: own(a) });
   act(a, { type: "vote", option: "unbekannt" });
   act(artist(), { type: "vote", option: own(a) });
   act(spectator, { type: "vote", option: own(a) });
   assert.equal(view().progress!.done, 0);
 });
 
-test("Wertung: Treffer, Fallen, Künstler, Lacher und Award; ohne Lüge springt das Haus ein", (t) => {
+test("Wertung: Treffer, Fallen und Künstler; ohne Lüge springt das Haus ein", (t) => {
   const { view, act, wait, lie, artist, guessers, own, until } = hung(t, 5);
   const [a, b, c, d] = guessers();
   const painter = artist();
@@ -265,40 +264,39 @@ test("Wertung: Treffer, Fallen, Künstler, Lacher und Award; ohne Lüge springt 
   wait(bluffMs + overrunMs);
   assert.equal(view().phase, "vote");
   const real = view().options!.find((o) => titleKey(o.text) === original)!.id;
-  act(a, { type: "vote", option: real, laugh: own(b) });
-  act(b, { type: "vote", option: real, laugh: real });
-  act(c, { type: "vote", option: own(b), laugh: own(b) });
-  act(d, { type: "vote", option: own(b), laugh: own(a) });
+  act(a, { type: "vote", option: real });
+  act(b, { type: "vote", option: real });
+  act(c, { type: "vote", option: own(b) });
+  act(d, { type: "vote", option: own(b) });
 
-  // Falle, Original, Lacher, Punkte: Der Stand ändert sich erst mit dem letzten Takt.
+  // Falle, Original, Punkte: Der Stand ändert sich erst mit dem letzten Takt.
   const beats: string[] = [];
   while (view().phase === "reveal" && view().picture!.index === 1) {
     const { reveal, seats } = view();
     beats.push(reveal!.beat);
     if (reveal!.beat === "scores") {
       const points = Object.fromEntries(seats.map((p) => [p.seat, p.points]));
-      assert.deepEqual(points, { [a]: 1100, [b]: 2200, [c]: 0, [d]: 0, [painter]: 1000 });
+      assert.deepEqual(points, { [a]: 1000, [b]: 2000, [c]: 0, [d]: 0, [painter]: 1000 });
       assert.deepEqual(Object.fromEntries(reveal!.gains!.map((g) => [g.seat, g.points])), {
-        [a]: 1100, [b]: 2200, [painter]: 1000,
+        [a]: 1000, [b]: 2000, [painter]: 1000,
       });
     } else assert(seats.every((p) => p.points === 0) && !reveal!.gains);
     act(0, { type: "next" });
   }
-  assert.deepEqual(beats, ["trap", "truth", "laughs", "scores"]);
+  assert.deepEqual(beats, ["trap", "truth", "scores"]);
 
   until("finished");
   assert.deepEqual(view().champions, [b]);
-  assert.deepEqual(view().jokers, { seats: [b], laughs: 2 }, "Lacher auf das Original zählen für niemanden");
   assert.equal(view().gallery!.length, 5);
 });
 
-test("Optionen: Sprachwechsel, ohne Lacher, zwei Bilder und Revanche", (t) => {
+test("Optionen: Sprachwechsel, zwei Bilder und Revanche", (t) => {
   const first = table(t, 4);
   first.act(0, { type: "setup", setup: { ...base, lang: "en", packs: ["skurril"] } });
   assert.deepEqual([first.view().setup!.lang, first.view().setup!.packs], ["en", ["en-quirky"]]);
-  const wish: DrawSetup = { lang: "en", rounds: 2, seconds: 45, packs: ["en-quirky", "en-biting"], laughs: false };
+  const wish: DrawSetup = { lang: "en", rounds: 2, seconds: 45, packs: ["en-quirky", "en-biting"] };
   first.act(0, { type: "setup", setup: wish });
-  for (const bad of [{ packs: [] }, { packs: ["bissig"] }, { seconds: 50 }, { rounds: 3 }, { lang: "fr" }, { laughs: 1 }])
+  for (const bad of [{ packs: [] }, { packs: ["bissig"] }, { seconds: 50 }, { rounds: 3 }, { lang: "fr" }])
     first.raw(0, { type: "setup", setup: { ...wish, ...bad } });
   first.act(1, { type: "setup", setup: base });
   const shown = ({ available: _a, problem: _p, ...setup }: NonNullable<DrawView["setup"]>) => setup;
@@ -310,9 +308,6 @@ test("Optionen: Sprachwechsel, ohne Lacher, zwei Bilder und Revanche", (t) => {
   assert(titles.every((title) => english.has(title)));
   first.draw(...first.seats);
   first.lies();
-  const [a, b] = first.guessers();
-  first.act(a, { type: "vote", option: first.own(b), laugh: first.own(b) });
-  assert.deepEqual([first.view(a).me!.voted, first.view(a).me!.laughed], [first.own(b), undefined]);
   first.until("draw");
   assert.equal(first.view().round, 2);
   titles.push(...first.seats.map((seat) => first.view(seat).me!.prompt!));
@@ -556,10 +551,10 @@ test("Socket: Handy und Fernseher kehren mit vollem Stand zurück, leave beendet
   phones[b].send({ type: "lie", text: "Ampel mit Liebeskummer" });
   await t.waitFor(() => assert(phones.every((p) => p.game()?.phase === "vote")));
   const option = phones[b].game()!.me!.own!;
-  phones[a].send({ type: "vote", option, laugh: option });
+  phones[a].send({ type: "vote", option });
   await t.waitFor(() => assert.equal(host.game()!.progress!.done, 1));
   const voted = await back(a);
-  assert.deepEqual([voted.phase, voted.me!.voted, voted.me!.laughed], ["vote", option, option]);
+  assert.deepEqual([voted.phase, voted.me!.voted], ["vote", option]);
   assert(voted.seats.every((p: DrawView["seats"][number]) => p.points === 0));
 
   host.socket.disconnect();
