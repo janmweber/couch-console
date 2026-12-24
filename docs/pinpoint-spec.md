@@ -1,6 +1,6 @@
 # Spec: „Punktlandung“ – fünf Disziplinen, ein Finger
 
-Stand: 24.12.2026 · Status: freigegeben, M1 und M2 umgesetzt, im Browser noch nicht geprüft · Titel „Punktlandung“ (engl. „Pinpoint“) · intern `kind: "pinpoint"`, Raumfeld `room.pinpoint`, Wurzelklasse `.pinpoint`, CSS-Präfix `pp-`
+Stand: 24.12.2026 · Status: freigegeben, M1 bis M3 umgesetzt, im Browser noch nicht geprüft · Titel „Punktlandung“ (engl. „Pinpoint“) · intern `kind: "pinpoint"`, Raumfeld `room.pinpoint`, Wurzelklasse `.pinpoint`, CSS-Präfix `pp-`
 
 Drei oder fünf kurze Geschicklichkeits-Disziplinen, bei denen nur Gefühl und Timing zählen. Alle spielen gleichzeitig, jeder mit einem Finger am Handy. 2–8 Personen, reines 2D.
 Technische Vorlagen sind Augenmaß (`src/server/scale.ts`: Takt, `#secret`, Schonfrist), Bumper Balls (Rollen `tv` und `pad`) und skribbl.io (`push(seat)`). Eigene Festlegungen sind mit **[Annahme]** markiert.
@@ -315,7 +315,7 @@ Was über den Bildrand hinausginge, bleibt am Rand mit Pfeil und Messwert stehen
 
 1. **Lauf:** Bei Halte-Disziplinen fällt die Verdeckung, und alle Gläser füllen sich, Kugeln rollen und Geschosse fliegen gleichzeitig in 2,6 s, im Zeitraffer mit gleichem Faktor für alle. Bei Tipp-Disziplinen fährt das Bild in 0,6 s an die Kante bzw. den Boden heran.
 2. **Messung (1,6 s bzw. 1,4 s):** Messlinien wachsen von der schlechtesten zur besten Leistung, dazu Trommelwirbel. Jede endet mit ihrem Wert.
-3. **`settled`:** Der Disziplin-Sieger wird hervorgehoben, „Punktlandung!“ erscheint als Stempel, `+783` fliegt in die Gesamtwertung und die Rangliste sortiert sich um.
+3. **`settled`:** Der Disziplin-Sieger wird hervorgehoben, „Punktlandung!“ erscheint als Stempel, `+783` fliegt vom Namensschild in den Gesamtstand, der in der Kopfleiste Titel und Hinweis ablöst, und er sortiert sich um.
 
 Der Endstand zeigt ein Treppchen für die ersten drei Ränge, die übrige Rangliste und die Knöpfe „Revanche“ und „Zur Spielauswahl“.
 

@@ -20,6 +20,7 @@ import {
   type Frame,
   type Painter,
 } from "./craft.ts";
+import { confetti, sinceSettled, spray, stamp } from "./fx.ts";
 import { demoPlan, replays } from "./timing.ts";
 
 const startX = 222;
@@ -77,6 +78,14 @@ function ball(c: C, x: number, y: number, r: number, color: string, turn: number
   }
 }
 
+// Rollspuren: lang bei hohem Tempo, weg bei Stillstand.
+function trail(c: C, x: number, y: number, r: number, rolled: number, pace: number) {
+  for (const [dy, k] of [[-0.55, 0.7], [0, 1], [0.55, 0.8]] as const) {
+    const length = Math.min(rolled, 150 * pace * k);
+    if (length > 6) stroke(c, [[x - r - 6, y + dy * r], [x - r - 6 - length, y + dy * r]], "#ffffff80", 4);
+  }
+}
+
 export function bowling(): Painter {
   return (f) => {
     const { c, game, elapsed } = f;
@@ -89,6 +98,7 @@ export function bowling(): Painter {
       const u = clamp((t - holdMs) / demoPlan(game.demo).move);
       const way = reach * (2 * u - u * u) * scale;
       boards(c, 430, 110, false);
+      if (u > 0 && !f.calm) trail(c, startX + way, 485, 34, way, 1 - u);
       ball(c, startX + way, 485, 34, grey, way / 34);
       thumb(c, 900, 260, t, holdMs);
       if (u >= 1) gauge(c, [startX, 566], [startX + way, 566], 1);
@@ -102,6 +112,7 @@ export function bowling(): Painter {
     const goal = startX + target * scale;
     const shots = finish ? replays(game) : undefined;
     const progress = measuring(game, elapsed);
+    const party = sinceSettled(game, elapsed);
     game.seats.forEach((s, i) => {
       const y = first + i * h;
       const middle = y + h / 2;
@@ -119,6 +130,10 @@ export function bowling(): Painter {
       const reach = result?.value === undefined ? 0 : result.value + target;
       const way = reach * (2 * u - u * u);
       const x = startX + Math.min(way, lane + 0.6) * scale;
+      if (shot && !f.calm) {
+        if (u > 0) trail(c, x, middle, r, way * scale, 1 - u);
+        spray(c, { x, y: middle + r * 0.8, age: elapsed - shot.ms, seed: s.seat * 19, tints: [paper, "#ffe9c4"], n: 8, life: 380, spread: 1.4, speed: 120, gravity: 300, size: 5 });
+      }
       ball(c, x, middle, r, seatColor(s.seat), (way * scale) / r);
       f.head(s.seat, { x, y: middle, size: r * 1.45 });
       if (way > lane + 0.6) write(c, "▶", x - r - 10, middle, { size: 26, align: "right" });
@@ -130,13 +145,14 @@ export function bowling(): Painter {
       if (!k || !result) return;
       const color = result.bullseye ? sun : result.value === undefined ? alarm : paper;
       if (result.value !== undefined) gauge(c, [x, middle + r * 0.7], [goal, middle + r * 0.7], k);
-      const text =
-        (result.bullseye && game.settled ? "Punktlandung!  " : "") +
-        valueText("bowling", result) +
-        (game.settled ? `  +${result.points}` : "");
+      const text = valueText("bowling", result) + (game.settled ? `  +${result.points}` : "");
       const size = Math.min(34, h * 0.48);
       const far = Math.max(x + r, goal + scale) + 18;
       // Rechts vom Geschehen, wenn dort Platz ist, sonst links davon.
+      // Der Stempel sitzt auf der anderen Seite der Marke.
+      if (result.bullseye)
+        stamp(c, far < 860 ? goal - 190 : goal + 150, middle, party, f.calm, { size: Math.min(30, h * 0.42), max: 220 });
+      if (result.winner && !f.calm) confetti(c, x, middle, party, s.seat);
       if (far < 860) write(c, text, far, middle, { size, color, align: "left" });
       else write(c, text, Math.min(x - r, goal - scale) - 18, middle, { size, color, align: "right" });
     });

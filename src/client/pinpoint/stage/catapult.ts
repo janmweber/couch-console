@@ -22,6 +22,7 @@ import {
   type Frame,
   type Painter,
 } from "./craft.ts";
+import { confetti, puff, sinceSettled, spray, stamp, streaks } from "./fx.ts";
 import { demoPlan, replays } from "./timing.ts";
 
 const startX = 96;
@@ -124,11 +125,15 @@ export function catapult(): Painter {
     const goal = startX + target * scale;
     const n = game.seats.length;
     const { width, at: column } = columns(n);
+    // Solange gehalten wird, steht der Wind im Bild still: Bewegung wäre eine Stoppuhr (Spec 3.4).
+    const drift = finish && !f.calm ? (wind * elapsed) / 22 : 0;
+    streaks(c, { left: f.left, right: f.right, top: 120, bottom: 430, drift, way: Math.sign(wind), n: 4 + Math.abs(wind) });
     windsock(c, 640, 150, wind);
     rings(c, goal);
     const shots = finish ? replays(game) : undefined;
     machine(c, startX, floor + 14, finish ? 0 : 0.35);
     const progress = measuring(game, elapsed);
+    const party = sinceSettled(game, elapsed);
     // Nah beieinander liegende Einschläge bekommen Fähnchen verschiedener Höhe.
     const order = [...(game.results ?? [])].sort((a, b) => (a.value ?? 0) - (b.value ?? 0)).map((r) => r.seat);
 
@@ -149,6 +154,14 @@ export function catapult(): Painter {
         const at = flight(result.value + target, shift, u);
         const edge = startX + widest * scale;
         if (u < 1) {
+          // Gestrichelte Flugbahn hinter dem Geschoss
+          for (let back = 0.03; back < 0.3 && u - back > 0; back += 0.03) {
+            const dot = flight(result.value + target, shift, u - back);
+            c.beginPath();
+            c.arc(dot.x, dot.y, 6 * (1 - back / 0.3) + 1, 0, 7);
+            c.fillStyle = color;
+            c.fill();
+          }
           c.beginPath();
           c.arc(at.x, at.y, 22, 0, 7);
           c.fillStyle = color;
@@ -159,6 +172,11 @@ export function catapult(): Painter {
           f.head(s.seat, { x: at.x, y: at.y, size: 34, turn: f.calm ? 0 : u * 9 });
         } else {
           const land = Math.min(at.x, edge);
+          const age = elapsed - shot.ms;
+          if (!f.calm && at.x <= edge) {
+            spray(c, { x: land, y: floor + 14, age, seed: s.seat * 23, tints: ["#8a5a34", "#5f9e3b", "#c49a62"], n: 14, life: 700, spread: 1.1, speed: 300, gravity: 900, size: 7 });
+            puff(c, land, floor + 8, age, 700, 30, "#d9c29a");
+          }
           const high = floor - 74 - (order.indexOf(s.seat) % 4) * 52;
           stroke(c, [[land, floor + 17], [land, high]], ink, 8);
           stroke(c, [[land, floor + 17], [land, high]], color, 4);
@@ -179,11 +197,13 @@ export function catapult(): Painter {
       write(c, valueText("catapult", result), x, 630, { size: 28, color: tone, max: width - 8 });
       if (!game.settled) return;
       write(c, `+${result.points}`, x, 596, { size: 30, color: result.winner ? sun : paper, max: width - 8 });
+      if (result.winner && !f.calm) confetti(c, x, 580, party, s.seat);
       if (result.winner) {
         c.strokeStyle = sun;
         c.lineWidth = 6;
         c.strokeRect(x - width / 2 + 3, 572, width - 6, 140);
       }
     });
+    if (game.results?.some((r) => r.bullseye)) stamp(c, goal, 252, party, f.calm, { size: 34 });
   };
 }

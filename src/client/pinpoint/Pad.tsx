@@ -142,6 +142,28 @@ function Results({ game }: { game: PinPadView }) {
   );
 }
 
+// Zuschauer: was gerade läuft, der Gesamtstand und nach der Auflösung alle Ergebnisse. Vorher nur „fertig“ (Spec 4.5).
+function Watch({ game }: { game: PinPadView }) {
+  const { phase, seats, results, paused } = game;
+  const ready = seats.filter((s) => s.done).length;
+  const news = paused
+    ? "Pause"
+    : phase === "intro"
+      ? "Gleich geht’s los"
+      : phase === "play"
+        ? `${ready} von ${seats.length} sind fertig`
+        : results
+          ? "So ist es ausgegangen"
+          : "Foto-Finish …";
+  return (
+    <Wait title={news} text="Du schaust zu und bist bei der nächsten Partie dabei.">
+      {results && <Results game={game} />}
+      <h2 className="pp-label">Gesamtstand</h2>
+      <Ranks scores={seats} />
+    </Wait>
+  );
+}
+
 export function PinpointPad({
   game,
   player,
@@ -172,12 +194,7 @@ export function PinpointPad({
         </Wait>
       );
     }
-    if (!me)
-      return (
-        <Wait title={discipline ? pinTexts[discipline].title : "Du schaust zu"} text="Du bist bei der nächsten Partie dabei.">
-          {results ? <Results game={game} /> : <Ranks scores={seats} />}
-        </Wait>
-      );
+    if (!me) return <Watch game={game} />;
     const mine = results?.find((r) => r.seat === player.seat);
     if (!mine || !discipline) return <Touch key={game.step} game={game} online={online} clock={clock} send={send} />;
     const rank = 1 + results!.filter((r) => r.points > mine.points).length;
@@ -187,17 +204,22 @@ export function PinpointPad({
         text={mine.bullseye ? "Punktlandung!" : mine.winner ? "Niemand war genauer." : `Platz ${rank} in dieser Disziplin`}
       >
         <div className="pp-gain">+{mine.points}</div>
+        <p>
+          Gesamt: Platz {1 + seats.filter((s) => s.points > (own?.points ?? 0)).length} von {seats.length}
+        </p>
       </Wait>
     );
   };
   return (
     <>
-      <PadHead player={player} points={me && phase !== "setup" ? own?.points : undefined} />
-      {me && discipline && (
-        <p className="pp-now">
-          {game.round}/{game.rounds} · {pinTexts[discipline].title}
-        </p>
-      )}
+      <div className="pp-top">
+        <PadHead player={player} points={me && phase !== "setup" ? own?.points : undefined} />
+        {discipline && (
+          <p className="pp-now">
+            {game.round}/{game.rounds} · {pinTexts[discipline].title}
+          </p>
+        )}
+      </div>
       {face()}
     </>
   );

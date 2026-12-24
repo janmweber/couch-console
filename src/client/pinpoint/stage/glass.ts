@@ -21,6 +21,7 @@ import {
   type Frame,
   type Painter,
 } from "./craft.ts";
+import { chaos, confetti, emit, sinceSettled, spray, stamp } from "./fx.ts";
 import { replays } from "./timing.ts";
 
 const scale = 0.72; // px je ml, beim Messbecher wie beim Glas
@@ -96,8 +97,21 @@ function demo(f: Frame, holdMs: number, flow: number) {
   const x = 900;
   const t = elapsed - demoAt;
   nozzle(c, x);
-  vessel(c, { x, w: 130, height: 500 * scale, flow, color: grey, ...pour(flow, holdMs, t) });
+  const poured = pour(flow, holdMs, t);
+  vessel(c, { x, w: 130, height: 500 * scale, flow, color: grey, ...poured });
+  if (poured.jet > 0 && !f.calm) bubbles(c, x, 130, base - 5 - poured.ml * scale, t);
   thumb(c, x + 170, 430, t, holdMs);
+}
+
+// Schaum und Bläschen dort, wo der Strahl auftrifft.
+function bubbles(c: C, x: number, w: number, y: number, now: number) {
+  emit(now, { from: 0, to: now, every: 80, life: 420 }, (age, k) => {
+    const px = x + (chaos(k) - 0.5) * w * 0.7;
+    c.beginPath();
+    c.arc(px, Math.min(base - 10, y + 4 + 26 * chaos(k + 60) * (1 - age / 420)), 3 + 3 * chaos(k + 30), 0, 7);
+    c.fillStyle = "#ffffffa0";
+    c.fill();
+  });
 }
 
 export function glass(): Painter {
@@ -115,6 +129,7 @@ export function glass(): Painter {
     const rim = base - 5 - height;
     const finish = game.phase === "reveal";
     const progress = measuring(game, elapsed);
+    const party = sinceSettled(game, elapsed);
     const shots = finish ? replays(game) : undefined;
 
     game.seats.forEach((s, i) => {
@@ -143,6 +158,15 @@ export function glass(): Painter {
       const shot = shots?.get(s.seat);
       const poured = shot ? pour(flow, shot.hold, (elapsed * pourMs(shot.hold)) / shot.ms) : { ml: 0, jet: 0 };
       vessel(c, { x, w, height, flow, color, ...poured, spilled: result?.bust ? poured.ml - target : 0 });
+      if (shot && !f.calm) {
+        if (poured.jet > 0) bubbles(c, x, w, base - 5 - Math.min(target, poured.ml) * scale, elapsed);
+        // Über den Rand: Es spritzt nach beiden Seiten, solange noch etwas nachläuft.
+        if (result?.bust && result.value !== undefined)
+          emit(elapsed, { from: (shot.ms * 100) / result.value, to: shot.ms + 60, every: 60, life: 520 }, (age, k) => {
+            const side = k % 2 ? 1 : -1;
+            spray(c, { x: x + (side * w) / 2, y: rim, age, seed: s.seat * 41 + k * 3, tints: [color, "#e9fbff"], n: 3, life: 520, angle: -Math.PI / 2 + side * 0.7, spread: 0.5, speed: 190, gravity: 900, size: 6 });
+          });
+      }
       const k = progress(s.seat);
       if (!k || !result) return;
       const wide = column - 10;
@@ -154,7 +178,8 @@ export function glass(): Painter {
       write(c, valueText("glass", result), x, rim - 26, { size: 34, color: color2, max: wide });
       if (!game.settled) return;
       write(c, `+${result.points}`, x, rim - 64, { size: 30, color: result.winner ? sun : paper, max: wide });
-      if (result.bullseye) write(c, "Punktlandung!", x, base - 34, { size: 26, color: sun, max: wide });
+      if (result.bullseye) stamp(c, x, base - 40, party, f.calm, { max: wide });
+      if (result.winner && !f.calm) confetti(c, x, rim - 40, party, s.seat);
       if (result.winner) {
         c.strokeStyle = sun;
         c.lineWidth = 6;

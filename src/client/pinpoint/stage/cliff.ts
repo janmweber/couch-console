@@ -1,5 +1,5 @@
 // Klippen-Bremse: waagerechte Spuren, die Kante steht immer rechts. Gemessen wird an der Stoßstange (Spec 5.2).
-import { cliffCar, cliffMargin, demoAt, valueText, type CliffRun } from "../../../shared/pinpoint.ts";
+import { cliffCar, cliffMargin, cliffRest, demoAt, valueText, type CliffRun } from "../../../shared/pinpoint.ts";
 import { seatColor } from "../../draw/util.ts";
 import {
   alarm,
@@ -20,6 +20,7 @@ import {
   type Frame,
   type Painter,
 } from "./craft.ts";
+import { confetti, emit, puff, rain, sinceSettled, spray, stamp } from "./fx.ts";
 import { demoPlan } from "./timing.ts";
 
 const edgeX = 1160;
@@ -29,6 +30,8 @@ const top = 104;
 const bottom = 640;
 const carLength = 76;
 const nameW = 150;
+const seaY = 668;
+const plungeMs = 720; // vom Kippen bis ins Wasser, im selben Takt wie der Ton
 const blendMs = 120; // so lange gleitet ein Auto auf seine echte Bahn, wenn das Tippen verspätet eintraf
 
 function sky({ c, left, right }: Frame) {
@@ -38,6 +41,15 @@ function sky({ c, left, right }: Frame) {
   g.addColorStop(1, "#2f8fc4");
   c.fillStyle = g;
   c.fillRect(left, -400, right - left, 1600);
+}
+
+// Rechts unterhalb der Kante wartet das Meer.
+function sea({ c, right, elapsed, calm }: Frame) {
+  c.fillStyle = "#1d6fa8";
+  c.fillRect(edgeX, seaY, right - edgeX, 900);
+  const roll = calm ? 0 : elapsed / 500;
+  for (let x = edgeX; x < right; x += 40)
+    stroke(c, [[x, seaY], [x + 20, seaY - 6 - 4 * Math.sin(roll + x)], [x + 40, seaY]], "#d8f3ff", 4);
 }
 
 function road(c: C, from: number, to: number, y: number, h: number, wet: boolean, odd: boolean) {
@@ -108,6 +120,12 @@ function demo(f: Frame, v: number, skid: number, wet: boolean) {
   const x = t < drive ? from + v * scale * Math.max(0, t) : brakeAt + skid * scale * (2 * k - k * k);
   const floor = y + h * 0.7;
   if (t > drive) skidMark(c, brakeAt - 12, x - 12, floor);
+  if (wet && !f.calm) rain(c, left, right, 90, y + h, elapsed);
+  if (!f.calm)
+    emit((t - drive) * 1000, { from: 0, to: move, every: 70, life: 600 }, (age, _, at) => {
+      const u = at / move;
+      puff(c, brakeAt + skid * scale * (2 * u - u * u) - 88, floor - 4, age, 600, 20);
+    });
   if (t >= 0) car(c, x, floor, grey, { size: 1.3, dive: k > 0 && k < 1 ? 0.05 : 0 });
   if (k >= 1) {
     gauge(c, [brakeAt, y + h + 26], [x, y + h + 26], 1);
@@ -137,6 +155,8 @@ export function cliff(): Painter {
     const first = top + (bottom - top - n * h) / 2;
     const size = clamp(h / 72, 0.8, 1.3);
     const progress = measuring(game, elapsed);
+    const party = calm ? -1 : sinceSettled(game, elapsed);
+    sea(f);
     c.fillStyle = "#6f9a4e";
     c.fillRect(left, first - 16, edgeX - left, 16);
     c.fillStyle = "#7c4a34";
@@ -153,6 +173,7 @@ export function cliff(): Painter {
       }
     });
 
+    if (wet && !calm) rain(c, left, f.right, 90, first + n * h, run);
     game.seats.forEach((s, i) => {
       const y = first + i * h;
       const floor = y + h * 0.76;
@@ -175,11 +196,13 @@ export function cliff(): Painter {
       const mini = 16 + nameW + carLength * size + 34;
       const front = finish ? Math.max(mini, at(x)) : at(x);
       if (now.state === "fall") {
-        const k = calm ? 1 : now.since / 900;
+        const k = calm ? 1 : now.since / plungeMs;
+        if (!calm)
+          spray(c, { x: edgeX + 104, y: seaY, age: now.since - plungeMs, seed: s.seat * 17, tints: ["#d8f3ff", paper, "#7cc4ee"], n: 22, life: 900, spread: 0.7, speed: 420, gravity: 900, size: 9 });
         if (k < 1) {
-          const drop = 0.5 * 900 * (now.since / 1000) ** 2;
-          const out = edgeX + 30 + 90 * k;
-          car(c, out, floor + drop, seatColor(s.seat), { turn: k * 1.9, size, alpha: 1 - k * k });
+          const drop = (seaY + 14 - floor) * (now.since / plungeMs) ** 2;
+          const out = edgeX + 30 + 100 * k;
+          car(c, out, floor + drop, seatColor(s.seat), { turn: k * 1.9, size });
           f.head(s.seat, { x: out - 44 * size, y: floor + drop - 38 * size, size: 40 * size * (1 - k * 0.5), turn: k * 1.9 });
         }
       } else {
@@ -189,6 +212,10 @@ export function cliff(): Painter {
             const tail = front - carLength * size - 10;
             stroke(c, [[tail, floor + dy], [tail - length, floor + dy]], "#ffffff70", 3);
           }
+        if (tap !== undefined && !finish && !calm)
+          emit(run, { from: tap, to: cliffRest(course, tap), every: 70, life: 600 }, (age, _, t) =>
+            puff(c, at(cliffCar(course, tap, t).x) - carLength * size + 12, floor - 4, age, 600, 17 * size),
+          );
         const dive = now.state === "brake" ? 0.05 : 0;
         car(c, front, floor, seatColor(s.seat), { size, dive });
         f.head(s.seat, { x: front - 43 * size, y: floor - 38 * size, size: 42 * size });
@@ -204,9 +231,11 @@ export function cliff(): Painter {
       if (result.bust) return write(c, valueText("cliff", result), edgeX - 24, middle, { ...letters, align: "right" });
       const gap = cliffMargin(course, tap ?? 0) * px;
       gauge(c, [front, floor - 8], [edgeX, floor - 8], k);
-      const shown = (result.bullseye && game.settled ? "Punktlandung!  " : "") + text;
-      if (gap > 420) write(c, shown, (front + edgeX) / 2, middle - 8, letters);
-      else write(c, shown, front - carLength * size - 20, middle, { ...letters, align: "right" });
+      if (gap > 420) write(c, text, (front + edgeX) / 2, middle - 12, letters);
+      else write(c, text, front - carLength * size - 20, middle, { ...letters, align: "right" });
+      const tail = front - carLength * size - 40;
+      if (result.bullseye) stamp(c, tail - 390, middle, sinceSettled(game, elapsed), calm, { size: Math.min(32, h * 0.42) });
+      if (result.winner) confetti(c, tail, middle, party, s.seat);
     });
   };
 }

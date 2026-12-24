@@ -8,9 +8,11 @@ import {
   type PinTvView,
 } from "../../shared/pinpoint.ts";
 import type { Player } from "../../shared/protocol.ts";
-import { Encore, Ranks, Setup, verdict } from "../show/parts.tsx";
+import { Encore, Setup, verdict } from "../show/parts.tsx";
 import type { Clock } from "./clock.ts";
+import { Podium } from "./Podium.tsx";
 import { Stage } from "./Stage.tsx";
+import { Table } from "./Table.tsx";
 
 const listed = new Intl.ListFormat("de", { type: "conjunction" });
 
@@ -93,7 +95,7 @@ export function PinpointScreen({
     return (
       <div className="pp-final">
         <h1>{verdict(game.seats)}</h1>
-        <Ranks scores={game.seats} players={players} />
+        <Podium seats={game.seats} />
         <Encore label="Revanche" players={players} online={online} again={again} lobby={lobby} />
       </div>
     );
@@ -107,12 +109,14 @@ export function PinpointScreen({
             <span className="pp-lap">
               {game.round}/{game.rounds}
             </span>
-            <h1>{pinTexts[discipline].title}</h1>
-            <p role="status" data-rush={game.rush}>
+            <h1 data-quiet={game.settled}>{pinTexts[discipline].title}</h1>
+            {/* Mit den Punkten übernimmt der Gesamtstand die Leiste, vorgelesen wird der Satz weiterhin. */}
+            <p role="status" data-rush={game.rush} data-quiet={game.settled}>
               {news(game)}
             </p>
-            {facts && <span className="pp-facts">{factsText(facts)}</span>}
+            {game.settled ? <Table key={step} game={game} /> : facts && <span className="pp-facts">{factsText(facts)}</span>}
           </div>
+          {phase === "reveal" && !game.settled && <div className="pp-finder" aria-hidden="true" />}
           {phase === "intro" && (
             <div className="pp-card">
               <h2>{pinTexts[discipline].title}</h2>

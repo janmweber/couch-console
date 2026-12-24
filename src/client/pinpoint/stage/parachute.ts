@@ -20,6 +20,7 @@ import {
   type Frame,
   type Painter,
 } from "./craft.ts";
+import { confetti, puff, sinceSettled, spray, stamp } from "./fx.ts";
 import { demoPlan } from "./timing.ts";
 
 const ground = 640;
@@ -101,6 +102,15 @@ function figure(c: C, x: number, y: number, color: string, open: number, size: n
   c.restore();
 }
 
+// Fahrtwind über den Fallenden: Je schneller, desto länger die Striche.
+function wind(c: C, x: number, y: number, seconds: number, size: number) {
+  for (const [dx, k] of [[-20, 0.7], [0, 1], [20, 0.8]] as const) {
+    const length = Math.min(110, 26 * seconds * k) * size;
+    const top = y - 14 * k;
+    stroke(c, [[x + dx * size, top], [x + dx * size, top - length]], "#ffffff90", 4);
+  }
+}
+
 function demo(f: Frame, brake: number) {
   const { c, elapsed } = f;
   const x = 900;
@@ -109,6 +119,7 @@ function demo(f: Frame, brake: number) {
   const pulled = 190 + (40 * scale * lead) / 1000;
   const k = clamp((t - lead) / move);
   const y = t < lead ? 190 + (40 * scale * Math.max(0, t)) / 1000 : pulled + brake * scale * (2 * k - k * k);
+  if (!f.calm && t > 250 && t < lead) wind(c, x, y - 80, t / 1000, 1.2);
   if (t >= 0) {
     figure(c, x, y, grey, clamp((t - lead) / 200), 1.2);
     c.beginPath();
@@ -153,6 +164,7 @@ export function parachute(): Painter {
       plane(c, mix(at(0) - 40, at(n - 1) + 100, clamp((run + 900) / 1800)) + Math.max(0, run - 900) * 0.6, start - 66);
     }
     const progress = measuring(game, elapsed);
+    const party = sinceSettled(game, elapsed);
     game.seats.forEach((s, i) => {
       const x = at(i);
       f.plate(s.seat, x - width / 2 + 6, ground + 40, width - 12);
@@ -176,6 +188,16 @@ export function parachute(): Painter {
       const free = Math.max(0, height) * px;
       const y = finish ? Math.max(highest, ground - free) : ground - free;
       const open = tap === undefined ? 0 : now.state === "land" && !finish ? 0 : clamp((run - tap) / 200);
+      if (!calm && !finish) {
+        const color = seatColor(s.seat);
+        if (now.state === "fall" && run > 250) wind(c, x, y - 80 * size, run / 1000, size);
+        if (now.state === "open") spray(c, { x, y: y - 130 * size, age: now.since, seed: s.seat * 13, tints: [paper, color], n: 10, life: 420, spread: 3.1, speed: 190, gravity: 0, size: 6 });
+        if (now.state === "land") for (const side of [-1, 1]) puff(c, x + side * (14 + now.since / 14), ground, now.since, 600, 20 * size);
+      }
+      if (crashed && !calm) {
+        spray(c, { x, y: ground, age: now.since, seed: s.seat * 13, tints: ["#8a5a34", "#5fae4a", "#c49a62"], n: 18, life: 750, spread: 1.2, speed: 330, gravity: 900, size: 8 });
+        for (const side of [-1, 0, 1]) puff(c, x + side * (18 + now.since / 10), ground - 4, now.since, 800, 30 * size, "#d9c29a");
+      }
       if (crashed) {
         const k = calm ? 1 : clamp(now.since / 300);
         figure(c, x, ground + 2, seatColor(s.seat), 0, size, (Math.PI / 2) * k);
@@ -199,11 +221,12 @@ export function parachute(): Painter {
       write(c, valueText("parachute", result), x, text, { size: 36, color, max: wide });
       if (!game.settled) return;
       write(c, `+${result.points}`, x, text - 38, { size: 30, color: result.winner ? sun : paper, max: wide });
-      if (result.bullseye) write(c, "Punktlandung!", x, text - 72, { size: 26, color: sun, max: wide });
+      if (result.bullseye) stamp(c, x, text - 78, party, calm, { max: wide });
+      if (result.winner && !calm) confetti(c, x, text - 20, party, s.seat);
       if (result.winner) {
         c.strokeStyle = sun;
         c.lineWidth = 6;
-        c.strokeRect(x - width / 2 + 3, text - (result.bullseye ? 96 : 64), width - 6, 696 - text + (result.bullseye ? 96 : 64) - 16);
+        c.strokeRect(x - width / 2 + 3, text - (result.bullseye ? 106 : 64), width - 6, 680 - text + (result.bullseye ? 106 : 64));
       }
     });
   };

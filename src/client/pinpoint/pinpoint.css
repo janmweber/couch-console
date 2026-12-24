@@ -84,11 +84,13 @@
 .pp-bar p {
   flex: 1;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   text-align: center;
   font-size: clamp(20px, 3.3vh, 38px);
+  line-height: 1.15;
   font-weight: 700;
 }
 .pp-bar p[data-rush] {
@@ -103,6 +105,83 @@
   color: var(--night);
   font-size: clamp(20px, 3.3vh, 38px);
   font-weight: 900;
+}
+.pp-bar [data-quiet] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Gesamtstand: Die Plätze liegen übereinander und gleiten über --at an ihre Stelle. */
+.pp-table {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+.pp-table ol {
+  position: relative;
+  height: 100%;
+}
+.show .pp-table li {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.8vh;
+  width: min(100% / var(--n), 28vh);
+  height: 8.4vh;
+  padding: 0 1vh;
+  border-bottom: 0.7vh solid var(--hue);
+  border-radius: 1.4vh;
+  background: #ffffff1f;
+  background-clip: padding-box;
+  font-size: clamp(16px, 3vh, 34px);
+  font-weight: 800;
+  transform: translate(calc(var(--at) * 100%), -50%);
+  transition: transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.show .pp-table li[data-first] {
+  background: var(--sun);
+  color: var(--night);
+}
+.show .pp-table .avatar {
+  width: 5.2vh;
+  height: 5.2vh;
+}
+.pp-table strong {
+  margin-left: auto;
+}
+.pp-flight {
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--sun);
+  font-size: 5.4vh;
+  line-height: 1;
+  font-weight: 950;
+  -webkit-text-stroke: 0.16em var(--night);
+  paint-order: stroke fill;
+}
+/* Sucherrahmen der Zielkamera, solange gemessen wird */
+.pp-finder {
+  --mark: 6vh;
+  --edge: linear-gradient(#fff, #fff);
+  position: absolute;
+  inset: 14.4vh 2vh 2vh;
+  pointer-events: none;
+  opacity: 0.85;
+  background:
+    var(--edge) 0 0 / var(--mark) 5px, var(--edge) 0 0 / 5px var(--mark),
+    var(--edge) 100% 0 / var(--mark) 5px, var(--edge) 100% 0 / 5px var(--mark),
+    var(--edge) 100% 100% / var(--mark) 5px, var(--edge) 100% 100% / 5px var(--mark);
+  background-repeat: no-repeat;
 }
 .pp-card {
   position: absolute;
@@ -136,13 +215,31 @@
   font-weight: 950;
   -webkit-text-stroke: 0.06em var(--night);
   paint-order: stroke fill;
+  animation: pp-pop 0.7s ease-out both;
+}
+@keyframes pp-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  70% {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 .pp-final {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 24px;
-  width: min(86%, 760px);
+  gap: 2.8vh;
+  width: min(86%, 130vh);
   margin: auto;
 }
 .pp-final h1 {
@@ -155,7 +252,104 @@
   font-size: clamp(20px, 3.4vh, 34px);
 }
 
+.pp-podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 1.2vh;
+  width: 100%;
+}
+.pp-step {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 40vh;
+  animation: pp-rise 0.6s ease-out both;
+}
+.pp-step:only-child {
+  max-width: 100%;
+}
+.pp-step[data-place="2"] {
+  animation-delay: 0.25s;
+}
+.pp-step[data-place="1"] {
+  animation-delay: 0.5s;
+}
+@keyframes pp-rise {
+  from {
+    transform: translateY(30%);
+    opacity: 0;
+  }
+}
+.pp-step ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 0.6vh 1.6vh;
+  padding-bottom: 0.8vh;
+}
+.show .pp-step li {
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(18px, 3.2vh, 34px);
+  font-weight: 800;
+}
+.show .pp-step .avatar {
+  width: 9vh;
+  height: 9vh;
+}
+.show .pp-step[data-place="1"] li:only-child .avatar {
+  width: 13vh;
+  height: 13vh;
+}
+.pp-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0 0.5em;
+  box-sizing: border-box;
+  border-bottom: 4px solid var(--hue);
+}
+.pp-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 11vh;
+  border-radius: 1.6vh 1.6vh 0 0;
+  background: #cfd3e6;
+  color: var(--night);
+  font-size: clamp(20px, 3.6vh, 40px);
+  line-height: 1.1;
+}
+.pp-step[data-place="1"] .pp-block {
+  height: 20vh;
+  background: var(--sun);
+}
+.pp-step[data-place="2"] .pp-block {
+  height: 15vh;
+}
+.pp-step[data-place="3"] .pp-block {
+  background: #e0a06a;
+}
+.pp-block span {
+  font-size: 1.5em;
+  font-weight: 950;
+}
+.pp-final .pp-rest {
+  grid-template-columns: repeat(auto-fit, minmax(40%, 1fr));
+}
+
 /* ---------- Handy ---------- */
+.pp-top {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .pinpoint.show-pad {
   overflow: hidden;
 }
@@ -230,6 +424,14 @@
   font-size: 18px;
   line-height: 26px;
 }
+.pinpoint .pp-label {
+  font-size: 18px;
+  color: var(--soft);
+}
+/* Ist der Inhalt höher als das Handy, bleibt sein Anfang erreichbar. */
+.pinpoint .show-wait {
+  justify-content: safe center;
+}
 .pp-gain {
   color: var(--sun);
   font-size: 64px;
@@ -246,6 +448,22 @@
   text-align: right;
 }
 @media (orientation: landscape) and (max-height: 600px) {
+  .pinpoint .pp-top {
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+  }
+  .pp-top .show-me {
+    flex: 1;
+    min-width: 0;
+  }
+  .pinpoint .show-wait {
+    gap: 8px;
+  }
+  .pinpoint .show-wait h1 {
+    margin-bottom: 2px;
+    font-size: 28px;
+  }
   .show .pp-hint {
     min-height: 26px;
     overflow: hidden;
@@ -256,7 +474,21 @@
     border-radius: 24px;
   }
 }
+/* Schmales Hochformat: Der längste Text („HALTEN ZUM EINSCHENKEN“) bricht nur zwischen Wörtern um. */
+@media (max-width: 350px) {
+  .pinpoint .pp-touch {
+    padding: 12px;
+    font-size: 30px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
+  .pp-go,
+  .pp-step {
+    animation: none;
+  }
+  .show .pp-table li {
+    transition: none;
+  }
   .pinpoint .pp-touch {
     transition: none;
   }

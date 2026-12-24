@@ -69,15 +69,28 @@ export function write(
   c.fillText(text, x, y, max);
 }
 
-// Messlinie mit Querstrichen an beiden Enden, wächst mit k von a nach b.
+// Maßband mit Teilstrichen und Haken an beiden Enden, rollt sich mit k von a nach b aus.
 export function gauge(c: C, a: readonly [number, number], b: readonly [number, number], k: number, color = sun) {
   const end = [mix(a[0], b[0], k), mix(a[1], b[1], k)] as const;
   const flat = Math.abs(b[0] - a[0]) >= Math.abs(b[1] - a[1]);
   const [dx, dy] = flat ? [0, 9] : [9, 0];
-  for (const [tone, width] of [[ink, 10], [color, 5]] as const) {
-    stroke(c, [a, end], tone, width);
-    for (const [x, y] of [a, end]) stroke(c, [[x - dx, y - dy], [x + dx, y + dy]], tone, width);
+  stroke(c, [a, end], ink, 16);
+  stroke(c, [a, end], color, 10);
+  const length = Math.hypot(end[0] - a[0], end[1] - a[1]);
+  c.beginPath();
+  for (let d = 10, i = 1; d < length - 4; d += 10, i++) {
+    const x = mix(a[0], end[0], d / length);
+    const y = mix(a[1], end[1], d / length);
+    const long = i % 5 ? 0.22 : 0.5; // jeder fünfte Strich ist länger
+    c.moveTo(x - dx * 0.5, y - dy * 0.5);
+    c.lineTo(x - dx * 0.5 + dx * long * 2, y - dy * 0.5 + dy * long * 2);
   }
+  c.strokeStyle = ink;
+  c.lineWidth = 2;
+  c.lineCap = "butt";
+  c.stroke();
+  for (const [tone, width] of [[ink, 10], [color, 5]] as const)
+    for (const [x, y] of [a, end]) stroke(c, [[x - dx, y - dy], [x + dx, y + dy]], tone, width);
 }
 
 // Foto-Finish: Die Messungen folgen von der schlechtesten zur besten Leistung. Liefert je Platz den Fortschritt 0…1.
