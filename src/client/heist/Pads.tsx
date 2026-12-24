@@ -13,6 +13,7 @@ import {
   type LaserPattern,
   type Station,
 } from "../../shared/heist.ts";
+import { BotTag } from "../BotTag.tsx";
 import { Plan, type Tap } from "./Plan.tsx";
 import { colors } from "../duel/Booths.tsx";
 
@@ -110,7 +111,10 @@ function Team({ game, seat }: { game: HeistPublic; seat: number }) {
     <ul className="heist-team" aria-label="Team">
       {others.map((m) => (
         <li key={m.seat} style={{ borderColor: colors[(m.seat - 1) % colors.length] }}>
-          <strong>{m.name}</strong>
+          <strong>
+            {m.name}
+            <BotTag seat={m.seat} />
+          </strong>
           <span>{m.stations.map((s) => stationNames[s]).join(" · ") || "getrennt"}</span>
         </li>
       ))}

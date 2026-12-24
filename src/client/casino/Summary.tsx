@@ -2,6 +2,7 @@ import type { CasinoAccount, CasinoAward, CasinoView } from "../../shared/casino
 import { Avatar } from "../Character.tsx";
 import type { CSSProperties } from "react";
 import { accountOf, awardName, creditParts, hue, money, nameOf, signed, trend } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 // „= 1.000 + 2 × 500 + Zins 100“
 function creditText(game: CasinoView, a: CasinoAccount) {
@@ -69,7 +70,10 @@ export function Summary({
                 <td>
                   <div className="cs-person">
                     <Avatar id={account.character} />
-                    <span className="cs-name">{account.name}</span>
+                    <span className="cs-name">
+                      {account.name}
+                      <BotTag seat={seat} />
+                    </span>
                   </div>
                 </td>
                 <td>{money(account.chips)}</td>

@@ -1,3 +1,4 @@
+import { BotTag } from "../BotTag.tsx";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { DuelState, Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
@@ -108,7 +109,12 @@ export function Booths({
           )}
           <div className="panel" title={s.name}>
             <strong>{s.name}</strong>
-            <span aria-label={s.points + " Punkte"}>★ {s.points}</span>
+            <span>
+              <span role="img" aria-label={s.points + " Punkte"}>
+                ★ {s.points}
+              </span>
+              <BotTag seat={s.seat} />
+            </span>
           </div>
         </div>
       ))}

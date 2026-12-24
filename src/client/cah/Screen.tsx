@@ -1,3 +1,4 @@
+import { BotTag } from "../BotTag.tsx";
 import { useRef, type CSSProperties } from "react";
 import {
   clocks,
@@ -41,6 +42,7 @@ function Scores({ game }: { game: CahView }) {
           >
             <Avatar id={p.character} />
             <span className="cah-name">{p.name}</span>
+            <BotTag seat={p.seat} />
             {(game.phase === "select" || (game.phase === "judge" && game.mode === "vote")) &&
               p.done && (
                 <span className="cah-done" role="img" aria-label={t.doneLabel}>
@@ -316,7 +318,10 @@ export function CahScreen({
           .map((p) => (
             <div className="cah-champion" key={p.seat}>
               <Avatar id={p.character} />
-              <h1>{p.name}</h1>
+              <h1>
+                {p.name}
+                <BotTag seat={p.seat} />
+              </h1>
             </div>
           ))}
         {bot && (

@@ -1,3 +1,4 @@
+import { BotTag } from "../BotTag.tsx";
 import type { CSSProperties } from "react";
 import { roundOptions, type ScaleAction, type ScaleView } from "../../shared/scale.ts";
 import { objectOf, type ScaleId } from "../../shared/scaleCatalog.ts";
@@ -168,6 +169,7 @@ function Seat({ game, seat }: { game: ScaleView; seat: ScaleView["seats"][number
     >
       <Avatar id={seat.character} />
       <span className="sg-name">{seat.name}</span>
+      <BotTag seat={seat.seat} />
       <strong>
         {!seat.online ? "offline" : phase === "setup" ? "dabei" : phase === "guess" ? (seat.locked ? "✓" : "…") : points}
       </strong>
@@ -214,6 +216,7 @@ function Finale({
                 <span className="sg-place">{placeOf(game, s.points)}.</span>
                 <Avatar id={s.character} />
                 <span className="sg-name">{s.name}</span>
+                <BotTag seat={s.seat} />
                 <strong>{s.points}</strong>
               </li>
             ))}

@@ -11,6 +11,7 @@ import {
   type IceSeat,
   type IceTvView,
 } from "../../shared/ice.ts";
+import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
 import { place } from "../three/anchors.ts";
@@ -373,7 +374,10 @@ export function Plan({ seats, read, motion }: { seats: IceSeat[]; read: () => Ic
       {seats.map((s) => (
         <div key={s.seat} className="ic-chip" data-seat={s.seat} data-off={!s.online || undefined} style={seatStyle(s.seat)}>
           <Avatar id={s.character} />
-          <strong>{s.name}</strong>
+          <strong>
+            {s.name}
+            <BotTag seat={s.seat} />
+          </strong>
         </div>
       ))}
     </div>

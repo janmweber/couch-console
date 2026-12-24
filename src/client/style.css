@@ -591,3 +591,54 @@ main:has(.lobby) {
   border-radius: 10px;
   font: inherit;
 }
+/* Bots. Doppelte Klasse, weil viele Spiele nackte span-Elemente gestalten. */
+.bot-tag.bot-tag {
+  display: inline-block;
+  flex: none;
+  width: auto;
+  margin: 0 0 0 0.4em;
+  padding: 0.15em 0.45em;
+  border: 1.5px solid;
+  border-radius: 0.5em;
+  background: none;
+  color: inherit;
+  font-size: max(10px, 0.62em);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  vertical-align: middle;
+  opacity: 0.8;
+}
+.bot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.bot-bar button {
+  width: auto;
+  min-height: 48px;
+  padding: 8px 16px;
+  font-size: 16px;
+  background: white;
+}
+.bot-bar button[aria-pressed="true"] {
+  background: #c9b8ff;
+}
+.bot-pace {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 800;
+}
+.bot-remove {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 24px;
+  background: white;
+}

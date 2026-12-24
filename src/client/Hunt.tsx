@@ -14,6 +14,7 @@ import {
   type HuntHostView,
   type HuntView,
 } from "../shared/hunt.ts";
+import { BotTag } from "./BotTag.tsx";
 import { Avatar } from "./Character.tsx";
 import { clock, Hud } from "./hunt/Hud.tsx";
 import { ChaserPad, outcomeText, RunnerPad, WatchPad } from "./hunt/Pads.tsx";
@@ -118,7 +119,10 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
               return (
                 <button key={m.seat} disabled={!online} aria-pressed={picked} onClick={() => send({ type: "runner", seat: m.seat })}>
                   <Avatar id={m.character} />
-                  <strong>{m.name}</strong>
+                  <strong>
+                    {m.name}
+                    <BotTag seat={m.seat} />
+                  </strong>
                   <span>{picked ? "Läufer" : game.setup.random ? "?" : "Fänger"}</span>
                 </button>
               );
@@ -147,7 +151,10 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
                       onClick={() => send({ type: "watch", seat, on: playing })}
                     >
                       <Avatar id={p?.character ?? 0} />
-                      <strong>{p?.name}</strong>
+                      <strong>
+                        {p?.name}
+                        <BotTag seat={seat} />
+                      </strong>
                       <span>{playing ? "spielt mit" : "schaut zu"}</span>
                     </button>
                   );
@@ -297,7 +304,10 @@ function Result({ game, view, socket, online, send }: ScreenProps) {
           return (
             <li key={b.seat}>
               <Avatar id={p?.character ?? 0} />
-              <strong>{p?.name}</strong>
+              <strong>
+                {p?.name}
+                <BotTag seat={b.seat} />
+              </strong>
               <span>{role}</span>
               <span className="points">{b.points}</span>
             </li>

@@ -13,6 +13,7 @@ import {
   type IcePadView,
 } from "../../shared/ice.ts";
 import type { Player } from "../../shared/protocol.ts";
+import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { Stick } from "../mansion/Stick.tsx";
 import { seatStyle } from "./Screen.tsx";
@@ -69,7 +70,10 @@ function Board({ game, seat }: { game: IcePadView; seat: number }) {
           <li key={s.seat} style={seatStyle(s.seat)} data-me={s.seat === seat || undefined} data-wet={wet || undefined}>
             <Avatar id={s.character} />
             <div>
-              <strong>{s.name}</strong>
+              <strong>
+                {s.name}
+                <BotTag seat={s.seat} />
+              </strong>
               {!s.online ? <small>getrennt</small> : phase === "play" && <small>{wet ? "im Wasser" : "auf dem Eis"}</small>}
             </div>
             <span>{s.points}</span>

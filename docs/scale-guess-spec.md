@@ -389,7 +389,7 @@ Bauwerke brauchen keine Sonderregel: Das Band 1 : 5 trennt sie von selbst vom Ha
 für Klassik, 519 für den Zoom-Schock. Stufe 0 gelang immer, im Mittel nach 1 bis 2 Versuchen, höchstens nach 6. Jedes Objekt
 hat mindestens drei Klassik-Partner. Mit den 20 Startobjekten aus M1 gelingen 5 und 8 Runden auf Stufe 0, 12 Runden erst auf Stufe 2.
 
-### 3.4 Katalog (76 Objekte)
+### 3.4 Katalog (100 Objekte)
 
 `sizeMm` steht hier als Arbeitsgrundlage für `scaleData.ts` und gehört in keine Datei unter `src/client` oder `src/shared`. „≈“ setzt `approx`
 und erscheint so auch in der Auflösung. `aspectRatio` ist ein Richtwert, verbindlich ist die fertige Zeichnung nach 3.1. „M1“ = Startkatalog.
@@ -505,6 +505,39 @@ und erscheint so auch in der Auflösung. `aspectRatio` ist ein Richtwert, verbin
 Freiheitsstatue, Eiffelturm, Christusstatue (30 m Figur, 8 m Sockel), Cheops-Pyramide (heute 138,75 bis 139 m). Die Quellen zum Blauwal-Auge reichen von 8 bis 20 cm; hier gilt der
 Guinness-Wert von 10,9 cm. Kaiserpinguin: Die oft genannten 115 cm sind die Körperlänge, stehend gemessen sind es eher 81 bis 97 cm, andere Quellen reichen höher; gerundet gilt ≈ 100 cm.
 **Alle übrigen Werte stammen aus Allgemeinwissen**, aus dem Startkatalog Kreditkarte, Pizza, Mensch und die typische Fahrradlänge. Der Rest wird beim Eintragen geprüft, je mit Quelle in `source`.
+
+**Erweiterung vom 24.12.2026** (24 Objekte, die Tabellen darüber zeigen die ersten 76)
+
+| `id` | Name | Kategorie | `axis` | `anchor` | `aspectRatio` | `sizeMm` |
+|---|---|---|---|---|---|---|
+| `ameise` | Rote Waldameise | tiere | `width` | center | 2,2 | ≈ 7 |
+| `ananas` | Ananas | essen | `height` | bottom | 0,43 | ≈ 300 |
+| `atomium` | Atomium | bauwerke | `height` | bottom | 0,85 | 102.000 |
+| `basketballkorb` | Basketballkorb | alltag | `height` | bottom | 0,456 | ≈ 3950 |
+| `brachiosaurus` | Brachiosaurus | tiere | `height` | bottom | 1,6 | ≈ 13.000 |
+| `dartscheibe` | Dartscheibe | alltag | `diameter` | center | 1 | 451 |
+| `einkaufswagen` | Einkaufswagen | alltag | `height` | bottom | 0,95 | ≈ 1000 |
+| `empirestate` | Empire State Building | bauwerke | `height` | bottom | 0,29 | 443.200 |
+| `erdbeere` | Erdbeere | essen | `height` | center | 0,8 | ≈ 35 |
+| `flamingo` | Rosaflamingo | tiere | `height` | bottom | 0,52 | ≈ 1300 |
+| `fliegenpilz` | Fliegenpilz | natur | `height` | bottom | 0,8 | ≈ 150 |
+| `gluehbirne` | Glühbirne | alltag | `height` | center | 0,571 | ≈ 105 |
+| `gummibaer` | Gummibärchen | essen | `height` | bottom | 0,58 | ≈ 21 |
+| `heissluftballon` | Heißluftballon | technik | `height` | center | 0,72 | ≈ 25.000 |
+| `kokospalme` | Kokospalme | natur | `height` | bottom | 0,55 | ≈ 22.000 |
+| `krokodil` | Leistenkrokodil | tiere | `width` | bottom | 6,3 | ≈ 5000 |
+| `legostein` | Legostein | alltag | `width` | bottom | 2,79 | 31,8 |
+| `londoneye` | London Eye | bauwerke | `height` | bottom | 0,889 | 135.000 |
+| `orca` | Orca | tiere | `width` | center | 2,65 | ≈ 7500 |
+| `schaedel` | Menschlicher Schädel | natur | `height` | center | 0,7 | ≈ 220 |
+| `smartphone` | Smartphone | technik | `height` | center | 0,485 | ≈ 148 |
+| `triumphbogen` | Triumphbogen in Paris | bauwerke | `height` | bottom | 0,905 | 49.540 |
+| `wassermelone` | Wassermelone | essen | `width` | bottom | 1,3 | ≈ 300 |
+| `zeppelin` | Zeppelin „Hindenburg“ | technik | `width` | center | 5,4 | 245.000 |
+
+Per Websuche nachgeschlagen, mit Quelle in `source`. **Nicht belegt** und aus Allgemeinwissen: Ananas, Einkaufswagen, Erdbeere,
+Smartphone und Schädel, dazu beim Basketballkorb die Höhe der Brettunterkante. Mehrere nachgeschlagene Werte sind Mittelwerte aus
+breiten Spannen (etwa Krokodil, Wassermelone, Fliegenpilz) und tragen deshalb „≈“.
 
 ## 4. Oberfläche
 
@@ -684,7 +717,7 @@ Handys. Offen bleibt auch das Nachschlagen der Maße, deren `source` „Allgemei
 
 | Risiko | Gegenmittel |
 |---|---|
-| 76 gute Zeichnungen sind der größte Aufwand | feste Palette, wenige Pfade, M1 mit 20 Objekten als Stilprobe; ab 60 fertigen Objekten ist das Spiel vollständig |
+| 100 gute Zeichnungen sind der größte Aufwand | feste Palette, wenige Pfade, M1 mit 20 Objekten als Stilprobe; ab 60 fertigen Objekten ist das Spiel vollständig |
 | Zeichnung ungenau, Wertung wirkt unfair | Objektvertrag 3.1 mit automatischem Umrisstest |
 | Ruckeln auf alten Handys | nur `transform` ändern, höchstens etwa 40 Pfade je Objekt, keine Filter |
 | Streit über Größen lebender Tiere | „≈“ in der Auflösung, eine Quelle je Wert |

@@ -1,5 +1,6 @@
 import { QuizStudio } from "./studio/QuizStudio.tsx";
 import { Estimate } from "./Estimate.tsx";
+import { BotTag } from "./BotTag.tsx";
 import { rounds, type QuizState, type Player } from "../shared/protocol.ts";
 
 function Question({
@@ -142,6 +143,7 @@ export function QuizScreen({
                   <b>{p.seat}</b>
                   <strong>
                     {p.name}
+                    <BotTag seat={p.seat} />
                     {!done && p.guess !== undefined && (
                       <div>{p.guess.toLocaleString("de-DE")}</div>
                     )}

@@ -24,7 +24,13 @@ import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
 import { Server, type Socket } from "socket.io";
-import type { ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
+import type { BombView } from "../shared/bomb.ts";
+import type { BotCommand, ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
+import { characters } from "../shared/protocol.ts";
+import { cryptoRng } from "./tavern/rng.ts";
+import { BotManager } from "./bots/manager.ts";
+import { botName } from "./bots/names.ts";
+import { gameEvents, type GameAction, type GameField } from "./bots/types.ts";
 
 type Connection = Socket<ClientEvents, ServerEvents>;
 type Session = {
@@ -33,6 +39,7 @@ type Session = {
   seat: number;
   name: string;
   connection?: Connection;
+  bot?: true; // vom Server gespielt: keine Verbindung, kein Token
 };
 type Room = {
   platformer?: Platformer;
@@ -51,7 +58,56 @@ type Room = {
   duel?: Duel;
   code: string;
   members: Session[];
+  bots?: BotManager; // ab dem ersten Bot
 };
+
+const gameFields = [
+  "platformer",
+  "duel",
+  "quiz",
+  "hunt",
+  "bomb",
+  "tavern",
+  "heist",
+  "mansion",
+  "cah",
+  "kniffel",
+  "scale",
+  "casino",
+  "draw",
+  "ice",
+] as const satisfies readonly GameField[];
+
+// Das laufende Spiel. Der Endstand zählt dazu, bis der Host in die Lobby zurückkehrt.
+function current(room: Room) {
+  for (const field of gameFields) {
+    const game = field === "duel" ? room.duel?.state : room[field];
+    if (game) return { field, id: game.id, phase: game.phase };
+  }
+}
+
+// „Online“ aus Sicht der Spiele: Bots sind es immer.
+const present = (member?: Session) => !!member && (!!member.bot || !!member.connection);
+
+// Die Plakette eines Bots kann niemand vom Handy ablesen, sie steht deshalb offen am Fernseher.
+function bombScreen(bomb: Bomb, bots: readonly number[]): BombView {
+  const view = bomb.view(0);
+  const open = [...(view.open ?? [])];
+  for (const seat of bots) {
+    const { badge } = bomb.view(seat);
+    if (badge && !open.some((o) => o.seat === seat)) open.push({ seat, badge });
+  }
+  return { ...view, open };
+}
+
+// Ohne laufendes Spiel sitzen Menschen vor Bots, seat bleibt der Index. So verschiebt ein entfernter Bot nie
+// einen Menschen. Während einer Partie bleiben die Plätze, wie sie sind, weil das Spiel sie sich gemerkt hat.
+function arrange(room: Room) {
+  if (current(room)) return;
+  const [host, ...rest] = room.members;
+  room.members = [host, ...rest.filter((m) => !m.bot), ...rest.filter((m) => m.bot)];
+  room.members.forEach((member, seat) => (member.seat = seat));
+}
 
 export function publicBases(port: number, override?: string) {
   if (override) {
@@ -97,11 +153,15 @@ export function publicBase(port: number, override?: string) {
 export function attachLobby(
   server: HttpServer,
   source: string | (() => string[]),
+  { bots: botsAllowed = true }: { bots?: boolean } = {},
 ) {
   let bases = typeof source === "string" ? [source] : source();
   const io = new Server<ClientEvents, ServerEvents>(server);
   const rooms = new Map<string, Room>();
   const sessions = new Map<string, Session>();
+  server.once("close", () => {
+    for (const room of rooms.values()) room.bots?.dispose();
+  });
   if (typeof source === "function") {
     const refresh = setInterval(() => {
       const next = source();
@@ -132,18 +192,21 @@ export function attachLobby(
   function view({ room, seat }: Session): View {
     const players = room.members
       .slice(1)
-      .map(({ name, seat, connection, character }) => ({
-        character,
-        name,
-        seat,
-        online: !!connection,
+      .map((member) => ({
+        character: member.character,
+        name: member.name,
+        seat: member.seat,
+        online: present(member),
+        ...(member.bot && { bot: member.bot }),
       }));
     const code = room.code;
+    const botSeats = players.filter((p) => p.bot).map((p) => p.seat);
+    const bots = botSeats.length ? botSeats : undefined;
     return seat === 0
       ? {
           role: "host",
           platformer: room.platformer?.view(seat),
-          bomb: room.bomb?.view(seat),
+          bomb: room.bomb && bombScreen(room.bomb, botSeats),
           heist: room.heist?.view(seat),
           mansion: room.mansion?.view(seat),
           tavern: room.tavern?.view(seat),
@@ -160,6 +223,8 @@ export function attachLobby(
           link: bases[0] + "/join/" + code,
           alternatives: bases.slice(1).map((base) => base + "/join/" + code),
           players,
+          bots,
+          botPace: botsAllowed ? (room.bots?.pace ?? "normal") : undefined,
         }
       : {
           role: "player",
@@ -180,6 +245,7 @@ export function attachLobby(
           code,
           player: players[seat - 1],
           count: players.length,
+          bots,
         };
   }
   function update(room: Room) {
@@ -188,6 +254,161 @@ export function attachLobby(
     room.hunt?.sync();
     for (const member of room.members)
       member.connection?.emit("view", view(member));
+    room.bots?.sync();
+  }
+  // Bots eines Raums sehen die Ansicht ihres eigenen Platzes, in vier Spielen auch das Fernsehbild, und handeln
+  // über denselben Weg wie ein Handy.
+  function botManager(room: Room) {
+    const member = (seat: number) => {
+      const found = room.members[seat];
+      if (!found?.bot) throw Error("Kein Bot auf Platz " + seat);
+      return found;
+    };
+    return new BotManager({
+      game: () => current(room),
+      seats: () => room.members.filter((m) => m.bot).map((m) => m.seat),
+      view: (seat) => view(member(seat)),
+      screen: () => view(room.members[0]),
+      spoken: () =>
+        new Map(
+          room.members.flatMap(({ seat }) => {
+            const badge = seat ? room.bomb?.view(seat).badge : undefined;
+            return badge ? [[seat, badge] as const] : [];
+          }),
+        ),
+      act: (seat, action) => dispatch(member(seat), action),
+      tv: () => !!room.members[0]?.connection,
+    });
+  }
+  function manageBots(room: Room, cmd: BotCommand | null | undefined) {
+    if (cmd?.type === "pace") {
+      if (!room.bots || (cmd.pace !== "normal" && cmd.pace !== "fast")) return;
+      room.bots.pace = cmd.pace;
+    } else if (current(room)) return;
+    else if (cmd?.type === "add") {
+      if (room.members.length >= 9) return;
+      room.bots ??= botManager(room);
+      const players = room.members.slice(1);
+      room.members.push({
+        room,
+        bot: true,
+        seat: room.members.length,
+        name: botName(players.map((p) => p.name), cryptoRng),
+        character: Math.max(0, characters.findIndex((_, id) => !players.some((p) => p.character === id))),
+      });
+    } else if (cmd?.type === "remove") {
+      const gone = room.members.filter((m) => m.bot && (cmd.name === undefined || m.name === cmd.name)).at(-1);
+      if (!gone) return;
+      room.members = room.members.filter((m) => m !== gone);
+      arrange(room);
+    } else return;
+    update(room);
+  }
+  // Einziger Weg für Aktionen im Spiel, für Handys wie für Bots. `who` kommt immer aus der Sitzung.
+  function dispatch(who: Session, action: GameAction) {
+    const { room, seat } = who;
+    switch (action[0]) {
+      case "platformerInput": {
+        const [, id, attempt, mask] = action;
+        return room.platformer?.input(seat, id, attempt, mask);
+      }
+      case "hunt": {
+        const [, id, round, cmd] = action;
+        return room.hunt?.command(seat, id, round, cmd);
+      }
+      case "huntStick": {
+        const [, id, round, x, y] = action;
+        if (seat) room.hunt?.stick(seat, id, round, x, y);
+        return;
+      }
+      case "answer": {
+        const [, id, round, choice] = action;
+        return room.quiz?.answer(seat, id, round, choice);
+      }
+      case "heist": {
+        const [, id, round, cmd] = action;
+        const game = room.heist;
+        if (!game) return;
+        if (
+          seat === 0 &&
+          game.id === id &&
+          game.phase === "setup" &&
+          (cmd as { type?: unknown } | undefined)?.type === "back"
+        ) {
+          delete room.heist;
+          arrange(room);
+          return update(room);
+        }
+        return game.command(seat, id, round, cmd);
+      }
+      case "mansion": {
+        const [, id, round, cmd] = action;
+        return room.mansion?.command(seat, id, round, cmd);
+      }
+      case "mansionStick": {
+        const [, id, round, x, y] = action;
+        if (seat) room.mansion?.stick(seat, id, round, x, y);
+        return;
+      }
+      case "defuse": {
+        const [, id, stage, move] = action;
+        if (seat) room.bomb?.move(seat, id, stage, move);
+        return;
+      }
+      case "tavern": {
+        const [, id, turn, move] = action;
+        const game = room.tavern;
+        if (!game || game.id !== id) return;
+        if (
+          seat === 0 &&
+          game.phase === "setup" &&
+          (move as { type?: unknown } | null)?.type === "back"
+        ) {
+          delete room.tavern;
+          arrange(room);
+          return update(room);
+        }
+        return game.act(seat, turn, move);
+      }
+      case "cah": {
+        const [, id, step, move] = action;
+        if (room.cah?.id === id) room.cah.act(seat, step, move);
+        return;
+      }
+      case "kniffel": {
+        const [, id, step, move] = action;
+        if (room.kniffel?.id === id) room.kniffel.act(seat, step, move, who);
+        return;
+      }
+      case "scale": {
+        const [, id, step, move] = action;
+        if (room.scale?.id === id) room.scale.act(seat, step, move);
+        return;
+      }
+      case "casino": {
+        const [, id, step, move] = action;
+        if (room.casino?.id === id) room.casino.act(seat, step, move);
+        return;
+      }
+      case "draw": {
+        const [, id, step, move] = action;
+        if (room.draw?.id === id) room.draw.act(seat, step, move);
+        return;
+      }
+      case "ice": {
+        const [, id, round, cmd] = action;
+        return room.ice?.command(seat, id, round, cmd);
+      }
+      case "iceStick": {
+        const [, id, round, x, y] = action;
+        if (seat) room.ice?.stick(seat, id, round, x, y);
+        return;
+      }
+      case "press": {
+        const [, id, round] = action;
+        return room.duel?.press(seat, id, round);
+      }
+    }
   }
   io.on("connection", (socket) => {
     let active: Session | undefined;
@@ -237,6 +458,7 @@ export function attachLobby(
         };
         room.members.push(session);
         sessions.set(token, session);
+        arrange(room);
       }
       active = session;
       const previous = session.connection;
@@ -250,25 +472,24 @@ export function attachLobby(
       if (active?.connection !== socket || !active.seat || !isCharacter(value))
         return;
       const room = active.room;
-      if (room.platformer || room.quiz || room.duel || room.hunt || room.bomb || room.tavern || room.heist || room.mansion || room.cah || room.kniffel || room.scale || room.casino || room.draw || room.ice) return;
+      if (current(room)) return;
       active.character = value;
       update(room);
     });
     socket.on("start", (previousId, kind = "duel", topics, hard) => {
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
-      const previous =
-        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale ?? room.casino ?? room.draw ?? room.ice;
+      const previous = current(room);
       if (
         (previous?.id ?? null) !== previousId ||
         (previous &&
           previous.phase !== "finished" &&
           // Mitten in einer Rotationsserie darf der Host nach der Auflösung zurück in die Auswahl.
-          !(previous === room.heist && room.heist.leavable()) &&
+          !(previous.field === "heist" && room.heist?.leavable()) &&
           // Spukvilla und Lampionjagd: auch aus dem Setup heraus zurück zur Auswahl.
-          !(previous === room.mansion && room.mansion.leavable()) &&
-          !(previous === room.hunt && room.hunt.leavable()) &&
-          !(previous === room.casino && room.casino.leavable()))
+          !(previous.field === "mansion" && room.mansion?.leavable()) &&
+          !(previous.field === "hunt" && room.hunt?.leavable()) &&
+          !(previous.field === "casino" && room.casino?.leavable()))
       )
         return;
       if (kind === "lobby") {
@@ -295,6 +516,7 @@ export function attachLobby(
         delete room.bomb;
         delete room.quiz;
         delete room.duel;
+        arrange(room);
         update(room);
         return;
       }
@@ -316,7 +538,7 @@ export function attachLobby(
         kind !== "ice"
       )
         return;
-      const players = room.members.slice(1).filter((p) => p.connection);
+      const players = room.members.slice(1).filter(present);
       if (kind === "platformer") {
         if (players.length !== 1) return;
         room.ice?.dispose();
@@ -344,7 +566,7 @@ export function attachLobby(
         room.platformer = new Platformer(
           players[0].seat,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
         );
         update(room);
         return;
@@ -399,7 +621,7 @@ export function attachLobby(
               .slice(1)
               .map(({ seat, name, character }) => ({ seat, name, character })),
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           previousIce?.carry(),
         );
         update(room);
@@ -413,7 +635,7 @@ export function attachLobby(
         room.draw = new Draw(
           players,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           previousDraw?.carry(),
         );
         update(room);
@@ -430,7 +652,7 @@ export function attachLobby(
               .slice(1)
               .map(({ seat, name, character }) => ({ seat, name, character })),
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           previousCasino?.carry(),
         );
         update(room);
@@ -447,7 +669,7 @@ export function attachLobby(
               .slice(1)
               .map(({ seat, name, character }) => ({ seat, name, character })),
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           previousScale?.carry(),
         );
         update(room);
@@ -461,7 +683,7 @@ export function attachLobby(
         room.kniffel = new Kniffel(
           players,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           previousKniffel?.setup,
         );
         update(room);
@@ -475,7 +697,7 @@ export function attachLobby(
         room.cah = new Cah(
           players,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           previousCah?.carry(),
         );
         update(room);
@@ -489,7 +711,7 @@ export function attachLobby(
         room.tavern = new Tavern(
           players,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           previousSetup,
         );
         update(room);
@@ -509,7 +731,7 @@ export function attachLobby(
         room.mansion = new Mansion(
           cast,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           {
             ghost: next.seat,
             map: previousMansion?.map,
@@ -538,7 +760,7 @@ export function attachLobby(
         room.heist = new Heist(
           cast,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           {
             thief: next.seat,
             // Einstellungen der letzten Serie bleiben bei der Revanche erhalten; Rotation ist Standard.
@@ -562,7 +784,7 @@ export function attachLobby(
         room.bomb = new Bomb(
           players,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           hard === true,
         );
         update(room);
@@ -581,7 +803,7 @@ export function attachLobby(
         room.hunt = new Hunt(
           cast,
           () => update(room),
-          (seat) => !!room.members[seat]?.connection,
+          (seat) => present(room.members[seat]),
           {
             runner: next.seat,
             arena: previousHunt?.arena,
@@ -617,9 +839,7 @@ export function attachLobby(
     socket.on("leave", (id) => {
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
-      const current =
-        room.platformer ?? room.duel?.state ?? room.quiz ?? room.hunt ?? room.bomb ?? room.tavern ?? room.heist ?? room.mansion ?? room.cah ?? room.kniffel ?? room.scale ?? room.casino ?? room.draw ?? room.ice;
-      if (!current || typeof id !== "string" || current.id !== id) return;
+      if (typeof id !== "string" || current(room)?.id !== id) return;
       room.platformer?.dispose();
       room.duel?.dispose();
       room.quiz?.dispose();
@@ -648,7 +868,11 @@ export function attachLobby(
       delete room.tavern;
       delete room.heist;
       delete room.mansion;
+      arrange(room);
       update(room);
+    });
+    socket.on("bot", (cmd) => {
+      if (active?.connection === socket && active.seat === 0 && botsAllowed) manageBots(active.room, cmd);
     });
     socket.on("platformer", (id, command) => {
       if (active?.connection !== socket || active.seat !== 0) return;
@@ -658,107 +882,15 @@ export function attachLobby(
       if (command === "begin") game.begin();
       if (command === "back") {
         delete room.platformer;
+        arrange(room);
         update(room);
       }
     });
-    socket.on("platformerInput", (id, attempt, mask) => {
-      if (active?.connection !== socket) return;
-      active.room.platformer?.input(active.seat, id, attempt, mask);
-    });
-    socket.on("hunt", (id, round, cmd) => {
-      if (active?.connection !== socket) return;
-      active.room.hunt?.command(active.seat, id, round, cmd);
-    });
-    socket.on("huntStick", (id, round, x, y) => {
-      if (active?.connection !== socket || !active.seat) return;
-      active.room.hunt?.stick(active.seat, id, round, x, y);
-    });
-    socket.on("answer", (id, round, choice) => {
-      if (active?.connection === socket)
-        active.room.quiz?.answer(active.seat, id, round, choice);
-    });
-    socket.on("heist", (id, round, cmd) => {
-      if (active?.connection !== socket) return;
-      const room = active.room,
-        game = room.heist;
-      if (!game) return;
-      if (
-        active.seat === 0 &&
-        game.id === id &&
-        game.phase === "setup" &&
-        (cmd as { type?: unknown } | undefined)?.type === "back"
-      ) {
-        delete room.heist;
-        update(room);
-        return;
-      }
-      game.command(active.seat, id, round, cmd);
-    });
-    socket.on("mansion", (id, round, cmd) => {
-      if (active?.connection !== socket) return;
-      active.room.mansion?.command(active.seat, id, round, cmd);
-    });
-    socket.on("mansionStick", (id, round, x, y) => {
-      if (active?.connection !== socket || !active.seat) return;
-      active.room.mansion?.stick(active.seat, id, round, x, y);
-    });
-    socket.on("defuse", (id, stage, move) => {
-      if (active?.connection === socket && active.seat)
-        active.room.bomb?.move(active.seat, id, stage, move);
-    });
-    socket.on("tavern", (id, turn, action) => {
-      if (active?.connection !== socket) return;
-      const room = active.room,
-        game = room.tavern;
-      if (!game || game.id !== id) return;
-      if (
-        active.seat === 0 &&
-        game.phase === "setup" &&
-        (action as { type?: unknown } | null)?.type === "back"
-      ) {
-        delete room.tavern;
-        update(room);
-        return;
-      }
-      game.act(active.seat, turn, action);
-    });
-    socket.on("cah", (id, step, action) => {
-      if (active?.connection !== socket) return;
-      const game = active.room.cah;
-      if (game && game.id === id) game.act(active.seat, step, action);
-    });
-    socket.on("kniffel", (id, step, action) => {
-      if (active?.connection !== socket) return;
-      const game = active.room.kniffel;
-      if (game && game.id === id) game.act(active.seat, step, action, active);
-    });
-    socket.on("scale", (id, step, action) => {
-      if (active?.connection !== socket) return;
-      const game = active.room.scale;
-      if (game && game.id === id) game.act(active.seat, step, action);
-    });
-    socket.on("casino", (id, step, action) => {
-      if (active?.connection !== socket) return;
-      const game = active.room.casino;
-      if (game && game.id === id) game.act(active.seat, step, action);
-    });
-    socket.on("draw", (id, step, action) => {
-      if (active?.connection !== socket) return;
-      const game = active.room.draw;
-      if (game && game.id === id) game.act(active.seat, step, action);
-    });
-    socket.on("ice", (id, round, cmd) => {
-      if (active?.connection !== socket) return;
-      active.room.ice?.command(active.seat, id, round, cmd);
-    });
-    socket.on("iceStick", (id, round, x, y) => {
-      if (active?.connection !== socket || !active.seat) return;
-      active.room.ice?.stick(active.seat, id, round, x, y);
-    });
-    socket.on("press", (id, round) => {
-      if (active?.connection === socket)
-        active.room.duel?.press(active.seat, id, round);
-    });
+    // Die Nutzdaten sind ungeprüft, die Spiele weisen alles Unpassende selbst ab.
+    for (const event of gameEvents)
+      socket.on(event, (...args: unknown[]) => {
+        if (active?.connection === socket) dispatch(active, [event, ...args] as GameAction);
+      });
     socket.on("disconnect", () => {
       if (active?.connection !== socket) return;
       active.connection = undefined;

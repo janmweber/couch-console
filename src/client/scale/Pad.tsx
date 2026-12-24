@@ -1,3 +1,4 @@
+import { BotTag } from "../BotTag.tsx";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import type { Player } from "../../shared/protocol.ts";
 import { factor, type ScaleAction, type ScalePair, type ScaleView, type ScaleWindow } from "../../shared/scale.ts";
@@ -414,6 +415,7 @@ function Watch({ game }: { game: ScaleView }) {
               <li key={s.seat} style={{ "--hue": seatColor(s.seat) } as CSSProperties}>
                 {(solved || done) && <span>{placeOf(game, s.points)}.</span>}
                 <span className="sg-name">{s.name}</span>
+                <BotTag seat={s.seat} />
                 {solved && <span>{tip ? deviationText(tip.factor, reveal.ratio) : "kein Tipp"}</span>}
                 <strong>
                   {solved || done ? s.points : !s.online ? "offline" : phase === "guess" ? (s.locked ? "✓" : "…") : s.points}

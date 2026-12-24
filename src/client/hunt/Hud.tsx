@@ -16,6 +16,7 @@ import {
   type StarState,
   type Zone,
 } from "../../shared/hunt.ts";
+import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { Mark } from "./Plan.tsx";
 
@@ -100,7 +101,10 @@ function Tile({ game, me }: { game: HuntHostView; me: Chaser }) {
       <div className="hu-who">
         <Avatar id={member?.character ?? 0} />
         <Mark mark={look.mark} />
-        <strong>{member?.name}</strong>
+        <strong>
+          {member?.name}
+          <BotTag seat={me.seat} />
+        </strong>
       </div>
       <ZonePlate zone={zone} />
       {call?.zone && (
@@ -154,6 +158,7 @@ function Clock({ game }: { game: HuntHostView }) {
 // Infofeld bei drei Fängern: bewusst ohne Karte.
 function Info({ game }: { game: HuntHostView }) {
   const name = (seat: number) => game.members.find((m) => m.seat === seat)?.name;
+  const runner = game.members.find((m) => m.runner);
   return (
     <div className="hu-info">
       <Clock game={game} />
@@ -161,12 +166,18 @@ function Info({ game }: { game: HuntHostView }) {
         {game.chasers.map((c) => (
           <li key={c.seat} style={{ "--look": chaserLooks[c.slot].color } as React.CSSProperties}>
             <Mark mark={chaserLooks[c.slot].mark} />
-            <strong>{name(c.seat)}</strong>
+            <strong>
+              {name(c.seat)}
+              <BotTag seat={c.seat} />
+            </strong>
           </li>
         ))}
         <li className="runner">
           <Mark mark="◆" />
-          <strong>{game.members.find((m) => m.runner)?.name}</strong>
+          <strong>
+            {runner?.name}
+            {runner && <BotTag seat={runner.seat} />}
+          </strong>
         </li>
       </ul>
       {game.phase === "chase" ? <StarInfo shine={game.star} /> : null}

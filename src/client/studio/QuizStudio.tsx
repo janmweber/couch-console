@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Studio } from "../Studio.tsx";
+import { BotTag } from "../BotTag.tsx";
 import type { Player, QuizState } from "../../shared/protocol.ts";
 
 export type CastMember = {
@@ -100,6 +101,7 @@ export function QuizStudio({
             <span>{s.name}</span>
             <strong>
               {s.points} P. {s.status}
+              <BotTag seat={s.seat} />
             </strong>
           </div>
         ))}

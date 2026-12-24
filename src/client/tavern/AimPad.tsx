@@ -4,6 +4,7 @@ import { Avatar } from "../Character.tsx";
 import { odds } from "./Drum.tsx";
 import { TriggerPad } from "./TriggerPad.tsx";
 import { seatColor } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 // Chaos: Ziel antippen, dann gedrückt halten. Das Ziel bleibt bis zur Auflösung geheim.
 export function AimPad({
@@ -38,7 +39,10 @@ export function AimPad({
               onClick={() => setTarget(seat)}
             >
               <Avatar id={s.character} />
-              <span>{s.name}</span>
+              <span>
+                {s.name}
+                <BotTag seat={seat} />
+              </span>
             </button>
           );
         })}

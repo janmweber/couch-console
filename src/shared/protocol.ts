@@ -46,7 +46,14 @@ export type Player = {
   name: string;
   online: boolean;
   seat: number;
+  bot?: true;
 };
+// Tempo der Bots: „fast“ verkürzt nur ihre Denkzeit.
+export type BotPace = "normal" | "fast";
+export type BotCommand =
+  | { type: "add" }
+  | { type: "remove"; name?: string } // ohne Name: der letzte Bot
+  | { type: "pace"; pace: BotPace };
 export type View = {
   platformer?: PlatformerView;
   bomb?: BombView;
@@ -54,6 +61,7 @@ export type View = {
   mansion?: MansionView;
   hunt?: HuntView;
   code: string;
+  bots?: number[]; // Plätze der Bots, fehlt ohne Bots
   duel?: DuelState;
   quiz?: QuizState;
   tavern?: TavernView;
@@ -64,7 +72,13 @@ export type View = {
   draw?: DrawView;
   ice?: IceView;
 } & (
-  | { role: "host"; link: string; alternatives?: string[]; players: Player[] }
+  | {
+      role: "host";
+      link: string;
+      alternatives?: string[];
+      players: Player[];
+      botPace?: BotPace; // fehlt, wenn Bots abgeschaltet sind
+    }
   | { role: "player"; player: Player; count: number }
 );
 export type Reply = { error: string } | { token: string; view: View };
@@ -83,6 +97,8 @@ export interface ClientEvents {
   ) => void;
   // Nur Host: laufendes Spiel (Spiel-ID) vorzeitig beenden, zurück zur Spielauswahl.
   leave: (id: string) => void;
+  // Nur Host. Bots kommen und gehen nur ohne laufendes Spiel.
+  bot: (cmd: BotCommand) => void;
   defuse: (id: string, stage: number, move: BombMove) => void;
   heist: (id: string, round: number, cmd: HeistCommand) => void;
   mansion: (id: string, round: number, cmd: MansionCommand) => void;

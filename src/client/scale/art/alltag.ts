@@ -1,4 +1,4 @@
-import { circle, curve, ellipse, hole, mirror, poly, rect, ring, stroke, type Drawing, type Layer } from "./draw.ts";
+import { circle, curve, ellipse, hole, mirror, poly, rect, ring, stroke, tube, type Drawing, type Layer } from "./draw.ts";
 
 // Punkt auf einem Kreis um die Mitte 500/500, Winkel in Grad.
 const polar = (r: number, angle: number) => {
@@ -224,5 +224,89 @@ export const fussballtor: Drawing = {
     { d: rect(0, 0, 1000, 22) + rect(0, 0, 22, 333) + rect(978, 0, 22, 333), tone: "white" },
     { d: stroke("22,333! 22,22! 978,22! 978,333!"), tone: "ink", line: 5 },
     { d: stroke("22,22! 110,100! 110,333!") + stroke("978,22! 890,100! 890,333!") + stroke("110,100! 890,100!"), tone: "slate", line: 5 },
+  ],
+};
+
+export const legostein: Drawing = {
+  // Längsseite eines Achtersteins mit vier Noppen
+  silhouette: rect(0, 57, 1000, 302, 6) + [126, 375, 625, 874].map((x) => rect(x - 75, 0, 150, 62, 10)).join(""),
+  base: "rust",
+  layers: [
+    { d: stroke("0,62! 1000,62!"), tone: "ink", line: 6 },
+    { d: [126, 375, 625, 874].map((x) => rect(x - 58, 8, 22, 44, 8)).join(""), tone: "ochre" },
+    { d: rect(18, 82, 964, 20, 8), tone: "ochre" },
+    { d: rect(0, 318, 1000, 41), tone: "ink" },
+  ],
+};
+
+export const gluehbirne: Drawing = {
+  silhouette: mirror(285.5, "285.5,0 440,38 540,140 571,285 545,420 478,530 428,630 415,712! 422,730! 422,925! 368,950! 345,1000! 285.5,1000!"),
+  base: "white",
+  layers: [
+    { d: stroke("240,710! 228,450!") + stroke("331,710! 343,450!"), tone: "slate", line: 10 },
+    { d: stroke("228,450 250,405 272,450 286,405 300,450 320,405 343,450"), tone: "ochre", line: 16 },
+    { d: curve("90,240 140,130 230,80 200,150 140,230 110,330"), tone: "stone" },
+    { d: rect(148, 712, 275, 216), tone: "stone" },
+    { d: [752, 800, 848, 896].map((y) => stroke(`140,${y + 12}! 432,${y - 12}!`)).join(""), tone: "slate", line: 14 },
+    { d: poly("150,928 421,928 368,952 345,1000 226,1000 203,952"), tone: "ink" },
+  ],
+};
+
+// Ringabschnitt der Dartscheibe zwischen zwei Radien
+const wedge = (inner: number, outer: number, from: number, to: number) =>
+  poly([polar(outer, from), polar(outer, (from + to) / 2), polar(outer, to), polar(inner, to), polar(inner, (from + to) / 2), polar(inner, from)].join(" "));
+const field = (inner: number, outer: number, parity: number) =>
+  Array.from({ length: 10 }, (_, i) => wedge(inner, outer, -99 + (2 * i + parity) * 18, -81 + (2 * i + parity) * 18)).join("");
+
+export const dartscheibe: Drawing = {
+  silhouette: circle(500, 500, 500),
+  base: "ink",
+  layers: [
+    { d: field(35, 377, 1), tone: "white" },
+    { d: field(220, 237, 0) + field(359, 377, 0), tone: "rust" },
+    { d: field(220, 237, 1) + field(359, 377, 1), tone: "sea" },
+    { d: circle(500, 500, 37), tone: "sea" },
+    { d: circle(500, 500, 16), tone: "rust" },
+    { d: ring(500, 500, 380, 374), tone: "stone" },
+    { d: Array.from({ length: 20 }, (_, i) => stroke(`${polar(418, -90 + i * 18)}! ${polar(455, -90 + i * 18)}!`)).join(""), tone: "white", line: 12 },
+    { d: ring(500, 500, 486, 478), tone: "slate" },
+  ],
+};
+
+export const einkaufswagen: Drawing = {
+  silhouette:
+    rect(0, 0, 130, 54, 24) +
+    tube(70, 30, 160, 165, 46) +
+    poly("130,160 950,160 868,620 240,620") +
+    tube(280, 600, 220, 900, 44) +
+    tube(760, 600, 820, 900, 44) +
+    tube(200, 870, 850, 870, 40) +
+    circle(225, 935, 65) +
+    circle(820, 935, 65),
+  base: "stone",
+  layers: [
+    { d: Array.from({ length: 9 }, (_, i) => stroke(`${190 + i * 88},165! ${265 + i * 71},615!`)).join(""), tone: "slate", line: 12 },
+    { d: stroke("160,300! 925,300!") + stroke("185,440! 900,440!"), tone: "slate", line: 12 },
+    { d: stroke("130,172! 950,172!") + stroke("240,608! 868,608!"), tone: "ink", line: 22 },
+    { d: tube(280, 600, 220, 900, 44) + tube(760, 600, 820, 900, 44) + tube(200, 870, 850, 870, 40), tone: "slate" },
+    { d: rect(0, 0, 130, 54, 24), tone: "rust" },
+    { d: circle(225, 935, 65) + circle(820, 935, 65), tone: "ink" },
+    { d: circle(225, 935, 22) + circle(820, 935, 22), tone: "white" },
+  ],
+};
+
+export const basketballkorb: Drawing = {
+  // Von vorn: Brett, Ring mit Netz, Mast und Fuß
+  silhouette: rect(0, 0, 456, 266, 8) + poly("168,224 288,224 262,345 194,345") + rect(207, 255, 42, 632) + rect(143, 880, 170, 120, 24),
+  base: "white",
+  layers: [
+    { d: stroke("8,8! 448,8! 448,258! 8,258! 8,8!"), tone: "ink", line: 12 },
+    { d: stroke("154,226! 154,108! 302,108! 302,226!"), tone: "rust", line: 10 },
+    { d: rect(207, 266, 42, 620), tone: "slate" },
+    { d: poly("168,234 288,234 262,345 194,345"), tone: "stone" },
+    { d: stroke("174,234! 222,345!") + stroke("204,234! 252,345!") + stroke("252,234! 204,345!") + stroke("282,234! 234,345!"), tone: "ink", line: 5 },
+    { d: rect(162, 218, 132, 18, 8), tone: "rust" },
+    { d: rect(143, 880, 170, 120, 24), tone: "sea" },
+    { d: rect(160, 900, 136, 16, 6), tone: "white" },
   ],
 };

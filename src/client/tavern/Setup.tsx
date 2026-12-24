@@ -12,6 +12,7 @@ import {
 } from "../../shared/tavern/types.ts";
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
+import { BotTag } from "../BotTag.tsx";
 
 // TV-Vorphase: Modus, Variante, Tisch und Uhr wählen.
 export function SetupScreen({
@@ -147,7 +148,10 @@ export function SetupScreen({
                   }
                 >
                   <Avatar id={c.character} />
-                  <span>{c.name}</span>
+                  <span>
+                    {c.name}
+                    <BotTag seat={c.seat} />
+                  </span>
                   <small>{seated ? (c.online ? "sitzt" : "offline") : "schaut zu"}</small>
                 </button>
               );

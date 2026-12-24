@@ -65,6 +65,10 @@ Commit-Messages auf Deutsch.
 - Eisschollen-Arena (`kind: "ice"`, Spec `docs/ice-arena-3d-spec.md`): `src/shared/ice.ts` (Typen, alle Spielwerte, `floeAt` als einziger Zeitplan der Scholle), `src/server/ice/physics.ts` (reine Kreis-Physik),
   `src/server/ice/ice.ts` (50-ms-Takt; `advance()` rechnet genau einen Tick, `view(seat)` ist die einzige Stelle für Ansichten). `paused` und `waiting` werden aus den Verbindungen abgeleitet; in Pause und Vorlauf (`thaw`) steht `tick`, also auch jede Frist.
   Client: 3D-Bühne und `Plan.tsx` (2D ohne WebGL) lesen beide aus `motion.ts`, das 75 ms in der Vergangenheit zeichnet. Von der eigenen Pause erfährt der TV nichts, er erkennt sie nur an der Lücke. Ton nur am TV: `src/client/ice/sound.ts`. Nur `scene/` importiert `three`.
+- Lobby-Bots (Spec `docs/bots-spec.md`): `src/server/bots/` mit `manager.ts` (ein `BotManager` je Raum, `sync()` am Ende von `update(room)`; plant nur, gehandelt wird allein aus Timern), `registry.ts` (Feld → Adapter)
+  und `games/<feld>.ts`. Bots sind normale `members` mit `bot: true` ohne Verbindung und Token; „online“ heißt in `lobby.ts` deshalb immer `present(member)`, nie `!!connection`. Ohne laufendes Spiel sitzen sie hinter den Menschen (`arrange`).
+  Adapter sehen nur fertige Ansichten (`view(seat)`, in den Spielen aus `tvFields` auch `view(0)`), nie eine Spielinstanz, und handeln über `dispatch` wie ein Handy. Zug-Spiele: `cue`/`act`; Echtzeitspiele: `every`/`act` mit einem Intervall je Raum,
+  Wegsuche in `nav.ts`. Wirft ein Adapter, ruht der Bot bis zur nächsten Partie. Am Client steht `<BotTag seat />` neben Namen. `BOTS=off` schaltet alles ab.
 - Einstellungsmenü (TV, jedes Spiel): `src/client/GameMenu.tsx` + `gameMenu.css`, in `main.tsx` für den Host eingebunden,
   sobald ein Spiel läuft (`sound={false}` bei Quiz/Duell). Lautstärke und Stummschaltung (`couch:volume`, `couch:muted`) zentral in `src/client/settings.ts`; die Spiele haben keine eigenen Ton-Knöpfe mehr: Web-Audio-Code
   verbindet mit `output(ctx)` statt `ctx.destination`, sonst wirkt der Regler nicht. „Spiel beenden“ = Event `leave(id)`
@@ -102,15 +106,18 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
 2. **Protokoll** `src/shared/protocol.ts`: `<Spiel>State`-Typ, optionales Feld in `View`, neues Event in
    `ClientEvents`, `kind` in `start` erweitern. Nur erasable TypeScript (kein `enum`, keine Parameter-Properties),
    Importe mit `.ts`-Endung, `import type` für Typen.
-3. **Lobby** `src/server/lobby.ts`: Feld in `Room`, in `view()` für Host und Spieler, `kind` in `start` validieren,
-   andere Spiele beim Start löschen, Event-Handler mit `active?.connection === socket`-Guard; Identität immer aus
-   der Sitzung (`active.seat`), nie aus dem Payload. Payloads wie untrusted Input validieren.
+3. **Lobby** `src/server/lobby.ts`: Feld in `Room` und `gameFields`, in `view()` für Host und Spieler, `kind` in `start` validieren,
+   andere Spiele beim Start löschen. Spiel-Events in `gameEvents` (`bots/types.ts`, dort auch `GameField`) eintragen und als Fall in `dispatch` behandeln;
+   der Guard `active?.connection === socket` steht dort schon in der Schleife. Identität immer aus der Sitzung (`who.seat`), nie aus dem
+   Payload. Payloads wie untrusted Input validieren.
 4. **Client** `src/client/<Spiel>.tsx` (+ Unterordner `src/client/<spiel>/` mit eigener CSS-Datei):
    `<Spiel>Screen` (TV, erhält `players` und Start/Revanche-Callback) und `<Spiel>Pad` (Handy, erhält `player`,
    `available` und Aktions-Callbacks). In `main.tsx` routen und in der Spielliste von `Host` eintragen.
 5. **Tests** `tests/<spiel>.test.ts`: Regeln mit `t.mock.timers` und ggf. gemocktem `performance.now`;
    Socket-Ablauf nach Muster `tests/lobby.test.ts` / `tests/hunt-socket.test.ts`.
-6. **README**: Spielregeln-Abschnitt und tatsächlich ausgeführte Prüfungen ergänzen.
+6. **Bots**: Adapter `src/server/bots/games/<feld>.ts`, Eintrag in `registry.ts`, eine Zeile in `cases` von `tests/bots.test.ts` (Durchlauf bis zum Endstand)
+   und `<BotTag>` an den Namen. Ohne Adapter startet das Spiel trotzdem, die Bots tun dann nichts.
+7. **README**: Spielregeln-Abschnitt und tatsächlich ausgeführte Prüfungen ergänzen.
 
 ## Mobile-/UI-Regeln
 - Deutschsprachig, große Touchflächen, lesbar auf ~390 × 844 (Handy) und 1280 × 720 (TV). Beide prüfen.

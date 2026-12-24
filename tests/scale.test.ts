@@ -121,10 +121,10 @@ test("Fenster: die Wahrheit liegt zufällig, aber immer zwischen 0,18 und 0,82",
     }
 });
 
-test("Katalog: 76 Objekte, Client und Server deckungsgleich, keine Maße im Browser-Code", () => {
+test("Katalog: 100 Objekte, Client und Server deckungsgleich, keine Maße im Browser-Code", () => {
   const ids: string[] = scaleObjects.map((o) => o.id);
-  assert.equal(ids.length, 76);
-  assert.equal(new Set(ids).size, 76);
+  assert.equal(ids.length, 100);
+  assert.equal(new Set(ids).size, 100);
   assert.deepEqual(ids, [...ids].sort(), "alphabetisch, nie nach Größe");
   assert.deepEqual(Object.keys(scaleSizes).sort(), ids);
   assert.deepEqual(Object.keys(art).sort(), ids);

@@ -19,6 +19,7 @@ import { text as i18n } from "./i18n.ts";
 import { fit, paint, until } from "./paint.ts";
 import { hue, ranked, rankOf, Ranks } from "./Ranks.tsx";
 import { calm, headOf, letter, seatOf, time, useClock, type Send } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 // Reihenfolge gestaffelter Auftritte; die Verzögerung rechnet draw.css.
 const nth = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -31,7 +32,10 @@ function Scores({ game }: { game: DrawView }) {
         <div key={p.seat} className={"draw-seat" + (p.online ? "" : " off")} style={hue(p.seat)}>
           <Avatar id={p.character} />
           <div className="draw-who">
-            <span className="draw-name">{p.name}</span>
+            <span className="draw-name">
+              {p.name}
+              <BotTag seat={p.seat} />
+            </span>
             {(game.phase !== "setup" || !p.online) && (
               <span>
                 {game.phase !== "setup" && <strong>{p.points}</strong>}
@@ -237,7 +241,10 @@ function Studio({ game }: { game: DrawView }) {
           <div className="draw-tag">
             <Avatar id={p.character} />
             <div className="draw-who">
-              <span className="draw-name">{p.name}</span>
+              <span className="draw-name">
+                {p.name}
+                <BotTag seat={p.seat} />
+              </span>
               {!p.online && <span className="draw-mark">{t.offline}</span>}
             </div>
           </div>
@@ -502,7 +509,10 @@ function Finale({
                 style={{ ...hue(p.seat), ...nth(i), order: crowd ? 0 : [2, 1, 3][i] }}
               >
                 <Avatar id={p.character} />
-                <span className="draw-name">{p.name}</span>
+                <span className="draw-name">
+                  {p.name}
+                  <BotTag seat={p.seat} />
+                </span>
                 <div className="draw-block">
                   <strong>{rank}</strong>
                   <span>{p.points}</span>

@@ -13,6 +13,7 @@ import {
   type MansionPublic,
   type MansionView,
 } from "../shared/mansion.ts";
+import { BotTag } from "./BotTag.tsx";
 import { Avatar } from "./Character.tsx";
 import { Plan } from "./mansion/Plan.tsx";
 import { Banner, clock, outcomeText, Power, Roles, Ticker } from "./mansion/Hud.tsx";
@@ -129,7 +130,10 @@ function MansionScreen({
                   onClick={() => send({ type: "ghost", seat: m.seat })}
                 >
                   <Avatar id={m.character} />
-                  <strong>{m.name}</strong>
+                  <strong>
+                    {m.name}
+                    <BotTag seat={m.seat} />
+                  </strong>
                   <span>{!game.setup.random && game.setup.ghost === m.seat ? "Geist" : "Jäger"}</span>
                 </button>
               ))}
@@ -159,7 +163,10 @@ function MansionScreen({
                         onClick={() => send({ type: "watch", seat, on: playing })}
                       >
                         <Avatar id={p?.character ?? 0} />
-                        <strong>{p?.name}</strong>
+                        <strong>
+                          {p?.name}
+                          <BotTag seat={seat} />
+                        </strong>
                         <span>{playing ? "spielt mit" : "schaut zu"}</span>
                       </button>
                     );
@@ -290,7 +297,10 @@ function MansionScreen({
               return (
                 <li key={b.seat}>
                   <Avatar id={p?.character ?? 0} />
-                  <strong>{p?.name}</strong>
+                  <strong>
+                    {p?.name}
+                    <BotTag seat={b.seat} />
+                  </strong>
                   <span>
                     {role}
                     {b.round > 0 && <span className="gain"> +{b.round}</span>}

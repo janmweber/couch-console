@@ -1,6 +1,7 @@
 // Spukvilla: TV-HUD (Spec 3.3) – Timer, Geisterkraft, Rollen-Leiste, Banner, Ereignis-Ticker. Aus 3 m lesbar.
 import { useEffect, useRef, useState } from "react";
 import { grid, lamp, roomOf, solo, type Hunter, type MansionEvent, type MansionPublic } from "../../shared/mansion.ts";
+import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
 
@@ -82,7 +83,10 @@ export function Roles({ game, online }: { game: MansionPublic; online: (seat: nu
         <div className="ghost">
           <Avatar id={ghost.character} />
           <span>
-            <strong>{ghost.name}</strong>
+            <strong>
+              {ghost.name}
+              <BotTag seat={ghost.seat} />
+            </strong>
             <small>Geist</small>
           </span>
           <em className={online(ghost.seat) ? "on" : ""} />
@@ -99,7 +103,10 @@ export function Roles({ game, online }: { game: MansionPublic; online: (seat: nu
           >
             <Avatar id={m?.character ?? 0} />
             <span>
-              <strong>{m?.name}</strong>
+              <strong>
+                {m?.name}
+                <BotTag seat={h.seat} />
+              </strong>
               <small className={"mv-chip " + c.cls}>{c.text}</small>
               {h.hearts !== undefined && (
                 <span className="hearts" aria-label={h.hearts + " von " + solo.hearts + " Mut-Herzen"}>

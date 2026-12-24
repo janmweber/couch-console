@@ -26,6 +26,7 @@ import { IceGame } from "./ice/IceGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
+import { BotSeats, BotTag } from "./BotTag.tsx";
 import { useEffect, useState, useRef, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
@@ -81,6 +82,7 @@ function Host({
   view: Extract<View, { role: "host" }>;
 }) {
   const onlineCount = view.players.filter((p) => p.online).length;
+  const botCount = view.bots?.length ?? 0;
   const picker = useRef<HTMLDialogElement>(null);
   const bombPicker = useRef<HTMLDialogElement>(null);
   const [hard, setHard] = useState(false);
@@ -167,7 +169,10 @@ function Host({
           <div className="empty">
             <Sofa />
             <h3>Noch ist die Couch frei</h3>
-            <p>Scanne den QR-Code für den ersten Platz.</p>
+            <p>
+              Scanne den QR-Code für den ersten Platz.
+              {view.botPace && " Oder teste allein mit Bots."}
+            </p>
           </div>
         )}
         <ol aria-live="polite">
@@ -175,12 +180,61 @@ function Host({
             <li key={p.seat}>
               <Avatar id={p.character} />
               <strong>{p.name}</strong>
-              <em className={p.online ? "on" : ""}>
-                {p.online ? "Online" : "Offline"}
-              </em>
+              {p.bot ? (
+                <>
+                  <BotTag seat={p.seat} />
+                  <button
+                    type="button"
+                    className="bot-remove"
+                    aria-label={p.name + " entfernen"}
+                    disabled={!available}
+                    onClick={() => socket.emit("bot", { type: "remove", name: p.name })}
+                  >
+                    ×
+                  </button>
+                </>
+              ) : (
+                <em className={p.online ? "on" : ""}>
+                  {p.online ? "Online" : "Offline"}
+                </em>
+              )}
             </li>
           ))}
         </ol>
+        {view.botPace && (
+          <div className="bot-bar">
+            <button
+              type="button"
+              disabled={!available || !botCount}
+              onClick={() => socket.emit("bot", { type: "remove" })}
+            >
+              − Bot
+            </button>
+            <button
+              type="button"
+              disabled={!available || view.players.length >= 8}
+              onClick={() => socket.emit("bot", { type: "add" })}
+            >
+              + Bot
+            </button>
+            {botCount > 0 && (
+              <div className="bot-pace" role="group" aria-label="Tempo der Bots">
+                Tempo
+                {(["normal", "fast"] as const).map((pace) => (
+                  <button
+                    key={pace}
+                    type="button"
+                    aria-pressed={view.botPace === pace}
+                    disabled={!available}
+                    onClick={() => socket.emit("bot", { type: "pace", pace })}
+                  >
+                    {pace === "fast" ? "Schnell" : "Normal"}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         <dialog className="topics" ref={picker} aria-labelledby="topics-title">
           <h2 id="topics-title">Quizduell</h2>
           <p>Wähle eine oder mehrere Kategorien.</p>
@@ -329,6 +383,8 @@ function Host({
                   {group.games.map((game) => {
                     const playable = canStartGame(game, onlineCount);
                     const fit = playerFit(game, onlineCount);
+                    // Sprungwerk verlangt genau eine Person, dort sind Bots im Weg.
+                    const crowded = !playable && botCount > 0 && canStartGame(game, onlineCount - botCount);
                     return (
                       <button
                         key={game.kind}
@@ -343,9 +399,11 @@ function Host({
                             {game.title} starten
                           </span>
                           <span className="game-badge">
-                            {fit === "spectators"
-                              ? `${game.maxPlayers} aktiv + Zuschauer`
-                              : game.playersLabel}
+                            {crowded
+                              ? "Erst Bots entfernen"
+                              : fit === "spectators"
+                                ? `${game.maxPlayers} aktiv + Zuschauer`
+                                : game.playersLabel}
                           </span>
                         </span>
                         <span className="game-card-summary">{game.summary}</span>
@@ -375,8 +433,18 @@ function Host({
   );
 }
 
-function App() {
+const noBots: number[] = [];
+
+function Root() {
   const [view, setView] = useState<View>();
+  return (
+    <BotSeats.Provider value={view?.bots ?? noBots}>
+      <App view={view} setView={setView} />
+    </BotSeats.Provider>
+  );
+}
+
+function App({ view, setView }: { view?: View; setView: (view?: View) => void }) {
   const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -753,4 +821,4 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<Root />);
