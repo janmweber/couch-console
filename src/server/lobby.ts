@@ -270,7 +270,7 @@ export function attachLobby(
     const member = room.members[seat];
     member?.connection?.emit("view", view(member));
   }
-  // Bots eines Raums sehen die Ansicht ihres eigenen Platzes, in vier Spielen auch das Fernsehbild, und handeln
+  // Bots eines Raums sehen die Ansicht ihres eigenen Platzes, in fünf Spielen auch das Fernsehbild, und handeln
   // über denselben Weg wie ein Handy.
   function botManager(room: Room) {
     const member = (seat: number) => {

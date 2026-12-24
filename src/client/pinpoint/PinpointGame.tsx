@@ -5,6 +5,7 @@ import { Lost } from "../show/parts.tsx";
 import { useClock } from "./clock.ts";
 import { PinpointPad } from "./Pad.tsx";
 import { PinpointScreen } from "./Screen.tsx";
+import { unlock, usePinSound } from "./sound.ts";
 import "./pinpoint.css";
 
 // Punktlandung: Weiche zwischen Fernseher und Handy.
@@ -21,6 +22,7 @@ export function PinpointGame({
 }) {
   const clock = useClock(socket, game.id, online, game.phase === "intro" || game.phase === "play");
   if (game.role === "tv" && game.clock) clock.seed(game.clock.now);
+  usePinSound(game, online);
   const send = (action: PinAction) => {
     if (online) socket.emit("pinpoint", game.id, game.step, action);
   };
@@ -33,7 +35,8 @@ export function PinpointGame({
     );
   if (view.role !== "host" || game.role !== "tv") return null;
   return (
-    <div className={"show pinpoint show-tv on-" + game.phase}>
+    // Jeder Klick am Fernseher ist die Geste, die den Ton freischaltet.
+    <div className={"show pinpoint show-tv on-" + game.phase} onClick={unlock}>
       <PinpointScreen
         game={game}
         players={view.players}

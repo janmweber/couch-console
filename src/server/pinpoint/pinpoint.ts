@@ -1,15 +1,11 @@
 // Punktlandung: Zustandsautomat setup → intro → play → reveal → intro … → finished (Spec Kapitel 1, 3 und 4).
 import { randomUUID } from "node:crypto";
 import {
-  cliffDrop,
-  cliffMargin,
-  cliffRest,
   fallMs,
-  flowOf,
-  glassMl,
   graceMs,
   holdMaxMs,
   holdMinMs,
+  holdValue,
   inputOf,
   introMs,
   judge,
@@ -20,8 +16,10 @@ import {
   revealTiming,
   roundOptions,
   rushMs,
+  tapDrop,
+  tapRest,
+  tapValue,
   windowMs,
-  type CliffRun,
   type PinDiscipline,
   type PinPhase,
   type PinResult,
@@ -133,7 +131,7 @@ export class Pinpoint {
     const arrival = this.now();
     if (at !== undefined && (typeof at !== "number" || !Number.isFinite(at))) return;
     const t = (at === undefined ? arrival : clamp(at, arrival - lagMs, arrival)) - this.startAt;
-    if (t < 0 || t >= cliffDrop(this.cliff())) return;
+    if (t < 0 || t >= tapDrop(this.#secret!.course)) return;
     attempt.tap = t;
     attempt.done = true;
     this.notify();
@@ -200,24 +198,19 @@ export class Pinpoint {
     this.enter("intro");
   }
 
-  private cliff(): CliffRun {
-    const { demo, target } = this.#secret!.course;
-    if (demo.kind !== "cliff") throw Error("Falsche Disziplin");
-    return { v: demo.v, skid: demo.skid, edge: target };
-  }
-
   // Tippen: endet, wenn alle stehen oder abgestürzt sind. Wer nicht tippt, gilt erst nach dem WLAN-Ausgleich als gescheitert.
   private closeTap() {
-    const run = this.cliff();
+    const { course } = this.#secret!;
+    const drop = tapDrop(course);
     const t = this.now() - this.startAt;
     const attempts = [...this.#secret!.attempts.values()];
     let changed = false;
     for (const a of attempts)
-      if (!a.done && t > cliffDrop(run) + lagMs) changed = a.done = true;
+      if (!a.done && t > drop + lagMs) changed = a.done = true;
     const end = Math.max(
       ...attempts.map(({ tap }) => {
-        const fell = tap === undefined || cliffMargin(run, tap) < 0;
-        return cliffRest(run, tap) + (fell ? fallMs : 0);
+        const fell = tap === undefined || tapValue(course, tap) < 0;
+        return tapRest(course, tap) + (fell ? fallMs : 0);
       }),
     );
     if (attempts.every((a) => a.done) && t >= end + restMs) this.startReveal();
@@ -253,12 +246,10 @@ export class Pinpoint {
 
   private startReveal() {
     const secret = this.#secret!;
-    const { discipline, demo, target } = secret.course;
+    const { course } = secret;
     const results = [...secret.attempts].map(([seat, { tap, hold }]) => {
-      let value: number | undefined;
-      if (demo.kind === "cliff") value = tap === undefined ? undefined : cliffMargin(this.cliff(), tap);
-      else value = hold === undefined ? undefined : (100 * glassMl(flowOf(demo), hold)) / target;
-      return { seat, value, ...judge(discipline, value) };
+      const value = tap !== undefined ? tapValue(course, tap) : hold !== undefined ? holdValue(course, hold) : undefined;
+      return { seat, value, ...judge(course.discipline, value) };
     });
     const best = Math.max(...results.map((r) => r.points));
     secret.results = results.map((r) => ({ ...r, winner: best > 0 && r.points === best }));

@@ -6,7 +6,7 @@ durchspielen lässt. Sie sollen den Spielfluss sichern, nicht gut spielen. Stand
 **Leitplanken**
 
 - Keine Spiel-Engine wird umgebaut. Alles Neue liegt in `lobby.ts`, `src/server/bots/`, `protocol.ts` und im Client.
-- Ein Bot sieht nur `view(seat)` seines Platzes, in vier Spielen zusätzlich das Fernsehbild (1.4), und handelt nur über denselben Dispatch wie ein Handy.
+- Ein Bot sieht nur `view(seat)` seines Platzes, in fünf Spielen zusätzlich das Fernsehbild (1.4), und handelt nur über denselben Dispatch wie ein Handy.
 - Bots sind nie Host. Was heute ein Klick am Fernseher ist, bleibt einer (Liste in 1.3).
 
 ---

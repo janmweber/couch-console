@@ -5,11 +5,14 @@ import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { hue } from "../show/parts.tsx";
 import type { Clock } from "./clock.ts";
+import { bowling } from "./stage/bowling.ts";
+import { catapult } from "./stage/catapult.ts";
 import { cliff } from "./stage/cliff.ts";
 import { stageH, stageW, type Painter } from "./stage/craft.ts";
 import { glass } from "./stage/glass.ts";
+import { parachute } from "./stage/parachute.ts";
 
-const painters: Record<PinDiscipline, () => Painter> = { cliff, glass };
+const painters: Record<PinDiscipline, () => Painter> = { cliff, glass, parachute, bowling, catapult };
 
 export function Stage({ game, clock, online }: { game: PinTvView; clock: Clock; online: boolean }) {
   const root = useRef<HTMLDivElement>(null);

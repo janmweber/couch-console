@@ -92,3 +92,27 @@ export function measuring(game: PinTvView, elapsed: number): (seat: number) => n
 
 export const resultOf = (game: PinTvView, seat: number): PinResult | undefined =>
   game.results?.find((r) => r.seat === seat);
+
+// Der Finger im Probelauf: zeigt, wie lange gehalten wird.
+export function thumb(c: C, x: number, y: number, t: number, holdMs: number) {
+  const pressed = t >= 0 && t <= holdMs;
+  c.beginPath();
+  c.arc(x, y, pressed ? 34 : 40, 0, 7);
+  c.fillStyle = pressed ? sun : "#ffffff40";
+  c.fill();
+  c.lineWidth = 5;
+  c.strokeStyle = ink;
+  c.stroke();
+  if (t >= 0) write(c, pressed ? "gedrückt" : "losgelassen", x, y + 70, { size: 28 });
+}
+
+// Spalten nebeneinander, links unten bleibt Platz für das Zahnrad.
+export function columns(n: number, widest = 210) {
+  const width = Math.min(widest, 1120 / n);
+  const first = stageW / 2 - (width * (n - 1)) / 2 + (n > 6 ? 16 : 0);
+  return { width, at: (i: number) => first + i * width };
+}
+
+// Was während einer Halte-Disziplin jeder wissen darf.
+export const statusOf = (s: { done: boolean; online: boolean }) => (s.done ? "fertig" : s.online ? "bereit" : "getrennt");
+export const mint = "#7dffb0";

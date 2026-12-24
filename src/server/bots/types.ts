@@ -61,7 +61,7 @@ export type BotContext<G, M> = {
 };
 
 // Hier steht ein Teil der Information für alle nur am Fernseher (Spec 1.4).
-export const tvFields: ReadonlySet<GameField> = new Set(["bomb", "ice", "hunt", "mansion"]);
+export const tvFields: ReadonlySet<GameField> = new Set(["bomb", "ice", "hunt", "mansion", "pinpoint"]);
 
 export type BotDelay = "tap" | "think" | "read" | "solve";
 // Ein neuer Schlüssel startet die Denkzeit, derselbe Schlüssel lässt sie weiterlaufen.

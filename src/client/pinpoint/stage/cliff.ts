@@ -20,6 +20,7 @@ import {
   type Frame,
   type Painter,
 } from "./craft.ts";
+import { demoPlan } from "./timing.ts";
 
 const edgeX = 1160;
 const scale = 4.9; // px je Meter, im Probelauf wie im Rennen
@@ -100,10 +101,10 @@ function demo(f: Frame, v: number, skid: number, wet: boolean) {
   road(c, left, right, y, h, wet, false);
   const t = (elapsed - demoAt) / 1000;
   const from = 170;
-  const drive = 0.8;
+  const { lead, move } = demoPlan({ kind: "cliff", v, skid });
+  const drive = lead / 1000;
   const brakeAt = from + v * scale * drive;
-  const real = (2 * skid) / v; // so lange dauert die Bremsung wirklich, vorgeführt wird sie gerafft
-  const k = clamp((t - drive) / Math.min(real, 1.4));
+  const k = clamp(((t - drive) * 1000) / move);
   const x = t < drive ? from + v * scale * Math.max(0, t) : brakeAt + skid * scale * (2 * k - k * k);
   const floor = y + h * 0.7;
   if (t > drive) skidMark(c, brakeAt - 12, x - 12, floor);

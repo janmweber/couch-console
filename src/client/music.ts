@@ -6,6 +6,7 @@ import { rushMs } from "../shared/draw.ts";
 import { rushMs as eyesRushMs } from "../shared/eyes.ts";
 import { rushMs as scribbleRush } from "../shared/scribble.ts";
 import { core as iceCore } from "../shared/ice.ts";
+import { inputOf } from "../shared/pinpoint.ts";
 import type { View } from "../shared/protocol.ts";
 import {
   getMusicMuted,
@@ -27,6 +28,7 @@ export type MusicTrackId =
   | "scribble"
   | "ice"
   | "eyes"
+  | "pinpoint"
   | "casino"
   | "quiz"
   | "estimate"
@@ -158,6 +160,15 @@ export function resolveMusic(view?: View): MusicState | null {
     if (phase === "answer" && clock && clock.left <= eyesRushMs) return { track: "eyes", intensity: "rush", active: true };
     const lively = phase === "watch" || phase === "answer";
     return { track: "eyes", intensity: lively ? "normal" : "calm", active: true };
+  }
+
+  if (view.pinpoint) {
+    // Punktlandung: treibt beim Bremsen und Springen. Beim Halten schweigt sie, sonst ließe sich die Zeit im Takt abzählen.
+    const { phase, discipline, paused } = view.pinpoint;
+    const holding = phase === "play" && !!discipline && inputOf[discipline] === "hold";
+    if (paused || holding) return { track: "pinpoint", intensity: "calm", active: false };
+    if (phase === "play") return { track: "pinpoint", intensity: "rush", active: true };
+    return { track: "pinpoint", intensity: phase === "intro" ? "normal" : "calm", active: true };
   }
 
   if (view.kniffel) {
@@ -627,6 +638,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [2, 5, 6],
+  },
+
+  // Flotter Spielshow-Loop für Punktlandung: D-Dur mit Offbeat-Bass, kecke Bläserfigur und viel Hi-Hat
+  pinpoint: {
+    bpm: 126,
+    rushBpm: 148,
+    calmBpm: 108,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 2100,
+    leadGain: 0.075,
+    bassGain: 0.14,
+    chordGain: 0.022,
+    hatGain: 0.02,
+    kickGain: 0.11,
+    lead: [
+      74, 0, 78, 81, 0, 78, 0, 74,
+      76, 0, 0, 79, 0, 76, 73, 0,
+      74, 0, 78, 81, 0, 83, 0, 81,
+      79, 78, 76, 0, 73, 0, 69, 0,
+    ],
+    bass: [
+      38, 0, 45, 0, 38, 0, 45, 42,
+      43, 0, 50, 0, 40, 0, 47, 0,
+      47, 0, 42, 0, 47, 0, 45, 43,
+      45, 0, 40, 0, 45, 0, 49, 0,
+    ],
+    chords: [
+      [57, 62, 66],
+      [55, 59, 64],
+      [59, 62, 66],
+      [57, 61, 64],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [1, 2, 3, 5, 6, 7],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

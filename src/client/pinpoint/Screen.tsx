@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   factsText,
-  pinDisciplines,
   pinTexts,
   roundOptions,
   valueText,
@@ -80,7 +79,7 @@ export function PinpointScreen({
               key={rounds}
               className="show-chip"
               aria-pressed={game.rounds === rounds}
-              disabled={!online || pinDisciplines.length < 5}
+              disabled={!online}
               onClick={() => send({ type: "setup", rounds })}
             >
               {rounds}

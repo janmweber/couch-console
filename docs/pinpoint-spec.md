@@ -1,6 +1,6 @@
 # Spec: „Punktlandung“ – fünf Disziplinen, ein Finger
 
-Stand: 24.12.2026 · Status: freigegeben, M1 umgesetzt, im Browser noch nicht geprüft · Titel „Punktlandung“ (engl. „Pinpoint“) · intern `kind: "pinpoint"`, Raumfeld `room.pinpoint`, Wurzelklasse `.pinpoint`, CSS-Präfix `pp-`
+Stand: 24.12.2026 · Status: freigegeben, M1 und M2 umgesetzt, im Browser noch nicht geprüft · Titel „Punktlandung“ (engl. „Pinpoint“) · intern `kind: "pinpoint"`, Raumfeld `room.pinpoint`, Wurzelklasse `.pinpoint`, CSS-Präfix `pp-`
 
 Drei oder fünf kurze Geschicklichkeits-Disziplinen, bei denen nur Gefühl und Timing zählen. Alle spielen gleichzeitig, jeder mit einem Finger am Handy. 2–8 Personen, reines 2D.
 Technische Vorlagen sind Augenmaß (`src/server/scale.ts`: Takt, `#secret`, Schonfrist), Bumper Balls (Rollen `tv` und `pad`) und skribbl.io (`push(seat)`). Eigene Festlegungen sind mit **[Annahme]** markiert.
@@ -71,9 +71,9 @@ Alle Bahnen sind **geschlossene Formeln** in `src/shared/pinpoint.ts`, ohne Inte
 |---|---|---|---|---|---|
 | Eingabe | einmal tippen | einmal tippen | halten | halten | halten |
 | Ideal `T` | 2,4–3,6 s | 3,2–4,4 s | 2,0–3,6 s | 1,5–2,6 s | 1,5–2,6 s |
-| Zufall | Tempo `v` 24–34 m/s, Bremse `a` 12 (trocken) oder 8,5 m/s² (nass) | Bremsstrecke `b` 18–34 m | Glas `V` 300–500 ml | Ziel `L` 12–22 m, Reibung `a` 1,6–2,6 m/s² | Ziel `L` 30–60 m, Wind `W` ±(3–12) m/s |
-| Zustand nach `t` | Weg `v·t`, Bremsweg `s = v²/2a` | Fall `g·t²/2` | Menge `f·(t + 0,25 s)`, davon 0,25 s Nachlauf | Tempo `c·t`, Rollweg `(c·t)²/2a` | Tempo `c·t`, Abwurf 45°, Weite `(c·t)²/g · (1 + 0,2·W/g)` |
-| Ziel daraus | Kante bei `v·T + s` = 82–190 m | Höhe `g·T²/2 + b` = 68–129 m | `f = V/(T + 0,25 s)` | `c = √(2aL)/T` | `c = √(L·g/(1 + 0,2·W/g))/T` |
+| Zufall | Tempo `v` 24–34 m/s, Bremse `a` 12 (trocken) oder 8,5 m/s² (nass) | Bremsstrecke `b` 18–34 m | Glas `V` 300–500 ml | Ziel `L` 12–22 m | Ziel `L` 30–60 m, Wind `W` ±(3–12) m/s |
+| Zustand nach `t` | Weg `v·t`, Bremsweg `s = v²/2a` | Fall `g·t²/2` | Menge `f·(t + 0,25 s)`, davon 0,25 s Nachlauf | Tempo wächst mit `t`, Rollweg `k·t²` | Tempo wächst mit `t`, Abwurf 45°, Weite `k·t²·(1 + 0,2·W/g)` |
+| Ziel daraus | Kante bei `v·T + s` = 82–190 m | Höhe `g·T²/2 + b` = 68–129 m | `f = V/(T + 0,25 s)` | `k = L/T²`, fasst Schwung und Reibung zusammen | `k = L/((1 + 0,2·W/g)·T²)`, fasst Spannung und Schwerkraft zusammen |
 | Abstand `d` | Rest bis zur Kante | Resthöhe nach dem Abbremsen | fehlende Prozent | vor oder hinter der Marke | vor oder hinter dem Bullseye |
 | Bust | über die Kante | tiefer als `b` geöffnet | über 100 % | – | – (ab 28 m daneben 0 Punkte) |
 | `h` | 3 m | 4 m | 10 % | 3 m | 7 m |
