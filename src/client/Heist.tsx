@@ -3,17 +3,12 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import type { Socket } from "socket.io-client";
 import type { ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
 import {
-  bundles,
-  chargesFor,
-  durations,
   grid,
-  guardCount,
   mapKeys,
   mapNames,
   maxPlayers,
   roomOf,
   stationNames,
-  targets,
   type BoardEntry,
   type HeistCommand,
   type HeistPublic,
@@ -117,8 +112,6 @@ function HeistScreen({
 
   if (game.phase === "setup") {
     const ready = game.members.every((m) => player(m.seat)?.online);
-    const security = game.members.length - 1;
-    const team = bundles(security);
     return (
       <div className="heist-card">
         <small key={game.map} className="swap">
@@ -126,9 +119,7 @@ function HeistScreen({
         </small>
         <h1>Museums-Einbruch</h1>
         <p>
-          Eine Person bricht unsichtbar ins Museum ein und stiehlt {game.setup.target} von 5 Exponaten. Alle anderen
-          bewachen es mit Scheinwerfern, Kameras, Laser-Schranken, Wachen und Sicherheitstüren – der Dieb blitzt am
-          Fernseher nur auf, wenn er Lärm macht oder im Licht steht. Mit Köder und Störsender legt er falsche Spuren.
+          Eine Person stiehlt unsichtbar {game.setup.target} von 5 Exponaten, alle anderen bewachen das Museum.
         </p>
         <h2>Welches Museum?</h2>
         <div className="heist-maps" role="group" aria-label="Grundriss">
@@ -144,10 +135,6 @@ function HeistScreen({
                 <MapThumb map={key} />
                 <strong>{def.name}</strong>
                 <span>{def.blurb}</span>
-                <small>
-                  {def.lasers.length} Laser · {def.cameras.length} {def.cameras.length === 1 ? "Kamera" : "Kameras"} ·{" "}
-                  {grid(key).doors.length} Türen · {grid(key).exits.length} Fluchtschächte
-                </small>
               </button>
             );
           })}
@@ -178,7 +165,7 @@ function HeistScreen({
         {game.board.length > maxPlayers && (
           <>
             <h2>Wer spielt mit?</h2>
-            <p className="heist-hint-tv">Höchstens {maxPlayers} spielen, die anderen schauen zu und rotieren später ein.</p>
+            <p className="heist-hint-tv">Höchstens {maxPlayers} spielen, die anderen schauen zu.</p>
             <div className="heist-cast heist-bench" role="group" aria-label="Besetzung">
               {game.board.map((b) => {
                 const playing = b.role !== "watch";
@@ -201,40 +188,6 @@ function HeistScreen({
             </div>
           </>
         )}
-        <div className="heist-options">
-          <div role="group" aria-label="Dauer">
-            {durations.map((s) => (
-              <button key={s} disabled={!online} aria-pressed={game.setup.seconds === s} onClick={() => send({ type: "seconds", seconds: s })}>
-                {clock(s)} min
-              </button>
-            ))}
-          </div>
-          <div role="group" aria-label="Beuteziel">
-            {targets.map((n) => (
-              <button key={n} disabled={!online} aria-pressed={game.setup.target === n} onClick={() => send({ type: "target", target: n })}>
-                {n} von 5
-              </button>
-            ))}
-          </div>
-          <div role="group" aria-label="Rotation">
-            <button disabled={!online} aria-pressed={game.setup.rotation} onClick={() => send({ type: "rotation", on: !game.setup.rotation })}>
-              {game.setup.rotation ? "Rotation: jeder wird Dieb" : "Rotation aus: eine Runde"}
-            </button>
-          </div>
-        </div>
-        <p>
-          {game.members.length} Spieler · Tarnung {chargesFor(game.members.length)} Ladungen ·{" "}
-          {guardCount(game.members.length)} {guardCount(game.members.length) === 1 ? "Wache" : "Wachen"}
-          {game.watchers.length > 0 && " · " + game.watchers.length + " schauen zu"}
-          {game.setup.rotation && game.rounds > 1 && " · " + game.rounds + " Runden"}
-        </p>
-        <div className="heist-split" aria-label="Aufgabenverteilung der Sicherheit">
-          {team.map((b, i) => (
-            <span key={i}>
-              {b.map((s) => stationNames[s]).join(" + ")}
-            </span>
-          ))}
-        </div>
         <button
           className="heist-go"
           disabled={!online || !ready}

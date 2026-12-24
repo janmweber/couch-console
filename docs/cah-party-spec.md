@@ -1,10 +1,10 @@
-# Spec: „Kein Anstand“ – bitterböses Kartenpartyspiel
+# Spec: „Cards Against Humanity“ – bitterböses Kartenpartyspiel
 
-Stand: 20.12.2026 · Status: freigegeben, M1 bis M3 umgesetzt · Titel „Kein Anstand“ · intern `kind: "cah"`, Raumfeld `room.cah`
+Stand: 20.12.2026 · Status: freigegeben, M1 bis M3 umgesetzt · Titel „Cards Against Humanity“ · intern `kind: "cah"`, Raumfeld `room.cah`
 
 Alle spielen mit privaten weißen Antwortkarten auf eine schwarze Fragekarte am TV. 3–8 Personen, reines 2D.
-Das Spielprinzip ist bekannt; Name, Gestaltung und sämtliche Kartentexte sind eigenständig. Das Vorbild
-erscheint nicht im UI, und es werden keine Karten übernommen oder übersetzt.
+Das Spielprinzip ist bekannt; Gestaltung und sämtliche Kartentexte sind eigenständig, es werden keine Karten
+übernommen oder übersetzt. Seit dem 24.12.2026 trägt das Spiel im UI den Namen des Vorbilds (vorher „Kein Anstand“).
 Offene Festlegungen aus dem Auftrag sind mit **[Annahme]** markiert.
 
 ## 1. Regelwerk, Phasen und Edge Cases
@@ -23,6 +23,8 @@ Offene Festlegungen aus dem Auftrag sind mit **[Annahme]** markiert.
 | Hand-Reset | an / aus (1× pro Partie) | aus |
 | Insider-Karten | an / aus | aus |
 
+- **Seit dem 24.12.2026** zeigt der TV nur noch Sprache, Zielpunktzahl und Decks. Die übrigen Optionen gelten mit ihrem Standard,
+  der Server nimmt sie über `setup` weiterhin an. Rando richtet sich bei jeder Partie neu nach der Spielerzahl, auch bei der Revanche.
 - Mitspieler sind alle beim `start` verbundenen Spieler. Spätere Beitritte sehen „Du bist bei der nächsten Partie
   dabei.“ „Los geht’s“ nimmt nur die dann Verbundenen mit und braucht mindestens drei.
 - „Los geht’s“ ist außerdem gesperrt, wenn die gewählten Decks zu klein sind: bei `n` Spielern mindestens

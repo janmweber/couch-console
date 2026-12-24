@@ -99,6 +99,7 @@ export class Cah {
       this.setup = {
         ...previous.setup,
         lang: initialLang,
+        rando: this.candidates.length === 3, // folgt immer der aktuellen Runde
         decks: chosen.length ? chosen : this.defaultSelection(initialLang),
       };
       for (const [seat, texts] of previous.insiders)

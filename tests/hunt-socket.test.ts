@@ -149,7 +149,7 @@ test("Lampionjagd: ab sechs Personen spielen f체nf, R체ckkehr aus dem Setup, Ein
   assert.equal(host.view().hunt, undefined);
 });
 
-test("Lampionjagd: Rotation ist ab sechs Personen Standard, Arena und Rotation 체berdauern die Revanche", { timeout: 8000 }, async (t) => {
+test("Lampionjagd: Standard ist eine Runde auch mit Zuschauern, Arena und Rotation 체berdauern die Revanche", { timeout: 8000 }, async (t) => {
   const { enter } = await room(t);
   const host = await enter({ type: "create" }, "host");
   const code = host.view().code;
@@ -158,8 +158,12 @@ test("Lampionjagd: Rotation ist ab sechs Personen Standard, Arena und Rotation �
   host.socket.emit("start", null, "hunt");
   const game = () => host.view().hunt as HuntHostView;
   await t.waitFor(() => assert.equal(game()?.members.length, 5));
-  // Mit Zuschauern: Rotation an, k체rzere Runden, sechs Runden in der Serie.
-  assert.equal(game().setup.rotation, true);
+  assert.equal(game().setup.rotation, false);
+  assert.equal(game().setup.seconds, 150);
+  assert.equal(game().rounds, 1);
+  // Rotation an: k체rzere Runden, sechs Runden in der Serie.
+  host.socket.emit("hunt", game().id, 1, { type: "rotation", on: true });
+  await t.waitFor(() => assert.equal(game().setup.rotation, true));
   assert.equal(game().setup.seconds, 120);
   assert.equal(game().rounds, 6);
   assert.equal(game().arena, "garten");

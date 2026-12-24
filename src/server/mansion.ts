@@ -167,7 +167,7 @@ export class Mansion {
     this.members = players.map((p) => this.pool.get(p.seat)!);
     if (options.map && mapKeys.includes(options.map)) this.map = options.map;
     this.ghost = this.members.some((m) => m.seat === options.ghost) ? options.ghost! : this.members[0].seat;
-    const rotation = options.rotation ?? true;
+    const rotation = options.rotation === true;
     const manual = options.manual === true && (durations as readonly unknown[]).includes(options.seconds);
     this.setup = {
       ghost: this.ghost,

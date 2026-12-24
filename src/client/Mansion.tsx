@@ -3,12 +3,9 @@ import { lazy, Suspense, useEffect } from "react";
 import type { Socket } from "socket.io-client";
 import type { ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
 import {
-  durations,
-  defaultSeconds,
   grid,
   mapKeys,
   maxPlayers,
-  scale,
   type MansionCommand,
   type MansionPublic,
   type MansionView,
@@ -90,19 +87,13 @@ function MansionScreen({
 
   if (game.phase === "setup") {
     const ready = game.members.length >= 2 && game.members.every((m) => isOnline(m.seat));
-    const hunters = Math.max(1, game.members.length - 1);
-    const s = scale(hunters);
     const pool = game.board.map((b) => b.seat);
     const def = grid(game.map).def;
     return (
       <div className="mv-card">
         <small>✦ {def.name} ✦</small>
-        <h1>Spukvilla</h1>
-        <p>
-          Eine Person spukt unsichtbar durch die Villa, alle anderen jagen sie mit Taschenlampen. Am Fernseher zeigt sich
-          der Geist nur im Lichtkegel und wenn draußen ein Blitz einschlägt. Leuchtet ihn gemeinsam an: Zwei Kegel
-          schaden mehr als doppelt so stark wie einer. Der Geist gewinnt, wenn er die Nacht übersteht.
-        </p>
+        <h1>Luigi's Ghost Mansion</h1>
+        <p>Eine Person spukt unsichtbar durch die Villa, alle anderen bannen sie mit ihren Taschenlampen.</p>
         <div className="mv-setup">
           <div className="mv-map">
             <Plan map={game.map} hunters={[]} mode="thumb" starts />
@@ -174,44 +165,8 @@ function MansionScreen({
                 </div>
               </>
             )}
-            <h2>Wie lange dauert die Nacht?</h2>
-            <div className="mv-options">
-              <div role="group" aria-label="Dauer">
-                {durations.map((d) => (
-                  <button
-                    key={d}
-                    disabled={!online}
-                    aria-pressed={game.setup.seconds === d}
-                    onClick={() => send({ type: "seconds", seconds: d })}
-                  >
-                    {clock(d)} min
-                  </button>
-                ))}
-              </div>
-              <div role="group" aria-label="Rotation">
-                <button
-                  disabled={!online}
-                  aria-pressed={game.setup.rotation}
-                  onClick={() => send({ type: "rotation", on: !game.setup.rotation })}
-                >
-                  {game.setup.rotation ? "Rotation an" : "Rotation aus"}
-                </button>
-              </div>
-            </div>
-            <p className="mv-note">
-              {game.setup.manual
-                ? "Dauer fest gewählt."
-                : `Dauer folgt der Rotation: ${clock(defaultSeconds(true))} mit, ${clock(defaultSeconds(false))} ohne.`}{" "}
-              {game.setup.rotation
-                ? `Rotation: Jeder wird einmal Geist (${game.rounds} ${game.rounds === 1 ? "Runde" : "Runden"}), Zuschauer rücken fair nach.`
-                : "Ohne Rotation spielt ihr eine einzelne Spuknacht."}
-            </p>
           </div>
         </div>
-        <p className="mv-facts">
-          {hunters} Jäger · Geisterkraft {s.hp} · Geist schwebt mit {s.speed.toFixed(1).replace(".", ",")} m/s
-          {game.watchers.length > 0 && " · " + game.watchers.length + " schauen zu"}
-        </p>
         <button className="mv-go" disabled={!online || !ready} onClick={() => send({ type: "begin" })}>
           {ready ? "Spuk beginnen" : "Warte auf Verbindung …"}
         </button>

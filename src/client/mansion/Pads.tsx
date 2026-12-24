@@ -113,7 +113,7 @@ export function HunterPad({
   if (game.phase === "setup")
     return (
       <div className="mv-pad hunter" style={style}>
-        <Waiting title="Spukvilla" text="Der Gastgeber stellt die Spuknacht ein. Gleich geht's los." />
+        <Waiting title="Luigi's Ghost Mansion" text="Der Gastgeber stellt die Spuknacht ein. Gleich geht's los." />
       </div>
     );
   if (game.phase === "brief")
@@ -354,7 +354,7 @@ export function GhostPad({
   if (game.phase === "setup")
     return (
       <div className="mv-pad ghost">
-        <Waiting title="Spukvilla" text="Du bist als Geist vorgesehen. Der Gastgeber kann das noch ändern." />
+        <Waiting title="Luigi's Ghost Mansion" text="Du bist als Geist vorgesehen. Der Gastgeber kann das noch ändern." />
       </div>
     );
   if (game.phase === "brief")
@@ -518,7 +518,7 @@ export function WatchPad({ game, seat }: { game: MansionPublic; seat: number }) 
   const line = nextLine(game.next, seat, game.phase === "finished");
   return (
     <div className="mv-pad watch">
-      <p className="mv-hint">{line && game.phase === "result" ? "Du schaust zu. " + line : "Du schaust zu – nächste Runde bist du dabei."}</p>
+      <p className="mv-hint">{line && game.phase === "result" ? "Du schaust zu. " + line : "Du schaust diesmal zu."}</p>
       {game.phase !== "setup" && (
         <Plan
           map={game.map}

@@ -99,7 +99,7 @@ export type HuntOptions = {
   seconds?: number;
   manual?: boolean; // Dauer vom Host gewählt
   hints?: boolean; // Zonen-Hinweise im Endspurt (Vorgabe an)
-  rotation?: boolean; // jede Person wird einmal Läufer (Vorgabe: an, sobald jemand zuschaut)
+  rotation?: boolean; // jede Person wird einmal Läufer (Vorgabe aus)
   rng?: Rng;
   timer?: boolean; // false: kein eigener Takt (Tests rufen step() selbst auf)
 };
@@ -207,7 +207,7 @@ export class Hunt {
     if (options.arena && mapKeys.includes(options.arena)) this.arena = options.arena;
     this.runner = this.members.some((m) => m.seat === options.runner) ? options.runner! : this.members[0].seat;
     const manual = options.manual === true && (durations as readonly unknown[]).includes(options.seconds);
-    const rotation = options.rotation ?? watchers.length > 0;
+    const rotation = options.rotation === true;
     this.setup = {
       runner: this.runner,
       random: false,

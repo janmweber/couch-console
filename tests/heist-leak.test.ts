@@ -270,6 +270,7 @@ test(
     const send = (c: Client, cmd: object) => c.socket.emit("heist", id, game().round, cmd as never);
     send(host, { type: "thief", seat: 1 });
     send(host, { type: "target", target: 2 });
+    send(host, { type: "rotation", on: true });
     send(host, { type: "begin" });
     await settle();
     assert.equal(game().phase, "brief");

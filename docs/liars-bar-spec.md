@@ -1,6 +1,6 @@
-# Spec: „Zur letzten Kugel“ – Bluff-Spiele mit Revolver und Gift
+# Spec: „Liar's Bar“ – Bluff-Spiele mit Revolver und Gift
 
-Stand: 18.12.2026 · Status: Meilensteine 1–3 umgesetzt (Kartenbluff Klassisch, Teufelskarte, Chaos; Würfelbluff Klassisch, Traditionell), dazu die optionale Einstellung **Echtes Deck (52)** für Kartenbluff Klassisch (6.7). Abweichungen siehe 10 „Umsetzungsstand M1/M2/M3“ und „Umsetzungsstand Echtes Deck“ · M4a Kugelpoker umgesetzt (Regeln in 7a, Abweichungen in „Umsetzungsstand M4a“) · M4b Bluff-Automat offen
+Stand: 18.12.2026 · Status: Meilensteine 1–3 umgesetzt (Liar's Deck Klassisch, Teufelskarte, Chaos; Liar's Dice Klassisch, Traditionell), dazu die optionale Einstellung **Echtes Deck (52)** für Liar's Deck Klassisch (6.7). Abweichungen siehe 10 „Umsetzungsstand M1/M2/M3“ und „Umsetzungsstand Echtes Deck“ · M4a Liar's Poker umgesetzt (Regeln in 7a, Abweichungen in „Umsetzungsstand M4a“) · M4b Bluff-Automat offen
 
 ## 0. Einordnung und Abgrenzung
 
@@ -8,16 +8,17 @@ Dieses Spielpaket bildet die **Spielmechaniken** des Bluff-und-Roulette-Genres n
 beschreibt: Karten-Bluff mit Tischkarte und Revolver, Würfel-Bluff mit Gift, später Poker mit Kugeln und
 Bluff-Slots. Regeln, Zugfolge und Spannungsbogen folgen dem Auftrag als Regelquelle.
 
-Name, Figuren, Grafik, Musik und Look sind **eigenständig**:
+Figuren, Grafik, Musik und Look sind **eigenständig**. Seit dem 24.12.2026 tragen Spiel und Modi im UI die Namen des Vorbilds
+(vorher „Zur letzten Kugel“ mit Kartenbluff, Würfelbluff und Kugelpoker):
 
-- Titel im UI: **„Zur letzten Kugel“** (Name der Spelunke). Interner `kind`: `"tavern"`.
-- Modi: **Kartenbluff** (`deck`), **Würfelbluff** (`dice`), **Kugelpoker** (`poker`), **Bluff-Automat** (`slots`).
-- Varianten: Kartenbluff *Klassisch / Teufelskarte / Chaos*, Würfelbluff *Klassisch / Traditionell*.
+- Titel im UI: **„Liar's Bar“**. Interner `kind`: `"tavern"`.
+- Modi: **Liar's Deck** (`deck`), **Liar's Dice** (`dice`), **Liar's Poker** (`poker`), **Bluff-Automat** (`slots`).
+- Varianten: Liar's Deck *Klassisch / Teufelskarte / Chaos*, Liar's Dice *Klassisch / Traditionell*.
 - Figuren: die vorhandenen couch-console-Figuren – am TV als 3D-Figuren (`candidate()` aus `src/client/studio/Cast.ts`),
   auf dem Handy als `Avatar`/`Face` aus `src/client/Character.tsx`. Keine fremden Charaktere.
 - Grafik nur prozedural: am TV eine Three.js-Szene aus Grundkörpern und zur Laufzeit erzeugten Canvas-Texturen,
   auf den Handys SVG/CSS. Klang nur synthetisch (Web Audio). Keine fremden Assets, Modelle, Logos, Schriftzüge
-  oder Musik. Der Name des Vorbilds erscheint weder im UI noch im Code (nur im Dateinamen dieser Spec).
+  oder Musik. Aus dem Vorbild stammen nur die Namen.
 
 Wo der Auftrag eine Regel offenlässt, steht hier eine Entscheidung mit der Markierung **[Annahme]**.
 Alle Annahmen sind in Abschnitt 11 gesammelt.
@@ -31,7 +32,7 @@ Alle Annahmen sind in Abschnitt 11 gesammelt.
 | Ein Spiel pro Raum, Feld in `Room` (`room.duel \| quiz \| hunt \| bomb`), keine Registry | Neues Feld `room.tavern`; *ein* Feld für alle Modi, Modus/Variante steckt in der Instanz |
 | `update(room)` schickt jeder Verbindung die vollständige rollenspezifische `View` | Projektion pro Seat ist die zentrale Anti-Cheat-Stelle (Abschnitt 4) |
 | Server ist Single Source of Truth, Timer am Server | Auch die **Dramaturgie-Zeiten** (Trommel, Aufdecken) laufen am Server (Director, Abschnitt 3.4) |
-| `start(previousId, kind, …)`, Teilnehmer = online beim Start, ≥ 2 Spieler | Wie Lampionjagd: `start(…, "tavern")` öffnet eine Vorphase `setup` am TV; dort wählt der Host Modus, Variante und Tischplätze |
+| `start(previousId, kind, …)`, Teilnehmer = online beim Start, ≥ 2 Spieler | Wie Mario Chase: `start(…, "tavern")` öffnet eine Vorphase `setup` am TV; dort wählt der Host Modus, Variante und Tischplätze |
 | Eingaben prüfen Spiel-ID, Runde, Phase, Teilnahme; Identität nur aus der Sitzung | Jede Aktion trägt `id` + `turn` (Zugzähler); `seat` kommt aus `active.seat` |
 | Bombe pausiert ohne TV (`online(0)`), überbrückt Offline-Spieler nach Gnadenfrist | Gleiches Muster: Host offline ⇒ Pause; Spieler offline ⇒ Zuguhr läuft, Autopilot bei Ablauf |
 | Zufall über `node:crypto` | Standard-RNG `randomInt`; im Test injizierbar (wie `seed` der Bombe) |
@@ -63,8 +64,8 @@ src/server/tavern/
   revolver.ts     Revolver-Modul (rein): laden, abdrücken, öffentliche Anzeige
   poison.ts       Gift-Modul (rein): Leben, trinken
   rng.ts          Rng-Interface { int(max) }, shuffle(); Standard = node:crypto
-  deck.ts         DeckGame: Kartenbluff (basic | devil | chaos)
-  dice.ts         DiceGame: Würfelbluff (basic | traditional)
+  deck.ts         DeckGame: Liar's Deck (basic | devil | chaos)
+  dice.ts         DiceGame: Liar's Dice (basic | traditional)
   autopilot.ts    Zugwahl bei Zeitablauf je Modus (deterministisch prüfbar)
 
 src/client/tavern/
@@ -73,8 +74,8 @@ src/client/tavern/
   TavernScreen.tsx  TV: lädt die 3D-Szene per import(), legt das HUD darüber, schaltet auf Fallback um
   Hud.tsx         TV: 2D-Overlay (Tischkarte, Namensschilder, Trommelstand, Banner, Uhr, Pause)
   Flat.tsx        TV-Fallback ohne WebGL: HUD + flache Sitzreihe mit Avatar, gleiche Infos
-  DeckPad.tsx     Handy Kartenbluff
-  DicePad.tsx     Handy Würfelbluff
+  DeckPad.tsx     Handy Liar's Deck
+  DicePad.tsx     Handy Liar's Dice
   TriggerPad.tsx  Handy: Abzug (gedrückt halten) / Zielwahl
   Peek.tsx        Hold-to-Peek-Baustein (Karten und Becher)
   Cards.tsx       SVG-Karten fürs Handy (Rückseite, Ränge, Joker, Teufel, Meister, Chaos)
@@ -96,9 +97,9 @@ src/client/tavern/
 tests/
   tavern-revolver.test.ts     Revolver- und Gift-Modul
   tavern-table.test.ts        Turn-Manager, Uhr, Pause, Autopilot, Director
-  tavern-deck.test.ts         Kartenbluff Klassisch inkl. aller Edge Cases
+  tavern-deck.test.ts         Liar's Deck Klassisch inkl. aller Edge Cases
   tavern-deck-variants.test.ts  Teufelskarte und Chaos (M2)
-  tavern-dice.test.ts         Würfelbluff (M3)
+  tavern-dice.test.ts         Liar's Dice (M3)
   tavern-sim.test.ts          Seeded Simulation vieler Partien: Terminierung, Invarianten, keine Lecks
   tavern-socket.test.ts       Socket.IO: Rechte, Projektion je Rolle, Reconnect, Revanche
 
@@ -132,8 +133,8 @@ scripts/tavern-browser.mjs    Chrome-headless-Durchlauf nach Muster bomb-browser
   (Pseudocode zur Orientierung; finale Form in M1.)
 
 **`src/client/main.tsx`**
-- Wie Bombe/Lampionjagd: `if (view?.tavern) return <TavernGame key={view.tavern.id} … />`.
-- Spielliste im `Host`: Eintrag `["tavern", "Zur letzten Kugel", "Bluffen · Revolver & Gift · 2–4 Personen"]`, Start direkt per `socket.emit("start", null, "tavern")` (Auswahl folgt am TV in der Vorphase).
+- Wie Bombe/Mario Chase: `if (view?.tavern) return <TavernGame key={view.tavern.id} … />`.
+- Spielliste im `Host`: Eintrag `["tavern", "Liar's Bar", "Bluffen · Revolver & Gift · 2–4 Personen"]`, Start direkt per `socket.emit("start", null, "tavern")` (Auswahl folgt am TV in der Vorphase).
 
 **`src/client/studio/Cast.ts`** (rein additiv, Quizstudio unverändert): `candidate()` gibt zusätzlich
 `parts: { body, head, arms, gaze }` zurück, damit die Kneipe eigene Posen setzen kann. Kein Umbau der
@@ -143,9 +144,11 @@ bestehenden Figurgeometrie.
 
 ### 2.3 Lobby-Auswahl (Vorphase `setup`)
 
-1. Host klickt „Zur letzten Kugel“ → Instanz in Phase `setup`. Kandidaten = beim Start online.
-2. TV zeigt drei Spalten: **Modus** (Kacheln), **Variante** (Kacheln mit Kurzregel), **Tisch** (Kandidaten als Figuren; antippen = Platz nehmen/aufstehen).
-   Nicht verfügbare Modi (spätere Meilensteine) sind sichtbar, aber deaktiviert mit „Bald“.
+1. Host klickt „Liar's Bar“ → Instanz in Phase `setup`. Kandidaten = beim Start online.
+2. TV zeigt **Modus** (Kacheln) und **Variante** (Kacheln mit Kurzregel). Nur wenn mehr Leute da sind als Plätze, kommt als dritte Spalte **Tisch** dazu
+   (Kandidaten als Figuren; antippen = Platz nehmen/aufstehen). Sonst sitzen automatisch alle Verbundenen (`src/client/useAutoSeats.ts`).
+   Nicht verfügbare Modi (Bluff-Automat) werden nicht angezeigt. Zugzeit, Deck und Joker haben seit dem 24.12.2026 keinen Knopf mehr;
+   sie gelten mit ihrem Standard, der Server nimmt sie über `setup` weiterhin an.
 3. Grenzen je Modus erzwingt der Server (Tabelle 2.4). Standardbelegung: die ersten *max* Kandidaten nach Seat.
 4. Handys zeigen „Du sitzt am Tisch“ bzw. „Du schaust zu“ und die gewählte Variante in einem Satz.
 5. „Runde geben“ (Host) → nur möglich, wenn alle Gewählten online sind (wie Hunt `begin`). „Zurück“ → Spielauswahl.
@@ -153,18 +156,18 @@ bestehenden Figurgeometrie.
 
 Setup-Aktionen des Hosts: `{ type: "setup", mode, variant, seats, clock, cards?, jokers? }`, `{ type: "begin" }`, `{ type: "back" }` (siehe 3.6).
 `cards` ist `"classic"` (Standard, auch wenn das Feld fehlt) oder `"full"` (Echtes Deck, 6.7); `jokers` (Standard `false`)
-gilt nur zusammen mit `"full"`. Bei Teufelskarte, Chaos und Würfelbluff setzt der Server `cards` stets auf `"classic"`.
+gilt nur zusammen mit `"full"`. Bei Teufelskarte, Chaos und Liar's Dice setzt der Server `cards` stets auf `"classic"`.
 
 ### 2.4 Tischgrößen (regelkonform)
 
 | Modus / Variante | Spieler | Begründung |
 |---|---|---|
-| Kartenbluff Klassisch | 2–4 | 20 Karten à 5 je Spieler – mehr geht nur mit anderem Deck |
-| Kartenbluff Klassisch mit **Echtem Deck (52)** | 2–6 | 52 (54) Karten werden komplett verteilt, 9–27 je Spieler |
-| Kartenbluff Teufelskarte | 2–4 | wie Klassisch |
-| Kartenbluff Chaos | 2–4 | 12 Karten à 3 je Spieler |
-| Würfelbluff (beide) | 2–4, optional **bis 6** („Großer Tisch“) | Regeln skalieren ohne Änderung; Gebotsgrenze wächst mit |
-| Kugelpoker (M4) | 2–6 | Hold'em skaliert; Detailregeln in M4 |
+| Liar's Deck Klassisch | 2–4 | 20 Karten à 5 je Spieler – mehr geht nur mit anderem Deck |
+| Liar's Deck Klassisch mit **Echtem Deck (52)** | 2–6 | 52 (54) Karten werden komplett verteilt, 9–27 je Spieler |
+| Liar's Deck Teufelskarte | 2–4 | wie Klassisch |
+| Liar's Deck Chaos | 2–4 | 12 Karten à 3 je Spieler |
+| Liar's Dice (beide) | 2–4, optional **bis 6** („Großer Tisch“) | Regeln skalieren ohne Änderung; Gebotsgrenze wächst mit |
+| Liar's Poker (M4) | 2–6 | Hold'em skaliert; Detailregeln in M4 |
 | Bluff-Automat (M4) | 2–4 | offen bis M4 |
 
 **Entschieden:** Sind mehr Spieler online als der Modus erlaubt, setzt der Host die Höchstzahl an den Tisch
@@ -184,8 +187,8 @@ lobby.ts ──act()/view()──▶ Tavern (Fassade, Phase setup, Projektion)
                              │
                              ├─ Table      Sitze, Reihenfolge, lebend, Zuguhr, Pause, Autopilot-Trigger
                              ├─ Director   Beats (Dramaturgie-Zeitleiste), ein Timer, pausierbar
-                             ├─ Revolver   je Sitz (Kartenbluff, Poker)
-                             ├─ Poison     je Sitz (Würfelbluff)
+                             ├─ Revolver   je Sitz (Liar's Deck, Poker)
+                             ├─ Poison     je Sitz (Liar's Dice)
                              └─ Mode       DeckGame | DiceGame (| PokerGame | SlotsGame)
 ```
 
@@ -224,10 +227,10 @@ pull(r): "click" | "bang"          // prüft chambers[pulls], dann pulls++
 odds(r): { live: number; left: number }  // öffentlich: z. B. 1 von 4 – nur bei bullets = 1 ohne Geheimnis ableitbar
 ```
 
-- Kartenbluff: jeder Spieler erhält zu Partiebeginn **einen** Revolver mit genau **einer** Kugel. Kein Nachladen, kein Weiterdrehen auf Zufall: jeder Abzug rückt genau eine Kammer weiter. Wahrscheinlichkeiten 1/6, 1/5, 1/4, 1/3, 1/2, 1/1.
+- Liar's Deck: jeder Spieler erhält zu Partiebeginn **einen** Revolver mit genau **einer** Kugel. Kein Nachladen, kein Weiterdrehen auf Zufall: jeder Abzug rückt genau eine Kammer weiter. Wahrscheinlichkeiten 1/6, 1/5, 1/4, 1/3, 1/2, 1/1.
 - Der Stand bleibt über alle Runden bis zum Ausscheiden. Spätestens der 6. Abzug ist tödlich.
 - Öffentlich ist nur `pulls` (TV: Trommel mit `pulls` leeren Kammern, Text „Kammer 3/6“). Die Kugelposition wird nirgends projiziert – auch nicht an den Host – und erst nach einem `bang` als „Kammer 4“ gezeigt.
-- Mehrere Kugeln (`bullets > 1`) sind bereits vorgesehen für Kugelpoker (M4).
+- Mehrere Kugeln (`bullets > 1`) sind bereits vorgesehen für Liar's Poker (M4).
 
 ### 3.4 Director (Dramaturgie am Server)
 
@@ -478,10 +481,10 @@ export type TavernAction =
   | { type: "back" }
   // Host, jederzeit außer setup/finished: offline-Spieler aufgeben lassen
   | { type: "forfeit"; seat: number }
-  // Kartenbluff
+  // Liar's Deck
   | { type: "play"; cards: string[] }      // 1–3 (Chaos: genau 1) eigene Karten-IDs
   | { type: "liar" }                       // letzten Zug anfechten
-  // Würfelbluff
+  // Liar's Dice
   | { type: "bid"; count: number; face: number }
   | { type: "spotOn" }                     // nur Traditionell
   // Abzug / Ziel
@@ -515,8 +518,8 @@ export type TavernSeat = {
   out?: "shot" | "poison" | "forfeit";
   pulls?: number;      // Revolver: bisherige Abzüge (0..6)
   lives?: number;      // Gift: 0..2
-  cards?: number;      // Kartenbluff: Handkartenanzahl
-  dice?: number;       // Würfelbluff: Würfelanzahl (immer 5, für spätere Varianten offen)
+  cards?: number;      // Liar's Deck: Handkartenanzahl
+  dice?: number;       // Liar's Dice: Würfelanzahl (immer 5, für spätere Varianten offen)
 };
 
 export type DeckRank = "ace" | "king" | "queen" | "joker" | "devil" | "master" | "chaos";
@@ -600,7 +603,7 @@ Konvention: Felder, die „erst ab Beat X“ gefüllt sind, setzt der Director i
 
 ---
 
-## 6. Modus 1: Kartenbluff
+## 6. Modus 1: Liar's Deck
 
 ### 6.1 Klassisch – Regeln
 
@@ -647,7 +650,7 @@ Bezugsspieler B:
 
 Start = B, wenn B lebt; sonst `nextAlive(B)`.
 
-### 6.4 State-Machine Kartenbluff
+### 6.4 State-Machine Liar's Deck
 
 ```mermaid
 stateDiagram-v2
@@ -703,9 +706,9 @@ Beat-Folge je Übergang:
 
 ### 6.7 Option „Echtes Deck (52)“ (nur Klassisch)
 
-Optionale Einstellung im Setup des klassischen Kartenbluffs. **Standard bleibt das 20er-Deck** (`cards: "classic"`).
+Optionale Einstellung von Liar's Deck Klassisch. **Standard bleibt das 20er-Deck** (`cards: "classic"`).
 
-- **Setup (TV):** In der Spalte „Variante“ steht unter „Deck“ die Wahl **Klassisch (Standard)** | **Echtes Deck (52)**.
+- **Setup (TV), bis zum 24.12.2026** (seitdem ohne Knopf, nur noch am Server wählbar): In der Spalte „Variante“ steht unter „Deck“ die Wahl **Klassisch (Standard)** | **Echtes Deck (52)**.
   Bei Teufelskarte und Chaos ist „Echtes Deck“ deaktiviert („nur bei Klassisch“). Nur bei aktivem echtem Deck erscheint
   der Schalter **+2 Joker** (Standard: aus). Tischgröße: Klassisch 2–4, Echtes Deck 2–6 (2.4). Wer beim Zurückschalten
   auf Klassisch über vier hinaus sitzt, schaut zu.
@@ -729,7 +732,7 @@ Optionale Einstellung im Setup des klassischen Kartenbluffs. **Standard bleibt d
   Farbsymbol in Rot oder Schwarz im Spelunken-Papierstil), werden je Wert und Farbe zwischengespeichert und beim
   Verlassen freigegeben.
 
-## 7. Modus 2: Würfelbluff (M3)
+## 7. Modus 2: Liar's Dice (M3)
 
 ### 7.1 Klassisch
 
@@ -759,7 +762,7 @@ Optionale Einstellung im Setup des klassischen Kartenbluffs. **Standard bleibt d
 - „PUNKTGENAU!“ in Klassisch ⇒ ignoriert.
 - Würfelanzahl bleibt 5 (Lebenssystem statt Würfelverlust).
 
-### 7.4 State-Machine Würfelbluff
+### 7.4 State-Machine Liar's Dice
 
 ```mermaid
 stateDiagram-v2
@@ -778,7 +781,7 @@ Beats: `roll` 1800 ms · `accuse` 1200 ms · `lift` 1200 ms · `count` 350 ms je
 
 ---
 
-## 7a. Modus 3: Kugelpoker (M4a)
+## 7a. Modus 3: Liar's Poker (M4a)
 
 Regel-Nachtrag vom 18.12.2026, vom Auftraggeber entschieden (K1–K4 in Abschnitt 11). Variante: **Hold'em** (`poker`/`holdem`), 2–6 am Tisch.
 
@@ -826,7 +829,7 @@ Regel-Nachtrag vom 18.12.2026, vom Auftraggeber entschieden (K1–K4 in Abschnit
 | P4 | Tausch nach dem River, zweiter Tausch in der Hand, fremde Karten-ID | ignoriert |
 | P5 | Ausgeschiedene | bekommen keine Karten, setzen nicht, bleiben als leerer Stuhl sichtbar |
 | P6 | Verlierer offline in Phase `trigger` | Abzugsfrist 10 s, dann drückt der Autopilot ab |
-| P7 | Aufgeben (`forfeit`) | wie E13 im Kartenbluff: scheidet ohne Schuss aus; am Zug ⇒ der Nächste ist dran; ≤ 1 lebt ⇒ Ende |
+| P7 | Aufgeben (`forfeit`) | wie E13 in Liar's Deck: scheidet ohne Schuss aus; am Zug ⇒ der Nächste ist dran; ≤ 1 lebt ⇒ Ende |
 | P8 | Gleichstand am Showdown | alle gleich Besten sicher, die anderen schießen |
 
 **Autopilot:** schiebt, wenn möglich, sonst geht er mit. Er steigt nie aus, erhöht nie, tauscht nie. Abzug wie überall.
@@ -845,7 +848,7 @@ Regel-Nachtrag vom 18.12.2026, vom Auftraggeber entschieden (K1–K4 in Abschnit
 
 Eine Hand, die nicht aufgedeckt wurde (Aussteiger, kampfloser Gewinner), bleibt für immer geheim.
 
-### 7a.4 State-Machine Kugelpoker
+### 7a.4 State-Machine Liar's Poker
 
 ```mermaid
 stateDiagram-v2
@@ -880,8 +883,8 @@ stateDiagram-v2
 | Später Beitritt | „Du bist bei der nächsten Partie dabei.“ |
 
 **Autopilot** (`autopilot.ts`, deterministisch mit injiziertem RNG):
-- Kartenbluff: bei Pflichtanklage „LÜGNER!“; sonst genau 1 Karte legen – bevorzugt eine passende (Tischkarte/Joker), sonst zufällig, nie den Teufel, wenn eine andere Karte da ist. Ruft nie freiwillig „LÜGNER!“.
-- Würfelbluff: minimales gültiges Gebot (`minRaise`); ist keins mehr möglich, „LÜGNER!“.
+- Liar's Deck: bei Pflichtanklage „LÜGNER!“; sonst genau 1 Karte legen – bevorzugt eine passende (Tischkarte/Joker), sonst zufällig, nie den Teufel, wenn eine andere Karte da ist. Ruft nie freiwillig „LÜGNER!“.
+- Liar's Dice: minimales gültiges Gebot (`minRaise`); ist keins mehr möglich, „LÜGNER!“.
 - Abzug: drückt ab. Ziel: zufälliger lebender Gegner.
 
 ---
@@ -892,7 +895,7 @@ stateDiagram-v2
 
 Fester Viewport `100dvh`, kein Scrollen/Zoomen (`touch-action: none`, `user-select: none`, Kontextmenü aus, Safe-Area-Ränder), Einhandbedienung: alle Aktionen im unteren Drittel.
 
-Aufbau Kartenbluff:
+Aufbau Liar's Deck:
 ```
 ┌──────────────────────────┐
 │ Tisch: DAME   Kammer 2/6 │  Statusleiste (eigener Revolver, Tischkarte)
@@ -911,7 +914,7 @@ Aufbau Kartenbluff:
 - Pflichtanklage: nur noch ein großer Button „LÜGNER! (Pflicht)“.
 - **Abzug (`TriggerPad`):** Trommel mit eigenem Stand, Button „Gedrückt halten zum Abdrücken“ (800 ms halten, Fortschrittsring) – verhindert versehentliches Auslösen. Ergebnis erst, wenn der TV-Beat es zeigt.
 - **Zielwahl (Chaos):** große Figurenkacheln der lebenden Gegner.
-- Würfelbluff: Becher verdeckt, gedrückt halten = Becher hebt sich. Gebot über zwei große Stepper (Anzahl ±, Augenzahl als 6 Würfel-Buttons), vorbelegt mit `legal.bid.min`; Buttons „Bieten“, „LÜGNER!“, „PUNKTGENAU!“ (nur Traditionell).
+- Liar's Dice: Becher verdeckt, gedrückt halten = Becher hebt sich. Gebot über zwei große Stepper (Anzahl ±, Augenzahl als 6 Würfel-Buttons), vorbelegt mit `legal.bid.min`; Buttons „Bieten“, „LÜGNER!“, „PUNKTGENAU!“ (nur Traditionell).
 - Zeitkritische Buttons nach Repo-Regel: `onPointerDown` + `onClick` mit `e.detail === 0`; Halte-Buttons über Pointer-Events mit Abbruch bei `pointercancel`.
 - Alle Aktionen normal emitten (keine `volatile`), da einzeln und wichtig.
 - `aria-live` für „Du bist dran“, Urteil, eigenes Ausscheiden.
@@ -927,7 +930,7 @@ bei 1280 × 720 lesbar bleiben, unabhängig von Licht und Kamerafahrt:
   CSS-Variablen (`--x`, `--y`) an die Schilder, und nur, wenn sich die Kamera bewegt hat.
 - **Am Zug:** Schild leuchtet, Uhrring um das Schild; in 3D zusätzlich heller Lichtfleck auf dem Platz.
 - **Letzter Zug** unten mittig als große Zeile: „Ben legt 2 × DAME“ (Behauptung).
-- Würfelbluff: aktuelles Gebot riesig („VIER × ⚄“), darunter die letzten drei Gebote klein.
+- Liar's Dice: aktuelles Gebot riesig („VIER × ⚄“), darunter die letzten drei Gebote klein.
 - **Banner** mittig für Ansagen: „LÜGNER!“, „WAHR“, „GELOGEN“, „KLICK.“, „PENG.“, „PUNKTGENAU!“ – mit
   Textschatten und dunkler Unterlage, damit sie auf jeder Kameraeinstellung lesbar sind.
 - Pausen-Overlay, Autopilot-Banner, Host-Menü (Stumm, Aufgeben lassen, Zurück zur Auswahl nur im Endstand).
@@ -937,7 +940,7 @@ bei 1280 × 720 lesbar bleiben, unabhängig von Licht und Kamerafahrt:
 
 | Konstante | Wert |
 |---|---|
-| `turnMs` | Setup: 20/30/45 s oder aus (Standard 30 s) |
+| `turnMs` | 20/30/45 s oder aus (Standard 30 s, kein Knopf im Setup) |
 | `offlineTurnMs` (bei „aus“) | 30 s |
 | `forcedMs` (Pflichtanklage) | 8 s |
 | `triggerMs` / `aimMs` | 10 s / 12 s |
@@ -958,10 +961,10 @@ Die Browserprüfung deckt zusätzlich ab: TV mit WebGL (Canvas gerendert, alle F
 ohne WebGL (Chrome mit `--disable-webgl` → Fallback spielbar); auf dem Handy wird kein Three.js-Chunk geladen
 (Netzwerkanfragen prüfen); mehrfacher Wechsel Lobby ↔ Partie ohne wachsende `renderer.info.memory`.
 
-### Meilenstein 1 – Bar-Engine + Kartenbluff Klassisch
+### Meilenstein 1 – Bar-Engine + Liar's Deck Klassisch
 
 Umfang:
-- Protokoll- und Lobby-Integration (2.2), Vorphase `setup` mit Modus-/Variantenwahl (nur Kartenbluff Klassisch aktiv), Tischplatzwahl, Zuschauer.
+- Protokoll- und Lobby-Integration (2.2), Vorphase `setup` mit Modus-/Variantenwahl (nur Liar's Deck Klassisch aktiv), Tischplatzwahl, Zuschauer.
 - `table.ts`, `director.ts`, `revolver.ts`, `rng.ts`, `autopilot.ts` (Deck-Teil), `deck.ts` (basic).
 - Projektion per Whitelist inkl. zufälliger Karten-IDs.
 - TV 3D: `Scene.ts` mit Laden/Fallback/`dispose()`, Raum mit Tisch, Lampe, Lichtkegel und Nebel, Hufeisen-Sitzordnung
@@ -1043,12 +1046,12 @@ Abnahme: Partie mit Host + 3 Handys (bzw. simulierten Controllern) vollständig 
   - echte Schatten des Spots
   - Wegschauen der Nachbarn
   - Hall in den Klängen
-  - 5–6 Plätze am Kartentisch (Sitzwinkel liegen seit M1 in `layout.ts`, der Kartenbluff bleibt bei 4)
+  - 5–6 Plätze am Kartentisch (Sitzwinkel liegen seit M1 in `layout.ts`, Liar's Deck bleibt bei 4)
 - **CSS:** `bomb.css` enthält inzwischen ungescopte Klassen `.hud-top`, `.plates` und `.plate`. Die Kneipe nennt
   ihre deshalb `.bar-hud`, `.bar-top`, `.bar-plates` und `.bar-plate`.
 - **Browserprüfung:** `scripts/tavern-browser.mjs [Ausgabeordner] [basic|devil|chaos]`.
 
-### Meilenstein 3 – Würfelbluff Klassisch und Traditionell
+### Meilenstein 3 – Liar's Dice Klassisch und Traditionell
 
 - `poison.ts`, `dice.ts` (shared + server), Autopilot-Teil, Großer Tisch bis 6 (Sechseck-Layout).
 - TV 3D: Lederbecher (Schütteln, gleichzeitiges Heben), Würfel, Zählanimation (passende Würfel leuchten nacheinander),
@@ -1065,7 +1068,7 @@ Abnahme: Partie mit Host + 3 Handys (bzw. simulierten Controllern) vollständig 
   Zahlenwörter („drei Fünfen“) erzeugt `bidText` in `shared/tavern/dice.ts`.
 - **Tischgrößen** stehen in `seatLimits` (`shared/tavern/types.ts`). Beim Wechsel auf einen kleineren Tisch behält die
   Vorphase die ersten Plätze.
-- **Aufgeben** geht im Würfelbluff nur in der Phase `turn`. Ein stehendes Gebot über mehr Würfel als noch im Spiel
+- **Aufgeben** geht in Liar's Dice nur in der Phase `turn`. Ein stehendes Gebot über mehr Würfel als noch im Spiel
   bleibt gültig und ist dann eben gelogen.
 - **Autopilot:** schätzt je Augenzahl die eigenen Treffer plus den Erwartungswert der fremden Würfel (1/6, mit Joker 1/3).
   Liegt das Gebot mehr als einen Würfel darüber, ruft er „Lügner“. Sonst eröffnet oder erhöht er so billig wie möglich
@@ -1111,7 +1114,7 @@ Abnahme: Partie mit Host + 3 Handys (bzw. simulierten Controllern) vollständig 
   `tavern-revolver.test.ts` –, Zero-Leak)
   und `tests/tavern-deck-full-sim.test.ts` (1.000 Partien, 2–6 Spieler, mit und ohne Joker).
 
-### Meilenstein 4a – Kugelpoker
+### Meilenstein 4a – Liar's Poker
 
 Regeln in Abschnitt 7a (Nachtrag vom 18.12.2026).
 - `shared/tavern/poker.ts` (Handbewertung, Namen der Kombinationen), `server/tavern/poker.ts` (`PokerGame`), Autopilot-Teil.
@@ -1186,15 +1189,15 @@ Vor Beginn ist ein Regel-Nachtrag zu dieser Spec nötig.
 | A4 | Chaos, wahre Karte: Beschuldigter schießt auf Gegner | 6.6 |
 | A5 | Meister zählt nicht als Tischkarte; Ausspielender wählt Ziel | 6.6 |
 | A6 | Chaos-Karte: gleichzeitige Auflösung, Getroffene schießen noch mit; alle tot ⇒ niemand gewinnt | 6.6 |
-| A7 | Würfelbluff Traditionell: strikte Gebotsordnung, keine Einsen-Halbierung | 7.2 |
+| A7 | Liar's Dice Traditionell: strikte Gebotsordnung, keine Einsen-Halbierung | 7.2 |
 | A8 | Würfelanzahl bleibt 5, Leben über Giftflaschen | 7.3 |
 | A9 | Wer mit dem eigenen Revolver einen Gegner trifft, lädt neu (frische Kugel, Trommel von vorn). Sonst stiege der Abzugszähler im Chaos über 6 | 6.6 |
 **Entschieden** (13.12.2026, vor Meilenstein 1):
 
 | # | Entscheidung | Wo |
 |---|---|---|
-| D1 | Mehr Spieler online als erlaubt: Host setzt die Höchstzahl an den Tisch (Kartenbluff 4), der Rest schaut zu | 2.4 |
-| D2 | Zuguhr Standard 30 s mit Autopilot, im Setup umstellbar auf 20 s, 45 s oder aus; Offline-Spieler haben immer eine Frist | 8, 9.3 |
+| D1 | Mehr Spieler online als erlaubt: Host setzt die Höchstzahl an den Tisch (Liar's Deck 4), der Rest schaut zu | 2.4 |
+| D2 | Zuguhr Standard 30 s mit Autopilot, am Server umstellbar auf 20 s, 45 s oder aus (seit dem 24.12.2026 ohne Knopf); Offline-Spieler haben immer eine Frist | 8, 9.3 |
 | D3 | Abdrücken: 0,8 s am eigenen Handy gedrückt halten, automatisch nach 10 s | 9.1, 9.3 |
 | D4 | TV in echtem 3D (Three.js) als erhöhte 3/4-Schrägansicht mit HUD-Overlay; Handys 2D | 3.8–3.10, 9.2 |
 | D5 | Figuren: vorhandene `candidate()`-Figuren aus dem Quizstudio, additiv um `parts` erweitert | 3.9 |
@@ -1203,8 +1206,8 @@ Vor Beginn ist ein Regel-Nachtrag zu dieser Spec nötig.
 
 | # | Entscheidung | Wo |
 |---|---|---|
-| K1 | Kugelpoker: Ante 1 Kugel je Hand, Erhöhen um genau 1 Kugel, All-in = 6, keine Blinds | 7a.1 |
-| K2 | Meilenstein 4 wird geteilt: erst Kugelpoker (4a), dann Bluff-Automat (4b) | 10 |
+| K1 | Liar's Poker: Ante 1 Kugel je Hand, Erhöhen um genau 1 Kugel, All-in = 6, keine Blinds | 7a.1 |
+| K2 | Meilenstein 4 wird geteilt: erst Liar's Poker (4a), dann Bluff-Automat (4b) | 10 |
 | K3 | Aussteigen = sofort mit eigenem Einsatz abdrücken; am Showdown schießen alle außer der besten Hand mit dem Höchsteinsatz, Gleichstand der Besten ist sicher | 7a.1 |
 | K4 | Feiglingsausstieg einmal pro Partie im ersten eigenen Zug einer Hand; Tausch einmal pro Hand im eigenen Zug vor dem River, kostenlos | 7a.1 |
 

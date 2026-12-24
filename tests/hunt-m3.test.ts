@@ -227,8 +227,8 @@ test("Rutschende Fänger gleiten durch Mitspieler, niemand bleibt stecken", () =
 });
 
 test("Rotation: sechs Spieler, jeder ist genau einmal Läufer, der Zuschauer rückt ein", () => {
-  const s = setup(5, {}, 1);
-  assert.equal(s.tv().setup.rotation, true, "mit Zuschauer standardmäßig an");
+  assert.equal(setup(5, {}, 1).tv().setup.rotation, false, "auch mit Zuschauer standardmäßig aus");
+  const s = setup(5, { rotation: true }, 1);
   assert.equal(s.tv().setup.seconds, 120, "Rotation: 2:00");
   assert.deepEqual(s.tv().watchers, [6]);
   s.host({ type: "begin" });
@@ -262,7 +262,7 @@ test("Rotation: sechs Spieler, jeder ist genau einmal Läufer, der Zuschauer rü
 });
 
 test("Rotation: acht Spieler, drei Zuschauer, Wartezeit entscheidet, Punkte laufen über die Serie", () => {
-  const s = setup(5, {}, 3);
+  const s = setup(5, { rotation: true }, 3);
   assert.equal(s.tv().rounds, 8);
   s.host({ type: "begin" });
   const runners: number[] = [];
@@ -293,7 +293,7 @@ test("Rotation: acht Spieler, drei Zuschauer, Wartezeit entscheidet, Punkte lauf
 });
 
 test("Rotation: Offline-Spieler werden übersprungen, der Host kann die Serie beenden", () => {
-  const s = setup(5, {}, 2);
+  const s = setup(5, { rotation: true }, 2);
   s.host({ type: "begin" });
   s.host({ type: "abort" });
   s.run(resultTicks + 2);
@@ -339,7 +339,7 @@ test("Rotation: Spielerzahlen 2 bis 5 wechseln mit der Besetzung die Skalierung"
 
 // Alle Rollen sehen dieselbe Rundenzahl und dieselbe Vorschau.
 test("Rotation: Vorschau und Rundenzahl sind für alle Ansichten gleich, Zuschauer sehen sie ebenfalls", () => {
-  const s = setup(5, {}, 1);
+  const s = setup(5, { rotation: true }, 1);
   s.host({ type: "begin" });
   s.host({ type: "abort" });
   s.run(2);

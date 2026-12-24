@@ -1,21 +1,12 @@
 import type { DrawLang } from "../../shared/draw.ts";
 
-// Oberflächentexte für Deutsch und Englisch („Kritzel-Bluff“ / „Doodle Bluff“).
+// Oberflächentexte für Deutsch und Englisch.
 const count = (n: number, one: string, many: string) => n + " " + (n === 1 ? one : many);
 
 const de = {
-  title: "Kritzel-Bluff",
-  tagline: "Schlecht gezeichnet, gut gelogen.",
-  rules: [
-    "Zeichne deinen geheimen Titel am Handy. Radieren gibt es nicht.",
-    "Erfinde falsche Titel für die Bilder der anderen.",
-    "Finde den echten Titel und lass die anderen auf deinen hereinfallen.",
-  ],
+  title: "Drawful",
+  tagline: "Zeichnen, falsche Titel erfinden, das Original finden.",
   language: "Sprache",
-  rounds: "Bilder je Person",
-  roundsHint: "Zwei nur bei drei bis vier Personen",
-  seconds: "Zeichenzeit",
-  secondsOption: (n: number) => n + " s",
   packs: "Bildtitel",
   packsHint: "Mindestens ein Pack bleibt aktiv.",
   packCount: (n: number) => count(n, "Titel", "Titel"),
@@ -121,18 +112,9 @@ const de = {
 };
 
 const en: typeof de = {
-  title: "Doodle Bluff",
-  tagline: "Badly drawn, beautifully lied about.",
-  rules: [
-    "Draw your secret title on your phone. There is no eraser.",
-    "Make up fake titles for everyone else’s pictures.",
-    "Spot the real title and lure the others into yours.",
-  ],
+  title: "Drawful",
+  tagline: "Draw, make up fake titles, spot the original.",
   language: "Language",
-  rounds: "Pictures each",
-  roundsHint: "Two only with three or four players",
-  seconds: "Drawing time",
-  secondsOption: (n: number) => n + " s",
   packs: "Picture titles",
   packsHint: "Keep at least one pack active.",
   packCount: (n: number) => count(n, "title", "titles"),

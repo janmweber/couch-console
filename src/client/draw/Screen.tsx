@@ -2,12 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import {
   artistPoints,
   foundPoints,
-  maxDouble,
   minPlayers,
   palettes,
   replayMs,
   rushMs,
-  times,
   trapPoints,
   type DrawOption,
   type DrawSetup,
@@ -254,42 +252,6 @@ function Studio({ game }: { game: DrawView }) {
   );
 }
 
-function Group<T extends string | number>({
-  title,
-  hint,
-  value,
-  options,
-  disabled,
-  locked,
-  onPick,
-}: {
-  title: string;
-  hint?: string;
-  value: T;
-  options: readonly (readonly [T, string])[];
-  disabled: boolean;
-  locked?: T; // diese Wahl ist gerade gesperrt
-  onPick: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={title} className="draw-group">
-      <h2>{title}</h2>
-      {options.map(([option, label]) => (
-        <button
-          key={String(option)}
-          className="draw-chip"
-          aria-pressed={value === option}
-          disabled={disabled || option === locked}
-          onClick={() => onPick(option)}
-        >
-          {label}
-        </button>
-      ))}
-      {hint && <small>{hint}</small>}
-    </div>
-  );
-}
-
 function Setup({
   game,
   online,
@@ -307,8 +269,6 @@ function Setup({
   const change = (patch: Partial<DrawSetup>) =>
     send({ type: "setup", setup: { lang, rounds, seconds, packs, ...patch } });
   const off = !online;
-  // In großen Runden spielt der Server mit einem Bild; die Wahl selbst bleibt erhalten.
-  const crowd = game.seats.filter((p) => p.online).length > maxDouble;
   return (
     <div className="draw-setup">
       <div className="draw-head">
@@ -334,31 +294,7 @@ function Setup({
         </div>
       </div>
       <p className="draw-tagline">{t.tagline}</p>
-      <ol className="draw-rules">
-        {t.rules.map((rule) => (
-          <li key={rule}>{rule}</li>
-        ))}
-      </ol>
       <div className="draw-choices">
-        <Group
-          title={t.rounds}
-          hint={t.roundsHint}
-          value={crowd ? 1 : rounds}
-          options={[
-            [1, "1"],
-            [2, "2"],
-          ]}
-          disabled={off}
-          locked={crowd ? 2 : undefined}
-          onPick={(rounds) => change({ rounds })}
-        />
-        <Group
-          title={t.seconds}
-          value={seconds}
-          options={times.map((v) => [v, t.secondsOption(v)] as const)}
-          disabled={off}
-          onPick={(seconds) => change({ seconds })}
-        />
         <div role="group" aria-label={t.packs} className="draw-group wide">
           <h2>{t.packs}</h2>
           {setup.available.map((pack) => {

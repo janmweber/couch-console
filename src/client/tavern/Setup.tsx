@@ -1,8 +1,6 @@
 import type { CSSProperties } from "react";
 import { modes, title } from "../../shared/tavern/text.ts";
 import {
-  clockSettings,
-  fullDeckOn,
   isPlayable,
   liesOn,
   tableLimit,
@@ -13,8 +11,11 @@ import {
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
 import { BotTag } from "../BotTag.tsx";
+import { useAutoSeats } from "../useAutoSeats.ts";
 
-// TV-Vorphase: Modus, Variante, Tisch und Uhr wählen.
+const openModes = modes.filter((m) => m.variants.some((v) => isPlayable(m.mode, v.id)));
+
+// TV-Vorphase: Modus und Variante wählen, bei mehr Gästen als Plätzen auch den Tisch.
 export function SetupScreen({
   game,
   online,
@@ -27,7 +28,7 @@ export function SetupScreen({
   begin: () => void;
 }) {
   const setup = game.setup!;
-  // Jede Änderung, die den Tisch verkleinert (Modus, Variante, Deck), setzt Überzählige an den Tresen.
+  // Jede Änderung, die den Tisch verkleinert (Modus, Variante), setzt Überzählige an den Tresen.
   const change = (patch: Partial<TavernSetup>) => {
     const { candidates: _, ...current } = setup;
     const next = { ...current, ...patch };
@@ -37,9 +38,8 @@ export function SetupScreen({
   };
   const chosen = setup.candidates.filter((c) => setup.seats.includes(c.seat));
   const limit = tableLimit(setup);
-  const full = fullDeckOn(setup);
   const lies = liesOn(setup);
-  const big = full || (lies && setup.cards === "full");
+  const crowded = useAutoSeats(setup.candidates, setup.seats, limit, online, (seats) => change({ seats }));
   const ready = chosen.length >= limit.min && chosen.every((c) => c.online);
   return (
     <div className="setup">
@@ -53,136 +53,78 @@ export function SetupScreen({
               ? "Eine Spelunke. Ein Tisch. Kein Revolver. Wer lügt, nimmt den Stapel."
               : "Eine Spelunke. Ein Tisch. Ein Revolver pro Gast. Wer lügt, zahlt."}
       </p>
-      <div className={"setup-cols" + (setup.mode === "deck" ? " with-deck" : "")}>
+      <div className={"setup-cols" + (crowded ? "" : " pair")}>
         <section>
           <h2>Spiel</h2>
-          {modes.map((m) => {
-            const open = m.variants.some((v) => isPlayable(m.mode, v.id));
-            return (
-              <button
-                key={m.mode}
-                className="tile"
-                aria-pressed={setup.mode === m.mode}
-                disabled={!online || !open}
-                onClick={() => change({ mode: m.mode, variant: m.variants[0].id as TavernSetup["variant"] })}
-              >
-                <b>{m.name}</b>
-                <small>{open ? m.info : "Bald"}</small>
-              </button>
-            );
-          })}
+          {openModes.map((m) => (
+            <button
+              key={m.mode}
+              className="tile"
+              aria-pressed={setup.mode === m.mode}
+              disabled={!online}
+              onClick={() => change({ mode: m.mode, variant: m.variants[0].id as TavernSetup["variant"] })}
+            >
+              <b>{m.name}</b>
+              <small>{m.info}</small>
+            </button>
+          ))}
         </section>
         <section>
           <h2>Variante</h2>
-          {modes
+          {openModes
             .find((m) => m.mode === setup.mode)
-            ?.variants.map((v) => {
-              const open = isPlayable(setup.mode, v.id);
-              return (
-                <button
-                  key={v.id}
-                  className="tile"
-                  aria-pressed={setup.variant === v.id}
-                  disabled={!online || !open}
-                  onClick={() => change({ variant: v.id as TavernSetup["variant"], ...(lies !== (v.id === "lies") && { cards: "classic", jokers: false }) })}
-                >
-                  <b>{v.name}</b>
-                  <small>{open ? v.info : "Bald"}</small>
-                </button>
-              );
-            })}
-          {setup.mode === "deck" && (
-            <>
-              <h2>Deck</h2>
-              <div className="deck-choice">
-                <button
-                  className="tile"
-                  aria-pressed={!big}
-                  disabled={!online}
-                  onClick={() => change({ cards: "classic", jokers: false })}
-                >
-                  <b>{lies ? "Skatblatt (32)" : "Klassisch (Standard)"}</b>
-                </button>
-                <button
-                  className="tile"
-                  aria-pressed={big}
-                  disabled={!online || (setup.variant !== "basic" && !lies)}
-                  onClick={() => change({ cards: "full" })}
-                >
-                  <b>Echtes Deck (52)</b>
-                  {setup.variant !== "basic" && !lies && <small>nicht bei Teufel und Chaos</small>}
-                </button>
-              </div>
-              {full && (
-                <div className="deck-jokers">
+            ?.variants.map((v) => (
+              <button
+                key={v.id}
+                className="tile"
+                aria-pressed={setup.variant === v.id}
+                disabled={!online}
+                onClick={() => change({ variant: v.id as TavernSetup["variant"] })}
+              >
+                <b>{v.name}</b>
+                <small>{v.info}</small>
+              </button>
+            ))}
+        </section>
+        {crowded && (
+          <section>
+            <h2>
+              Am Tisch {chosen.length}/{limit.max}
+            </h2>
+            <div className={"guests" + (setup.candidates.length > 6 ? " many" : "")}>
+              {setup.candidates.map((c) => {
+                const seated = setup.seats.includes(c.seat);
+                const index = setup.seats.indexOf(c.seat);
+                return (
                   <button
-                    className="chip-btn"
-                    aria-pressed={!!setup.jokers}
-                    disabled={!online}
-                    onClick={() => change({ jokers: !setup.jokers })}
+                    key={c.seat}
+                    className={"guest" + (c.online ? "" : " off")}
+                    aria-pressed={seated}
+                    disabled={!online || (!seated && setup.seats.length >= limit.max)}
+                    style={{ "--hue": seated ? colors[index] : "#6b5a48" } as CSSProperties}
+                    onClick={() =>
+                      change({ seats: seated ? setup.seats.filter((s) => s !== c.seat) : [...setup.seats, c.seat] })
+                    }
                   >
-                    +2 Joker: {setup.jokers ? "an" : "aus"}
+                    <Avatar id={c.character} />
+                    <span>
+                      {c.name}
+                      <BotTag seat={c.seat} />
+                    </span>
+                    <small>{seated ? (c.online ? "sitzt" : "offline") : "schaut zu"}</small>
                   </button>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-        <section>
-          <h2>
-            Am Tisch {chosen.length}/{limit.max}
-          </h2>
-          <div className={"guests" + (setup.candidates.length > 6 ? " many" : "")}>
-            {setup.candidates.map((c) => {
-              const seated = setup.seats.includes(c.seat);
-              const index = setup.seats.indexOf(c.seat);
-              return (
-                <button
-                  key={c.seat}
-                  className={"guest" + (c.online ? "" : " off")}
-                  aria-pressed={seated}
-                  disabled={!online || (!seated && setup.seats.length >= limit.max)}
-                  style={{ "--hue": seated ? colors[index] : "#6b5a48" } as CSSProperties}
-                  onClick={() =>
-                    change({ seats: seated ? setup.seats.filter((s) => s !== c.seat) : [...setup.seats, c.seat] })
-                  }
-                >
-                  <Avatar id={c.character} />
-                  <span>
-                    {c.name}
-                    <BotTag seat={c.seat} />
-                  </span>
-                  <small>{seated ? (c.online ? "sitzt" : "offline") : "schaut zu"}</small>
-                </button>
-              );
-            })}
-          </div>
-          <p className="setup-note">
-            {full
-              ? "Echtes Deck: alle " + (setup.jokers ? 54 : 52) + " Karten werden verteilt, fester Tischwert, nur 4 echte Treffer" + (setup.jokers ? " + 2 Joker" : "") + ". "
-              : lies
-                ? "Alle Karten werden verteilt. Der Erste sagt einen Wert an, alle legen verdeckt nach oder rufen „Lügner“. Vier Gleiche kommen weg. "
-              : setup.mode === "poker"
-                ? "Ante 1 Kugel, erhöhen um 1, höchstens 6. Aussteigen = abdrücken mit dem eigenen Einsatz. "
-                : "Antippen setzt an den Tisch oder an den Tresen. "}
-            Höchstens {limit.max === 6 ? "sechs" : "vier"} am Tisch.
-          </p>
-        </section>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </div>
       <div className="setup-actions">
         <button className="back-btn" disabled={!online} onClick={() => send({ type: "back" })}>
           Zurück
         </button>
-        <div className="clock-row" role="group" aria-label="Zeit pro Zug">
-          <span className="clock-label">Zeit pro Zug</span>
-          {clockSettings.map((c) => (
-            <button key={c} className="chip-btn" aria-pressed={setup.clock === c} disabled={!online} onClick={() => change({ clock: c })}>
-              {c ? c + " s" : "Aus"}
-            </button>
-          ))}
-        </div>
         <button className="go" disabled={!online || !ready} onClick={begin}>
-          Runde geben
+          {ready ? "Runde geben" : "Warte auf Verbindung …"}
         </button>
       </div>
     </div>

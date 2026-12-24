@@ -2,7 +2,7 @@
 import type { ScaleId, ScaleObject } from "./scaleCatalog.ts";
 
 export const minPlayers = 1;
-export const roundOptions = [5, 8, 12] as const;
+export const roundOptions = [1, 5, 8] as const;
 export type ScaleRounds = (typeof roundOptions)[number];
 
 export const introMs = 2_500;
@@ -62,10 +62,10 @@ export function fit(stage: Size, gap: number, ref: Size, target: Size, f: number
 export type ScalePhase = "setup" | "intro" | "guess" | "reveal" | "finished";
 export type ScaleKind = "classic" | "chain" | "zoom";
 
-// Rundentyp hängt nur an der Rundennummer: feste Kettenrunden, zum Schluss der Zoom-Schock.
-const chainRounds: Record<ScaleRounds, readonly number[]> = { 5: [3], 8: [4, 7], 12: [4, 7, 10] };
+// Rundentyp hängt nur an der Rundennummer: feste Kettenrunden, zum Schluss der Zoom-Schock. Eine einzelne Runde ist klassisch.
+const chainRounds: Record<ScaleRounds, readonly number[]> = { 1: [], 5: [3], 8: [4, 7] };
 export const kindOf = (round: number, rounds: ScaleRounds): ScaleKind =>
-  round === rounds ? "zoom" : chainRounds[rounds].includes(round) ? "chain" : "classic";
+  rounds === 1 ? "classic" : round === rounds ? "zoom" : chainRounds[rounds].includes(round) ? "chain" : "classic";
 export type ScalePair = { ref: ScaleId; target: ScaleId };
 
 export type ScaleTip = {

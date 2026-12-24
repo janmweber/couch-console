@@ -624,6 +624,9 @@ export function attachLobby(
           (seat) => present(room.members[seat]),
           previousIce?.carry(),
         );
+        // „Nochmal“ nach einer einzelnen Runde geht ohne Umweg über die Einstellungen weiter.
+        if (previousIce?.carry().rounds === 1)
+          room.ice.command(0, room.ice.id, 0, { type: "begin" });
         update(room);
         return;
       }
@@ -737,7 +740,7 @@ export function attachLobby(
             map: previousMansion?.map,
             seconds: settings?.seconds,
             manual: settings?.manual,
-            rotation: settings?.rotation ?? true,
+            rotation: settings?.rotation,
           },
           players.slice(mansionMax).map((p) => p.seat),
           () =>
@@ -763,11 +766,11 @@ export function attachLobby(
           (seat) => present(room.members[seat]),
           {
             thief: next.seat,
-            // Einstellungen der letzten Serie bleiben bei der Revanche erhalten; Rotation ist Standard.
+            // Einstellungen der letzten Partie bleiben bei der Revanche erhalten; Standard ist eine Runde.
             map: previousHeist?.map,
             seconds: settings?.seconds,
             target: settings?.target,
-            rotation: settings?.rotation ?? true,
+            rotation: settings?.rotation,
           },
           players.slice(maxPlayers).map((p) => p.seat),
           () =>

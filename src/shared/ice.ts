@@ -3,7 +3,7 @@
 export const tps = 20,
   minPlayers = 2;
 
-export const roundOptions = [3, 5, 7] as const;
+export const roundOptions = [1, 3, 5] as const;
 export type IceRounds = (typeof roundOptions)[number];
 export const modKinds = ["bumper", "glatt", "wind", "kristall"] as const;
 export type IceMod = (typeof modKinds)[number];
@@ -174,7 +174,7 @@ type IceBase = {
   mod?: IceMod; // von roundIntro bis roundEnd
   seats: IceSeat[];
   gains?: { seat: number; points: number; survived: boolean }[]; // roundEnd
-  falls?: { seat: number; by?: number }[]; // roundEnd, in Sturzreihenfolge
+  falls?: { seat: number; by?: number }[]; // roundEnd, bei nur einer Runde auch finished; in Sturzreihenfolge
   champions?: number[]; // finished
   awards?: IceAward[]; // finished
   setup?: IceSetup & { problem?: string };

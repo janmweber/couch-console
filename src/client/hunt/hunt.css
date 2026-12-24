@@ -651,10 +651,13 @@
 }
 .hu-setup {
   display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 28px;
-  align-items: start;
+  gap: 8px;
   text-align: left;
+}
+.hu-arenas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
 }
 .hunt .hu-arenas button {
   display: grid;
@@ -667,8 +670,7 @@
   font-size: 15px;
   font-weight: 600;
 }
-.hu-cast,
-.hu-options {
+.hu-cast {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -699,18 +701,8 @@
   color: #fff;
   font-size: 26px;
 }
-.hu-note {
-  flex: 1;
-  min-width: 240px;
-  align-self: center;
-  font-size: 15px;
-  color: #cbbcd2;
-}
-.hu-card > .hu-facts {
-  margin: 14px auto 10px;
-  font-weight: 700;
-}
 .hu-actions {
+  margin-top: 20px;
   display: flex;
   justify-content: center;
   align-items: center;

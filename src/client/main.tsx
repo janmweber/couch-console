@@ -237,7 +237,7 @@ function Host({
         )}
         <dialog className="topics" ref={picker} aria-labelledby="topics-title">
           <h2 id="topics-title">Quizduell</h2>
-          <p>Wähle eine oder mehrere Kategorien.</p>
+          <p>5 Fragen · je 15 Sekunden</p>
           <button aria-pressed={!topics.length} onClick={() => setTopics([])}>
             Alles gemischt
           </button>
@@ -258,7 +258,6 @@ function Host({
               </button>
             ))}
           </div>
-          <p>5 Fragen · je 15 Sekunden</p>
           <button
             disabled={!available || onlineCount < 2}
             onClick={() => {
@@ -277,11 +276,8 @@ function Host({
           ref={bombPicker}
           aria-labelledby="bomb-title"
         >
-          <h2 id="bomb-title">Bombenentschärfung</h2>
-          <p>
-            Die Regeln stehen am Fernseher, Module und Plaketten auf den
-            Handys. Nur wer redet, entschärft.
-          </p>
+          <h2 id="bomb-title">Keep Talking and Nobody Explodes</h2>
+          <p>Regeln am Fernseher, Module auf den Handys. Redet miteinander!</p>
           <div>
             <button aria-pressed={!hard} onClick={() => setHard(false)}>
               Mit Namen
@@ -292,12 +288,8 @@ function Host({
           </div>
           <p>
             {hard
-              ? "Ab Zünder 2 heißt es „vom Herz“ statt „von Ben“. Wer hat das Herz?"
-              : "Jede Regel nennt, wessen Plakette ihr braucht."}
-          </p>
-          <p>
-            3 Zünder · {hard ? "45, 35 und 25" : "45, 35 und 30"} Sekunden · 3
-            Fehler erlaubt
+              ? "Schwerer: Ab Zünder 2 nennen die Regeln Symbole statt Namen."
+              : "3 Zünder, 3 Fehler erlaubt."}
           </p>
           <button
             disabled={!available || onlineCount < 2}
@@ -383,7 +375,7 @@ function Host({
                   {group.games.map((game) => {
                     const playable = canStartGame(game, onlineCount);
                     const fit = playerFit(game, onlineCount);
-                    // Sprungwerk verlangt genau eine Person, dort sind Bots im Weg.
+                    // Super Mario Bros. verlangt genau eine Person, dort sind Bots im Weg.
                     const crowded = !playable && botCount > 0 && canStartGame(game, onlineCount - botCount);
                     return (
                       <button
@@ -423,8 +415,8 @@ function Host({
         )}
         {onlineCount < 2 && (
           <p className="game-hint">
-            Sprungwerk braucht genau eine Person, Augenmaß und Sofa-Casino
-            gehen ab einer, „Kein Anstand“ und Kritzel-Bluff ab drei, alle
+            Super Mario Bros. braucht genau eine Person, Augenmaß und Casino
+            gehen ab einer, Cards Against Humanity und Drawful ab drei, alle
             anderen Spiele ab zwei.
           </p>
         )}

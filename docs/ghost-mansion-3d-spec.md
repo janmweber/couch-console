@@ -1,10 +1,10 @@
-# Spukvilla – technische Spec (3D, asymmetrisch 1 gegen alle)
+# Luigi's Ghost Mansion – technische Spec (3D, asymmetrisch 1 gegen alle)
 
 Stand: 18.12.2026 · Status: freigegeben für Meilenstein 1 (Design-Entscheidungen in Kapitel 5).
 
-„Spukvilla“ ist ein eigenständiges Partyspiel im Genre der asymmetrischen Licht-gegen-Geist-Jagd: Ein unsichtbarer
-Geist gegen ein Team mit Taschenlampen. Grundrisse, Figuren, Optik, Klänge, Namen und Zahlenwerte sind
-eigene Entwürfe für `couch-console`.
+„Luigi's Ghost Mansion“ ist ein eigenständiges Partyspiel im Genre der asymmetrischen Licht-gegen-Geist-Jagd: Ein unsichtbarer
+Geist gegen ein Team mit Taschenlampen. Grundrisse, Figuren, Optik, Klänge und Zahlenwerte sind
+eigene Entwürfe für `couch-console`. Den heutigen Anzeigenamen trägt das Spiel seit dem 24.12.2026 (vorher „Spukvilla“).
 
 Grundlage sind `AGENTS.md`, `CLAUDE.md` und die vorhandenen Spiele, vor allem der Museums-Einbruch
 (`docs/museum-heist-3d-spec.md`, `src/server/heist*.ts`) und die Kneipe (`src/client/tavern/`).
@@ -26,7 +26,7 @@ Grundlage sind `AGENTS.md`, `CLAUDE.md` und die vorhandenen Spiele, vor allem de
 | Browserdurchlauf mit WebGL-Freigabe | `scripts/heist-browser.mjs` (`window.__couch3d`) |
 
 Interner Spielname: `kind: "ghost-mansion"`. Dateien, Raumfeld, View-Feld und Events heißen kurz **`mansion`**.
-Anzeigename: **„Spukvilla“**.
+Anzeigename: **„Luigi's Ghost Mansion“**.
 
 ---
 
@@ -36,7 +36,7 @@ Anzeigename: **„Spukvilla“**.
 
 - 2–6 Teilnehmer. Genau einer ist der **Geist**, alle anderen (1–5) sind **Geisterjäger**.
 - Eine Runde („Spuknacht“) dauert **3:30 min** als Einzelrunde bzw. **2:30 min**, sobald Rotation aktiv ist
-  (Setup: 2:00 / 2:30 / 3:30, manuell überschreibbar, siehe 1.2).
+  (am Server auch 2:00 / 2:30 / 3:30 fest wählbar, siehe 1.2). Standard ist die Einzelrunde.
 - **Jäger gewinnen**, wenn die **Geisterkraft** (HP) auf 0 sinkt („Geist gebannt“).
 - **Geist gewinnt**, wenn alle aktiven Jäger gleichzeitig ohnmächtig sind („Alle erschreckt“) oder die Zeit abläuft
   („Nacht überstanden“).
@@ -48,7 +48,7 @@ Anzeigename: **„Spukvilla“**.
 
 | Phase | Dauer | Inhalt |
 | --- | --- | --- |
-| `setup` | offen | Host wählt am TV: Geist (Tipp auf Spieler oder „Zufall“), Grundriss, Dauer, Rotation an/aus, Zuschauer bei > 6. Button „Spuk beginnen“. |
+| `setup` | offen | Host wählt am TV: Geist (Tipp auf Spieler oder „Zufall“), Grundriss, Zuschauer bei > 6. Button „Spuk beginnen“. Dauer und Rotation haben seit dem 24.12.2026 keinen Knopf mehr, die Befehle nimmt der Server weiterhin an. |
 | `brief` | 8 s | TV zeigt Grundriss, Startplätze der Jäger, Rollen-Leiste, kurze Regel-Erinnerung. Der Geist wählt **geheim** eine von 4 Startecken (`G`), ohne Wahl zufällig. |
 | `hunt` | Timer | Eigentliches Spiel, Server-Takt **50 ms** (20 Hz). |
 | `result` | 7 s | Auflösung: Geist voll sichtbar an seiner letzten Position, Weg der Runde als Leuchtspur (`reveal`, erst **jetzt** öffentlich). Punkte. |
@@ -60,7 +60,7 @@ Spieler der Serie einmal Geist war. Ohne Rotation endet die Serie nach einer Run
 **Rundendauer:** Solange der Host die Dauer nicht selbst gewählt hat (`setup.manual === false`), folgt sie der Rotation:
 Rotation an → **2:30**, Rotation aus → **3:30**. Wählt der Host eine Dauer (2:00 / 2:30 / 3:30), gilt sie fest
 (`manual: true`) und bleibt auch beim Umschalten der Rotation und bei der Revanche erhalten. Rotation ist wie beim
-Heist standardmäßig an, also startet eine neue Serie mit 2:30. Alles bleibt **eine** Spielinstanz
+Heist seit dem 24.12.2026 standardmäßig **aus**, eine neue Partie ist also eine Nacht von 3:30. Alles bleibt **eine** Spielinstanz
 mit `round`; Revanche = `start(id, "ghost-mansion")` → neue Instanz, Punkte 0.
 
 ### 1.3 Raster, Maßstab, Bewegung
@@ -538,7 +538,7 @@ Die Karte wird nie gesendet (nur der Schlüssel `map`).
 - `socket.on("mansion", …)` und `socket.on("mansionStick", …)` mit `active?.connection === socket`-Guard.
 - `Mansion` erhält `online(seat)` und `directory()` wie `Heist`.
 - `src/client/main.tsx`: Routing auf `MansionGame` (Key `view.mansion.id`), Spielliste:
-  `["ghost-mansion", "Spukvilla", "3D · 1 gegen alle · 2–6 Personen"]`.
+  `["ghost-mansion", "Luigi's Ghost Mansion", "3D · 1 gegen alle · 2–6 Personen"]`.
 
 ### 2.9 Disconnects und Pausen
 
@@ -557,7 +557,7 @@ erst am Ende geprüft. Ist das Ziel dann noch offline, schlägt es fehl, kostet 
 
 ## 3. Darstellung
 
-### 3.1 3D-Spukvilla-Diorama (TV, Three.js)
+### 3.1 3D-Villa-Diorama (TV, Three.js)
 
 Dateien unter `src/client/mansion/`: `TV.tsx` (lazy via `useScene`, Lifecycle), `Villa.ts` (Böden, Wände, Möbel, Fenster),
 `LightMap.ts` (Lichtkarte, 3.2), `Beams.ts` (Volumenkegel), `Figures.ts` (Jäger, Geist), `Fx.ts` (Blitz, Spuren, Funken,
@@ -640,7 +640,7 @@ höchstens 2 Helligkeitsspitzen pro Sekunde. `prefers-reduced-motion`: eine einz
 - Ton-Schalter oben rechts, Hinweis „Zum Aktivieren des Tons tippen“ bis zum ersten Klick.
 - Setup, Brief, Result, Finished als Vollbild-Karten im Stil der übrigen Spiele (Kartenvorschau per `Plan.tsx`).
 
-**WebGL-Lifecycle:** `useScene(canvas, () => import("./mansion/scene.ts").then(...), "Spukvilla")`; `startLoop` (30 fps,
+**WebGL-Lifecycle:** `useScene(canvas, () => import("./mansion/scene.ts").then(...), "Luigi's Ghost Mansion")`; `startLoop` (30 fps,
 adaptive Auflösung, Reduced-Motion-Key); bei Ladefehler oder `webglcontextlost` → **2D-Fallback** `Plan.tsx` in TV-Größe mit
 Kegeln, Figuren, sichtbarem Geist und Blitz als weißer Überblendung. Neuaufbau mit Key `id:round:map`. Beim Unmount:
 `cancelAnimationFrame`, Listener entfernen, `release(renderer, scene, [kit, scenery, lightTarget, lightScene, beams], track("mansion"))`
@@ -794,7 +794,7 @@ der `kind`, die Events und das Spielfeld in Protokoll, Lobby und `main.tsx` (wie
    Ab 3 Spielern gilt Ohnmacht + Wiederbeleben.
 2. **Erschrecken mit 0,5 s Ausholen und Gegenwehr:** Licht bricht den Schreck ab, Weglaufen auf > 1,8 m lässt ihn ins Leere
    gehen (1.7). Das Fenster ist groß genug, um WLAN-Latenz auszugleichen.
-3. **Rundendauer:** 3:30 für Einzelrunden, automatisch 2:30 mit Rotation; im Setup manuell 2:00 / 2:30 / 3:30 (1.2).
+3. **Rundendauer:** 3:30 für Einzelrunden, automatisch 2:30 mit Rotation; am Server manuell 2:00 / 2:30 / 3:30, ohne Knopf im Setup (1.2).
 4. **Host- und Geist-Pause schon in M1** (Abbruch-Automatik und vollständige Disconnect-Behandlung in M4).
 5. **Geheime Startecke:** Der Geist wählt in der 8-s-Vorphase eine von 4 Ecken, ohne Wahl zufällig.
 6. **Querformat zuerst** für beide Controller. Im Hochformat erscheinen gestapeltes Layout und der Hinweis „quer halten“.

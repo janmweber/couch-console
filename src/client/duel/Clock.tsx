@@ -37,7 +37,7 @@ export function Clock({ game }: { game: DuelState }) {
   const ms =
     phase === "go"
       ? running
-      : phase === "result" && !game.winner
+      : (phase === "result" || phase === "finished") && !game.winner
         ? game.scores.every((p) => p.early)
           ? null
           : 5000

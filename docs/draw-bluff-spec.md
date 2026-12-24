@@ -1,10 +1,10 @@
-# Spec: „Kritzel-Bluff“ – Zeichnen, lügen, entlarven
+# Spec: „Drawful“ – Zeichnen, lügen, entlarven
 
-Stand: 24.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt, Lacher danach entfernt (Abschnitt 6) · Titel „Kritzel-Bluff“ / „Doodle Bluff“ · intern `kind: "draw"`, Raumfeld `room.draw`
+Stand: 24.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt, Lacher danach entfernt (Abschnitt 6) · Titel „Drawful“ (Deutsch und Englisch) · intern `kind: "draw"`, Raumfeld `room.draw`
 
 Alle zeichnen gleichzeitig einen geheimen, absurden Bildtitel auf dem Handy. Danach hängt der TV Bild für Bild in die
 Galerie, die anderen erfinden falsche Titel und müssen den echten finden. 3–8 Personen, reines 2D, kein WebGL.
-Name, Gestaltung und alle Texte sind eigenständig; die Vorbilder erscheinen nicht im UI, und es werden keine Titel übernommen.
+Gestaltung und alle Texte sind eigenständig, es werden keine Bildtitel übernommen. Seit dem 24.12.2026 trägt das Spiel im UI den Namen des Vorbilds (vorher „Kritzel-Bluff“ / „Doodle Bluff“).
 Eigene Festlegungen, die der Auftrag offen lässt, sind mit **[Annahme]** markiert.
 
 ## 1. Regelwerk, Punkte, Phasen und Edge Cases
@@ -18,6 +18,7 @@ Eigene Festlegungen, die der Auftrag offen lässt, sind mit **[Annahme]** markie
 | Zeichenzeit | 45 / 60 / 75 s | 60 s |
 | Prompt-Packs (Mehrfachauswahl) | `skurril`, `bissig`, ggf. eigenes Pack | `skurril` |
 
+- **Seit dem 24.12.2026** zeigt der TV nur noch Sprache und Packs. Bilder je Spieler und Zeichenzeit gelten mit ihrem Standard, der Server nimmt sie über `setup` weiterhin an.
 - **Zwei Bilder** gibt es nur bei 3–4 verbundenen Spielern, damit große Runden nicht zu lang werden. Ab fünf ist die Option gesperrt; maßgeblich ist die
   Zahl bei „Los geht’s“, der Server spielt dann mit einem Bild.
 - Ein Sprachwechsel setzt die Packs auf den Standard der Sprache (`skurril` bzw. `en-quirky`), wie in `cah`. Das letzte aktive
@@ -355,7 +356,7 @@ Das helle Papier ist die hellste Fläche. Gold steht nur für Original und Siege
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- **Setup:** Galerie-Eingang mit den vier Optionen aus 1.1, ohne Scrollen bei 720 px Höhe.
+- **Setup:** Galerie-Eingang mit Sprache und Packs (1.1), ohne Scrollen bei 720 px Höhe.
 - **`draw`:** eine leere Staffelei je Spieler mit Avatar; „fertig“ dreht das Bild mit der Rückseite nach vorn. Große Uhr.
 - **`bluff`:** Bild groß in der Mitte, Museumsschild darunter mit „Ohne Titel“. Der Zeitraffer leitet seinen Fortschritt aus der Uhr ab
   (`total − left`, 2000 ms), verteilt nach Strichlänge. Nach einem Neuladen läuft er deshalb nicht noch einmal ab.
@@ -510,7 +511,7 @@ Musik: Track `draw`, langsamer Galerie-Jazz mit etwa 84 BPM. `draw` und `vote` `
 
 ## 6. Entscheidungen (23.12.2026)
 
-1. **Titel:** „Kritzel-Bluff“ / „Doodle Bluff“.
+1. **Titel:** zunächst „Kritzel-Bluff“ / „Doodle Bluff“, seit dem 24.12.2026 „Drawful“ in beiden Sprachen.
 2. **Lacher:** zunächst +100 Punkte je Lacher plus Award am Ende; am 24.12.2026 auf Wunsch ganz entfernt. Die Umsetzungsstände in Abschnitt 5 nennen sie noch.
 3. **Haus-Lügen:** immer auf mindestens vier Titel auffüllen.
 4. **Tempo:** Standard ein Bild je Spieler, zwei nur bei 3–4 Spielern.

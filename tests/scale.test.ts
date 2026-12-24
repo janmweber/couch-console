@@ -56,7 +56,7 @@ function table(t: TestContext, count: number, seed = 1) {
   // Reglerstellung, mit der der Tipp um den Faktor `off` neben der Wahrheit liegt.
   const aim = (seat: number, off = 1) => positionOf(truth() * off, view(seat).me!.window!);
   const lock = (seat: number, off = 1) => act(seat, { type: "lock", s: aim(seat, off) });
-  const start = (rounds: 5 | 8 | 12 = 5) => {
+  const start = (rounds: 1 | 5 | 8 = 5) => {
     act(0, { type: "setup", rounds });
     act(0, { type: "begin" });
     pass(introMs);
@@ -153,8 +153,8 @@ test("Katalog: 100 Objekte, Client und Server deckungsgleich, keine Maße im Bro
   for (const file of sources) assert.doesNotMatch(readFileSync(file, "utf8"), /(from\s+|import\()["'][^"']*server\//, file.pathname);
 });
 
-test("Planer: 5, 8 und 12 Runden mit Klassik, Kette und Zoom-Schock ohne Wiederholung", () => {
-  const chains = { 5: [3], 8: [4, 7], 12: [4, 7, 10] };
+test("Planer: 1, 5 und 8 Runden mit Klassik, Kette und Zoom-Schock ohne Wiederholung", () => {
+  const chains = { 1: [] as number[], 5: [3], 8: [4, 7] };
   for (const rounds of roundOptions) {
     let recent = new Set<ScaleId>();
     for (const seed of [1, 2, 3]) {
@@ -163,7 +163,7 @@ test("Planer: 5, 8 und 12 Runden mit Klassik, Kette und Zoom-Schock ohne Wiederh
       const used: ScaleId[] = [];
       plan.forEach((pair, i) => {
         const kind = kindOf(i + 1, rounds);
-        assert.equal(kind, i + 1 === rounds ? "zoom" : chains[rounds].includes(i + 1) ? "chain" : "classic");
+        assert.equal(kind, rounds > 1 && i + 1 === rounds ? "zoom" : chains[rounds].includes(i + 1) ? "chain" : "classic");
         if (kind === "chain") assert.equal(pair.ref, plan[i - 1].target);
         else used.push(pair.ref);
         used.push(pair.target);
@@ -174,7 +174,7 @@ test("Planer: 5, 8 und 12 Runden mit Klassik, Kette und Zoom-Schock ohne Wiederh
       assert.equal(new Set(used).size, used.length, "kein Objekt doppelt");
       assert(!used.some((id) => recent.has(id)), "nichts aus der letzten Partie");
       const larger = plan.filter((p) => ratioOf(p) > 1).length;
-      assert(Math.min(larger, rounds - larger) >= Math.ceil(rounds / 3));
+      if (rounds > 1) assert(Math.min(larger, rounds - larger) >= Math.ceil(rounds / 3));
       recent = new Set(used);
     }
   }
@@ -250,11 +250,25 @@ test("Zero-Leak: keine Maße, Lösung oder fremden Tipps vor der Auflösung, Han
   for (const seat of [0, 1, 4]) assert.equal(g.view(seat).reveal, undefined);
 });
 
+test("Eine Runde ist Standard: klassisch, einfache Punkte, danach direkt der Endstand", (t) => {
+  const g = table(t, 2);
+  assert.equal(g.view().rounds, 1);
+  g.act(0, { type: "begin" });
+  g.pass(introMs);
+  assert.equal(g.view().kind, "classic");
+  g.lock(1);
+  g.lock(2, 1.5);
+  g.next();
+  assert.equal(g.view().phase, "finished");
+  assert.deepEqual(g.view().winners, [1]);
+  assert.equal(g.view().seats[0].points, 1100);
+});
+
 test("Ablauf: Einloggen ist endgültig, der Zoom-Schock zählt doppelt, der knappste Tipp bekommt 100", (t) => {
   const g = table(t, 2);
-  g.act(1, { type: "setup", rounds: 12 }); // nur der Gastgeber
+  g.act(1, { type: "setup", rounds: 8 }); // nur der Gastgeber
   g.act(0, { type: "setup", rounds: 7 as 5 });
-  assert.equal(g.view().rounds, 8);
+  assert.equal(g.view().rounds, 1);
   g.act(0, { type: "setup", rounds: 5 });
   g.on.delete(1);
   g.on.delete(2);

@@ -115,7 +115,7 @@ export class Ice {
     this.roster = roster;
     this.notify = notify;
     this.online = online;
-    this.setup = previous ?? { rounds: 5, mods: [...modKinds] };
+    this.setup = previous ?? { rounds: 1, mods: [...modKinds] };
     this.rng = options.rng ?? cryptoRng;
     this.useTimer = options.timer !== false;
   }
@@ -341,6 +341,8 @@ export class Ice {
       last.vx = last.vz = last.dash = 0;
     } else for (const b of fallen) this.award(b.seat, tiePoints);
     this.wind = undefined;
+    // Eine einzelne Runde endet direkt mit dem Endstand, ein Rundenende davor wäre doppelt.
+    if (this.setup.rounds === 1) return this.finish();
     this.phase = "roundEnd";
     this.left = endTicks;
   }
@@ -587,6 +589,7 @@ export class Ice {
       ...(phase === "finished" && {
         champions: this.members.filter((m) => m.points === best).map((m) => m.seat),
         awards: this.awards(),
+        ...(this.setup.rounds === 1 && { falls: this.falls }),
       }),
       ...(phase === "setup" && {
         setup: {

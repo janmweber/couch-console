@@ -1,6 +1,6 @@
 import { BotTag } from "../BotTag.tsx";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { DuelState, Player } from "../../shared/protocol.ts";
+import { duelRounds, type DuelState, type Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 
 export const colors = [
@@ -37,7 +37,7 @@ export function Booths({
   const done = game.phase === "finished";
   const stations = game.scores.map((s, i) => {
     const player = players[s.seat - 1];
-    const won = done ? s.points === high : game.winner === s.seat;
+    const won = done ? high > 0 && s.points === high : game.winner === s.seat;
     return {
       ...s,
       online: player.online,
@@ -46,7 +46,7 @@ export function Booths({
       span,
       color: colors[i],
       go: game.phase === "go",
-      early: !done && s.early,
+      early: (!done || duelRounds === 1) && s.early,
       won,
     };
   });

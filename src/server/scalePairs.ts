@@ -84,7 +84,8 @@ function attempt(rounds: ScaleRounds, rng: Rng, level: number, recent: ReadonlyS
   }
   if (level === 0) {
     const larger = plan.filter((p) => logRatio(p) > 0).length;
-    if (Math.min(larger, rounds - larger) < Math.ceil(rounds / 3)) return;
+    // Bei einer einzelnen Runde gibt es nichts auszugleichen.
+    if (rounds > 1 && Math.min(larger, rounds - larger) < Math.ceil(rounds / 3)) return;
   }
   return plan;
 }

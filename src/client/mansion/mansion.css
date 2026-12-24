@@ -129,26 +129,8 @@
   background: #3a2c6c;
   font-size: 26px;
 }
-.mv-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.mv-options [role="group"] {
-  display: flex;
-  gap: 8px;
-}
-.mv-note {
-  color: #a99fcf;
-  font-size: 14px;
-  margin: 8px 0 0;
-}
-.mv-card > .mv-facts {
-  margin: 14px 0 8px;
-  font-weight: 700;
-}
 .mansion .mv-go {
-  margin: 4px auto 0;
+  margin: 20px auto 0;
   font-size: 24px;
   padding: 16px 40px;
   background: #8f6bff;

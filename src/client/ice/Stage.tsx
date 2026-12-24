@@ -21,7 +21,7 @@ export default function Stage({ game }: { game: IceTvView }) {
           (el: HTMLCanvasElement) =>
             mount(el, () => latest.current, motion, layer.current!),
       ),
-    "Eisschollen-Arena",
+    "Bumper Balls",
   );
   return (
     <div className="ic-stage" data-scene={mode}>

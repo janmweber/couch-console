@@ -22,23 +22,30 @@ Commit-Messages auf Deutsch.
 - `src/server/lobby.ts`: gesamte Raum-/Sitzungsverwaltung und Dispatch aller Socket-Events.
   `Room.members[0]` ist der Host (seat 0), Spieler sind `members.slice(1)`, `seat` = Index, Plätze werden nie frei.
   `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
+- Anzeigetitel stehen in `src/shared/gameCatalog.ts` und in den Spielansichten. Sie weichen von den internen Namen ab, die unverändert bleiben (`kind`, Dateien, Events,
+  Musik-Keys, CSS-Präfixe, Spec-Dateinamen): `hunt` = Mario Chase, `ghost-mansion`/`mansion` = Luigi's Ghost Mansion, `bomb` = Keep Talking and Nobody Explodes,
+  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `ice` = Bumper Balls, `platformer` = Super Mario Bros.
+- Standard ist eine kurze Partie: Bumper Balls, Augenmaß und Reaktionsduell (`duelRounds`, nicht `rounds`) mit einer Runde direkt in den Endstand, Mario Chase, Luigi's Ghost Mansion
+  und Museums-Einbruch mit `rotation: false`. Die Setups am TV zeigen nur ein bis zwei Kernoptionen. Übrige Optionen (Rotation, Dauer, Zugzeit, echtes Deck, Demokratie, Modifikatoren …)
+  gibt es weiter am Server mit festen Standardwerten und in den Tests, aber ohne Knopf; nicht als toten Code entfernen.
+- Besetzung oder Sitze wählt der Host nur, wenn mehr Leute da sind als Plätze. In Liar's Bar und Kniffel setzt sonst `src/client/useAutoSeats.ts` alle Verbundenen an den Tisch.
 - Single Source of Truth ist die Spielinstanz am Server (`room.duel | room.quiz | room.hunt | room.bomb | room.heist`). Höchstens eine aktiv.
   Kein Spiel im Raum = Lobby/Spielauswahl.
 - Nach jeder Änderung ruft das Spiel `notify()` → `update(room)` → jede Verbindung erhält `view` mit der
   vollständigen, rollenspezifischen `View` (`role: "host" | "player"`). Clients halten keinen eigenen Spielzustand.
 - `src/shared/protocol.ts`: `View`, `ClientEvents`, `ServerEvents`, Spielzustandstypen. `src/shared/bomb.ts`: Typen,
-  Konstanten und `ruleText()` der Bombenentschärfung.
-- Bombenentschärfung: `src/server/bombGen.ts` (Seed-PRNG, `generate`, `accepts` als einzige Wertung, `check`
+  Konstanten und `ruleText()` von Keep Talking and Nobody Explodes.
+- Keep Talking and Nobody Explodes: `src/server/bombGen.ts` (Seed-PRNG, `generate`, `accepts` als einzige Wertung, `check`
   zählt alle Bestätigungen durch), `src/server/bomb.ts` (Zustandsautomat mit 100-ms-Takt, `online(seat)`-Callback
   für Überbrücken und Host-Pause). Neue Regelvorlagen immer über `check` absichern, siehe `tests/bomb-gen.test.ts`.
-- Kein Anstand (`kind: "cah"`, Spec `docs/cah-party-spec.md`): `src/shared/cah.ts` (Typen, `fill`/`capital` für Lückensätze),
+- Cards Against Humanity (`kind: "cah"`, Spec `docs/cah-party-spec.md`): `src/shared/cah.ts` (Typen, `fill`/`capital` für Lückensätze),
   `src/server/cah/cah.ts` (Zustandsautomat mit 500-ms-Takt; `view(seat)` ist die einzige Stelle für Ansichten), `decks.ts` (prüft die
   Decks in `decks/*.json` beim Serverstart). Jede Aktion nennt den aktuellen `step`. Reines 2D, alles unter `.cah`. Drei Decks (`bissig`, `eskalation`, `sarkasmus-light`), Test prüft Umfang und Duplikate über alle Packs.
   Ton nur am TV: `src/client/cah/sound.ts` (`useCahSound` leitet Klänge aus Übergängen der Host-Ansicht ab, `output(ctx)`, `dispose()` beim Verlassen); Musik-Track `cah` in `music.ts`.
 - Museums-Einbruch (Spec `docs/museum-heist-3d-spec.md`): `src/shared/heist.ts` (Typen, Sichtlinien, Stationen),
   `src/server/heist.ts` (100-ms-Takt, geheimer Dieb-Zustand nur in `#secret`), `src/server/heistView.ts` (einzige
   Stelle für Projektionen). Der Dieb löst nie `notify()` aus; `tests/heist.test.ts` prüft Nichtinterferenz.
-- Lampionjagd (Spec `docs/lampionjagd-chase-spec.md`): `src/shared/huntMaps.ts` (Arenen als ASCII-Raster),
+- Mario Chase (Spec `docs/lampionjagd-chase-spec.md`): `src/shared/huntMaps.ts` (Arenen als ASCII-Raster),
   `src/shared/hunt.ts` (Typen, Konstanten, Zonen, `sees` als einzige Sichtregel), `src/server/hunt.ts` (fester
   50-ms-Takt, Läufer nur in `#secret`), `src/server/huntView.ts` (einzige Stelle für Projektionen). Der Läufer löst nie
   `notify()` aus. Am TV schneidet `Cover.ts` ihn zusätzlich pixelgenau an Wänden ab, immer aus Sicht der Fängerfigur,
@@ -54,16 +61,17 @@ Commit-Messages auf Deutsch.
   `arenaTempo` und eine Messreihe mit `tests/hunt-sim.test.ts`. Rotation und Serien: `Hunt.rounds/preview()` über `planRound` aus `heistRotation.ts`;
   Befehle `rotation`, `next`, `end`. Browserprüfung: `node scripts/hunt-browser.mjs` (Prüfhaken `window.__probeEnabled` in `scene.ts`).
   Ausfälle (Spec 2.9): `Hunt.halt()` leitet die Pause jeden Takt aus dem Verbindungsstatus ab (Host > Läufer > Team), `command`/`stick` prüfen dagegen; getrennte Fänger laufen durch `drop()`. Beweise: `tests/hunt-m4.test.ts`, `tests/hunt-leak.test.ts` mit `tests/hunt-proof.ts` (`audit` prüft jede Ansicht, auch im Browserlauf).
-- Klau-Kniffel (`kind: "kniffel"`, Spec `docs/kniffel-tavern-spec.md`): `src/shared/kniffel.ts` (Typen und reine Regeln: `options` ist die einzige Wertung im Klau-Modus, `classicOptions`/`classicTotals` in Klassik), `src/server/kniffel.ts` (100-ms-Takt mit eigener Spielzeit, Autopilot nach Zeitablauf oder 10 s Offline, Reaktionen mit Pause je Platz). Klassik hat eigene Blöcke in `sheets`, `sheet` bleibt dann leer. Ton nur am TV: `src/client/kniffel/sound.ts` (`useKniffelSound` leitet Klänge aus Übergängen der Host-Ansicht ab, bleibt nach dem Wiederverbinden kurz stumm). CSS-Klassen für Effekte nie `kniffel` nennen, das ist die Wurzelklasse.
-- Sofa-Casino (`kind: "casino"`, Spec `docs/casino-spec.md`): `src/server/casino/casino.ts` (Zustandsautomat, ein 100-ms-Takt für alle Fristen), `ledger.ts` (einzige Stelle, die Konten ändert; Einsätze werden
+- Kniffel (Modi Klau-Kniffel und Klassik, `kind: "kniffel"`, Spec `docs/kniffel-tavern-spec.md`): `src/shared/kniffel.ts` (Typen und reine Regeln: `options` ist die einzige Wertung im Klau-Modus, `classicOptions`/`classicTotals` in Klassik), `src/server/kniffel.ts` (100-ms-Takt mit eigener Spielzeit, Autopilot nach Zeitablauf oder 10 s Offline, Reaktionen mit Pause je Platz). Klassik hat eigene Blöcke in `sheets`, `sheet` bleibt dann leer. Ton nur am TV: `src/client/kniffel/sound.ts` (`useKniffelSound` leitet Klänge aus Übergängen der Host-Ansicht ab, bleibt nach dem Wiederverbinden kurz stumm). CSS-Klassen für Effekte nie `kniffel` nennen, das ist die Wurzelklasse.
+- Casino (`kind: "casino"`, Spec `docs/casino-spec.md`): `src/server/casino/casino.ts` (Zustandsautomat, ein 100-ms-Takt für alle Fristen), `ledger.ts` (einzige Stelle, die Konten ändert; Einsätze werden
   gebunden, nicht abgebucht), `view.ts` und `view()` je Tisch (einzige Projektionen), `games/<tisch>.ts` (Regeln, ohne Zugriff auf Konten). Neuer Tisch: Typ in `shared/casino/` und je ein Eintrag in den drei
   `Record<TableKind, …>`-Registries (`games/`, `client/casino/tables/`, `client/casino/scene/`). `paused` wird aus den Verbindungen abgeleitet, Offline-Fristen laufen über `ctx.away(seat)`.
   Client: Zeit immer über `clock.now()` aus `client/casino/clock.ts`, nie `performance.now()`, sonst läuft die Anzeige in der Pause weiter. Nur `scene/` importiert `three`.
-- Kritzel-Bluff (`kind: "draw"`, Spec `docs/draw-bluff-spec.md`): `src/shared/draw.ts` (Typen, Punkte, Paletten; `readStroke` ist die einzige Strichprüfung, `tooClose` der Titelvergleich, `display` vereinheitlicht Titel),
+- Drawful (`kind: "draw"`, Spec `docs/draw-bluff-spec.md`): `src/shared/draw.ts` (Typen, Punkte, Paletten; `readStroke` ist die einzige Strichprüfung, `tooClose` der Titelvergleich, `display` vereinheitlicht Titel),
   `src/server/draw/draw.ts` (250-ms-Takt; `view(seat)` ist die einzige Stelle für Ansichten, `closeIfDone` die einzige für Phasenende mit Schonfrist), `prompts.ts` (prüft `prompts/*.json` beim Serverstart, liest `custom.local.json` je Partie).
   `strokes` löst nie `notify()` aus. `paused` und `waiting` werden aus den Verbindungen abgeleitet; Uhren am Client nur über `useClock` in `client/draw/util.ts`. In der Pause bleibt die Handy-Eingabe gemountet, sonst gingen Text und laufender Strich verloren. Ton nur am TV: `src/client/draw/sound.ts`.
-- Eisschollen-Arena (`kind: "ice"`, Spec `docs/ice-arena-3d-spec.md`): `src/shared/ice.ts` (Typen, alle Spielwerte, `floeAt` als einziger Zeitplan der Scholle), `src/server/ice/physics.ts` (reine Kreis-Physik),
+- Bumper Balls (`kind: "ice"`, Spec `docs/ice-arena-3d-spec.md`): `src/shared/ice.ts` (Typen, alle Spielwerte, `floeAt` als einziger Zeitplan der Scholle), `src/server/ice/physics.ts` (reine Kreis-Physik),
   `src/server/ice/ice.ts` (50-ms-Takt; `advance()` rechnet genau einen Tick, `view(seat)` ist die einzige Stelle für Ansichten). `paused` und `waiting` werden aus den Verbindungen abgeleitet; in Pause und Vorlauf (`thaw`) steht `tick`, also auch jede Frist.
+  Bei einer Runde entfällt `roundEnd`, `falls` steht dann auch im Endstand, und `start` nach so einer Partie beginnt in `lobby.ts` sofort die nächste („Nochmal“).
   Client: 3D-Bühne und `Plan.tsx` (2D ohne WebGL) lesen beide aus `motion.ts`, das 75 ms in der Vergangenheit zeichnet. Von der eigenen Pause erfährt der TV nichts, er erkennt sie nur an der Lücke. Ton nur am TV: `src/client/ice/sound.ts`. Nur `scene/` importiert `three`.
 - Lobby-Bots (Spec `docs/bots-spec.md`): `src/server/bots/` mit `manager.ts` (ein `BotManager` je Raum, `sync()` am Ende von `update(room)`; plant nur, gehandelt wird allein aus Timern), `registry.ts` (Feld → Adapter)
   und `games/<feld>.ts`. Bots sind normale `members` mit `bot: true` ohne Verbindung und Token; „online“ heißt in `lobby.ts` deshalb immer `present(member)`, nie `!!connection`. Ohne laufendes Spiel sitzen sie hinter den Menschen (`arrange`).
@@ -75,7 +83,7 @@ Commit-Messages auf Deutsch.
   (nur Host, ID muss zum laufenden Spiel passen) → `dispose()` aller Spiele und Rückkehr zur Auswahl. Neue Spiele brauchen
   `dispose()`, das alle Timer stoppt, und einen Eintrag in `lobby.ts` (`leave`) und der ID-Liste in `main.tsx`.
   Das Zahnrad liegt unten links (48 px), in der Kneipe oben rechts (`body:has(.tavern)` in `gameMenu.css`): eigene HUD-Elemente dort freihalten.
-- `src/client/hunt/models.ts` (Baukasten `kit()`) nutzen alle 3D-Szenen des Projekts, nicht nur die Lampionjagd.
+- `src/client/hunt/models.ts` (Baukasten `kit()`) nutzen alle 3D-Szenen des Projekts, nicht nur Mario Chase.
 - `src/client/main.tsx`: ein globaler Socket, `App` routet anhand von `view.role` und dem aktiven Spielfeld
   auf Bildschirm- oder Controllerkomponente; enthält auch Host-Lobby und Spielauswahl.
 
@@ -132,7 +140,7 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
   verwenden (wird gedreht und gelb). Klassennamen wie `.finale` nicht für Phase und Modul doppelt vergeben.
 - Quelldateien haben im Arbeitsverzeichnis CRLF (`core.autocrlf=true`); beim Skript-Editieren erhalten.
 - Farbe je Spielerplatz konsistent zwischen TV und Handy (siehe `colors` in `src/client/duel/Booths.tsx`).
-  Ausnahme Lampionjagd: Dort zählt die Rolle, weil die Platzfarben den Zonenfarben gleichen. Farbe und Symbol der
+  Ausnahme Mario Chase: Dort zählt die Rolle, weil die Platzfarben den Zonenfarben gleichen. Farbe und Symbol der
   Fänger kommen aus `chaserLooks` in `src/shared/hunt.ts`, ebenfalls gleich auf TV und Handy.
 - Figuren über `Avatar`/`Face` aus `src/client/Character.tsx`.
 - 3D (Three.js) nur auf dem TV: per dynamischem `import()` laden, bei Fehler oder `webglcontextlost` auf
@@ -146,5 +154,5 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
   `huntStick` zwei eigene Events.
 - Räume/Sitzungen werden nie aufgeräumt; Plätze verlassener Spieler bleiben belegt.
 - Geht der Host-Token im Browser verloren, ist der Raum verwaist (nur der ursprüngliche Host-Browser kann fortsetzen).
-- `update(room)` sendet stets alle Views an alle; Lampionjagd und Spukvilla tun das mit
+- `update(room)` sendet stets alle Views an alle; Mario Chase und Luigi's Ghost Mansion tun das mit
   20 Hz. Für Echtzeitspiele Payload klein halten.

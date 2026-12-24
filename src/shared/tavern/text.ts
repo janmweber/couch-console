@@ -1,7 +1,7 @@
 import type { DeckRank, Suit, TableRank } from "./deck.ts";
 import type { TavernMode } from "./types.ts";
 
-export const title = "Zur letzten Kugel";
+export const title = "Liar's Bar";
 
 export const rankNames: Record<DeckRank, string> = {
   "2": "Zwei",
@@ -70,7 +70,7 @@ export const modes: readonly {
 }[] = [
   {
     mode: "deck",
-    name: "Kartenbluff",
+    name: "Liar's Deck",
     info: "Karten verdeckt legen, Lügner entlarven",
     variants: [
       { id: "basic", name: "Klassisch", info: "Mit Revolver · 1–3 Karten legen" },
@@ -81,7 +81,7 @@ export const modes: readonly {
   },
   {
     mode: "dice",
-    name: "Würfelbluff",
+    name: "Liar's Dice",
     info: "Bieten, zweifeln, Gift trinken",
     variants: [
       { id: "basic", name: "Klassisch", info: "Höher bieten oder anzweifeln" },
@@ -90,7 +90,7 @@ export const modes: readonly {
   },
   {
     mode: "poker",
-    name: "Kugelpoker",
+    name: "Liar's Poker",
     info: "Hold'em mit Kugeln statt Chips",
     variants: [{ id: "holdem", name: "Hold'em", info: "2 Handkarten · Einsatz 1–6 Kugeln · Verlierer drücken ab" }],
   },

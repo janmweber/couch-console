@@ -121,7 +121,8 @@ export interface ServerEvents {
   view: (view: View) => void;
 }
 
-export const rounds = 5;
+export const rounds = 5; // Fragen in Quizduell und Schätzspiel
+export const duelRounds: number = 1;
 export type DuelState = {
   id: string;
   round: number;

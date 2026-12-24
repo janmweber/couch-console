@@ -128,6 +128,10 @@
   gap: 4vw;
   min-height: 0;
 }
+/* Passen alle an den Tisch, entfällt die Spalte mit den Gästen. */
+.kn-setup-cols.alone {
+  grid-template-columns: minmax(0, 1fr);
+}
 .kn-tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -153,22 +157,8 @@
   border-color: var(--amber);
   background: #f0b45a1f;
 }
-.kniffel .kn-rules {
-  list-style: none;
-  margin: 1.2em 0;
-  display: grid;
-  gap: 0.5em;
-}
-.kniffel .kn-rules li {
-  display: block;
-  border: 0;
-  background: none;
-  padding: 0;
-}
-.kn-rules strong {
-  color: var(--amber);
-}
 .kn-options {
+  margin-top: 1.6em;
   display: flex;
   flex-wrap: wrap;
   gap: 1em 2.5em;

@@ -1,9 +1,9 @@
-# Spec: „Klau-Kniffel“ – Würfelklau in der Spelunke
+# Spec: „Kniffel“ – Würfelklau in der Spelunke
 
 Stand: 20.12.2026 · Status: freigegeben, M1 und M2 umgesetzt · intern `kind: "kniffel"`, Raumfeld `room.kniffel`, CSS-Wurzel `.kniffel`
 
-Eigenständiges Spiel für 2–6 Personen am Tisch von „Zur letzten Kugel“. Alle würfeln auf **einen gemeinsamen
-Wertungsblock** und klauen sich die Felder. Der klassische Einzelblock ist eine Setup-Option.
+Eigenständiges Spiel für 2–6 Personen am Tisch von „Liar's Bar“. Alle würfeln auf **einen gemeinsamen
+Wertungsblock** und klauen sich die Felder. Der klassische Einzelblock ist eine Setup-Option. Seit dem 24.12.2026 heißt das Spiel „Kniffel“, „Klau-Kniffel“ ist der Name des Standardmodus.
 Eigene Festlegungen, die der Auftrag offenließ, sind mit **[Annahme]** markiert. Entschiedene Fragen: Abschnitt 8.
 
 ## 1. Regeln
@@ -16,6 +16,10 @@ Eigene Festlegungen, die der Auftrag offenließ, sind mit **[Annahme]** markiert
 | Zugtimer | aus / 30 s / 45 s | 30 s |
 | Rundenlänge | Kurz / Standard | Standard |
 | Am Tisch | 2–6 der Verbundenen, per Antippen | die ersten sechs |
+
+**Seit dem 24.12.2026** zeigt der TV nur noch Modus und Länge. Der Zugtimer gilt mit seinem Standard, der Server nimmt ihn über `setup`
+weiterhin an. Passen alle an den Tisch, sitzen automatisch alle Verbundenen (`src/client/useAutoSeats.ts`); die Auswahl erscheint
+erst ab sieben Personen.
 
 Wer nicht am Tisch sitzt oder später beitritt, schaut zu. Eine Revanche übernimmt die Optionen und führt
 zurück ins Setup, wie in der Kneipe.
@@ -43,7 +47,7 @@ Der Zugtimer gilt für den ganzen Zug und steht still, solange Würfel rollen.
 
 ### 1.4 Klau-Kniffel (Standard)
 
-Drei Sätze, so auch im Setup erklärt:
+Drei Sätze:
 
 > **Frei?** Jeder Wurf mit Punkten nimmt das Feld ein.
 > **Besetzt?** Wer mehr Punkte wirft, klaut es. Gleichstand reicht nicht.
@@ -185,7 +189,7 @@ erhalten für rollende Würfel `null` und zeigen „Rollt …“.
 |---|---|
 | `shared/protocol.ts` | `kniffel?` in `View`, Event, `kind` in `start` |
 | `shared/gameCatalog.ts` | Eintrag direkt hinter `tavern` (Kategorie `coop-bluff`, 2–6, Zuschauer, „5–8 Min.“) und `allGameKinds` |
-| `server/lobby.ts` | `Room`, beide Zweige von `view()`, Sperre in `character`, `previous`-Ketten in `start` **und** `leave`, `kind`-Prüfung, Abräumen mit `dispose()` in allen drei `start`-Pfaden (Lobby, Sprungwerk, übrige), Event-Handler |
+| `server/lobby.ts` | `Room`, beide Zweige von `view()`, Sperre in `character`, `previous`-Ketten in `start` **und** `leave`, `kind`-Prüfung, Abräumen mit `dispose()` in allen drei `start`-Pfaden (Lobby, Super Mario Bros., übrige), Event-Handler |
 | `client/main.tsx` | Routing auf `KniffelGame`, ID-Kette für `GameMenu` |
 | `client/music.ts` | Zweig in `resolveMusic`, siehe 5 |
 | `GameMenu.tsx`, `settings.ts` | **keine Änderung**: Menü und Lautstärke sind generisch |

@@ -12,7 +12,7 @@ export default function TV({ game }: { game: HuntHostView }) {
   const mode = useScene(
     canvas,
     () => import("./scene.ts").then(({ mount }) => (el: HTMLCanvasElement) => mount(el, () => latest.current)),
-    "Lampionjagd",
+    "Mario Chase",
   );
   return (
     <div className={"hu-view " + mode}>

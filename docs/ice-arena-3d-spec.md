@@ -1,9 +1,9 @@
-# Spec: „Eisschollen-Arena“ – rammen, schlittern, nicht baden gehen
+# Spec: „Bumper Balls“ – rammen, schlittern, nicht baden gehen
 
 Stand: 24.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt (Regeln und Ausfälle getestet, Proberunde mit Bild, Ton und Handys steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
 
 Alle stehen gleichzeitig auf einer runden Eisscholle, die Ring für Ring abbricht. Gesteuert wird mit Stick und Ramm-Dash am Handy,
-gespielt wird auf dem gemeinsamen 3D-Bild am TV. Wer zuletzt auf dem Eis steht, gewinnt die Runde. 2–8 Personen, 3, 5 oder 7 Runden.
+gespielt wird auf dem gemeinsamen 3D-Bild am TV. Wer zuletzt auf dem Eis steht, gewinnt die Runde. 2–8 Personen, 1, 3 oder 5 Runden.
 Festlegungen, die der Auftrag offen ließ, sind mit **[Annahme]** markiert und mit der Freigabe bestätigt; **[entschieden]** steht an den drei beantworteten Fragen.
 
 ## 1. Regelwerk, Physik und State-Machine
@@ -12,12 +12,13 @@ Festlegungen, die der Auftrag offen ließ, sind mit **[Annahme]** markiert und m
 
 | Option | Werte | Standard |
 |---|---|---|
-| Runden | 3 / 5 / 7 | 5 |
-| Runden-Modifikatoren (ab M2, einzeln schaltbar) | Eisberg-Bumper, Spiegelglatt, Polarwind, Schwergewicht-Kristall | alle an |
+| Runden | 1 / 3 / 5 | 1 |
+| Runden-Modifikatoren (am Server einzeln schaltbar, am TV seit dem 24.12.2026 ohne Schalter) | Eisberg-Bumper, Spiegelglatt, Polarwind, Schwergewicht-Kristall | alle an |
 
 - Im Setup zählen alle verbundenen Handys, auch wer erst jetzt beitritt. „Los geht’s“ braucht mindestens zwei und legt die Teilnehmer fest.
 - Spätere Beitritte schauen zu: „Du bist bei der nächsten Partie dabei.“
-- Eine Revanche übernimmt Rundenzahl und Modifikatoren.
+- Eine Revanche übernimmt Rundenzahl und Modifikatoren. Nach einer Partie mit nur einer Runde heißt der Knopf „Nochmal“: `lobby.ts` startet die neue Partie
+  sofort mit `begin`, ohne Setup. Andere Einstellungen gibt es dann über „Zur Spielauswahl“.
 
 ### 1.2 Ablauf
 
@@ -31,10 +32,10 @@ setup ─begin─▶ roundIntro ─▶ play ─höchstens 1 auf dem Eis─▶ ro
 |---|---|---|
 | `roundIntro` | 2,5 s, mit Modifikator 4 s **[Annahme]** | Startaufstellung, ggf. Modifikator-Karte, `3-2-1`. Sticks dürfen schon gehalten werden, bewegen aber nichts. |
 | `play` | höchstens 48 s (2–4 Spieler) bzw. 56 s (5–8) | Kampf. „LOS!“ steht die ersten 0,6 s im Bild. |
-| `roundEnd` | 3,5 s | Punktezuwachs, wer wen versenkt hat, dann automatisch weiter |
-| `finished` | offen | Endstand, Spaß-Titel, „Revanche“, „Zur Spielauswahl“ |
+| `roundEnd` | 3,5 s | Punktezuwachs, wer wen versenkt hat, dann automatisch weiter. Entfällt bei nur einer Runde. |
+| `finished` | offen | Endstand, Spaß-Titel, „Revanche“, „Zur Spielauswahl“. Bei nur einer Runde auch, wer wen versenkt hat, und „Nochmal“ statt „Revanche“. |
 
-Fünf Runden dauern damit höchstens rund 5½ Minuten, sieben rund 7½. Der Zeitplan der Scholle erzwingt ein Ende, auch wenn sich niemand bewegt.
+Eine Runde dauert damit höchstens rund eine Minute, fünf dauern höchstens rund 5½. Der Zeitplan der Scholle erzwingt ein Ende, auch wenn sich niemand bewegt.
 
 **Start:** Alle stehen gleichmäßig verteilt auf einem Kreis bei 60 % des Schollenradius und blicken zur Mitte. Die Plätze werden je Runde neu gelost.
 
@@ -141,7 +142,7 @@ Beginnt ein neuer Durchgang, folgt nie zweimal derselbe aufeinander, außer es i
 | Offline beim Rundenbeginn | Wird nicht aufgestellt, damit niemand geschenkte KOs bekommt. |
 | Am Ende von `roundEnd` weniger als zwei online | `waiting`: Es beginnt keine neue Runde. Sie startet von selbst, sobald zwei da sind; der Host kann mit „Partie werten“ beenden. |
 | TV offline | `paused` in `roundIntro`, `play` und `roundEnd`: Takt und Uhren stehen, Eingaben werden verworfen. Nach der Rückkehr in `play` geht es nach 1,5 s Vorlauf (`thaw`, 3-2-1) weiter: Auch darin stehen Takt und Fristen, der Stick darf schon liegen, Dash und Reaktionen sind noch gesperrt. |
-| Stick ohne Update über 0,4 s (8 Ticks) | gilt als losgelassen, wie in Spukvilla und Lampionjagd |
+| Stick ohne Update über 0,4 s (8 Ticks) | gilt als losgelassen, wie in Luigi's Ghost Mansion und Mario Chase |
 | Host beendet | `leave(id)` in jeder Phase, `dispose()` stoppt den Takt sofort |
 
 ## 2. Protokoll, Eingaben und Dateistruktur
@@ -154,7 +155,7 @@ ice: (id: string, round: number, cmd: IceCommand) => void;
 iceStick: (id: string, round: number, x: number, y: number) => void;
 
 export type IceMod = "bumper" | "glatt" | "wind" | "kristall";
-export type IceSetup = { rounds: 3 | 5 | 7; mods: IceMod[] };
+export type IceSetup = { rounds: 1 | 3 | 5; mods: IceMod[] };
 export type IceEmote = "jubel" | "spott" | "brrr" | "autsch";
 export type IceCommand =
   | { type: "setup"; setup: IceSetup }  // Host, nur setup
@@ -176,13 +177,13 @@ export type IceCommand =
 export type IcePhase = "setup" | "roundIntro" | "play" | "roundEnd" | "finished";
 
 type IceBase = {
-  id: string; phase: IcePhase; round: number; rounds: 3 | 5 | 7;
+  id: string; phase: IcePhase; round: number; rounds: 1 | 3 | 5;
   paused: boolean; waiting: boolean;
   count?: number;                        // 3, 2, 1 in roundIntro und im Vorlauf nach einer Pause
   mod?: IceMod;                          // roundIntro bis roundEnd
   seats: { seat: number; name: string; character: number; online: boolean; points: number; alive: boolean }[];
   gains?: { seat: number; points: number; survived: boolean }[];  // roundEnd
-  falls?: { seat: number; by?: number }[];                        // roundEnd: wer wen versenkt hat
+  falls?: { seat: number; by?: number }[];                        // roundEnd, bei nur einer Runde auch finished: wer wen versenkt hat
   champions?: number[];                                           // finished
   awards?: { title: "eisbrecher" | "akrobat" | "platscher"; seats: number[]; value: number }[];
   setup?: IceSetup & { problem?: string };
@@ -295,7 +296,7 @@ tests/ice.test.ts
 | Meer | Fläche mit Wellen im Vertex-Shader, Fresnel zur Himmelsfarbe, bis zu 8 Wellenringe für Platscher |
 | Kulisse | 6–8 Low-Poly-Eisberge, zu einem Mesh zusammengefasst; Himmelskuppel mit Verlauf und zwei Polarlicht-Bändern |
 
-Boden, Positionsringe und Effekte tragen `toneMapped: false`, sonst verblassen die Platzfarben unter ACES. Gleiches gilt seit der Lampionjagd.
+Boden, Positionsringe und Effekte tragen `toneMapped: false`, sonst verblassen die Platzfarben unter ACES. Gleiches gilt seit Mario Chase.
 
 ### 3.3 Figuren
 
@@ -377,7 +378,7 @@ Hochformat 390 × 844                    Querformat 844 × 390
 └───────────┴───────────┘               └──────────────────┴───────────────────┘
 ```
 
-- **Stick:** `mansion/Stick.tsx` wird wiederverwendet, wie es die Lampionjagd schon tut. Er bringt Ursprung am Daumen, Totzone 0,12, höchstens 20 Hz, Wiederholung alle 100 ms und ein sicheres (0, 0)
+- **Stick:** `mansion/Stick.tsx` wird wiederverwendet, wie es Mario Chase schon tut. Er bringt Ursprung am Daumen, Totzone 0,12, höchstens 20 Hz, Wiederholung alle 100 ms und ein sicheres (0, 0)
   beim Loslassen mit. Maße und Farben werden unter `.ice` überschrieben.
 - **RAMMEN:** mindestens 140 px, füllt die rechte Hälfte. `onPointerDown` plus `onClick` mit `detail === 0`. Der Ring zeigt `me.cool` vom Server, nicht eine eigene Schätzung.
 - **Status:** „Auf dem Eis“, „Kante!“, „Im Wasser“, „Nächste Runde wieder dabei“, „Fernseher getrennt“. Hintergrund in Platzfarbe, im Wasser blau gedimmt.
@@ -430,7 +431,7 @@ Die volle Suite `npm test` läuft laut `AGENTS.md` einmal vor dem Merge. Sie geh
 4. **Scholle:** Warnung nach 5,5 s, Bruch nach 8 s, Startgröße nach Spielerzahl; ohne jede Eingabe endet die Runde spätestens nach 48 bzw. 56 s.
 5. **Kante:** 3 Ticks draußen und zurück überlebt, 4 Ticks fällt.
 6. **KO:** zählt nach 60 Ticks, nicht nach 61; die letzte Berührung gewinnt; ein Sturz ohne Berührung gibt niemandem Punkte.
-7. **Rundenende:** +3 für den Letzten, je +1 bei gleichzeitigem Sturz; nach der letzten Runde `finished` mit geteiltem Sieg bei Gleichstand.
+7. **Rundenende:** +3 für den Letzten, je +1 bei gleichzeitigem Sturz; nach der letzten Runde `finished` mit geteiltem Sieg bei Gleichstand; eine einzelne Runde geht ohne `roundEnd` in den Endstand.
 8. **Modifikatoren:** Runde 1 ohne, danach keine Wiederholung, bis alle dran waren; Schwergewicht wird schwächer gestoßen.
 9. **Ausfälle:** Offline-Figur rutscht aus, Rückkehr auf dem Eis und im Wasser, `waiting` unter zwei Spielern, TV-Pause friert Positionen und Uhren ein.
 10. **`dispose()`:** Danach ruft nichts mehr `notify()` auf.

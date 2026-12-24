@@ -34,7 +34,7 @@ export function ScalePad({
       <div className="sg-bar">
         <Avatar id={player.character} />
         <span className="sg-name">{player.name}</span>
-        {phase !== "setup" && phase !== "finished" && (
+        {phase !== "setup" && phase !== "finished" && game.rounds > 1 && (
           <span>
             Runde {game.round}/{game.rounds}
           </span>

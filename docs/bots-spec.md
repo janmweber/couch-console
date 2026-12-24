@@ -28,7 +28,7 @@ Zwei Betriebsarten: **Zug** (Aktion nach Denkzeit, ausgelöst durch neue Ansicht
 | `scale-guess` → `scale` | `scale` | In `guess` ein `lock` mit `s` zwischen 0,1 und 0,9, am häufigsten nahe 0,5. Keine Entwürfe. | 1 |
 | `cah` → `cah` | `cah` | `select`: `black.pick` verschiedene Karten aus `me.hand`. Als Zar: `reveal` mit Lesezeit, dann zufällige Kür. Demokratie: Stimme für eine Einreichung außer `me.own`. `result` läuft nach 10 s von selbst weiter; nur bei „Schnell“ drückt der Bot-Zar `next`. | 1 |
 | `kniffel` → `kniffel` | `kniffel` | Würfeln, häufigste Augenzahl halten, bis zu dreimal werfen, dann `bestOption` bzw. `bestClassic` auf `options` aus der eigenen Ansicht. Bei Fixwert-Treffern sofort eintragen. | 2 |
-| `tavern` → `tavern` | `tavern` | Richtet sich nur nach `me.legal`. Nutzt die reinen Funktionen aus `tavern/autopilot.ts` mit Daten aus `me` und dem Tisch. Zusätzlich im Kartenbluff etwa 20 % freiwilliges „Lügner!“, im Würfelbluff selten `spotOn` und im Kugelpoker gelegentlich `raise`, `fold`, `coward` oder `swap`, sonst käme das nie vor. `trigger` und `aim` immer bedienen. | 2 |
+| `tavern` → `tavern` | `tavern` | Richtet sich nur nach `me.legal`. Nutzt die reinen Funktionen aus `tavern/autopilot.ts` mit Daten aus `me` und dem Tisch. Zusätzlich in Liar's Deck etwa 20 % freiwilliges „Lügner!“, in Liar's Dice selten `spotOn` und in Liar's Poker gelegentlich `raise`, `fold`, `coward` oder `swap`, sonst käme das nie vor. `trigger` und `aim` immer bedienen. | 2 |
 | `casino` → `casino` | `casino` | `bet`: ein bis zwei kleine Einsätze auf gültige Felder, dann `ready`. Unter 10 Chips `credit`, wenn erlaubt, sonst leer `ready`. Blackjack: unter 17 `hit`, sonst `stand`. Crash: `cashout` bei zufälligem Ziel zwischen 1,2× und 3×. Ohne Konto: `join`. | 2 |
 | `draw` → `draw` | `draw` | `draw`: 2–4 Striche aus prozeduralen Formen (Kreis, Zickzack, Welle, Kasten), je Aktion einer, dann `done`. `bluff`: Titel aus einer Liste je Sprache; nach `rejected` einen anderen. `vote`: zufällig, nie `me.own`. | 2 |
 | `bomb` → `bomb` | `defuse` | Siehe 1.4. Im Finale `hold` drücken und halten. | 2 |
@@ -49,17 +49,17 @@ Der Stick verfällt in Hunt, Mansion und Ice nach 8 Ticks (0,4 s). 150 ms halten
 Rempler, eine halbe Sekunde Reaktionszeit der Jäger. Die Sicherheit bedient je Takt höchstens eine Station, auch wenn ihr
 alle sechs gehören. Ein Dieb im Licht rennt und lässt die Vitrine stehen, bevor er gefasst wird.
 
-**Sprungwerk** verlangt genau eine Person online. Es läuft also mit 0 Menschen und 1 Bot. Mit Mensch und Bot
+**Super Mario Bros.** verlangt genau eine Person online. Es läuft also mit 0 Menschen und 1 Bot. Mit Mensch und Bot
 bleibt es gesperrt, bis die Bots entfernt sind; dafür gibt es keinen Sonderfall.
 
 ### 1.3 Was am Fernseher bleibt
 
 Bots klicken hier nicht, auch nicht bei 0 Menschen (entschieden):
 
-- `begin` in jeder Vorphase, `open`, Tischwahl und Kassensturz im Casino, `begin` in Sprungwerk
-- Aufdecken in „Kein Anstand“ im Demokratie-Modus (dort darf es laut Server nur der Host)
-- `next` oder `end` nach einer Rotationsrunde (Einbruch, Spukvilla, Lampionjagd). Einbruch und Spukvilla starten mit
-  Rotation, also eine Runde je Person; `end` führt nach der ersten Auflösung direkt zu `finished`.
+- `begin` in jeder Vorphase, `open`, Tischwahl und Kassensturz im Casino, `begin` in Super Mario Bros.
+- Aufdecken in „Cards Against Humanity“ im Demokratie-Modus (dort darf es laut Server nur der Host)
+- `next` oder `end` nach einer Rotationsrunde (Einbruch, Luigi's Ghost Mansion, Mario Chase). Alle drei starten seit dem
+  24.12.2026 ohne Rotation, also mit einer einzelnen Runde und ohne diesen Schritt.
 
 ### 1.4 Vier Spiele, in denen das Handy weniger weiß als die Couch
 
@@ -70,8 +70,8 @@ sieht deshalb weniger als ein Mensch auf der Couch:
 |---|---|---|---|
 | Bombe | Regeln, fremde Plaketten | Rät. Zünder 1 gelingt zu zweit in 22 %, zu fünft in unter 1 % der Partien, das Finale nie (3 000 simulierte Partien je Teamgröße, ohne Zeitlimit). | Löst nach 4–10 s mit `answer()` aus `bombGen.ts`, etwa 4 % Fehlgriffe |
 | Eisscholle | Alle Positionen, auch die eigene | Kleine Zufallsbewegungen; an der Kante (`edge`) Gegenrichtung zum letzten Stick. Die Runde endet durch das Schmelzen. | Bleibt innerhalb der künftigen Kante, rammt den nächsten Gegner nach außen, weicht Pfeilern aus |
-| Lampionjagd, Fänger | Eigene Position und Blickrichtung | „Heiß/kalt“ über `self.meters`: geradeaus, solange die Zahl sinkt, sonst drehen | Läuft zum sichtbaren Läufer, sonst zum letzten Sichtkontakt oder zur gemeldeten Zone; springt bei kurzem Abstand |
-| Spukvilla, Jäger | Packs, Mitjäger, sichtbarer Geist | Streife wie in 1.2, spielbar | Holt Packs, hilft Ohnmächtigen, leuchtet den Geist an |
+| Mario Chase, Fänger | Eigene Position und Blickrichtung | „Heiß/kalt“ über `self.meters`: geradeaus, solange die Zahl sinkt, sonst drehen | Läuft zum sichtbaren Läufer, sonst zum letzten Sichtkontakt oder zur gemeldeten Zone; springt bei kurzem Abstand |
+| Luigi's Ghost Mansion, Jäger | Packs, Mitjäger, sichtbarer Geist | Streife wie in 1.2, spielbar | Holt Packs, hilft Ohnmächtigen, leuchtet den Geist an |
 
 `view(0)` ist ebenfalls eine fertige Projektion und enthält nur, was für alle im Raum auf dem Fernseher steht. `#secret`
 bleibt in beiden Fällen unerreichbar.
@@ -190,7 +190,7 @@ class BotManager {
 - `sync()` handelt nie selbst. Engines rufen `notify()` mitten in Zustandswechseln auf; eine Aktion von dort
   würde sie verschachteln. Gehandelt wird nur aus Timern.
 - Beim Auslösen holt der Manager die Ansicht neu und fragt `act(ctx)`. Danach läuft `sync()` noch einmal, weil
-  manche Aktionen (Striche in Kritzel-Bluff) kein `notify()` auslösen.
+  manche Aktionen (Striche in Drawful) kein `notify()` auslösen.
 - Wurde eine Aktion verworfen, bleibt der Schlüssel fällig und der Bot versucht es nach neuer Denkzeit wieder.
 - Adapteraufrufe stehen in `try/catch`. Eine Ausnahme in einem Timer würde sonst den ganzen Server beenden. Der betroffene
   Bot ruht dann bis zum nächsten Spiel, gemeldet wird einmal mit `console.error`.
@@ -299,7 +299,7 @@ Unter der Liste „Deine Runde“ steht eine Zeile, Schaltflächen mindestens 48
 
 - `+ Bot` ist bei 8 / 8 gesperrt, `− Bot` ohne Bots, beide bei `!available`. „Tempo“ erscheint ab dem ersten Bot.
 - Jede Bot-Zeile hat rechts ein `×` („Robo-Mia entfernen“) und statt „Online“ das Badge.
-- Leere Couch: Zusatz „Oder teste allein mit Bots.“ Sprungwerk zeigt mit Mensch und Bots „Erst Bots entfernen“.
+- Leere Couch: Zusatz „Oder teste allein mit Bots.“ Super Mario Bros. zeigt mit Mensch und Bots „Erst Bots entfernen“.
 - `onlineCount` enthält Bots, „Startbar“ und Zufallsspiel stimmen also ohne Änderung an `gameCatalog.ts`.
 
 ### 3.3 `BOT`-Badge
@@ -366,6 +366,6 @@ Kein Browser-Skript, keine Massensimulation.
 
 ## 5. Entscheidungen
 
-1. **Fernsehbild für Bots:** ja, nur in Bombe, Eisscholle, Lampionjagd und Spukvilla (1.4), nie geheime Daten.
+1. **Fernsehbild für Bots:** ja, nur in Bombe, Eisscholle, Mario Chase und Luigi's Ghost Mansion (1.4), nie geheime Daten.
 2. **Sichtbarkeit:** Bots sind immer in der Lobby verfügbar, abschaltbar mit `BOTS=off`.
 3. **Host-Schritte (1.3):** bleiben am Fernseher, auch bei 0 Handys.

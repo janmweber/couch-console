@@ -1,4 +1,4 @@
-# Spec: „Sofa-Casino“ – offener Casino-Abend auf Kredit
+# Spec: „Casino“ – offener Casino-Abend auf Kredit
 
 Stand: 23.12.2026 · Status: M1 bis M4 umgesetzt (Stand in Abschnitt 6) · intern `kind: "casino"`, Raumfeld und Ansicht `casino`, Event `casino`, CSS-Wurzel `.casino`
 
@@ -21,6 +21,7 @@ Eigene Festlegungen, die der Auftrag offenließ, sind mit **[Annahme]** markiert
 - Ein Konto bekommt, wer beim Öffnen des Casinos verbunden ist (mindestens eine Person).
 - **Nachzügler** schauen zunächst zu und steigen am Handy mit „Mit 1.000 Chips einsteigen“ ein. Sie erhalten den vollen Startkredit und setzen ab der nächsten offenen Setzphase mit.
   Der Einstieg ist in Lounge und Tischphasen jederzeit möglich, je Platz einmal. Fair bleibt es, weil nur der Netto-Saldo zählt.
+- **Seit dem 24.12.2026** zeigt der TV nur noch den Startkredit. Die übrigen drei Optionen gelten mit ihrem Standard, der Server nimmt sie über `setup` weiterhin an.
 - „Neuer Casino-Abend“ übernimmt die vier Einstellungen, nicht die Konten.
 
 ### 1.2 Konto
@@ -268,7 +269,7 @@ Jede Aktion gilt als ungeprüfte Eingabe. Der Platz kommt aus der Sitzung, Betr�
 | `src/shared/protocol.ts` | `casino?: CasinoView` in `View`, `"casino"` in `start`, Event `casino(id, step, action)` |
 | `src/shared/gameCatalog.ts` | Eintrag nach `kniffel`: Kategorie `coop-bluff` (dort stehen die Tischspiele), 1–8, „1–8 Personen“, Dauer „Offen“, Tags „3D“, „Tischspiel“, „Solo“, Akzent `#d9b25f`; dazu `allGameKinds` |
 | `src/server/lobby.ts` | `Room.casino`; beide Zweige in `view()`; Sperre in `character`; beide `previous`-Ketten; `kind`-Prüfung; Mindestzahl 1; `dispose()` und `delete` in allen Abräumzweigen (`lobby`, `platformer`, allgemeiner Start, `leave`); Handler `casino` |
-| `src/client/main.tsx` | Route, `gameId`-Kette, Hinweistext der Lobby („Augenmaß und Sofa-Casino gehen ab einer“) |
+| `src/client/main.tsx` | Route, `gameId`-Kette, Hinweistext der Lobby („Augenmaß und Casino gehen ab einer“) |
 | `src/client/music.ts` | Zweig und eigener Track `casino` (M2), bis dahin läuft die Lobby-Musik |
 | `tests/leave.test.ts` | `"casino"` in `fields`, `["casino", 1]` in `kinds` (M1) |
 | `tests/catalog.test.ts` | Solo-Liste wird `casino`, `scale-guess`, `platformer`; `pickRandomPlayable(1, () => 0.5)` liefert dann `scale-guess` (M1) |
@@ -507,7 +508,7 @@ Rand ins Fach, die Höhe bekommt die Sprünge. So kann sie nicht durch Stege ode
 
 ```text
 ┌ LOUNGE ─────────────────────────────────────────┐  ┌ ROULETTE ───────────────────────────────────────┐
-│ Sofa-Casino                    [Abend beenden]  │  │ Roulette · Runde 4  0:23  [Tisch…] [Beenden]    │
+│ Casino                         [Abend beenden]  │  │ Roulette · Runde 4  0:23  [Tisch…] [Beenden]    │
 │ ░░░░░░░░░░░░░ 3D-Halle ░░░░░░░░░░░░░░░░░░░░░░░░ │  │ ░░░░░░░░░░░░░░░░░░░░░░░░░░ letzte: 7 14 0 32 19 │
 │ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ │  │ ░░░╭─────────╮░░░░░┌──┬─────────────────────┐░░ │
 │ │ Roulette│ │Blackjack│ │ Rakete  │ │ Derby   │ │  │ ░░░│ Kessel  │░░░░░│ 0│ 3D-Tableau mit      │░░ │
@@ -684,6 +685,6 @@ Lounge → Tisch → Lounge mit Kontrolle von `window.__couch3d` (4.2).
 ## 8. Entschieden am 23.12.2026
 
 1. **Nachzügler dürfen einsteigen,** mit vollem Startkredit (1.1).
-2. **Die nächste Runde startet nach 10 Sekunden von selbst,** im Setup abschaltbar. Der Host kann in dieser Zeit jederzeit den Tisch wechseln oder den Abend beenden (2.1).
+2. **Die nächste Runde startet nach 10 Sekunden von selbst.** Am Server abschaltbar, seit dem 24.12.2026 ohne Knopf im Setup. Der Host kann in dieser Zeit jederzeit den Tisch wechseln oder den Abend beenden (2.1).
 3. **Hauslimit je Runde:** das Zehnfache des Startkredits (1.2).
 4. **Alle vier Tische laufen am TV in echtem 3D,** Handys bleiben 2D (Abschnitt 4).

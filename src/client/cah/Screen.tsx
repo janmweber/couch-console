@@ -1,7 +1,6 @@
 import { BotTag } from "../BotTag.tsx";
 import { useRef, type CSSProperties } from "react";
 import {
-  clocks,
   minPlayers,
   targets,
   type CahAction,
@@ -110,10 +109,6 @@ export function CahSetupScreen({
 }) {
   const setup = game.setup!;
   const t = i18n(setup.lang);
-  const onOff = [
-    [true, t.on],
-    [false, t.off],
-  ] as const;
   const change = (patch: Partial<CahSetup>) =>
     send({
       type: "setup",
@@ -155,31 +150,14 @@ export function CahSetupScreen({
           </button>
         </div>
       </div>
-      <p>{setup.mode === "vote" ? t.setupSubVote : t.setupSubCzar}</p>
+      <p>{t.setupSub}</p>
       <div className="cah-options">
-        <Group
-          title={t.mode}
-          value={setup.mode}
-          disabled={off}
-          options={[
-            ["czar", t.modeCzar],
-            ["vote", t.modeVote],
-          ]}
-          onPick={(mode) => change({ mode })}
-        />
         <Group
           title={t.target}
           value={setup.target}
           disabled={off}
           options={targets.map((v) => [v, String(v)] as const)}
           onPick={(target) => change({ target })}
-        />
-        <Group
-          title={t.clock}
-          value={setup.clock}
-          disabled={off}
-          options={clocks.map((c) => [c, t.clockOption(c)] as const)}
-          onPick={(clock) => change({ clock })}
         />
         <div role="group" aria-label={t.decks} className="cah-decks">
           <h2>{t.decks}</h2>
@@ -210,47 +188,7 @@ export function CahSetupScreen({
             );
           })}
         </div>
-        <Group
-          title={t.blanks}
-          value={setup.blanks}
-          disabled={off}
-          options={[
-            [0, t.none],
-            [1, "1"],
-            [2, "2"],
-          ]}
-          onPick={(blanks) => change({ blanks })}
-        />
-        <Group
-          title={t.rando}
-          value={setup.rando}
-          disabled={off}
-          options={onOff}
-          onPick={(rando) => change({ rando })}
-        />
-        <Group
-          title={t.pairs}
-          value={setup.pairs}
-          disabled={off}
-          options={onOff}
-          onPick={(pairs) => change({ pairs })}
-        />
-        <Group
-          title={t.mulligan}
-          value={setup.mulligan}
-          disabled={off}
-          options={onOff}
-          onPick={(mulligan) => change({ mulligan })}
-        />
-        <Group
-          title={t.insider}
-          value={setup.insider}
-          disabled={off}
-          options={onOff}
-          onPick={(insider) => change({ insider })}
-        />
       </div>
-      {setup.insider && <p role="status">{t.insiderStatus(setup.insiderCount)}</p>}
       <Scores game={game} />
       <p role="status">{online ? setup.problem : t.disconnected}</p>
       <div className="cah-actions">

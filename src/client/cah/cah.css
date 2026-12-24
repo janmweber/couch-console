@@ -404,17 +404,12 @@
 }
 .cah-setup .cah-options {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-auto-flow: dense;
-  gap: 8px 16px;
-  align-items: start;
+  gap: 16px;
 }
 .cah-setup .cah-options > div {
   justify-content: center;
 }
-.cah-setup .cah-options > .cah-decks {
-  grid-column: 1 / -1;
-}
+
 .cah-setup .cah-options > div {
   max-width: none;
   gap: 8px;

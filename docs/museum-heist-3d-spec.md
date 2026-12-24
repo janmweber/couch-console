@@ -28,8 +28,8 @@ Interner Spielname (`kind`, Dateien, Event): **`heist`**. Anzeigename: **„Muse
 ### 1.1 Überblick
 
 - 2–6 Teilnehmer. Genau einer ist der **Dieb**, alle anderen (1–5) sind das **Sicherheits-Team**.
-- Ein Durchgang („Einbruch“) dauert standardmäßig **3:00 min** (im Setup wählbar 2:30 / 3:00 / 4:00).
-- Das Museum hat **5 Vitrinen**. Ziel des Diebs: standardmäßig **3 Exponate** (im Setup wählbar 2 / 3 / 4) stehlen und danach einen **Fluchtschacht** erreichen.
+- Ein Durchgang („Einbruch“) dauert standardmäßig **3:00 min** (am Server wählbar 2:30 / 3:00 / 4:00).
+- Das Museum hat **5 Vitrinen**. Ziel des Diebs: standardmäßig **3 Exponate** (am Server wählbar 2 / 3 / 4) stehlen und danach einen **Fluchtschacht** erreichen.
 - Sind mehr als 6 Spieler online, spielen 6 mit, die übrigen **schauen zu** (siehe 1.9).
 - Der Dieb ist am TV unsichtbar. Das Team sieht ihn nur über **Pings** (kurzes Aufblitzen) und **live**,
   solange ein Lichtkegel ihn erfasst.
@@ -38,14 +38,14 @@ Interner Spielname (`kind`, Dateien, Event): **`heist`**. Anzeigename: **„Muse
 
 | Phase | Dauer | Inhalt |
 | --- | --- | --- |
-| `setup` | offen | Host wählt am TV: Dieb (Tipp auf Spieler oder „Zufall“), Grundriss, Dauer, Beuteziel, Rotation an/aus, bei > 6 Online-Spielern wer zuschaut. Button „Einbruch starten“. |
+| `setup` | offen | Host wählt am TV: Dieb (Tipp auf Spieler oder „Zufall“), Grundriss, bei > 6 Online-Spielern wer zuschaut. Button „Einbruch starten“. Dauer, Beuteziel und Rotation haben seit dem 24.12.2026 keinen Knopf mehr, die Befehle nimmt der Server weiterhin an. |
 | `brief` | 12 s | TV zeigt Grundriss mit Vitrinen, Türen, Kegeln und Rollen-Leiste. Der Dieb wählt **geheim** einen von 2–3 Einstiegsschächten (ohne Wahl: zufällig per `randomInt`). Sicherheit sieht ihre Stationen. |
 | `heist` | Timer | Eigentliches Spiel, Server-Takt 100 ms. |
 | `result` | 7 s | Auflösung: Dieb wird am TV voll eingeblendet, seine gesamte Route wird als Leuchtspur nachgezeichnet (erst **jetzt** darf sie an Host/Sicherheit). Punkte. |
 | `finished` | – | Endstand der Serie, Revanche oder Lobby. |
 
 Mit Rotation folgt nach `result` die nächste Runde (`brief` mit neuem Dieb und ggf. neuer Besetzung, siehe 1.9), bis jeder Spieler der Serie einmal Dieb war.
-Ohne Rotation endet die Serie nach einer Runde. Alles bleibt **eine** Spielinstanz (eine ID); die Runde zählt
+Ohne Rotation (Standard) endet die Serie nach einer Runde. Alles bleibt **eine** Spielinstanz (eine ID); die Runde zählt
 `round`. Revanche = `start(id, "heist")` → neue Instanz, Punkte 0 (wie bei allen Spielen).
 
 ### 1.3 Siegbedingungen pro Runde
@@ -522,7 +522,7 @@ Kontextmenü unterdrückt, `100dvh`, `env(safe-area-inset-*)`, kein Zoom/Scroll.
 
 ## 5. Design-Entscheidungen (15.12.2026)
 
-1. **Balance:** 3:00 min und 3 von 5 Exponaten sind fester Standard, im Setup einstellbar. Nur die Ausweich-Ladungen
+1. **Balance:** 3:00 min und 3 von 5 Exponaten sind fester Standard, nur am Server einstellbar. Nur die Ausweich-Ladungen
    skalieren mit der Teilnehmerzahl: 2 (2 Spieler), 3 (3–4), 4 (5–6).
 2. **Pings:** auf die **genaue Kachel**. Sonar-Blitz und Silhouette an der Auslöse-Kachel sind aus Sofa-Entfernung am
    besten lesbar und machen den Köder wirksam; der Dieb behält durch Weiterlaufen Spielraum.
@@ -551,7 +551,7 @@ Wo die Spec offen ließ, gilt für M2:
 Wo die Spec offen ließ, gilt für M3:
 
 1. **Karten:** `mapKeys` = `galerie`, `tresor`. Die Wahl liegt im Setup beim Host (Befehl `map`) und setzt Einstiege, Wachen, Laser, Türen und Beute zurück (`prepare()`). Der Juwelen-Tresor (24 × 16) hat **eine** Kamera (K1) statt zwei als Lesart von „weniger Kameras“, sechs Laser (L1–L6, Gruppen A/B), sechs Türen, drei Ausgänge, fünf Vitrinen, zwei Scheinwerfer und zwei Wachen. Räume: Nord-, Süd-, West-, Ostgang, Gemäldekabinett, Tresorraum, Statuenkammer; jeder Raum hat mindestens zwei Zugänge, damit sich keine Falle ergibt. Der A*-Test erreicht von beiden Einstiegen aus alle Vitrinen und Ausgänge.
-2. **Rotation:** Standard in der Lobby ist **an** (`setup.rotation`). Reine Funktionen in `src/server/heistRotation.ts` (`planRound`, `pendingThieves`): Der nächste Dieb ist der online anwesende Spieler, der noch nicht Dieb war und am längsten wartet, bei Gleichstand der kleinere Platz. Rückt ein Zuschauer als Dieb ein, setzt der kleinste Platz der bisherigen Diebe aus. Freie Plätze füllen die am längsten wartenden Zuschauer, übrige Zuschauer ersetzen frühere Diebe, aber nur solche, die nicht selbst schon Dieb waren.
+2. **Rotation:** Standard ist seit dem 24.12.2026 **aus** (`setup.rotation`, vorher in der Lobby an). Reine Funktionen in `src/server/heistRotation.ts` (`planRound`, `pendingThieves`): Der nächste Dieb ist der online anwesende Spieler, der noch nicht Dieb war und am längsten wartet, bei Gleichstand der kleinere Platz. Rückt ein Zuschauer als Dieb ein, setzt der kleinste Platz der bisherigen Diebe aus. Freie Plätze füllen die am längsten wartenden Zuschauer, übrige Zuschauer ersetzen frühere Diebe, aber nur solche, die nicht selbst schon Dieb waren.
 3. **Serie:** Eine `Heist`-Instanz hält Serienpunkte (`pool`), bisherige Diebe, Wartezeit und die Punkte der letzten Runde. Neue Befehle: `next` (Host, nur in `result` mit `ready`) und `end`. Öffentliche Felder: `board`, `ready`, `timeLeft`, `next`, `setup.rotation`, `watchers`. Nach 7 s Auswertung wartet die Serie auf den Host (`ready`), ohne Rotation endet sie mit `finished`. `leavable()` erlaubt dem Host aus der Auswertung heraus zurück zur Lobby.
 4. **Zuschauer:** Exakt die Host-Projektion mit `role: "spectator"`. Nachzügler werden im Setup in freie Plätze einsortiert, sonst Zuschauer (`sync()`).
 5. **Darstellung:** `TV` wird mit `id:round:map` neu aufgebaut, wodurch die Szene über `disposeScene()` freigegeben wird. Ein `.hud-curtain` blendet beim Wechsel ein. Die Themen liegen in `themes[map]` (Galerie: Marmor und Mondlicht, Tresor: Stahlplatten, Türkis, Goldbänder und Tresorwände). Fokuszoom nur bei `caught` und `escaped` (1,2 s hinein, 1,6 s halten, 1,2 s hinaus), während des Spiels bleibt das ganze Museum im Bild. Alarm: gedämpftes Wackeln (0,25 s), Hemi-Blitz und Nebeltönung, bei `prefers-reduced-motion` ohne Bewegung.

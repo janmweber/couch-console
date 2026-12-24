@@ -14,7 +14,8 @@ export function Plaque({ game, award, named }: { game: ScaleView; award: ScaleAw
         <strong>{solo && award.kind === "laser" ? "Bester Tipp" : awardTitle[award.kind]}</strong>
         {named && !solo && <span className="sg-plaque-name">{nameOf(game, award.seat)}</span>}
         <span>
-          Runde {award.round} · {objectOf(award.target).name} · {deviationText(award.factor, award.ratio)}
+          {game.rounds > 1 && `Runde ${award.round} · `}
+          {objectOf(award.target).name} · {deviationText(award.factor, award.ratio)}
         </span>
       </div>
     </li>

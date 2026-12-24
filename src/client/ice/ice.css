@@ -115,36 +115,6 @@
   gap: 14px;
 }
 
-.ic-mods {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  width: min(1180px, 100%);
-}
-.ice .ic-mods button {
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 10px 14px;
-  font-size: clamp(15px, 1.25vw, 20px);
-  line-height: 1.2;
-}
-.ic-mods strong {
-  font-size: 1.15em;
-}
-.ic-mods span {
-  font-weight: 600;
-}
-.ice .ic-mods small {
-  padding: 1px 14px;
-  border-radius: 999px;
-  background: #0d274022;
-  font-size: 0.9em;
-}
-.ice .ic-mods button[aria-pressed="true"] small {
-  background: #ffca53;
-  color: #0d2740;
-}
 
 /* --- Fernseher: Bühne und HUD ------------------------------------------------------------------ */
 .ic-stage,

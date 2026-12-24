@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { rounds, type DuelState } from "../shared/protocol.ts";
+import { duelRounds, type DuelState } from "../shared/protocol.ts";
 
 export class Duel {
   readonly state: DuelState;
@@ -80,15 +80,16 @@ export class Duel {
   private finishRound() {
     clearTimeout(this.timer);
     const state = this.state;
-    state.phase = "result";
-    this.timer = setTimeout(() => {
-      if (state.round === rounds) state.phase = "finished";
-      else {
+    // Die letzte Runde geht ohne Zwischenstand in den Endstand über.
+    if (state.round >= duelRounds) state.phase = "finished";
+    else {
+      state.phase = "result";
+      this.timer = setTimeout(() => {
         state.round++;
         this.wait();
-      }
-      this.notify();
-    }, 2400).unref();
+        this.notify();
+      }, 2400).unref();
+    }
     this.notify();
   }
 }

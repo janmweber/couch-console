@@ -25,7 +25,7 @@ export function SetupScreen({
     <div className="sg-setup">
       <h1>{title}</h1>
       <p className="sg-lede">
-        Zwei Dinge, ein Regler: Zieh das rechte Objekt am Handy so groß, wie es neben dem linken wirklich wäre.
+        Zieh das rechte Objekt am Handy so groß, wie es neben dem linken wirklich wäre.
       </p>
       <div className="sg-rounds" role="group" aria-label="Rundenzahl">
         {roundOptions.map((rounds) => (
@@ -36,15 +36,11 @@ export function SetupScreen({
             disabled={!online}
             onClick={() => send({ type: "setup", rounds })}
           >
-            <strong>{rounds}</strong> Runden
+            <strong>{rounds}</strong> {rounds === 1 ? "Runde" : "Runden"}
           </button>
         ))}
       </div>
-      <ul className="sg-rules">
-        <li>20 Sekunden pro Runde. Wer eingeloggt hat, kann nichts mehr ändern.</li>
-        <li>Je näher dran, desto mehr Punkte, höchstens 1000. Der knappste Tipp bekommt 100 dazu.</li>
-        <li>In der Kette wandert das letzte Ziel nach links. Die letzte Runde ist der Zoom-Schock mit doppelten Punkten.</li>
-      </ul>
+      <p className="sg-rules">20 Sekunden pro Runde. Je näher dran, desto mehr Punkte.</p>
       <Seats game={game} />
       <div className="sg-actions">
         <button className="sg-quiet" disabled={!online} onClick={back}>
@@ -82,9 +78,7 @@ export function ScaleScreen({
   return (
     <div className="sg-play">
       <div className="sg-top">
-        <span>
-          Runde {round} / {game.rounds}
-        </span>
+        <span>{game.rounds > 1 ? `Runde ${round} / ${game.rounds}` : title}</span>
         {banner && (
           <span key={round} className="sg-kind" data-kind={kind} role="status">
             {banner}
@@ -195,7 +189,7 @@ function Finale({
   const names = winners.map((seat) => nameOf(game, seat));
   return (
     <div className="sg-finale">
-      <span className="sg-role">Endstand nach {game.rounds} Runden</span>
+      <span className="sg-role">Endstand{game.rounds > 1 && ` nach ${game.rounds} Runden`}</span>
       <h1>
         {solo
           ? `${names[0]}: ${game.seats[0].points} Punkte`

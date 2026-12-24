@@ -1,11 +1,13 @@
-# Spec: Mini-Bombenentschärfung 2.0 – Bunker in 3D, Module am Handy
+# Spec: Keep Talking and Nobody Explodes 2.0 – Bunker in 3D, Module am Handy
 
 Stand: 13.12.2026 · Status: Meilensteine 1 und 2 umgesetzt (Abweichungen siehe 7 „Umsetzungsstand“), M3–M4 offen ·
 Design-Fragen entschieden (Abschnitt 8) · Ausgangslage: 2D-Version umgesetzt (Commit `6350f1a`)
 
 ## 0. Einordnung
 
-Die Bombenentschärfung gibt es schon spielbar: Server-Zustandsautomat (`src/server/bomb.ts`), Generator mit
+Seit dem 24.12.2026 trägt das Spiel im UI diesen Titel (vorher „Bombenentschärfung“).
+
+Das Spiel gibt es schon spielbar: Server-Zustandsautomat (`src/server/bomb.ts`), Generator mit
 Seed-PRNG und vollständiger Lösungsprüfung (`src/server/bombGen.ts`), Typen und Regeltexte (`src/shared/bomb.ts`)
 und ein 2D-Client mit SVG-Bombe (`src/client/Bomb.tsx`, `src/client/bomb/`). Diese Spec beschreibt den Ausbau zur
 Version 2.0:
@@ -559,7 +561,7 @@ ergänzt.
 - Spieltest mit echten Handys im WLAN (3 und 8 Personen). Zeiten in `stageSeconds` und `penaltyMs` danach
   justieren, Regeltexte kürzen, Kontrast und Farbenblindheit prüfen (Farbnamen stehen überall als Text).
 - Leistung auf schwachem TV-Browser: dynamische Auflösung greift, ≥ 25 fps in der Übersicht.
-- README: Abschnitt Bombenentschärfung (Tastenfeld, Farben am Koffer, Disconnect-Regeln) und Prüfungen.
+- README: Abschnitt Keep Talking and Nobody Explodes (Tastenfeld, Farben am Koffer, Disconnect-Regeln) und Prüfungen.
 
 ---
 

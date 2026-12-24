@@ -294,14 +294,14 @@ test("Rundenende: +3 für den Letzten, je +1 bei gleichzeitigem Sturz, geteilter
 // --- Setup und Modifikatoren ---------------------------------------------------------------------------
 test("Setup: nur der Gastgeber stellt ein, Ungültiges wird ignoriert, Start ab zwei Handys", () => {
   const { game, offline, tv, send } = table();
-  send(0, { type: "setup", setup: { rounds: 7, mods: ["wind", "bumper"] } });
-  assert.deepEqual(game.carry(), { rounds: 7, mods: ["bumper", "wind"] });
+  send(0, { type: "setup", setup: { rounds: 5, mods: ["wind", "bumper"] } });
+  assert.deepEqual(game.carry(), { rounds: 5, mods: ["bumper", "wind"] });
   const setup = { rounds: 3, mods: [] };
   send(1, { type: "setup", setup });
   game.command(0, "falsch", 0, { type: "setup", setup });
   for (const bad of [null, { rounds: 4, mods: [] }, { rounds: 3 }, { rounds: 3, mods: ["feuer"] }])
     send(0, { type: "setup", setup: bad });
-  assert.deepEqual(game.carry(), { rounds: 7, mods: ["bumper", "wind"] });
+  assert.deepEqual(game.carry(), { rounds: 5, mods: ["bumper", "wind"] });
   send(1, { type: "begin" });
   offline.add(2);
   assert(tv().setup?.problem);
@@ -312,12 +312,26 @@ test("Setup: nur der Gastgeber stellt ein, Ungültiges wird ignoriert, Start ab 
   assert.equal(game.phase, "roundIntro");
 });
 
+test("Eine Runde ist Standard: Nach dem letzten Sturz folgt direkt der Endstand mit allen Rauswürfen", () => {
+  const people = names.slice(0, 3).map((name, i) => ({ seat: i + 1, name, character: i }));
+  assert.deepEqual(new Ice(() => people, () => {}, () => true).carry(), { rounds: 1, mods: [...modKinds] });
+  const { game, tv, body, sink, points, start } = table(3, { rounds: 1, mods: [...modKinds] });
+  start();
+  body(2).touch = { by: 1, at: tv().tick };
+  sink(2, 3);
+  game.step();
+  assert.equal(game.phase, "finished");
+  assert.deepEqual(points(), [4, 0, 0]);
+  assert.deepEqual(tv().champions, [1]);
+  assert.deepEqual(tv().falls, [{ seat: 2, by: 1 }, { seat: 3, by: undefined }]);
+});
+
 test("Modifikatoren: Runde 1 blank, dann ohne Wiederholung, Schalter gelten", () => {
   const drawn = (mods: IceMod[], seed: number) => {
-    const { game, tv, send, until, settle } = table(2, { rounds: 7, mods }, seed);
+    const { game, tv, send, until, settle } = table(2, { rounds: 5, mods }, seed);
     send(0, { type: "begin" });
     const list: (IceMod | undefined)[] = [];
-    for (let round = 1; round <= 7; round++) {
+    for (let round = 1; round <= 5; round++) {
       until("roundIntro");
       assert.equal(game.round, round);
       list.push(tv().mod);
@@ -328,12 +342,13 @@ test("Modifikatoren: Runde 1 blank, dann ohne Wiederholung, Schalter gelten", ()
   for (const seed of [1, 2, 3]) {
     const list = drawn([...modKinds], seed);
     assert.equal(list[0], undefined);
-    assert.deepEqual(list.slice(1, 5).sort(), [...modKinds].sort());
-    assert.notEqual(list[5], list[4]);
-    assert.notEqual(list[6], list[5]);
+    assert.deepEqual(list.slice(1).sort(), [...modKinds].sort());
+    // Zwei Durchgänge: auch an der Grenze nie zweimal dasselbe.
+    const pair = drawn(["wind", "bumper"], seed);
+    for (let i = 2; i < 5; i++) assert.notEqual(pair[i], pair[i - 1]);
   }
-  assert.deepEqual(drawn(["wind"], 1), [undefined, ...Array(6).fill("wind")]);
-  assert.deepEqual(drawn([], 1), Array(7).fill(undefined));
+  assert.deepEqual(drawn(["wind"], 1), [undefined, ...Array(4).fill("wind")]);
+  assert.deepEqual(drawn([], 1), Array(5).fill(undefined));
 });
 
 test("Wirkung von Bumper, Spiegelglatt, Polarwind und Schwergewicht-Kristall", () => {
@@ -731,4 +746,27 @@ test("Socket-Ablauf: trennen, zurückkehren, Fernseher-Pause und vorzeitiges End
   const { views } = host;
   await new Promise((resolve) => setTimeout(resolve, 200));
   assert.equal(host.views, views, "nach dem Beenden kommt nichts mehr nach");
+
+  // Standard ist eine Runde; „Nochmal“ startet die nächste ohne Umweg über die Einstellungen.
+  host.socket.emit("start", null, "ice");
+  await wait(() => assert.equal(tv(host)?.rounds, 1));
+  const single = tv(host).id;
+  host.socket.emit("ice", single, 0, { type: "begin" });
+  await wait(() => assert.equal(tv(host).phase, "play"));
+  const out = setInterval(() => {
+    const at = tv(host)?.bodies.find((b) => b.seat === 1);
+    if (at) ada.socket.emit("iceStick", single, 1, at.x, at.z);
+  }, 50);
+  t.after(() => clearInterval(out));
+  await wait(() => assert.equal(tv(host).phase, "finished"));
+  clearInterval(out);
+  assert.deepEqual(tv(host).champions, [2]);
+  const phases = new Set<string>();
+  host.socket.on("view", (v: View) => {
+    if (v.ice && v.ice.id !== single) phases.add(v.ice.phase);
+  });
+  host.socket.emit("start", single, "ice");
+  await wait(() => assert.equal(tv(host).phase, "roundIntro"));
+  assert.notEqual(tv(host).id, single);
+  assert.deepEqual([...phases], ["roundIntro"]);
 });

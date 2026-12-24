@@ -28,6 +28,7 @@ import { seeded } from "../src/server/tavern/rng.ts";
 const players = (n: number) => Array.from({ length: n }, (_, i) => ({ seat: i + 1, name: "S" + (i + 1), character: i }));
 const directory = (n: number) => () => players(n);
 
+// Serie mit Rotation; der Standard ist eine einzelne Runde (tests/mansion.test.ts).
 function setup(n = 3, options: MansionOptions = {}, spectators = 0) {
   const offline = new Set<number>();
   const cast = players(Math.min(n, 6));
@@ -35,7 +36,7 @@ function setup(n = 3, options: MansionOptions = {}, spectators = 0) {
     cast,
     () => undefined,
     (s) => !offline.has(s),
-    { ghost: 1, timer: false, rng: seeded(11), map: "bibliothek", ...options },
+    { ghost: 1, timer: false, rng: seeded(11), map: "bibliothek", rotation: true, ...options },
     players(n).slice(6).map((p) => p.seat),
     spectators || n > 6 ? directory(n + spectators) : undefined,
   );
@@ -393,7 +394,7 @@ test("Rundendauer: 2:30 mit Rotation, 3:30 ohne, manuelle Wahl bleibt über Rota
   run(a.m, briefTicks);
   assert.equal(a.m.round, 2);
   assert.equal(host(a.m).seconds, 120, "Runde 2 behält die gewählte Dauer");
-  // Standard: Runde 1 und Runde 2 dauern 2:30.
+  // Mit Rotation dauern Runde 1 und Runde 2 je 2:30.
   const b = setup(3);
   begin(b.m);
   assert.equal(host(b.m).seconds, 150);
@@ -578,7 +579,7 @@ test("Zuschauer rücken ein: Spät Beitretende schauen zu und werden in die Rota
     players(3),
     () => undefined,
     () => true,
-    { ghost: 1, timer: false, rng: seeded(5), map: "bibliothek" },
+    { ghost: 1, timer: false, rng: seeded(5), map: "bibliothek", rotation: true },
     [],
     () => joined,
   );

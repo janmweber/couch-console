@@ -1,8 +1,8 @@
-import type { CahClock, CahLang } from "../../shared/cah.ts";
+import type { CahLang } from "../../shared/cah.ts";
 
-// Oberflächentexte für Deutsch und Englisch („Kein Anstand“ / „No Decency“).
+// Oberflächentexte für Deutsch und Englisch.
 const de = {
-  title: "Kein Anstand",
+  title: "Cards Against Humanity",
   gapLabel: "Lücke",
   pickTwoFoot: "Zwei Karten",
   disconnected: "Verbindung unterbrochen",
@@ -10,33 +10,18 @@ const de = {
   czarMark: "Zar",
   czarFallback: "Der Zar",
   doneLabel: "fertig",
-  on: "An",
-  off: "Aus",
-  none: "Keine",
+
   back: "Zurück",
   begin: "Los geht’s",
   next: "Weiter",
   lobby: "Zur Spielauswahl",
   rematch: "Revanche",
-  setupSubVote: "Alle reichen ein, alle stimmen ab. Die schlimmste Antwort gewinnt.",
-  setupSubCzar: "Der Zar liest vor. Die schlimmste Antwort gewinnt.",
-  mode: "Modus",
-  modeCzar: "Karten-Zar",
-  modeVote: "Demokratie",
+  setupSub: "Der Zar liest vor. Die schlimmste Antwort gewinnt.",
   target: "Punkte zum Sieg",
-  clock: "Zeit pro Zug",
-  clockOption: (c: CahClock) => (c ? c + " s" : "Aus"),
   decks: "Decks",
   minOneDeck: "Mindestens ein Deck bleibt aktiv.",
   packCounts: (black: number, white: number) => `${black} schwarz · ${white} weiß`,
-  blanks: "Blanko-Joker je Kopf",
-  rando: "Rando-Bot",
-  pairs: "Zwei Lücken",
-  mulligan: "Hand-Reset",
-  insider: "Insider-Karten",
-  insiderStatus: (n: number) =>
-    (n === 1 ? "1 Insider-Karte" : n + " Insider-Karten") +
-    " im Stapel. Wirf am Handy eigene Karten ein, anonym.",
+
   endTagline: "Moralisch am Ende, trotzdem gewonnen",
   randoWinBanner: "Rando hat nicht mal gelesen, was er spielt. Und gewinnt trotzdem.",
   randoRoundBanner: "Rando hat nicht mal gelesen, was er spielt.",
@@ -110,7 +95,7 @@ const de = {
 };
 
 const en: typeof de = {
-  title: "No Decency",
+  title: "Cards Against Humanity",
   gapLabel: "Blank",
   pickTwoFoot: "Pick 2",
   disconnected: "Connection lost",
@@ -118,33 +103,18 @@ const en: typeof de = {
   czarMark: "Czar",
   czarFallback: "The Czar",
   doneLabel: "done",
-  on: "On",
-  off: "Off",
-  none: "None",
+
   back: "Back",
   begin: "Let’s go",
   next: "Next",
   lobby: "Back to games",
   rematch: "Rematch",
-  setupSubVote: "Everyone submits, everyone votes. The worst answer wins.",
-  setupSubCzar: "The Czar reads aloud. The worst answer wins.",
-  mode: "Mode",
-  modeCzar: "Card Czar",
-  modeVote: "Democracy",
+  setupSub: "The Czar reads aloud. The worst answer wins.",
   target: "Points to win",
-  clock: "Turn timer",
-  clockOption: (c: CahClock) => (c ? c + " s" : "Off"),
   decks: "Decks",
   minOneDeck: "Keep at least one deck active.",
   packCounts: (black: number, white: number) => `${black} black · ${white} white`,
-  blanks: "Blank jokers each",
-  rando: "Rando-Bot",
-  pairs: "Pick 2 cards",
-  mulligan: "Hand reset",
-  insider: "Insider cards",
-  insiderStatus: (n: number) =>
-    (n === 1 ? "1 insider card" : n + " insider cards") +
-    " in the deck. Drop your own cards anonymously from your phone.",
+
   endTagline: "Morally bankrupt, yet victorious",
   randoWinBanner: "Rando didn’t even read what it played. And still won.",
   randoRoundBanner: "Rando didn’t even read what it played.",

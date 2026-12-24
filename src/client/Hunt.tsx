@@ -3,12 +3,10 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import type { Socket } from "socket.io-client";
 import type { ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
 import {
-  durations,
   grid,
   mapKeys,
   maxPlayers,
   runnerOfflineTicks,
-  scale,
   tps,
   type HuntCommand,
   type HuntHostView,
@@ -82,22 +80,15 @@ function HostGame(props: ScreenProps) {
   );
 }
 
-const speed = (v: number) => v.toFixed(1).replace(".", ",") + " m/s";
-
 function Setup({ game, view, socket, online, send }: ScreenProps) {
   useEffect(() => void loadTV(), []);
   const player = (seat: number) => view.players.find((p) => p.seat === seat);
   const ready = game.members.length >= 2 && game.members.every((m) => player(m.seat)?.online);
-  const f = Math.max(1, game.members.length - 1);
-  const s = scale(f, game.arena);
   const pool = game.board.map((b) => b.seat);
   return (
     <div className="hu-card">
-      <h1>Lampionjagd</h1>
-      <p>
-        Eine Person läuft mit dem Lampion davon und sieht als Einzige eine Karte. Die anderen jagen sie hier im geteilten
-        Bild, mit Augen, Meterzahl und Zurufen.
-      </p>
+      <h1>Mario Chase</h1>
+      <p>Eine Person läuft davon und sieht als Einzige eine Karte. Alle anderen jagen sie hier im geteilten Bild.</p>
       <div className="hu-setup">
         <div className="hu-arenas" role="group" aria-label="Arena">
           {mapKeys.map((key) => {
@@ -162,45 +153,8 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
               </div>
             </>
           )}
-          <h2>Wie lange dauert die Jagd?</h2>
-          <div className="hu-options" role="group" aria-label="Dauer">
-            {durations.map((d) => (
-              <button key={d} disabled={!online} aria-pressed={game.setup.seconds === d} onClick={() => send({ type: "seconds", seconds: d })}>
-                {clock(d)} min
-              </button>
-            ))}
-          </div>
-          <h2>Rollen-Rotation</h2>
-          <div className="hu-options" role="group" aria-label="Rollen-Rotation">
-            {[true, false].map((on) => (
-              <button key={String(on)} disabled={!online} aria-pressed={game.setup.rotation === on} onClick={() => send({ type: "rotation", on })}>
-                {on ? "An" : "Aus"}
-              </button>
-            ))}
-            <span className="hu-note">
-              {game.setup.rotation
-                ? `Jede Person läuft einmal davon: ${game.rounds} ${game.rounds === 1 ? "Runde" : "Runden"}, die Punkte laufen weiter.`
-                : "Eine einzelne Runde. Danach gibt es eine Revanche mit neuem Läufer."}
-            </span>
-          </div>
-          <h2>Zonen-Hinweise im Endspurt</h2>
-          <div className="hu-options" role="group" aria-label="Zonen-Hinweise im Endspurt">
-            {[true, false].map((on) => (
-              <button key={String(on)} disabled={!online} aria-pressed={game.setup.hints === on} onClick={() => send({ type: "hints", on })}>
-                {on ? "An" : "Aus"}
-              </button>
-            ))}
-            <span className="hu-note">
-              {game.setup.hints ? "Bei 30, 20 und 10 s zeigt der Fernseher die Zone des Läufers." : "Der Endspurt bleibt ohne Hilfe."}
-              {f === 1 && " Zu zweit läutet außerdem alle 15 s die Zonen-Glocke."}
-            </span>
-          </div>
         </div>
       </div>
-      <p className="hu-facts">
-        1 Läufer mit {speed(s.runner)} gegen {f} Fänger mit {speed(s.chaser)} · 8 Sekunden Vorsprung
-        {game.watchers.length > 0 && " · " + game.watchers.length + (game.watchers.length === 1 ? " schaut zu" : " schauen zu")}
-      </p>
       <div className="hu-actions">
         <button className="hu-start" disabled={!online || !ready} onClick={() => send({ type: "begin" })}>
           {ready ? "Jagd beginnen" : "Warte auf Verbindung …"}

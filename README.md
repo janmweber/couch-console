@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk, Augenmaß und Sofa-Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Augenmaß, Sofa-Casino, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch, Spukvilla, Eisschollen-Arena und Kritzel-Bluff (ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Super Mario Bros., Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Super Mario Bros., Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -54,17 +54,17 @@ Beispiel-IP ersetzen. Bei Verbindungsproblemen die Basisadresse direkt auf dem H
 
 Für eine Cloud-Vorschau `PUBLIC_BASE_URL` auf die von allen Geräten erreichbare HTTPS-Adresse ohne Pfad setzen. Der Vorschau-Dienst muss HTTP und Socket.IO auf denselben Server weiterleiten. Die Variable bestimmt nur den Link und den QR-Code und veröffentlicht den Server nicht.
 
-## Sprungwerk · Windwiese (1-1)
+## Super Mario Bros. · Windwiese (1-1)
 
-Für diese Solo-Strecke genau ein Handy per QR-Code verbinden und ins Querformat drehen. Am TV **Sprungwerk starten** und **Loslaufen** wählen. Links mit dem Steuerkreuz laufen, rechts B für den Sprint halten und mit A springen. Langes Halten von A erhöht den Sprung. Mit Anlauf über die beiden Lücken springen und die Fahne erreichen. Jeder Absturz kostet eines von fünf Leben. Eine Revanche startet mit fünf neuen Leben.
+Für diese Solo-Strecke genau ein Handy per QR-Code verbinden und ins Querformat drehen. Am TV **Super Mario Bros. starten** und **Loslaufen** wählen. Links mit dem Steuerkreuz laufen, rechts B für den Sprint halten und mit A springen. Langes Halten von A erhöht den Sprung. Mit Anlauf über die beiden Lücken springen und die Fahne erreichen. Jeder Absturz kostet eines von fünf Leben. Eine Revanche startet mit fünf neuen Leben. Spec: [docs/platformer-2d-spec.md](docs/platformer-2d-spec.md).
 
 Zum Test am Rechner den Beitrittslink in einem zweiten Fenster im Querformat öffnen. Im Controllerfenster mit den Pfeiltasten laufen, mit B oder linker Umschalttaste sprinten und mit A oder Leertaste springen.
 
-## Lampionjagd
+## Mario Chase
 
 Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die übrigen zu. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Ohne WebGL erscheint statt der 3D-Ansicht ein einfacher Radar. Die Handys brauchen keine 3D-Unterstützung und werden am besten quer gehalten.
 
-1. Am Laptop **Lampionjagd** wählen. Auf der Startkarte legt ihr fest, wer davonläuft (oder **Zufall**), wer bei mehr als fünf Personen mitspielt und ob die Jagd 2:00 oder 2:30 Minuten dauert, ob es im Endspurt Zonen-Hinweise gibt und ob die **Rollen-Rotation** läuft. Die Arena wählt ihr mit der Kartenvorschau: **Lampion-Garten**, **Moor- & Brückenpark** oder **Winter-Hafen**.
+1. Am Laptop **Mario Chase** wählen. Auf der Startkarte wählt ihr nur die Arena (**Lampion-Garten**, **Moor- & Brückenpark** oder **Winter-Hafen**) und wer davonläuft (oder **Zufall**). Sind mehr als fünf Personen da, legt ihr außerdem fest, wer mitspielt. Gespielt wird eine Runde von 2:30 Minuten mit Zonen-Hinweisen im Endspurt.
 2. **Jagd beginnen** gibt dem Läufer acht Sekunden Vorsprung. Die Fänger warten so lange im Pavillon hinter geschlossenen Gattern. Der Läufer trägt Lampion, Krone und goldenen Umhang. Nur er sieht eine Karte, und zwar auf seinem Handy: mit der eigenen Position, allen Fängern und ihren Blickfeldern. Oben ist Norden. **Abblenden** verdunkelt die Karte gegen neugierige Nachbarn.
 3. Die Fänger tragen Kappe und Umhang in ihrer Farbe mit eigenem Symbol. Jeder schaut am Fernseher auf seine Kachel. Links auf dem Handy sitzt der Stick: hoch laufen, seitlich lenken, zurück für eine schnelle Kehrtwende.
 4. Eine Karte haben die Fänger nicht. Ihnen helfen die Farben an Boden, Wandstreifen und Wegweisern (Rot, Gelb, Grün, Blau und Mitte), die vier Wahrzeichen und die Meterzahl. Diese sagt, wie weit der Läufer weg ist, aber nie, wo er steckt. Ruft euch zu, was ihr seht!
@@ -76,9 +76,9 @@ Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die �
 
 **Arenen und Spezialfelder.** Im **Moor- & Brückenpark** (Dämmerung mit Bodennebel) bremst **Schlamm und Wasser** beide Rollen auf 65 % des Tempos, **Turbo-Streifen** beschleunigen sie auf 135 %. Der Hechtsprung bleibt davon unberührt. Im **Winter-Hafen** (Schnee und Polarlicht) führen vier **Einbahn-Rutschen** hinter einem Torbogen durch eine enge Gasse: Wer hineingeht, rutscht drei Felder mit 6,5 m/s bis zum Ende, kann dabei nicht lenken und nicht springen und nicht mehr zurück. Fänger rutschen durcheinander hindurch, ohne abzuprallen. Betreten lässt sich nur der Anfang der Rutsche; die Gasse dahinter ist von der Seite oder vom Ende her gesperrt.
 
-**Rotation und Zuschauer.** Spielen mehr als fünf Personen mit, ist die Rotation Standard: Jede Person läuft einmal davon, die Punkte laufen über die Serie weiter, und wartende Zuschauer rücken zuerst in die nächste Runde. Nach jeder Runde zeigt der Fernseher den Zwischenstand und, wer als Nächstes läuft (**Nächste Runde**, oder **Serie beenden**); die Handys sagen vorher schon, welche Rolle sie in Runde N haben. Am Ende der Serie gibt es **Neue Serie** mit gleicher Arena. Ohne Rotation bleibt es bei einer einzelnen Runde mit **Revanche**.
+**Zuschauer.** Es spielen höchstens fünf, die übrigen schauen zu. Vor der nächsten Partie könnt ihr auf der Startkarte tauschen. Die Serie mit **Rotation** (jede Person läuft einmal davon, Zuschauer rücken nach) beherrscht der Server weiterhin, die Startkarte bietet sie aber nicht mehr an. Näheres in Abschnitt 1.10 der Spec.
 
-Je mehr Fänger mitspielen, desto kleiner ist der Sprungradius der Fänger; Läufer und Fänger sind etwa gleich schnell (zwischen 4,3 und 4,7 m/s), im Moor laufen die Fänger etwas langsamer. Die Werte stammen aus einer Simulation mit Bots (`tests/hunt-sim.test.ts`, Ergebnisse in der Spezifikation). **Wenn jemand wegfällt.** Trennt sich ein Fänger, bleibt seine Figur grau stehen, fängt nicht und blockiert nichts; die Jagd geht weiter, und nach der Rückkehr ist er eine Sekunde lang geschützt. Fehlt der Fernseher, friert die Runde ein und läuft nach der Rückkehr genau dort weiter. Fehlt der Läufer, pausiert sie mit einer Warteanzeige: **Weiter warten** startet die Frist von 90 Sekunden neu, **Runde abbrechen** beendet sie sofort. Nach 90 Sekunden ohne Läufer bricht die Runde von selbst ab, ohne Punkte (in einer Serie zählt sie als gelaufen). Sind alle Fänger getrennt, pausiert das Team, bis einer zurück ist, oder der Gastgeber bricht ab. Wer mitten in der Runde beitritt, schaut zu und kommt in der Rotation nach seiner Wartezeit dran.
+Je mehr Fänger mitspielen, desto kleiner ist der Sprungradius der Fänger; Läufer und Fänger sind etwa gleich schnell (zwischen 4,3 und 4,7 m/s), im Moor laufen die Fänger etwas langsamer. Die Werte stammen aus einer Simulation mit Bots (`tests/hunt-sim.test.ts`, Ergebnisse in der Spezifikation). **Wenn jemand wegfällt.** Trennt sich ein Fänger, bleibt seine Figur grau stehen, fängt nicht und blockiert nichts; die Jagd geht weiter, und nach der Rückkehr ist er eine Sekunde lang geschützt. Fehlt der Fernseher, friert die Runde ein und läuft nach der Rückkehr genau dort weiter. Fehlt der Läufer, pausiert sie mit einer Warteanzeige: **Weiter warten** startet die Frist von 90 Sekunden neu, **Runde abbrechen** beendet sie sofort. Nach 90 Sekunden ohne Läufer bricht die Runde von selbst ab, ohne Punkte. Sind alle Fänger getrennt, pausiert das Team, bis einer zurück ist, oder der Gastgeber bricht ab. Wer mitten in der Runde beitritt, schaut zu.
 
 Der Server rechnet mit 20 festen Schritten pro Sekunde und sendet jeder Rolle eine eigene Ansicht. Die Handys der Fänger und Zuschauer erhalten die Position des Läufers nie. Der Fernseher erhält sie nur, solange ihn mindestens eine Fängerfigur wirklich sehen kann, und zeigt ihn auch dann nur in deren Kachel. An Wandkanten wird die Figur genau dort abgeschnitten, wo der Fänger sie nicht mehr sehen könnte.
 
@@ -112,15 +112,15 @@ Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe am
 
 1. Sobald mindestens zwei Handys online sind, am Laptop **Reaktionsduell starten** wählen. Alle zu diesem Zeitpunkt verbundenen Spieler nehmen teil.
 2. Finger über die große Taste halten und auf den Laptop schauen. Nach 2 bis 5 Sekunden erscheint **JETZT**. Die Uhr läuft ab dem grünen Signal. Der erste gültige Druck am Server bringt einen Punkt. Die Anzeige hält bei der vom Server gemessenen Zeit an. Die Zeit enthält auch die Übertragungsdauer im Netzwerk.
-3. Ein Frühstart sperrt den Platz für diese Runde. Wenn alle zu früh drücken oder fünf Sekunden nach dem Signal niemand trifft, gibt es keinen Punkt. Nach dem kurzen Rundenergebnis geht es automatisch weiter.
-4. Wer während der Partie neu beitritt, wartet bis zur Revanche. Dafür den bisherigen Link oder die Startseite mit dem Raumcode verwenden. Beim Neuladen bleibt der eigene Punktestand erhalten. Die Uhr läuft weiter.
-5. Nach fünf Runden zeigt der Laptop den Endstand. Bei gleicher Höchstpunktzahl gibt es einen Gleichstand. **Revanche** startet mit den aktuell verbundenen Spielern im selben Raum und setzt die Punkte zurück.
+3. Ein Frühstart sperrt den Platz für diese Runde. Wenn alle zu früh drücken oder fünf Sekunden nach dem Signal niemand trifft, gibt es keinen Punkt.
+4. Wer während der Partie neu beitritt, wartet bis zur nächsten. Dafür den bisherigen Link oder die Startseite mit dem Raumcode verwenden. Beim Neuladen bleibt der eigene Punktestand erhalten. Die Uhr läuft weiter.
+5. Eine Partie ist genau eine Runde. Danach zeigt der Laptop direkt den Endstand mit der Siegerzeit, ohne Treffer „Alle zu früh!“ oder „Zeit vorbei!“. **Nochmal** startet sofort die nächste Partie mit allen, die dann verbunden sind.
 
-## Bombenentschärfung
+## Keep Talking and Nobody Explodes
 
 Kooperativ für zwei bis acht Personen, jede bekommt ein Modul. Der Fernseher zeigt die Bombe, den Countdown, die Fehlerlampen und pro Person eine Regelzeile. Die Bombe steht als 3D-Koffer auf einer Werkbank im Bunker: Countdown, Fehler-LEDs, Warnlicht und je Person ein Schacht in ihrer Farbe mit den Kabel- und Schalterfarben. Nummern und Symbole zeigt nur das Handy. Ohne WebGL zeigt der Fernseher dieselben Infos mit der flachen 2D-Bombe. Jedes Handy zeigt ein eigenes Modul und eine Plakette mit Farbe, Symbol und Zahl. Die eigene Regel steht nur am Fernseher und braucht fast immer die Plakette einer anderen Person. Ihr müsst also miteinander reden.
 
-1. Am Laptop **Bombenentschärfung starten** wählen. **Mit Namen** (Standard) nennt in jeder Regel, wessen Plakette ihr braucht, etwa „Schneide das Kabel in der Farbe von Ben“. **Mit Merkmalen** sagt ab Zünder 2 zum Beispiel „vom Herz“ oder „von der 5“. Dann ruft ihr durchs Wohnzimmer, wer diese Plakette hat.
+1. Am Laptop **Keep Talking and Nobody Explodes starten** wählen. **Mit Namen** (Standard) nennt in jeder Regel, wessen Plakette ihr braucht, etwa „Schneide das Kabel in der Farbe von Ben“. **Mit Merkmalen** sagt ab Zünder 2 zum Beispiel „vom Herz“ oder „von der 5“. Dann ruft ihr durchs Wohnzimmer, wer diese Plakette hat.
 2. Die Bombe hat drei Zünder mit 45, 35 und 30 Sekunden, mit Merkmalen 45, 35 und 25 Sekunden. Restzeit verfällt. Vor jedem Zünder habt ihr drei Sekunden zum Anschauen. Es gibt vier Module:
    - **Kabel:** das richtige Kabel antippen und **Schneiden**.
    - **Schalter:** stellen und **Einrasten**.
@@ -135,54 +135,54 @@ Kooperativ für zwei bis acht Personen, jede bekommt ein Modul. Der Fernseher ze
 
 Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes Modul alle möglichen Bestätigungen durch, also bis zu 729 Codes, und verwirft jede Bombe, bei der nicht genau eine Bestätigung stimmt. Verworfen wird auch eine Bombe, bei der eine Plakette ungenutzt bleibt, eine Regel keine fremde Plakette braucht oder ein Regeltext mit achtstelligen Namen länger als 80 Zeichen wäre. Die Spec mit Begründung und den nächsten Meilensteinen (3D-Bunker am Fernseher) steht in `docs/mini-bomb-defusal-spec.md`.
 
-## Zur letzten Kugel
+## Liar's Bar
 
-Ein Bluffspiel für zwei bis vier Personen am Tisch, im Würfelbluff, im Kugelpoker und mit dem echten 52er-Deck bis sechs. Weitere Verbundene schauen am Handy zu. Der Fernseher zeigt eine schummrige Kneipe in 3D mit rundem Tisch und Lampe, darüber Namensschilder, die Tischkarte und große Ansagen. Ohne WebGL zeigt er eine flache Ansicht mit denselben Informationen. Die Handys laden kein 3D. Spielbar sind **Kartenbluff** (Klassisch, Teufelskarte, Chaos) **Würfelbluff** (Klassisch, Traditionell) und **Kugelpoker** (Hold'em). Der Bluff-Automat steht als „Bald“ in der Auswahl. Die Grundlage ist [docs/liars-bar-spec.md](docs/liars-bar-spec.md).
+Ein Bluffspiel für zwei bis vier Personen am Tisch, in Liar's Dice, in Liar's Poker und mit dem echten 52er-Deck bis sechs. Weitere Verbundene schauen am Handy zu. Der Fernseher zeigt eine schummrige Kneipe in 3D mit rundem Tisch und Lampe, darüber Namensschilder, die Tischkarte und große Ansagen. Ohne WebGL zeigt er eine flache Ansicht mit denselben Informationen. Die Handys laden kein 3D. Spielbar sind **Liar's Deck** (Klassisch, Teufelskarte, Chaos) **Liar's Dice** (Klassisch, Traditionell) und **Liar's Poker** (Hold'em). Der geplante Bluff-Automat ist nicht umgesetzt und wird in der Auswahl nicht angezeigt. Die Grundlage ist [docs/liars-bar-spec.md](docs/liars-bar-spec.md).
 
-1. Am Laptop **Zur letzten Kugel starten** wählen. In der Vorphase wählt der Gastgeber Spiel, Variante und Zeit pro Zug (20, 30 oder 45 Sekunden oder aus). Durch Antippen setzt er Gäste an den Tisch oder an den Tresen. Am Tisch sitzen mindestens zwei und höchstens vier, im Würfelbluff, im Kugelpoker und mit dem echten Deck höchstens sechs. Alle müssen verbunden sein. **Runde geben** teilt aus.
+1. Am Laptop **Liar's Bar starten** wählen. In der Vorphase wählt der Gastgeber nur Spiel und Variante. Pro Zug gibt es 30 Sekunden. Am Tisch sitzen mindestens zwei und höchstens vier, in Liar's Dice, Liar's Poker und bei „Lügen ohne Revolver“ höchstens sechs. Passen alle an den Tisch, sitzen automatisch alle Verbundenen. Sind es mehr, setzt der Gastgeber sie per Antippen an den Tisch oder an den Tresen. Alle am Tisch müssen verbunden sein. **Runde geben** teilt aus.
 2. Das Deck hat 20 Karten: je sechs Asse, Könige und Damen sowie zwei Joker. Jede Runde bestimmt eine Tischkarte, und alle bekommen fünf Karten. Wer dran ist, legt eine bis drei Karten verdeckt und behauptet damit, sie passen zur Tischkarte. Joker passen immer.
 3. Statt zu legen, darf man **LÜGNER!** rufen. Dann werden die zuletzt gelegten Karten aufgedeckt. Waren sie ehrlich, muss der Rufer abdrücken, sonst die Person, die gelegt hat. Wer keine Karten mehr hat, wird übersprungen. Hat außer einer Person niemand mehr Karten, muss diese die letzte Ablage anzweifeln.
 4. Jeder Gast hat einen eigenen Revolver mit sechs Kammern und einer Kugel. Mit jedem Abdrücken steigt das Risiko von 1 zu 6 bis 1 zu 1. Zum Abdrücken hält man den Knopf am Handy 0,8 Sekunden gedrückt. Nach zehn Sekunden drückt die Uhr selbst ab. Wer getroffen wird, scheidet aus. Danach wird neu ausgeteilt, und die Abzüge bleiben stehen. Die letzte Person am Tisch gewinnt.
 5. Die eigenen Karten liegen am Handy zunächst verdeckt. **Karten zeigen** deckt sie auf, **Karten verdecken** wieder zu. Die Einstellung bleibt über Züge und Runden bestehen; beim Wechsel in eine andere App oder beim Sperren des Handys werden die Karten verdeckt. Antippen wählt eine Karte aus, auch verdeckt. Läuft die Zugzeit ab, legt der Autopilot eine Karte, im Zwang ruft er „Lügner“. Ist der Fernseher offline, pausiert das Spiel. Wer 30 Sekunden offline ist, kann vom Gastgeber aufgegeben werden. **Revanche** führt mit denselben Einstellungen zurück in die Vorphase. Die neue Partie beginnt mit frischen Revolvern.
 6. **Teufelskarte:** Zum Deck kommt ein Teufel (21 Karten). Er darf nur allein gelegt werden. Bleibt er unangezweifelt, passiert nichts. Wird er aufgedeckt, färbt sich die Lampe rot, und alle anderen am Tisch müssen gleichzeitig abdrücken, auch der Rufer. Wer ihn gelegt hat, schießt nicht. Die nächste Runde beginnt bei der Person nach ihm.
 7. **Chaos:** zwölf Karten (je fünf Könige und Damen, ein Meister, eine Chaoskarte), drei auf die Hand, genau eine pro Zug, Tischkarte König oder Dame. Geschossen wird auf Gegner, jeweils mit dem eigenen Revolver. Bei einer Lüge schießt der Rufer, bei einer ehrlichen Karte die Person, die gelegt hat. Beim Meister schießt immer die Person, die ihn gelegt hat. Bei der Chaoskarte schießen alle gleichzeitig. Am Handy wählt man geheim ein Ziel und hält dann den Abzug. Erst wenn sich der Schütze am Fernseher umdreht, wird das Ziel sichtbar. Ohne Wahl wählt die Uhr nach zehn Sekunden ein zufälliges Ziel. Wer einen Gegner getroffen hat, lädt neu. Treffen sich alle gegenseitig, gewinnt das Haus.
-8. **Würfelbluff:** Statt Revolvern gibt es Gift. Alle haben einen Becher mit fünf Würfeln und zwei Flaschen. Wer die zweite trinkt, scheidet aus. Jede Runde wird neu gewürfelt. Am Handy hält man den Becher gedrückt, um die eigenen Würfel zu sehen. Wer dran ist, bietet, wie viele Würfel mit einer Augenzahl unter allen Bechern liegen, zum Beispiel „drei Fünfen“. Jedes Gebot muss höher sein: mehr Würfel, oder gleich viele mit höherer Augenzahl. Anzahl und Augenzahl stellt man mit + und − und sechs Würfelknöpfen ein. Statt zu bieten, ruft man **LÜGNER!**. Dann heben alle die Becher, und der Fernseher zählt die passenden Würfel einzeln. Liegen mindestens so viele wie geboten, trinkt der Rufer, sonst der Bieter. Wer zuletzt getrunken hat, eröffnet die nächste Runde. Ist das höchste Gebot erreicht, bleibt nur „Lügner“.
-9. **Würfelbluff Traditionell:** Einsen zählen als Joker für jede andere Augenzahl. Bei einem Gebot auf Einsen zählen nur Einsen. Zusätzlich gibt es **PUNKTGENAU!**: Liegen genau so viele wie geboten, trinken alle anderen, und der Rufer eröffnet. Sonst trinkt der Rufer. Mehrere können dabei gleichzeitig ausscheiden.
-10. **Echtes Deck (52)**, optional im Kartenbluff Klassisch: Unter „Deck“ wählt der Gastgeber statt des Standards „Klassisch“ ein normales Blatt mit vier Farben und den Werten 2 bis Ass. Mit „+2 Joker“ kommen zwei Joker dazu. Jede Runde werden alle Karten gemischt und komplett verteilt, ab dem Startspieler bekommt jeder höchstens eine Karte mehr als die anderen. Der Server lost einen festen Tischwert, zum Beispiel „Könige“, und davon gibt es nur vier echte Karten. Sonst gelten dieselben Regeln. Am Handy liegen große Hände als Raster ohne Scrollen, sortiert nach Wert und Farbe. Beim Ansehen haben passende Karten einen goldenen Rahmen. Bis zu sechs sitzen am Tisch. Schaltet der Gastgeber auf Klassisch zurück, gehen die Plätze fünf und sechs an den Tresen.
-11. **Kugelpoker:** Texas Hold'em mit Kugeln statt Chips. Alle bekommen zwei Handkarten, die man am Handy wie im Kartenbluff per Knopf auf- und zudeckt. Bei offenen Karten steht darunter der Name der eigenen besten Kombination. In der Tischmitte werden nach und nach fünf Gemeinschaftskarten aufgedeckt (Flop, Turn, River). Jede Hand kostet eine Kugel Einsatz. Wer dran ist, schiebt, geht mit, erhöht um eine Kugel oder geht ALL-IN auf sechs. Wer aussteigt, hält den Knopf gedrückt und drückt sofort ab, mit so vielen Kugeln in der Trommel wie sein eigener Einsatz. Am Showdown werden alle Hände aufgedeckt. Die beste Hand ist sicher, bei Gleichstand alle Besten. Alle anderen drücken gleichzeitig ab, mit dem Höchsteinsatz in der Trommel. Die Trommel wird für jeden Schuss frisch geladen, das Risiko ist also Kugeln zu 6. Steigen alle anderen aus, gewinnt die letzte Person die Hand ohne Aufdecken. Einmal pro Partie gibt es den **Feiglingsausstieg** ohne Schuss, aber nur, bevor man in der Hand gehandelt hat. Einmal pro Hand darf man vor dem River eine Handkarte gegen die oberste Deckkarte **tauschen**, danach geht der Zug weiter. Läuft die Zugzeit ab, schiebt der Autopilot oder geht mit.
-12. **Lügen ohne Revolver** (Variante im Kartenbluff, zwei bis sechs Personen): das klassische Lügen. Alle Karten werden verteilt, wahlweise ein Skatblatt (32, Standard) oder 52 Karten. Wer eröffnet, legt eine bis drei Karten verdeckt und sagt am Handy einen Wert an. Reihum legen alle verdeckt denselben Wert nach, ehrlich oder gelogen, oder rufen **LÜGNER!**. Nur wer als Nächstes dran ist, darf zweifeln. War es gelogen, nimmt der Lügner den ganzen Stapel, sonst der Zweifler. Wer recht hatte, eröffnet neu. Vier Karten gleichen Werts auf einer Hand kommen automatisch offen aus dem Spiel und können nicht mehr angesagt werden. Wer zuerst keine Karten mehr hat, gewinnt; die letzten Karten werden immer aufgedeckt. Bei Zeitablauf legt der Autopilot ehrlich nach oder, wenn nichts passt, eine zufällige Karte. Er zweifelt nur an unmöglichen Ansagen.
+8. **Liar's Dice:** Statt Revolvern gibt es Gift. Alle haben einen Becher mit fünf Würfeln und zwei Flaschen. Wer die zweite trinkt, scheidet aus. Jede Runde wird neu gewürfelt. Am Handy hält man den Becher gedrückt, um die eigenen Würfel zu sehen. Wer dran ist, bietet, wie viele Würfel mit einer Augenzahl unter allen Bechern liegen, zum Beispiel „drei Fünfen“. Jedes Gebot muss höher sein: mehr Würfel, oder gleich viele mit höherer Augenzahl. Anzahl und Augenzahl stellt man mit + und − und sechs Würfelknöpfen ein. Statt zu bieten, ruft man **LÜGNER!**. Dann heben alle die Becher, und der Fernseher zählt die passenden Würfel einzeln. Liegen mindestens so viele wie geboten, trinkt der Rufer, sonst der Bieter. Wer zuletzt getrunken hat, eröffnet die nächste Runde. Ist das höchste Gebot erreicht, bleibt nur „Lügner“.
+9. **Liar's Dice Traditionell:** Einsen zählen als Joker für jede andere Augenzahl. Bei einem Gebot auf Einsen zählen nur Einsen. Zusätzlich gibt es **PUNKTGENAU!**: Liegen genau so viele wie geboten, trinken alle anderen, und der Rufer eröffnet. Sonst trinkt der Rufer. Mehrere können dabei gleichzeitig ausscheiden.
+10. **Echtes Deck (52)**, eine Option von Liar's Deck Klassisch, die der Server weiterhin beherrscht, die Vorphase aber nicht mehr anbietet: ein normales Blatt mit vier Farben und den Werten 2 bis Ass, wahlweise mit zwei Jokern. Jede Runde werden alle Karten gemischt und komplett verteilt, ab dem Startspieler bekommt jeder höchstens eine Karte mehr als die anderen. Der Server lost einen festen Tischwert, zum Beispiel „Könige“, und davon gibt es nur vier echte Karten. Sonst gelten dieselben Regeln. Am Handy liegen große Hände als Raster ohne Scrollen, sortiert nach Wert und Farbe. Beim Ansehen haben passende Karten einen goldenen Rahmen. Bis zu sechs sitzen am Tisch.
+11. **Liar's Poker:** Texas Hold'em mit Kugeln statt Chips. Alle bekommen zwei Handkarten, die man am Handy wie in Liar's Deck per Knopf auf- und zudeckt. Bei offenen Karten steht darunter der Name der eigenen besten Kombination. In der Tischmitte werden nach und nach fünf Gemeinschaftskarten aufgedeckt (Flop, Turn, River). Jede Hand kostet eine Kugel Einsatz. Wer dran ist, schiebt, geht mit, erhöht um eine Kugel oder geht ALL-IN auf sechs. Wer aussteigt, hält den Knopf gedrückt und drückt sofort ab, mit so vielen Kugeln in der Trommel wie sein eigener Einsatz. Am Showdown werden alle Hände aufgedeckt. Die beste Hand ist sicher, bei Gleichstand alle Besten. Alle anderen drücken gleichzeitig ab, mit dem Höchsteinsatz in der Trommel. Die Trommel wird für jeden Schuss frisch geladen, das Risiko ist also Kugeln zu 6. Steigen alle anderen aus, gewinnt die letzte Person die Hand ohne Aufdecken. Einmal pro Partie gibt es den **Feiglingsausstieg** ohne Schuss, aber nur, bevor man in der Hand gehandelt hat. Einmal pro Hand darf man vor dem River eine Handkarte gegen die oberste Deckkarte **tauschen**, danach geht der Zug weiter. Läuft die Zugzeit ab, schiebt der Autopilot oder geht mit.
+12. **Lügen ohne Revolver** (Variante in Liar's Deck, zwei bis sechs Personen): das klassische Lügen. Alle Karten eines Skatblatts (32) werden verteilt. Wer eröffnet, legt eine bis drei Karten verdeckt und sagt am Handy einen Wert an. Reihum legen alle verdeckt denselben Wert nach, ehrlich oder gelogen, oder rufen **LÜGNER!**. Nur wer als Nächstes dran ist, darf zweifeln. War es gelogen, nimmt der Lügner den ganzen Stapel, sonst der Zweifler. Wer recht hatte, eröffnet neu. Vier Karten gleichen Werts auf einer Hand kommen automatisch offen aus dem Spiel und können nicht mehr angesagt werden. Wer zuerst keine Karten mehr hat, gewinnt; die letzten Karten werden immer aufgedeckt. Bei Zeitablauf legt der Autopilot ehrlich nach oder, wenn nichts passt, eine zufällige Karte. Er zweifelt nur an unmöglichen Ansagen.
 
-Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-IDs aus. Die Lage der Kugel verlässt den Server nie. Spieler erhalten nur ihre eigene Hand. Der Fernseher erhält keine Hand. Gewählte Ziele kennt bis zum Schuss nur der Schütze selbst. Würfel sieht jeder nur unter dem eigenen Becher, bis alle Becher gehoben werden. Im Kugelpoker kennen alle nur die eigenen Handkarten und die aufgedeckten Gemeinschaftskarten. Die übrigen Hände erscheinen erst am Showdown, Deck und Kammern nie.
+Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-IDs aus. Die Lage der Kugel verlässt den Server nie. Spieler erhalten nur ihre eigene Hand. Der Fernseher erhält keine Hand. Gewählte Ziele kennt bis zum Schuss nur der Schütze selbst. Würfel sieht jeder nur unter dem eigenen Becher, bis alle Becher gehoben werden. In Liar's Poker kennen alle nur die eigenen Handkarten und die aufgedeckten Gemeinschaftskarten. Die übrigen Hände erscheinen erst am Showdown, Deck und Kammern nie.
 
-## Klau-Kniffel
+## Kniffel
 
-Würfelspiel für zwei bis sechs Personen am Tisch der Spelunke („Zur letzten Kugel“), Spec: `docs/kniffel-tavern-spec.md`. Der Fernseher zeigt den 3D-Tisch mit Würfelteller und den Wertungsblock, die Handys sind Controller und Zuschauerplätze.
-Im Setup wählt der Gastgeber Modus, Zugzeit (aus, 30 s, 45 s), Länge (Kurz oder Standard) und wer am Tisch sitzt. Die Dauer steht an der Länge (Kalkulation mit etwa 20 s je Zug, keine Messung).
+Würfelspiel für zwei bis sechs Personen am Tisch der Spelunke („Liar's Bar“), Spec: `docs/kniffel-tavern-spec.md`. Der Fernseher zeigt den 3D-Tisch mit Würfelteller und den Wertungsblock, die Handys sind Controller und Zuschauerplätze.
+Im Setup wählt der Gastgeber nur den Modus (Klau-Kniffel oder Klassik) und die Länge (Kurz oder Standard). Pro Zug gibt es 30 Sekunden. Bis sechs Personen sitzen automatisch alle Verbundenen am Tisch, darüber wählt der Gastgeber aus. Die Dauer steht an der Länge (Kalkulation mit etwa 20 s je Zug, keine Messung).
 
 - **Zug:** Bis zu drei Würfe. Nach Wurf 1 und 2 sperrt oder entsperrt man beliebige Würfel, nur die freien werden neu geworfen. Eintragen geht ab Wurf 1.
 - **Klau-Kniffel (Standard):** Ein Block für alle. Freie Felder nimmt jeder Wurf mit Punkten ein. Ein besetztes Feld klaut, wer strikt mehr Punkte wirft (eigene Felder lassen sich so verbessern). Full House, Straßen und Kniffel sind versiegelt, nur ein Kniffel knackt sie. Eine Niete ändert nie ein Feld. Das Spiel endet nach einer festen Zugzahl je Spieler.
 - **Klassik:** Jeder hat einen eigenen Block mit 13 Feldern. Jeder Zug füllt genau ein Feld, ein Feld ohne Punkte wird gestrichen (0). **+35** ab 63 Punkten in Einser bis Sechser (Kurz: 7 Züge, Bonus schon ab 42), **+50** für jeden weiteren Kniffel, wenn das eigene Kniffel-Feld schon auf 50 steht. Am Fernseher steht der Block als Matrix mit einer Spalte je Spieler, am Handy zeigt die Liste die eigenen Felder, und Streichen färbt die Bestätigungsleiste rot. Sieg nach Gesamtpunkten, Gleichstand wird geteilt.
 - **Fehlklick-Schutz am Handy:** Eintragen braucht immer zwei Tipps (Feld, dann Leiste). Jeder neue Wurf löscht die Auswahl, nach dem Ausrollen ist die Liste 400 ms gesperrt.
-- **Zeitablauf und Ausfall:** Läuft die Zugzeit ab, würfelt der Autopilot einmal und trägt das Beste ein. Verliert der aktive Spieler die Verbindung, übernimmt der Autopilot nach 10 Sekunden, auch bei Zugzeit „aus“. Kommt er vorher zurück, spielt er normal weiter, ein früherer Zeitablauf bleibt bestehen. Spätere Aktionen mit altem Spielstand werden ignoriert. Fällt der Fernseher aus, pausiert die Partie.
+- **Zeitablauf und Ausfall:** Läuft die Zugzeit ab, würfelt der Autopilot einmal und trägt das Beste ein. Verliert der aktive Spieler die Verbindung, übernimmt der Autopilot nach 10 Sekunden. Kommt er vorher zurück, spielt er normal weiter, ein früherer Zeitablauf bleibt bestehen. Spätere Aktionen mit altem Spielstand werden ignoriert. Fällt der Fernseher aus, pausiert die Partie.
 - **Couch-Reaktionen:** Wartende Spielende und Zuschauer haben drei Knöpfe („Wie mies!“, „Nur Glück!“, „Respekt!“) mit 2 s Pause je Platz, vom Server erzwungen. Sie steigen am Fernseher als Sprechblase mit Figur auf.
 - **Ton und Effekte (nur Fernseher):** Prozedurale Klänge für Becher, Sperren, Eintragen, Klauen, Siegelbruch, Niete, Kniffel-Fanfare und Schlussglocke, über den Lautstärkeregler des Einstellungsmenüs. Beim Klauen jubelt der Dieb, das Opfer klagt an, die Kamera schwenkt kurz. Bei einem Kniffel jubelt der ganze Tisch, die Lampe schwingt, und die Kamera wackelt leicht. Mit `prefers-reduced-motion` entfallen Fahrten, Wackeln und Animationen.
 
-## Kein Anstand
+## Cards Against Humanity
 
 Ein bitterböses Kartenspiel ab 18 für drei bis acht Personen, komplett in 2D.
 
-1. Am Laptop **Kein Anstand starten** wählen und das Setup festlegen (siehe unten), dann **Los geht’s**.
+1. Am Laptop **Cards Against Humanity starten** wählen und das Setup festlegen (siehe unten), dann **Los geht’s**.
 2. Der Fernseher zeigt eine schwarze Karte mit einer oder zwei Lücken. Alle außer dem Zar wählen aus acht privaten Handkarten; das Handy zeigt den fertigen Satz vor dem Abschicken. Eine Abgabe ist endgültig.
-3. **Karten-Zar:** Der Zar deckt die gemischten Antworten am Handy einzeln auf und liest vor. Auch die letzte bleibt groß stehen, erst **Zur Wertung** öffnet die Übersicht, dann kürt er den Sieger. **Demokratie:** Alle reichen ein, der Gastgeber blättert am Fernseher auf, danach stimmen alle anonym für ihren Favoriten ab, nur nicht für die eigene Karte. Auch wer nichts eingereicht hat, stimmt mit. Bei Gleichstand punkten alle Einreichungen mit den meisten Stimmen, ohne Stimmen gibt es keinen Punkt. Erst nach der Wertung erscheinen die Namen.
-4. Der Sieger bekommt einen Punkt, alle ziehen nach, und im Zar-Modus wird der nächste Platz Zar. Wer zuerst die Zielpunktzahl erreicht, gewinnt; erreichen mehrere gleichzeitig das Ziel, gewinnen sie gemeinsam.
+3. Der Zar deckt die gemischten Antworten am Handy einzeln auf und liest vor. Auch die letzte bleibt groß stehen, erst **Zur Wertung** öffnet die Übersicht, dann kürt er den Sieger. Erst danach erscheinen die Namen.
+4. Der Sieger bekommt einen Punkt, alle ziehen nach, und der nächste Platz wird Zar. Wer zuerst die Zielpunktzahl erreicht, gewinnt.
 
-Das Setup bietet:
+Das Setup bietet nur **Sprache** (Deutsch oder Englisch), **Punkte zum Sieg** (5, 7 oder 10, Standard 5) und **Decks** (Mehrfachauswahl; ein eigenes Deck erscheint als zusätzliches Pack). Alles andere ist fest eingestellt:
 
-- **Modus** (Karten-Zar oder Demokratie), **Punkte zum Sieg** (5, 7, 10) und **Decks** (Mehrfachauswahl; ein eigenes Deck erscheint als zusätzliches Pack).
-- **Zeit pro Zug** (aus, 45 s, 60 s) für Auswahl und Abstimmung. Wer nach Ablauf nicht abgegeben hat, setzt aus; ohne jede Einreichung endet die Runde ohne Punkt. Sind alle Handys offline, wartet die Uhr.
-- **Blanko-Joker** (0, 1 oder 2 pro Person und Partie): Ein Freitext (1–120 Zeichen, getrimmt, ohne Steuer- und Zero-Width-Zeichen, ohne `___`) ersetzt eine Lücke, bei zwei Lücken höchstens eine. Er erscheint im Reveal wie jede andere Karte; wird die Runde ohne Wertung übersprungen, bekommt man ihn zurück.
-- **Rando-Bot** (Standard bei drei Spielern): Er legt zufällige Karten mit ein, erscheint anonym im Reveal, stimmt nicht ab, wird nie Zar, punktet mit eigenem Spott-Banner und kann die Partie gewinnen. Ohne menschliche Einreichung spielt er nicht.
-- **Zwei Lücken**, **Hand-Reset** (einmal je Person vor der eigenen Abgabe, nicht für den Zar) und **Insider-Karten**: Jede Person wirft im Setup 1–3 eigene Karten anonym in den Stapel. Der Fernseher zeigt nur die Anzahl, das Handy die eigenen Texte. Eine Revanche behält Optionen und Insider-Karten.
+- Es gibt kein Zeitlimit.
+- **Blanko-Joker** (einer pro Person und Partie): Ein Freitext (1–120 Zeichen, getrimmt, ohne Steuer- und Zero-Width-Zeichen, ohne `___`) ersetzt eine Lücke, bei zwei Lücken höchstens eine. Er erscheint im Reveal wie jede andere Karte; wird die Runde ohne Wertung übersprungen, bekommt man ihn zurück.
+- **Rando-Bot** (spielt mit, sobald genau drei Personen dabei sind, auch bei der Revanche): Er legt zufällige Karten mit ein, erscheint anonym im Reveal, wird nie Zar, punktet mit eigenem Spott-Banner und kann die Partie gewinnen. Ohne menschliche Einreichung spielt er nicht.
+- Karten mit **zwei Lücken** sind dabei.
+- Demokratie-Modus, Zeit pro Zug, Hand-Reset und Insider-Karten beherrscht der Server weiterhin, das Setup bietet sie aber nicht mehr an (Abschnitt 1.1 der [Spec](docs/cah-party-spec.md)). Eine Revanche behält die Einstellungen.
 - Während Antworten aufgedeckt werden, schicken die Handys **Reaktionen** (Bodenlos, Autsch, Hahaha) an den Fernseher, ohne Namen und mit zwei Sekunden Pause je Person.
 
 Wer länger als 15 Sekunden offline ist, hält die Auswahl nicht mehr auf. Der Gastgeber kann Nachzügler überspringen. Ist der Zar offline, deckt der Gastgeber am Fernseher auf oder überspringt die Wertung. Ist der Fernseher getrennt, pausiert die Partie. Die Karten liegen unter `src/server/cah/decks/`.
@@ -193,12 +193,12 @@ Wer länger als 15 Sekunden offline ist, hält die Auswahl nicht mehr auf. Der G
 
 **Ton und Musik (nur Fernseher):** Kartenflip beim Aufdecken, ein kurzer Stinger für den Rundensieg, ein Womp-Womp, wenn Rando gewinnt, und ein Plopp bei Reaktionen. Die Klänge laufen über den Regler im Einstellungsmenü und werden beim Verlassen des Spiels geschlossen. Dazu läuft ein eigener, dezenter Late-Night-Loop, der beim Aufdecken und Küren leiser wird. Beim Wiederverbinden erklingt nichts nachträglich.
 
-## Kritzel-Bluff
+## Drawful
 
-Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplett in 2D, auf Deutsch oder Englisch („Doodle Bluff“). Spec: [docs/draw-bluff-spec.md](docs/draw-bluff-spec.md).
+Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplett in 2D, auf Deutsch oder Englisch. Spec: [docs/draw-bluff-spec.md](docs/draw-bluff-spec.md).
 
-1. Am Laptop **Kritzel-Bluff starten** wählen, Optionen festlegen, dann **Los geht’s**.
-2. **Zeichnen:** Alle zeichnen gleichzeitig einen geheimen, absurden Titel am Handy, mit vier Farben, zwei Pinseln und ohne Radiergummi. Einmal pro Bild lässt sich der letzte Strich zurücknehmen.
+1. Am Laptop **Drawful starten** wählen, Sprache und Packs festlegen, dann **Los geht’s**.
+2. **Zeichnen (60 s):** Alle zeichnen gleichzeitig einen geheimen, absurden Titel am Handy, mit vier Farben, zwei Pinseln und ohne Radiergummi. Einmal pro Bild lässt sich der letzte Strich zurücknehmen.
 3. **Lügen (45 s):** Der Fernseher zeigt ein Bild nach dem anderen. Alle außer dem Künstler erfinden dazu einen falschen Titel. Wer dem Original zu nahe kommt, auch mit Tippfehler, oder eine schon vergebene Lüge schreibt, muss sich etwas Neues ausdenken. Haus-Lügen füllen auf mindestens vier Titel auf.
 4. **Abstimmen (30 s):** Alle außer dem Künstler suchen den echten Titel. Die eigene Lüge ist gesperrt.
 5. **Enthüllen:** Der Fernseher deckt erst die erfolgreichen Lügen auf, dann das Original und die Punkte. Am Ende folgen Podest und die Galerie aller Bilder.
@@ -209,20 +209,21 @@ Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplet
 | Jemand fällt auf deine Lüge herein | +500 je Stimme |
 | Jemand findet den echten Titel deines Bildes | +500 je Stimme |
 
-- **Optionen:** Sprache, Bilder je Person (zwei nur bei drei bis vier Personen), Zeichenzeit (45, 60 oder 75 s) und Packs. Eine Revanche behält die Optionen und meidet schon gespielte Titel.
+- **Optionen:** nur Sprache und Packs. Jede Person zeichnet ein Bild in 60 Sekunden. Eine Revanche behält die Optionen und meidet schon gespielte Titel.
 - **Packs:** Deutsch _Skurril_ (60 Titel) und _Bissig_ (40, ab 18), Englisch `en-quirky` (60) und `en-biting` (40, ab 18). Sie liegen unter `src/server/draw/prompts/`.
 - **Eigenes Pack:** `src/server/draw/prompts/custom.local.json` im Format der mitgelieferten Packs (`"id": "custom"`, IDs mit Präfix `custom-`). `lang` (`de` oder `en`) und `decoys` (höchstens zwei Haus-Lügen je Titel) sind optional; ohne `lang` steht das Pack in beiden Sprachen bereit. Die Datei steht in der `.gitignore` und wird bei jeder neuen Partie frisch gelesen. Ist sie fehlerhaft, schreibt der Server eine Warnung ins Log und lässt sie aus.
 - **Ausfälle:** Auf ein getrenntes Handy wartet eine Phase höchstens 15 Sekunden. Der Gastgeber kann mit **Ohne Nachzügler weiter** (zweimal klicken) früher weiterschalten. Ein angefangenes Bild zählt auch ohne „Fertig“, ein leeres wird übersprungen. Wer zurückkommt, findet Striche, Lüge und Stimme wieder vor. Ist der Fernseher getrennt, pausiert die Partie mit Restzeit. Ohne ein einziges Handy steht die Uhr, mit nur einem beginnt kein neues Bild von selbst.
 - **Geheimhaltung:** Fremde Titel und Striche verlassen den Server erst, wenn das Bild hängt. Künstler, Original und Autoren stehen in keiner Ansicht, bevor der Fernseher sie auflöst. Nur der Künstler selbst kennt seinen Titel.
 
-## Eisschollen-Arena
+## Bumper Balls
 
 Rammen, schlittern, nicht baden gehen: Zwei bis acht Personen stehen gleichzeitig auf einer Eisscholle, die Ring für Ring abbricht. Spec: [docs/ice-arena-3d-spec.md](docs/ice-arena-3d-spec.md).
 
-1. Am Laptop **Eisschollen-Arena starten** wählen, Rundenzahl (3, 5 oder 7) und Modifikatoren festlegen, dann **Los geht’s**.
+1. Am Laptop **Bumper Balls starten** wählen, bei Bedarf die Rundenzahl ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**.
 2. **Steuern:** links am Handy der Stick, rechts **RAMMEN**. Der Rammstoß lädt 2,5 Sekunden nach. Wer trifft, bleibt fast stehen, wer verfehlt, rutscht weit.
 3. **Scholle:** Alle acht Sekunden bricht der äußere Ring, Risse kündigen das 2,5 Sekunden vorher an. Zuletzt schmilzt auch die Restscholle. An der Kante bleibt ein kurzer Moment, um sich zu retten.
 4. **Im Wasser** schickt ihr Reaktionen auf den Fernseher und seid zur nächsten Runde wieder dabei.
+5. **Eine Runde** führt direkt in den Endstand mit Sieger und wer wen versenkt hat. **Nochmal** startet sofort die nächste, ohne Umweg über die Einstellungen. Die Rundenzahl ändert ihr dann über **Zur Spielauswahl**.
 
 | Ereignis | Punkte |
 |---|---|
@@ -230,8 +231,8 @@ Rammen, schlittern, nicht baden gehen: Zwei bis acht Personen stehen gleichzeiti
 | Die Letzten fallen gleichzeitig | je +1 |
 | Jemand fällt höchstens drei Sekunden nach deiner Berührung | +1 |
 
-- **Modifikatoren:** Runde 1 ist blankes Eis, danach gilt je Runde einer: Eisberg-Bumper, Spiegelglatt, Polarwind oder Schwergewicht-Kristall. Keiner kommt doppelt, bevor alle dran waren. Jeder lässt sich einzeln abschalten.
-- **Endstand:** Bei Gleichstand teilt ihr euch den Sieg. Dazu gibt es die Titel „Eisbrecher“, „Kanten-Akrobat“ und „Eigen-Platscher“. Eine Revanche behält die Einstellungen.
+- **Überraschungen:** Runde 1 ist blankes Eis. Bei drei oder fünf Runden gilt ab Runde 2 je einer dieser Modifikatoren: Eisberg-Bumper, Spiegelglatt, Polarwind oder Schwergewicht-Kristall. Keiner kommt doppelt, bevor alle dran waren.
+- **Endstand:** Es gewinnen die meisten Punkte. Bei Gleichstand teilt ihr euch den Sieg, das kann ab fünf Personen auch in einer einzelnen Runde vorkommen. Dazu gibt es die Titel „Eisbrecher“, „Kanten-Akrobat“ und „Eigen-Platscher“. Bei drei oder fünf Runden führt **Revanche** mit denselben Einstellungen zurück ins Setup.
 - **Ausfälle:** Ein getrenntes Handy hält nichts auf, die Figur rutscht aus und kann gerammt werden. Wer zurückkommt, steuert sofort weiter oder ist ab der nächsten Runde wieder dabei. Ist der Fernseher getrennt, steht die Runde still und geht nach seiner Rückkehr mit einem kurzen 3-2-1 weiter. Sind am Rundenende weniger als zwei Handys verbunden, wartet das Spiel; der Gastgeber kann stattdessen **Partie werten** wählen.
 - Ohne WebGL zeigt der Fernseher die Scholle als 2D-Aufsicht.
 
@@ -239,7 +240,7 @@ Rammen, schlittern, nicht baden gehen: Zwei bis acht Personen stehen gleichzeiti
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
 
-1. Am Laptop **Museums-Einbruch starten** wählen. Der Gastgeber wählt das Museum (**Klassik-Galerie** oder **Juwelen-Tresor**), bestimmt den Dieb (oder **Zufall**), die Dauer (Standard 3:00), das Beuteziel (Standard 3 von 5 Exponaten) und ob die Rollen nach jeder Runde rotieren (Standard: ja). Bei mehr als sechs Spielern legt er außerdem fest, wer zuschaut.
+1. Am Laptop **Museums-Einbruch starten** wählen. Der Gastgeber wählt nur das Museum (**Klassik-Galerie** oder **Juwelen-Tresor**) und den Dieb (oder **Zufall**). Gespielt wird eine Runde von 3:00 Minuten, das Beuteziel sind 3 von 5 Exponaten. Bei mehr als sechs Spielern legt er außerdem fest, wer zuschaut.
 2. Nach dem Start wählt der Dieb in 12 Sekunden geheim einen von zwei Einstiegsschächten. Der Fernseher zeigt die Klassik-Galerie als 3D-Diorama bei Nacht.
 3. **Dieb:** Auf dem dunklen Grundriss tippen, um hinzuschleichen (2 Kacheln/s). Halten hängt einen Wegpunkt an. Ein Tipp auf eine Vitrine läuft hin und knackt sie in 3 Sekunden. Sprinten ist schneller, hinterlässt aber alle drei Kacheln einen Fußabdruck am Fernseher und löst Bodensensoren aus. **Abblenden** dunkelt das Handy ab, damit niemand vom Nachbarplatz mitliest. Ist das Beuteziel erreicht, öffnen sich die Fluchtschächte.
 4. **Sicherheit:** Die Stationen werden automatisch verteilt, und auf dem Handy zeigt eine Teamleiste, wer welche Stationen steuert. Bei zwei bis drei Spielern übernimmt eine Person mehrere Stationen und wechselt über Tabs, ab fünf Personen gibt es zwei Wachen. Die Suchscheinwerfer werden durch Ziehen auf der Karte geschwenkt, drehen aber nur 45° pro Sekunde. Mit den Sicherheitstüren schließt ihr einzelne Durchgänge für 9 Sekunden. Höchstens zwei Türen dürfen gleichzeitig zu sein, danach kühlt jede Tür 12 Sekunden ab. Eine Tür, die einen Ausgang oder eine Vitrine abschneiden würde, bleibt offen.
@@ -250,19 +251,19 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online,
    - **Köder** (Dieb, 2× pro Runde): Auf einen Raum tippen, und es entstehen drei Schritt-Pings im Sprint-Takt. Für Fernseher und Sicherheit sind sie von echten Sprint-Schritten nicht zu unterscheiden.
    - **Störsender** (Dieb, 1× pro Runde): Eine Kamera oder ein Laser fällt 6 Sekunden aus. Der Ticker meldet nur „KAMERA 2 GESTÖRT“, ohne Positionshinweis.
    - **Ton** (nur am Fernseher, aus öffentlichen Daten): Herzschlag (schneller bei knapper Zeit und im Alarm, kräftiger bei wenig Ladungen), Laser-Brummen, Tür-Hydraulik, Glas-Klicken, Sonar, EMP-Zischen, Sirene und Fanfare. Der Ton startet nach einem Klick des Gastgebers, der Knopf unten rechts schaltet ihn stumm, und beim Verlassen in die Spielauswahl wird der Audio-Kontext geschlossen.
-6. Der Dieb gewinnt mit genug Beute durch einen offenen Schacht. Die Sicherheit gewinnt durch Festnahme oder Zeitablauf. Bei Festnahme und Flucht fährt die Kamera kurz auf die Stelle zu, bei Alarm blitzt und wackelt der Bildschirm. Danach zeigt der Fernseher Grund, Beute, Restzeit, Tarnung und die Serienpunkte (Dieb: 1 Punkt je erbeutetem Exponat plus 3 für die Flucht, Sicherheit: 2 Punkte bei Festnahme, 1 bei Zeitablauf).
-   - **Rotation:** Mit eingeschalteter Rotation wird jeder online anwesende Spieler genau einmal Dieb. Der nächste Dieb ist, wer am längsten nicht dran war, bei Gleichstand der kleinere Platz. Rückt ein Zuschauer als Dieb nach, macht der Platz des früheren Diebs mit der kleinsten Nummer eine Runde Pause. Freie Plätze füllen die am längsten wartenden Zuschauer. **Nächste Runde – Dieb: X** startet die nächste Runde in derselben Partie, **Serie beenden** zeigt den Endstand und **Zurück zur Lobby** kehrt zur Spielauswahl zurück. Ohne Rotation bleibt es bei einer Runde, danach startet **Revanche** mit dem nächsten Dieb.
-   - **Zuschauer** (ab sieben Spielern): Sie sehen exakt die öffentliche Fernsehansicht ohne Dieb-Koordinaten, Route, Einstieg, Köder und Störsender, aber mit den Rollen und der Rangliste. Wer als Nächstes Dieb wird, erfährt es nach der Rundenauswertung.
+6. Der Dieb gewinnt mit genug Beute durch einen offenen Schacht. Die Sicherheit gewinnt durch Festnahme oder Zeitablauf. Bei Festnahme und Flucht fährt die Kamera kurz auf die Stelle zu, bei Alarm blitzt und wackelt der Bildschirm. Danach zeigt der Fernseher Grund, Beute, Restzeit, Tarnung und die Punkte (Dieb: 1 Punkt je erbeutetem Exponat plus 3 für die Flucht, Sicherheit: 2 Punkte bei Festnahme, 1 bei Zeitablauf).
+   - Danach startet **Revanche** mit dem nächsten Dieb. Die Serie mit **Rotation** (jede Person wird einmal Dieb) beherrscht der Server weiterhin, das Setup bietet sie aber nicht mehr an. Näheres in Abschnitt 1.9 der Spec.
+   - **Zuschauer** (ab sieben Spielern): Sie sehen exakt die öffentliche Fernsehansicht ohne Dieb-Koordinaten, Route, Einstieg, Köder und Störsender, aber mit den Rollen und der Rangliste.
    - **Juwelen-Tresor:** Kompakter Grundriss (24 × 16) mit einem Tresorraum in der Mitte, einer Kamera, sechs Lasern, sechs Türen, drei Fluchtschächten und zwei Suchscheinwerfern. Die Spielregeln sind dieselben wie in der Klassik-Galerie.
 7. Trennt sich der Dieb, der Fernseher oder das gesamte Sicherheits-Team, pausiert das Spiel: Uhr, Türen, Kameras, Laser und Wachen stehen still. Bei getrenntem Dieb oder Team kann der Gastgeber die Runde abbrechen, und nach 90 Sekunden ohne den Dieb geschieht das von selbst. Ist eine Person der Sicherheit länger als 8 Sekunden weg, übernehmen die anderen ihre Stationen; diese Frist läuft auch während einer Pause. Wer zurückkommt, bekommt Stationen und Rolle wieder.
 
 Geheim bleibt die Position des Diebs auf allen Ebenen. Fernseher, Sicherheit und Zuschauer erhalten eine eigene Projektion ohne Dieb-Koordinaten, Route oder Einstieg. Diese Projektion enthält eine Position nur in dem Takt, in dem ein Kegel den Dieb trifft. Alle Ansichten gehen im festen 100-ms-Takt raus, Eingaben des Diebs lösen keinen zusätzlichen Frame aus.
 
-## Spukvilla
+## Luigi's Ghost Mansion
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt als Geist unsichtbar durch die Villa Mondschein, alle anderen jagen sie mit Taschenlampen. Technische Spec: [docs/ghost-mansion-3d-spec.md](docs/ghost-mansion-3d-spec.md). Stand: Meilenstein 3 (zweiter Grundriss „Spiegel-Bibliothek“ mit Kartenwahl und Spiegelgleiten, Licht-Flackern, Runden-Rotation mit Zuschauern, Skalierung für 2–6 Spieler, Staub, Ektoplasma-Spuren und Schock-Effekt am Fernseher) auf Meilenstein 2 (Akku und Batterien, Erschrecken, Ohnmacht und Wiederbeleben, Geist-Sprint, Näherungs-Herzschlag und Spuk-Ton) und Meilenstein 1 (Engine, Villa, Licht und Gewitter).
 
-1. Am Laptop **Spukvilla starten** wählen. Der Gastgeber bestimmt die **Karte** (Villa Mondschein oder Spiegel-Bibliothek), den Geist (oder **Zufall**), die Dauer der Nacht und die Rotation. Ohne eigene Wahl dauert die Nacht 2:30 mit und 3:30 ohne Rotation; eine gewählte Dauer (2:00, 2:30, 3:30) bleibt fest. Bei mehr als sechs Spielern spielen höchstens sechs, die übrigen schauen zu.
+1. Am Laptop **Luigi's Ghost Mansion starten** wählen. Der Gastgeber bestimmt nur die **Karte** (Villa Mondschein oder Spiegel-Bibliothek) und den Geist (oder **Zufall**). Gespielt wird eine Nacht von 3:30 Minuten. Bei mehr als sechs Spielern legt er außerdem fest, wer mitspielt, die übrigen schauen zu.
 2. **Vorphase (8 Sekunden):** Der Geist wählt auf seinem Handy geheim eine der vier Startecken, ohne Wahl entscheidet der Zufall. Die Jäger starten in der Ahnengalerie.
 3. **Jäger** halten das Handy quer: links ein schwebender Stick (wenig auslenken = nur drehen und zielen, weiter auslenken = laufen), rechts der große **LICHT**-Knopf (Halten oder Umschalten, wählbar). Mit Licht laufen sie etwas langsamer.
 4. **Geist:** Das Handy zeigt die Villa in Nachtsicht mit der eigenen Position, allen Jägern und ihren Kegeln, dem Countdown zum nächsten Blitz und der eigenen Geisterkraft. Der Geist schwebt über Möbel, aber nicht durch Wände oder Säulen. **Abblenden** dunkelt das Handy ab; solange ein Daumen aufliegt, erscheint die Karte gedimmt („Spähen“).
@@ -275,7 +276,7 @@ Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt
 11. **Eins gegen einen (Mut-Herzen):** Mit nur einem Jäger hat dieser 3 Mut-Herzen. Ein Schreck kostet ein Herz, der Jäger ist 2 Sekunden betäubt, steht dann von selbst auf (40 % Akku, 2,5 Sekunden Schutz) und der Geist braucht 6 Sekunden Pause. Bei 0 Herzen gewinnt der Geist sofort.
 12. **Geist-Sprint:** Der Geist-Knopf **SPRINT** gibt 1 Sekunde lang Tempo 4,8 m/s (in Blickrichtung, auch ohne Stick), danach 7 Sekunden Abklingzeit. Am Fernseher bleibt eine Ektoplasma-Spur (1,5 Sekunden), die nur auf ein 0,5-m-Raster gerundete Spurpunkte enthält, nicht die genaue Position des Geists.
 13. **Herzschlag:** Der Server berechnet für jeden Jäger einen eigenen Näherungswert (0 bis 1, acht Stufen: ab 5 m Luftlinie spürbar, bei 1 m am stärksten) und schickt ihn nur diesem Jäger. Das Handy zeigt ihn immer als pulsierenden violetten Randpuls mit Herz (auch auf dem iPhone) und vibriert zusätzlich, wo `navigator.vibrate` verfügbar ist (Android; Schalter **Vibration** am Handy). Beim Schreck gegen den Jäger blitzt der Bildschirm rot auf („LAUF WEG!“) und vibriert lang.
-14. **Rotation (Meilenstein 3):** Bei eingeschalteter Rotation wird jeder genau einmal Geist (Runde x von y). Nach der Auflösung zeigt der Fernseher die Serienpunkte und eine Vorschau („Nächster Geist: …“); der Gastgeber startet mit **Nächste Runde** die nächste Nacht in derselben Partie (Punkte laufen weiter, Geisterkraft und Packs passen sich der Jägerzahl an) oder beendet mit **Serie beenden**. Nach dem letzten Geist endet die Serie von selbst. Offline-Spieler werden übersprungen. Bei mehr als sechs Spielern rücken die Zuschauer zuerst ein, bisherige Geister weichen. Ohne Rotation endet die Partie nach einer Nacht.
+14. **Rotation:** Die Partie endet nach einer Nacht. Die Serie, in der jede Person einmal Geist wird, beherrscht der Server weiterhin, das Setup bietet sie aber nicht mehr an. Näheres in Abschnitt 1.2 der Spec.
 15. **Spiegel-Bibliothek:** Zweiter Grundriss mit Rotunde, Regal-Flügeln, Galerien, Büsten und sechs Spiegeln, mit eigener Optik (Dielen, Bücherregale, Kompassrose). Spiegel blockieren Licht und Jäger. Läuft der Geist (Abklingzeit 0) mit höchstens 35° Abweichung auf einen Spiegel zu, **gleitet** er in 0,6 Sekunden auf die Kachel dahinter (Abklingzeit 10 Sekunden; währenddessen kein Sprint und kein Schreck). Der Fernseher zeigt nur „Ein Spiegel flimmert (Raum)“, nie die Position des Geists.
 16. **Licht-Flackern:** Der Geist-Knopf **FLACKERN** schaltet 1,5 Sekunden lang alle Lampen aus (kein Schaden, keine Sichtbarkeit, kein Wiederbeleben, der Akku steht still), zweimal pro Runde mit 35 Sekunden Abklingzeit. Am Fernseher steht „DIE LICHTER FLACKERN!“, die Jäger-Handys zeigen „Licht gestört!“.
 17. **Skalierung:** Geisterkraft, Geist-Tempo und Packs hängen von der Jägerzahl ab (Tabelle 1.8 der Spec, mit einer Bot-Simulation justiert: 52 bis 420 Geisterkraft, 2,7 bis 3,2 m/s, 2 bis 4 Packs gleichzeitig).
@@ -288,32 +289,32 @@ Die Position des Geists bleibt geheim. Fernseher, Jäger und Zuschauer erhalten 
 
 Größen schätzen per Regler für eine bis acht Personen, komplett in 2D. Spec: [docs/scale-guess-spec.md](docs/scale-guess-spec.md).
 
-1. Am Laptop **Augenmaß** wählen, die Rundenzahl festlegen (5, 8 oder 12, Standard 8), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+1. Am Laptop **Augenmaß** wählen, bei Bedarf die Rundenzahl ändern (1, 5 oder 8, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
 2. Der Fernseher zeigt ein Vergleichsobjekt und ein Zielobjekt, zunächst gleich groß. Am Handy zieht jeder verdeckt das Ziel so groß, wie es neben dem Vergleichsobjekt wirklich wäre. `−` und `+` stellen fein nach.
 3. Nach höchstens 20 Sekunden ist Schluss. **Einloggen** ist endgültig, danach verschwindet die Bühne vom Handy. Ohne Einloggen zählt der letzte Stand, wer den Regler nie bewegt hat, gibt keinen Tipp ab.
 4. Der Fernseher deckt die Tipps auf und lässt dann die echte Größe mit Maßlinien einrasten. Die Handys zeigen ihr Ergebnis erst danach.
 
 - **Wertung:** bis 1000 Punkte, je nachdem, um welchen Faktor der Tipp daneben liegt (10 % zu groß: 969, doppelt oder halb so groß: 186). Ab zwei Tipps bekommt der knappste 100 dazu. „Punktlandung!“ (unter 3 % daneben) ist ein Abzeichen ohne Extrapunkte.
-- **Rundentypen:** Klassik, Kette (das letzte Ziel wird Vergleichsobjekt) und zum Schluss der Zoom-Schock mit extremen Verhältnissen und doppelten Punkten.
+- **Rundentypen:** Eine einzelne Runde ist immer Klassik. Bei 5 und 8 Runden kommen die Kette (das letzte Ziel wird Vergleichsobjekt) und zum Schluss der Zoom-Schock mit extremen Verhältnissen und doppelten Punkten dazu.
 - **Endstand:** Rangliste und die Auszeichnungen „Laser-Auge“, „Größenwahnsinnig“ und „Minimalist“, solo mit mittlerer Abweichung. Die Revanche meidet die zuletzt gezeigten Objekte.
 - **Ausfälle:** Auf ein getrenntes Handy wartet die Runde 3 Sekunden, sein letzter Stand zählt trotzdem. Wer neu verbindet, landet in der aktuellen Phase. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie mit Restzeit.
 - **Geheimhaltung:** Die Maße liegen nur am Server. Vor der Auflösung enthält keine Ansicht eine Größe, das Verhältnis oder fremde Tipps.
 - **Ton (nur Fernseher):** Ticken in den letzten fünf Sekunden, Plopp beim Einloggen, Maßband-Surren, Einrasten und Fanfare.
 
-## Sofa-Casino
+## Casino
 
 Offener Casino-Abend mit Spielgeld für eine bis acht Personen, Halle und Tische am Fernseher in 3D. Spec: [docs/casino-spec.md](docs/casino-spec.md).
 
-1. Am Laptop **Sofa-Casino** wählen und Startkredit (500 / 1.000 / 2.500), Nachkredit, Zins und automatischen Rundenstart festlegen. Alle Verbundenen starten mit demselben Kredit.
+1. Am Laptop **Casino** wählen und den Startkredit festlegen (500 / 1.000 / 2.500, Standard 1.000). Alle Verbundenen starten mit demselben Kredit.
 2. Der Host wählt in der Lounge einen Tisch. Gesetzt wird verdeckt am Handy in Schritten von 10 Chips, **Bereit** sperrt den Zettel. Die Konten gelten an allen Tischen weiter.
-3. Nach der Auszahlung startet die nächste Runde nach 10 Sekunden von selbst (abschaltbar). Der Host kann jederzeit den Tisch wechseln oder den Abend beenden, während einer Runde wird das vorgemerkt.
+3. Nach der Auszahlung startet die nächste Runde nach 10 Sekunden von selbst. Der Host kann jederzeit den Tisch wechseln oder den Abend beenden, während einer Runde wird das vorgemerkt.
 4. Beim **Kassensturz** zählt nur der Saldo: Chips minus alle Kredite. Dazu gibt es die Titel „High Roller“, „Schuldenkönig“ und „Glückspilz“.
 
 - **Roulette:** eine Zahl zahlt 36-fach, ein Dutzend 3-fach, alle anderen Außenfelder 2-fach. Bei der 0 verlieren alle Außenfelder.
 - **Blackjack:** Gewinn 2-fach, Blackjack 2,5-fach, Gleichstand Einsatz zurück. Verdoppeln geht mit zwei Karten, Teilen gibt es nicht. Der Croupier hält auf jeder 17.
 - **Crash-Rakete:** Der Multiplikator steigt, bis die Rakete abstürzt. Wer vorher aussteigt, bekommt den aktuellen Wert, bei 50× ist der Mond erreicht.
 - **Derby:** geheime Wette auf eines von sechs Pferden, Quoten von 2,5- bis 8,5-fach.
-- **Kredit:** Unter 10 Chips gibt es beliebig oft Nachkredit, wahlweise mit 10 % Zins. Je Runde gilt das Zehnfache des Startkredits als Limit. Nachzügler steigen mit vollem Startkredit ein.
+- **Kredit:** Unter 10 Chips gibt es beliebig oft 500 Chips Nachkredit ohne Zins. Je Runde gilt das Zehnfache des Startkredits als Limit. Nachzügler steigen mit vollem Startkredit ein.
 - **Ausfälle:** Auf ein getrenntes Handy wartet die Setzphase 3 Sekunden, danach setzt es ohne Verlust aus. Bestätigte Einsätze gelten weiter: Im Blackjack hält die Hand nach 3 Sekunden, in der Rakete wird nach 2 Sekunden ausgezahlt. Ohne Fernseher oder ohne ein einziges Handy am Tisch pausiert das Spiel mit Restzeit.
 - **Geheimhaltung:** Fremde Einsätze, die verdeckte Karte, der Absturzpunkt und der Rennausgang verlassen den Server erst, wenn sie bekannt werden dürfen.
 
@@ -323,16 +324,16 @@ In der Lobby fügt der Gastgeber mit **+ Bot** Mitspieler hinzu, die der Server 
 
 - Bots heißen „Robo-…“, tragen ein **BOT**-Zeichen und belegen einen der acht Plätze. Menschen sitzen immer vor den Bots; ein voller Raum verdrängt keinen Bot, dann muss der Gastgeber einen entfernen.
 - Hinzufügen und entfernen geht nur ohne laufendes Spiel. **Tempo Schnell** verkürzt die Denkzeit der Bots, nicht die Fristen und Animationen der Spiele.
-- Bots spielen einfach und machen Fehler. Sie sehen nur, was auch ein Mensch auf ihrem Platz sieht, dazu bei Bombe, Eisscholle, Lampionjagd und Spukvilla das Bild am Fernseher.
+- Bots spielen einfach und machen Fehler. Sie sehen nur, was auch ein Mensch auf ihrem Platz sieht, dazu bei Bombe, Eisscholle, Mario Chase und Luigi's Ghost Mansion das Bild am Fernseher.
 - Knöpfe am Fernseher („Los geht’s“, nächste Runde, Tischwahl im Casino) drückt weiterhin der Gastgeber.
-- **Sprungwerk** ist ein Solospiel: Es startet mit einem Handy ohne Bots oder mit einem einzigen Bot ohne Handy.
+- **Super Mario Bros.** ist ein Solospiel: Es startet mit einem Handy ohne Bots oder mit einem einzigen Bot ohne Handy.
 - `BOTS=off` vor dem Start schaltet die Funktion ab.
 
 ## Einstellungsmenü (in jedem Spiel)
 
 Am Fernseher steht in jedem laufenden Spiel unten links ein Zahnrad (nur beim Gastgeber, nicht auf den Handys). Es öffnet ein Menü mit:
 
-- **Ton an/aus** und **Lautstärke** (0–100 %, Schritte von 5): wirken sofort auf alle Töne am Fernseher und bleiben im Browser gespeichert (`couch:muted`, `couch:volume`). Die früheren Ton-Knöpfe in Lampionjagd, Spukvilla, Museums-Einbruch und Kneipe sind entfallen; die Stummschaltung gilt für alle Spiele gemeinsam. Quizduell, Schätzspiel und Reaktionsduell haben keinen Ton, dort fehlt der Regler.
+- **Ton an/aus** und **Lautstärke** (0–100 %, Schritte von 5): wirken sofort auf alle Töne am Fernseher und bleiben im Browser gespeichert (`couch:muted`, `couch:volume`). Die früheren Ton-Knöpfe in Mario Chase, Luigi's Ghost Mansion, Museums-Einbruch und Kneipe sind entfallen; die Stummschaltung gilt für alle Spiele gemeinsam. Quizduell, Schätzspiel und Reaktionsduell haben keinen Ton, dort fehlt der Regler.
 - **Spiel beenden**: nach einer Rückfrage beendet der Server das Spiel für alle und die Runde kehrt zur Spielauswahl zurück. Das geht in jeder Phase, auch mitten in der Runde. Der Server prüft, dass die Anfrage vom Gastgeber kommt und zur ID des laufenden Spiels passt; Timer des Spiels werden angehalten.
 
 Das Zahnrad sitzt unten links, in der Kneipe oben rechts. Das Spiel läuft hinter dem geöffneten Menü weiter.
@@ -354,6 +355,19 @@ npm run typecheck
 npm run build
 npm test
 ```
+
+Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Neue Titel, schlanke Setups, eine Runde als Standard (24.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- Alle Testdateien der betroffenen Spiele samt Bots, Katalog, Lobby und Musik, ohne `*-sim`: 527 Tests in 50 Dateien, 525 bestanden, 2 übersprungen, keiner fehlgeschlagen. Nach letzten kleinen Korrekturen an der Oberfläche liefen 28 dieser Dateien erneut: 360 Tests, 358 bestanden, 2 übersprungen. Die komplette Suite `npm test` lief nicht.
+- In der Browservorschau bei 1280 × 720 mit vier Bots: die Setups von Mario Chase, Museums-Einbruch, Luigi's Ghost Mansion, Liar's Bar, Kniffel, Casino, Cards Against Humanity, Drawful, Augenmaß und Bumper Balls sowie die Endstände von Bumper Balls, Reaktionsduell und Augenmaß nach einer Runde. „Nochmal“ bei Bumper Balls begann direkt mit dem Countdown.
+- Nicht geprüft: Handy-Ansichten, die Dialoge von Quizduell und Bombe, die Sitzwahl bei mehr Personen als Plätzen und echte Handys. Die Skripte `scripts/*-browser.mjs` liefen nicht und sind noch nicht an die neuen Titel und Setups angepasst.
+
+### Erste Abnahmen
 
 In der Cloud mit Node.js 24 bestanden:
 
@@ -379,7 +393,7 @@ Lokal unter Windows ausgeführt, bewusst ohne die vollständige `npm test`-Suite
 - Nachprüfung am 22.12.2026: Behoben wurden Reaktionen später beigetretener Zuschauer ohne Name und Figur, vorgemerkte Klänge bei gesperrtem Ton und die Autopilot-Anzeige nach einem Verbindungsabbruch („Zeit abgelaufen“). Danach bestanden `npm run typecheck`, `npm run build` und `node --test tests/kniffel.test.ts tests/leave.test.ts` (23 Tests) erneut. In einer Browser-Partie mit vorgegebenen Würfeln (Wegwerfskript außerhalb des Repos, ein Handy und ein Bot) erschienen Kniffel mit Siegelbruch, „Geklaut!“ und die Reaktionsblase; die Klänge für Würfeln, Eintragen, Klauen und Reaktion wurden ausgelöst.
 - Nicht geprüft: Die Klänge sind nicht gehört worden, und der gesperrte Ton nach dem Neuladen wurde nicht im Browser nachgestellt. Die Animationen ließen sich im ausgeblendeten Browserfenster nicht in Bewegung beurteilen, `prefers-reduced-motion` wurde nicht im Browser geprüft, und es gab keinen Lauf mit sechs Handys.
 
-### Abnahme von Kein Anstand (Meilenstein 3: Inhalt und Politur)
+### Abnahme von Cards Against Humanity (Meilenstein 3: Inhalt und Politur)
 
 Lokal unter Windows ausgeführt, Endabnahme einmalig vor dem Merge:
 
@@ -387,14 +401,14 @@ Lokal unter Windows ausgeführt, Endabnahme einmalig vor dem Merge:
 - Sichtprüfung im Browser (TV 1280 × 720 und ein Handy 390 × 844, zwei weitere Mitspielende als kurzes Wegwerfskript außerhalb des Repos; kein Skript im Repo): Setup mit Deck-Auswahl (das letzte aktive Deck ist gesperrt), eine Zar-Runde mit Blanko-Joker bis zum Rundensieg und eine Demokratie-Runde mit zwei Lücken, Rando-Sieg samt Banner und Reaktionen am Fernseher. Dabei fiel auf: Im Setup lag „Los geht’s“ bei 720 Pixeln Höhe außerhalb des Bildschirms; das Setup ist jetzt ein Raster und passt. Ein Satzzeichen nach einer Lücke brach auf dem Handy auf eine eigene Zeile um und bleibt jetzt bei der Lücke.
 - Nicht geprüft: die Klänge sind nicht gehört worden (nur: keine Konsolenfehler), `prefers-reduced-motion` wurde nur im CSS, nicht im Browser geprüft, und es gab keinen Lauf mit acht Handys.
 
-### Abnahme von Kein Anstand (Meilenstein 2: Modi und Upgrades)
+### Abnahme von Cards Against Humanity (Meilenstein 2: Modi und Upgrades)
 
 Lokal unter Windows ausgeführt:
 
 - `npm run typecheck` sowie gezielt `tests/cah.test.ts` und `tests/leave.test.ts` bestanden. Neu geprüft sind Freitext-Bereinigung, Blanko-Joker (auch mit zwei Lücken), Rando-Bot samt Sieg, Timer, Demokratie-Ablauf mit Selbstwahl-Sperre und Gleichstand, Hand-Reset, Insider-Karten samt Revanche und Reaktionen.
 - Nicht ausgeführt: Gesamtsuite, `npm run build` und eine Sichtprüfung im Browser. Beides folgt am Ende von Meilenstein 3.
 
-### Abnahme von Kein Anstand (Meilenstein 1: Zar-Runde)
+### Abnahme von Cards Against Humanity (Meilenstein 1: Zar-Runde)
 
 Lokal unter Windows ausgeführt:
 
@@ -410,10 +424,10 @@ Lokal unter Windows mit Node.js ausgeführt:
 - `npm run typecheck`, `npm run build` und `npm test` bestanden (389 Tests: 387 bestanden, 2 übersprungen, 0 fehlgeschlagen).
 - `tests/leave.test.ts`: echte Socket.IO-Clients starten nacheinander alle neun Spiele; Spieler, falsche IDs und Nicht-Strings beenden nichts, der Host beendet jedes Spiel, danach startet er sofort ein neues mit neuer ID.
 - `tests/settings.test.ts`: Lautstärke wird begrenzt, gerundet und wirkt live auf einen (simulierten) AudioContext, ein geschlossener Context wird nicht mehr angesprochen.
-- Von Hand in der Browservorschau (TV 1280 × 720, zwei simulierte Handys): Menü, Regler (Wert und Speicherung), Rückfrage und Beenden bei Reaktionsduell und Lampionjagd; Zahnrad geöffnet bzw. auf Überdeckung geprüft bei Spukvilla, Museums-Einbruch, Zur letzten Kugel, Bombenentschärfung und Schätzspiel. Dabei kollidierte das Zahnrad unten links mit dem Ton-Knopf der Lampionjagd und mit Zurück-Knopf und Karten der Kneipe; die Ton-Knöpfe sind nun im Menü, und in der Kneipe sitzt das Zahnrad oben rechts. Der Schalter „Ton an/aus“ wurde in der Kneipe umgeschaltet und das gespeicherte `couch:muted` geprüft.
-- Nicht geprüft: Sprungwerk im Browser, die hörbare Wirkung der Lautstärke auf echte Lautsprecher und die Tischkarte der Kneipe in der linken unteren Ecke (die Szene wählte im Durchlauf eine andere Ecke).
+- Von Hand in der Browservorschau (TV 1280 × 720, zwei simulierte Handys): Menü, Regler (Wert und Speicherung), Rückfrage und Beenden bei Reaktionsduell und Mario Chase; Zahnrad geöffnet bzw. auf Überdeckung geprüft bei Luigi's Ghost Mansion, Museums-Einbruch, Liar's Bar, Keep Talking and Nobody Explodes und Schätzspiel. Dabei kollidierte das Zahnrad unten links mit dem Ton-Knopf Mario Chase und mit Zurück-Knopf und Karten der Kneipe; die Ton-Knöpfe sind nun im Menü, und in der Kneipe sitzt das Zahnrad oben rechts. Der Schalter „Ton an/aus“ wurde in der Kneipe umgeschaltet und das gespeicherte `couch:muted` geprüft.
+- Nicht geprüft: Super Mario Bros. im Browser, die hörbare Wirkung der Lautstärke auf echte Lautsprecher und die Tischkarte der Kneipe in der linken unteren Ecke (die Szene wählte im Durchlauf eine andere Ecke).
 
-### Abnahme der Lampionjagd (Meilenstein 4)
+### Abnahme von Mario Chase (Meilenstein 4)
 
 Lokal unter Windows mit Node.js ausgeführt:
 
@@ -429,7 +443,7 @@ Lokal unter Windows mit Node.js ausgeführt:
 - Der Browserlauf brauchte mehrere Anläufe. Gefunden wurden Fehler im Prüfskript selbst (feste Wartezeit bei der Fänger-Trennung, Läufer lief in die in der Mitte wartenden Fänger, Rückkehr ohne Abwarten der ersten Ansicht, Abfrage des WebGL-Zugriffs), nicht in der Anwendung. Die Laufzeit liegt bei etwa neun Minuten.
 - Nicht geprüft: Bildrate und Renderzeit auf echter Grafik (nur Software-WebGL), echte Handys mit echtem Funkabbruch (Ausfälle wurden durch Schließen der Seite oder des Sockets nachgestellt), ein Browserlauf des Läufer-Ausfalls in Moor und Garten, der Stern und der Fang in Moor und Garten per Oberfläche (dort deckt es nur der Serverlauf ab).
 
-### Abnahme der Lampionjagd (Meilenstein 3)
+### Abnahme von Mario Chase (Meilenstein 3)
 
 Lokal unter Windows mit Node.js ausgeführt:
 
@@ -442,7 +456,7 @@ Lokal unter Windows mit Node.js ausgeführt:
 - Zero-Leak: In 12 445 aufgezeichneten Frames an Fänger und Zuschauer kam nie eine Läuferposition, Aufzeichnung oder vorzeitige Route vor.
 - Nicht geprüft: Bildrate auf echter Grafik (nur Software-WebGL), ein echter Fang samt Zeitlupe in Moor und Hafen (die Runden wurden per Abbruch beendet), die Rutsche in einer laufenden Runde mit Figur auf der Rutsche (nur Standbilder), reduzierte Bewegung und verlorener WebGL-Kontext (Code unverändert, in M3 nicht erneut durchlaufen), eine ganze Serie mit echten Personen.
 
-### Abnahme der Lampionjagd (Grafik des Lampion-Gartens)
+### Abnahme von Mario Chase (Grafik des Lampion-Gartens)
 
 Lokal unter Windows mit Node.js ausgeführt:
 
@@ -452,7 +466,7 @@ Lokal unter Windows mit Node.js ausgeführt:
 - Pixelvergleich mit Stern-Leuchten, Funken und Endspurt bei umgangenem Serverfilter: In 80 Bildern mit 260 verdeckten Kacheln und nach der Vereinfachung in weiteren 16 Bildern mit 52 Kacheln änderte sich kein Pixel. Alle Kontrollbilder mit sichtbarem Läufer unterschieden sich deutlich.
 - Renderzeit mit vier Kacheln bei 1280 × 720 auf einer integrierten AMD-Grafik: 7,3 bis 7,7 ms, gemessen vor der Vereinfachung. Der Endstand brauchte im Akkubetrieb unter Nebenlast 11 bis 13 ms, die alte Grafik unter denselben Bedingungen 7 bis 8 ms. Eine Messung des Endstands im Netzbetrieb steht aus.
 
-### Abnahme der Lampionjagd (Meilenstein 2)
+### Abnahme von Mario Chase (Meilenstein 2)
 
 Lokal unter Windows mit Node.js ausgeführt:
 
@@ -466,7 +480,7 @@ Lokal unter Windows mit Node.js ausgeführt:
 - Die Bildrate lag in Chrome headless bei 59 bis 60 Bildern pro Sekunde, auch mit vier Kacheln.
 - Offen: Klangeindruck und Lautstärke am Fernseher sowie Vibration und Randleuchten auf echten Android- und iOS-Geräten.
 
-### Abnahme der Lampionjagd (Meilenstein 1)
+### Abnahme von Mario Chase (Meilenstein 1)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -479,7 +493,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Nach jeder Runde und nach der Rückkehr zur Spielauswahl lagen 0 Geometrien und 0 Texturen im Grafikspeicher. Alle übrigen 3D-Spiele laden ihre Szene weiterhin.
 - Renderzeit je Bild mit vier Kacheln auf einer integrierten AMD-Grafik: 7,7 ms bei 1280 × 720 und 11,8 ms bei 1920 × 1080. Die angezeigte Bildrate war in Chrome headless auf rund 30 begrenzt. Ein Test mit echten Handys im WLAN steht aus.
 
-### Abnahme der Bombenentschärfung
+### Abnahme von Keep Talking and Nobody Explodes
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -589,7 +603,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - Noch offen waren der Test mit echten Handys im WLAN und die Bildrate auf einem Laptop mit Grafikbeschleunigung (siehe Meilenstein 3).
 
-### Abnahme von Zur letzten Kugel (Meilenstein 1: Kartenbluff Klassisch)
+### Abnahme von Liar's Bar (Meilenstein 1: Liar's Deck Klassisch)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -609,7 +623,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - Noch offen sind echte Handys im WLAN, die Lautstärke von Ambiente und Effekten, die Vibration (nur Android) und die Bildrate auf einem Fernseher-Laptop. Speicher beim häufigen Wechsel zwischen Lobby und Spiel ist nur über `dispose()` im Code abgesichert, nicht gemessen.
 
-### Abnahme von Zur letzten Kugel (Meilenstein 2: Teufelskarte und Chaos)
+### Abnahme von Liar's Bar (Meilenstein 2: Teufelskarte und Chaos)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -630,7 +644,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   - Jede Partie endete mit Revanche in der flachen Ansicht, ohne Konsolenfehler, ohne Überlauf und ohne Three.js auf den Handys. Die Screenshots wurden angesehen.
 - Nicht erweitert ist der Socket.IO-Test. Der Weg der Aktion „aim“ über `Tavern.act` steckt in der Simulation. Weiterhin offen sind echte Handys im WLAN, Lautstärke, Vibration und die Bildrate auf einem Fernseher-Laptop.
 
-### Abnahme von Zur letzten Kugel (Meilenstein 3: Würfelbluff)
+### Abnahme von Liar's Bar (Meilenstein 3: Liar's Dice)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -643,7 +657,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   - Wer die nächste Runde eröffnet.
   - Autopilot bei Zeitablauf.
   - Projektion: Der Fernseher sieht keine Würfel, jedes Handy nur die eigenen, bis die Becher gehoben sind.
-  - Vorphase mit sechs Plätzen im Würfelbluff und höchstens vier im Kartenbluff; die Revanche bleibt beim Würfelbluff.
+  - Vorphase mit sechs Plätzen in Liar's Dice und höchstens vier in Liar's Deck; die Revanche bleibt bei Liar's Dice.
 - Simulation von 400 Partien (`tests/tavern-dice-sim.test.ts`) mit zwei bis sechs Plätzen in beiden Varianten. Zufällige gültige und ungültige Aktionen, darunter fremde Plätze, alte Züge, kaputte Gebote, Karten- und Zielaktionen sowie Punktgenau im Klassisch-Modus.
   - Nach jedem Schritt wird geprüft, dass Würfel erst nach dem Heben in Ansichten stehen, dass die Zählung stimmt und dass Flaschen nur abnehmen.
   - Ebenso, dass die Würfelsumme passt und jede Partie endet.
@@ -652,20 +666,20 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   - Am Fernseher zu sehen: Schütteln, Heben, Zählen, Urteil, Trinken, Überleben und Vergiften.
   - Revanche in der flachen Ansicht mit sechs Schildern in zwei Reihen. Keine Konsolenfehler, kein Überlauf, kein Three.js auf den Handys. Die Screenshots wurden angesehen.
   - `node scripts/tavern-browser.mjs [Ausgabeordner] [basic|devil|chaos|dice|dice-trad]`
-- Der klassische Kartenbluff wurde danach erneut im Browser durchgespielt.
+- Liar's Deck Klassisch wurde danach erneut im Browser durchgespielt.
 - Die Screenshots hinken dem Spiel bei acht offenen Seiten etwa eine Sekunde hinterher. Schilder sind daher manchmal mitten in ihrer Gleitbewegung zu sehen (0,25 s nach einem Kameraschnitt).
 - Nicht erweitert ist der Socket.IO-Test. Die Aktionen `bid` und `spotOn` gehen über dasselbe Ereignis `tavern` wie bisher, ihre Prüfung steckt in `Tavern.act` und der Simulation. Weiterhin offen sind echte Handys im WLAN, Lautstärke, Vibration und die Bildrate eines Fernseher-Laptops mit sechs Figuren.
 
 Die automatisch erkannte private Cloud-Adresse lieferte HTTP 403. Der Browserlauf verwendete lokale Adressen. Der oben beschriebene Test mit echten Handys im WLAN steht noch aus.
 
-### Abnahme von Zur letzten Kugel (Option „Echtes Deck (52)“)
+### Abnahme von Liar's Bar (Option „Echtes Deck (52)“)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - `npm run typecheck`, `npm run build` und `npm test` bestanden: 109 Tests. Die bisherigen Kneipen-Tests sind unverändert grün.
 - `tests/tavern-deck-full.test.ts` (12 Tests, simulierte Zeit):
   - Standard bleibt Klassisch (20 Karten, fünf auf die Hand, höchstens vier).
-  - Umschalten auf das echte Deck mit sechs Plätzen und zurück auf vier, Joker-Schalter, Teufelskarte, Chaos und Würfelbluff ohne echtes Deck, kaputte Werte, Revanche mit derselben Wahl.
+  - Umschalten auf das echte Deck mit sechs Plätzen und zurück auf vier, Joker-Schalter, Teufelskarte, Chaos und Liar's Dice ohne echtes Deck, kaputte Werte, Revanche mit derselben Wahl.
   - 52 und 54 Karten für zwei bis sechs Spieler über zwei Runden: keine Dubletten, alles verteilt, Differenz höchstens eins ab dem Startspieler, genau vier echte Treffer, neue IDs je Runde. Alle 13 Tischwerte kommen vor.
   - E1–E9 und E11–E13 mit echten Karten, dazu Wahrheit mit Joker und Farben erst beim Umdrehen. E10 hängt nur am Revolver.
   - Kein Leck an Host, Zuschauer oder Mitspieler: keine fremden Karten-IDs, Farben oder Kammern.
@@ -677,7 +691,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
   - Dabei gefunden und behoben: Die Vorphase lief bei 1280 × 720 über. Die Zeitwahl steht jetzt in der unteren Leiste. Ein Namensschild verdeckte den Tischaufsteller, der jetzt als Hindernis zählt.
 - Nicht im Browser angesehen sind die größten Hände (zwei Spieler, 26 oder 27 Karten). Das Raster ist dafür auf vier Reihen zu sieben Kacheln von etwa 47 × 66 Pixel ausgelegt.
 
-### Abnahme von Zur letzten Kugel (Meilenstein 4a: Kugelpoker)
+### Abnahme von Liar's Bar (Meilenstein 4a: Liar's Poker)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -702,20 +716,20 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
     - Die Einsatzkarte überdeckte die Statuszeile.
     - Showdown-Schilder waren beim Abdrücken zu groß.
     - „Vor dem Flop“ und der Aussteigen-Knopf liefen am Handy über.
-- Der klassische Kartenbluff wurde danach erneut im Browser durchgespielt, weil die Statuszeile jetzt für alle Modi ein Hindernis für Schilder ist.
+- Liar's Deck Klassisch wurde danach erneut im Browser durchgespielt, weil die Statuszeile jetzt für alle Modi ein Hindernis für Schilder ist.
 - Nicht erweitert ist der Socket.IO-Test. Die Poker-Aktionen gehen über dasselbe Ereignis `tavern`, ihre Prüfung steckt in `Tavern.act`, im Fassadentest und in der Simulation. Weiterhin offen sind echte Handys im WLAN, Lautstärke, Vibration und die Bildrate eines Fernseher-Laptops.
 
-### Abnahme von Sprungwerk (M1)
+### Abnahme von Super Mario Bros. (M1)
 
 - Typprüfung, Vite-Build und alle 71 Tests bestanden. Neun neue Tests prüfen unter anderem Physik, Eingabemasken, Wiederverbindung, den Lauf bis zum Mast und fünf Abstürze.
 - Headless Chrome mit TV (1280 × 720) und emuliertem Touchgerät (390 × 844 und 844 × 390) geprüft. Der Lauf mit drei gleichzeitigen Kontakten erreichte die Fahne mit fünf Leben. Auch Drehhinweis, Gleiten, Touch-Abbruch, geänderte Bitmasken einschließlich Null, Revanche und Rückkehr zur Spielauswahl wurden geprüft.
 - Der Test auf einem echten Handy im WLAN steht noch aus.
 
-### Abnahme der Spukvilla (Meilenstein 1)
+### Abnahme von Luigi's Ghost Mansion (Meilenstein 1)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
-- `npm run typecheck`, `npm run build` und `npm test` (212 Tests, davon 21 für die Spukvilla) bestanden.
+- `npm run typecheck`, `npm run build` und `npm test` (212 Tests, davon 21 für Luigi's Ghost Mansion) bestanden.
 - `tests/mansion-maps.test.ts` validiert die Villa: Maße, Rand, Spiegelsymmetrie, Marker, Abstand Geist–Jäger, Erreichbarkeit, Übergänge nur über Flure, mindestens zwei Zugänge je Raum und keine Brücke im Raumgraphen.
 - `tests/mansion-physics.test.ts` prüft Tunneln, Gleiten an Wänden, Ecken und Säulen, Türen sowie die Sichtlinie durch Wand, Säule, Möbel und Ecke, Kegelwinkel (19°/21°) und Reichweite (5,9 m/6,1 m).
 - `tests/mansion.test.ts` prüft mit `t.mock.timers`, gemocktem `performance.now` und festem Seed den Ablauf, Startplätze und Ecken, Rundendauer je nach Rotation und manueller Wahl, Schaden mit 1–4 Kegeln, Zielen ohne Laufen, Verlangsamung, Bann, Zeitablauf, das Blitz-Intervall von 12–18 Sekunden, die Pausen bei getrenntem Host oder Geist und das Nachholen verpasster Takte.
@@ -724,11 +738,11 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Mit Chrome headless (SwiftShader) gegen den laufenden Server durchgespielt, das TV bei 1280 × 720, der Geist und ein Jäger bei 844 × 390 und ein Jäger bei 390 × 844. Eingaben liefen über Touch-Events auf Stick und Knöpfe: Setup mit Rotation und fester Dauer, Eckenwahl, Zielen ohne Laufen, Licht, Abblenden, ein Bann mit zwei Kegeln, eine Revanche mit neuem Geist, die mit **Nacht überstanden** endete, und Rückkehr zur Spielauswahl. Geprüft wurden außerdem die Sichtbarkeit des Geists im Licht und beim Blitz, keine offenen WebGL-Kontexte und keine Rest-Geometrien nach dem Verlassen, rund 10 000 Nicht-Geist-Frames ohne geheime Felder oder Koordinaten, ein TV-Frame pro Takt und keine Konsolenfehler.
 - Offen: Abnahme mit einem Host und drei echten Handys im WLAN sowie die Bildrate auf einem Laptop mit Grafikbeschleunigung.
 
-### Abnahme der Spukvilla (Meilenstein 2)
+### Abnahme von Luigi's Ghost Mansion (Meilenstein 2)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
-- `npm run typecheck`, `npm run build` und `npm test` (243 Tests, davon 52 für die Spukvilla) bestanden.
+- `npm run typecheck`, `npm run build` und `npm test` (243 Tests, davon 52 für Luigi's Ghost Mansion) bestanden.
 - `tests/mansion-m2.test.ts` (28 Tests) prüft mit `t.mock.timers` und festem Seed die neuen Regeln: Akku-Kurven (exakt 5 % pro Sekunde, Flackern unter 15 %, leer und Wiedereinschalten ab 5 %, Not-Aufladung bis 30 %), Batterie-Packs (Startbestand je Spielerzahl, Einsammeln, Deckel bei 100 %, Nachwachsen nach genau 8 Sekunden, unabhängig vom Geist), das Erschrecken (Ausholen, Abklingzeit, Schutz, Reichweite, Sichtlinie durch Türzargen, Gegenwehr durch Licht, Weglaufen, getrenntes Ziel), Ohnmacht und den Sieg „Alle erschreckt“, Hilfe-Ruf, Wiederbeleben mit einer und zwei Lampen samt Zerfall, Abbruch durch Wand, Säule und Flackern, den 1-gegen-1-Fall mit Mut-Herzen, Betäubung, Schutz und 6-Sekunden-Pause, den Sprint und die Näherung (Quantisierung, nur an den Eigentümer, Luftlinie) sowie die Punkte.
 - Zero-Leak (`tests/mansion-leak.test.ts`, neu geschrieben): Schema-Whitelists für alle Projektionen, ein Orakel für die Sichtbarkeit des Geists (jetzt auch beim Schreck), Koordinatenregeln für die Ereignisse und der Beweis, dass `proximity` genau einmal und nur in der eigenen Jäger-Ansicht steht (Fuzz-Simulation mit Sprint und Schreck). Zwei Nichtinterferenz-Tests lassen Partien mit gleichen Jäger-Eingaben und verschiedenen Geist-Wegen laufen: Die Jäger-Ansichten sind bytegleich bis auf den eigenen Näherungswert, bei still stehenden Jägern und Geist komplett.
 - `tests/mansion-socket.test.ts` ergänzt: Sprint, Schreck und Hilfe über Socket.IO, `proximity` nie in Host-, Zuschauer- oder Geist-Frames, in Jäger-Frames genau einmal und quantisiert.
@@ -736,11 +750,11 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Das Grundlicht der Villa (Hemisphärenlicht 0,22 → 0,30, Mondlicht 0,25 → 0,32) wurde leicht angehoben, weil Wände, Säulen und Figuren im Screenshot aus 3 m schwer zu erkennen waren.
 - Nicht geprüft: der tatsächliche Klang (kein Audio-Ausgang in der Testumgebung, nur die Lebenszyklus-Logik und ein fehlerfreier Lauf), die Vibration auf echten Geräten sowie iOS-Safari, die Bildrate mit Grafikbeschleunigung und der Test mit einem Host und drei echten Handys im WLAN.
 
-### Abnahme der Spukvilla (Meilenstein 3)
+### Abnahme von Luigi's Ghost Mansion (Meilenstein 3)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
-- `npm run typecheck`, `npm run build` und `npm test` (270 Tests, davon 79 für die Spukvilla) bestanden.
+- `npm run typecheck`, `npm run build` und `npm test` (270 Tests, davon 79 für Luigi's Ghost Mansion) bestanden.
 - `tests/mansion-m3.test.ts` (22 Tests) prüft mit festem Seed: Geometrie der Spiegel-Bibliothek (sechs Spiegel, Räume, keine Möbelkacheln), Licht und Sichtlinien an Spiegeln, Regalen und Büsten, die Spiegelgleit-Regel (Winkel 34° ja, 36° nein, Abstand, Zielkachel, nur auf der Bibliothek), vier Startecken, Jäger-Plätze, Batterie-Spawns, Erreichbarkeit der Rotunde aus jeder Ecke, das Gleiten auf dem Server (12 Takte, 10 Sekunden Abklingzeit, kein Sprint und kein Schreck im Gleiten, öffentliches Ereignis nur mit Spiegelort), das Licht-Flackern (30 Takte, zwei Ladungen, 35 Sekunden Abklingzeit, kein Schaden, Akku und Revive stehen still), die Rundendauer (2:30 mit Rotation, 3:30 ohne, manuelle Wahl bleibt), die Rotation (jeder genau einmal Geist, dieselbe Partie-ID, Punkte bleiben, Vorschau, nur der Gastgeber löst `next` und `end` aus, Offline-Spieler, verspätete Kommandos), die Zuschauer-Rotation bei acht Spielern, spät Beitretende und die Skalierung für 2–6 Spieler auf beiden Karten.
 - Balance (`tests/mansion-sim.test.ts`): Bots spielen 60 Seeds × 2 Karten × 2–6 Spieler. Jäger-Siegquote Villa / Bibliothek: 2 Spieler 47 / 47 %, 3: 47 / 35 %, 4: 58 / 47 %, 5: 65 / 35 %, 6: 72 / 43 %. Der Test verlangt je Karte 25–80 % und im Mittel 38–62 %. Die Bots spielen einfacher als Menschen; die Zahlen belegen Plausibilität, keine echte Ausgewogenheit.
 - Die älteren Tests nutzen die Skalierungstabelle jetzt über `scale()` statt fester Zahlen; `tests/mansion-leak.test.ts` und der Bann-Test laufen für die Zero-Leak-Orakel mit `rotation: false`, damit die Runde in `finished` endet.
@@ -757,7 +771,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `tests/scale.test.ts` (10 Tests) prüft Skala, Fenster und Wertung, den Katalog (76 Objekte, Client und Server deckungsgleich, keine Server-Importe im Browser-Code), den Planer für 5, 8 und 12 Runden, die Schlüssel-Whitelist aller Ansichten vor der Auflösung sowie Ablauf, Solo, Auszeichnungen, Trennen und Neuverbinden, Pause und `dispose()`.
 - Nicht geprüft: Aussehen und Layout auf Fernseher und Handys, Animationen, Ton, ein Spielablauf im Browser und echte Handys.
 
-### Sofa-Casino (Meilenstein 4)
+### Casino (Meilenstein 4)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -766,7 +780,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `tests/casino.test.ts` (22 Tests) prüft Konten, Nachkredit mit 0 % und 10 %, Hauslimit, Abbruch, Nachzügler, Tischwechsel und Kassensturz, die Auszahlungen aller vier Tische, die Geheimhaltung in den Ansichten von Fernseher und Handys, Trennung, Zeitablauf, Pause mit Restzeit, Rückkehr und `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel.
 - Nicht geprüft: 3D-Bild, Bildrate, Ton, Pausenhinweis und Bedienung im Browser sowie echte Handys.
 
-### Kritzel-Bluff (Meilenstein 4)
+### Drawful (Meilenstein 4)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -775,7 +789,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `tests/draw.test.ts` (15 Tests) prüft die vier Packs und fehlerhafte eigene Packs, Strichprüfung und Grenzen, Original-Sperre, doppelte Lügen, Haus-Lügen, Wertung, Optionen und Revanche, Schonfrist, leere Bilder, Fernseher-Pause, `dispose()` und die Geheimhaltung in allen Ansichten. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handys und Fernseher, verbindet sie wieder und beendet das Spiel.
 - Nicht geprüft: Aussehen und Bedienung im Browser, Ton und echte Handys.
 
-### Eisschollen-Arena (Meilenstein 4)
+### Bumper Balls (Meilenstein 4)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
@@ -790,8 +804,8 @@ Lokal unter Windows ausgeführt:
 
 - `npm run typecheck` und `npm run build` bestanden.
 - `node --test tests/quiz.test.ts tests/estimate.test.ts tests/lobby.test.ts tests/leave.test.ts tests/catalog.test.ts`: 27 Tests bestanden. Neu geprüft sind das Ändern der Antwort, die Nachfrist von drei Sekunden (einmalig, nie länger als die 15 Sekunden) und der Abbruch in der Nachfrist. Die komplette Suite `npm test` lief nicht.
-- In Chrome headless mit einem Fernseher und zwei Handys (390 × 844): Antwort zweimal geändert, auch in der Nachfrist; Karten in Kartenbluff, mit 26 Karten aus dem echten Deck und im Kugelpoker per Knopf auf- und zugedeckt. Kugelpoker und 27 Karten zusätzlich bei 740 und 664 px Höhe ohne Überlauf.
-- `node scripts/tavern-browser.mjs … basic` spielte eine ganze Partie Kartenbluff mit vier Handys durch (Fernseher im Fallback ohne 3D). Die Varianten `full` und `poker` des Skripts liefen nicht.
+- In Chrome headless mit einem Fernseher und zwei Handys (390 × 844): Antwort zweimal geändert, auch in der Nachfrist; Karten in Liar's Deck, mit 26 Karten aus dem echten Deck und in Liar's Poker per Knopf auf- und zugedeckt. Liar's Poker und 27 Karten zusätzlich bei 740 und 664 px Höhe ohne Überlauf.
+- `node scripts/tavern-browser.mjs … basic` spielte eine ganze Partie Liar's Deck mit vier Handys durch (Fernseher im Fallback ohne 3D). Die Varianten `full` und `poker` des Skripts liefen nicht.
 - Nicht geprüft: echte Handys.
 
 ### Lügen ohne Revolver

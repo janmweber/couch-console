@@ -49,7 +49,8 @@ test("Spukvilla über Socket.IO: Setup, Vorphase, Jagd und geheime Felder nur be
   const id = game().id;
   assert.equal(game().role, "host");
   assert.equal(game().members.length, 3);
-  assert.equal(game().setup.seconds, 150);
+  assert.equal(game().setup.rotation, false);
+  assert.equal(game().setup.seconds, 210);
   // Spieler dürfen nichts einstellen, der Host schon.
   ps[0].socket.emit("mansion", id, 1, { type: "ghost", seat: 3 });
   ps[0].socket.emit("mansion", id, 1, { type: "begin" });
@@ -57,9 +58,7 @@ test("Spukvilla über Socket.IO: Setup, Vorphase, Jagd und geheime Felder nur be
   assert.equal(game().phase, "setup");
   assert.equal(game().setup.ghost, 1);
   host.socket.emit("mansion", id, 1, { type: "ghost", seat: 2 });
-  host.socket.emit("mansion", id, 1, { type: "rotation", on: false });
-  await t.waitFor(() => assert.equal(game().setup.seconds, 210));
-  assert.equal(game().setup.ghost, 2);
+  await t.waitFor(() => assert.equal(game().setup.ghost, 2));
   // Andere Spiele bleiben gesperrt, solange die Spukvilla läuft; der Charakter ist fest.
   host.socket.emit("mansion", id, 1, { type: "begin" });
   await t.waitFor(() => assert.equal(game().phase, "brief"));

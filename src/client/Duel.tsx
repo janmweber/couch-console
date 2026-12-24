@@ -1,17 +1,17 @@
 import type { CSSProperties } from "react";
 import { Booths, colors } from "./duel/Booths.tsx";
 import { Clock, Wheel } from "./duel/Clock.tsx";
-import { rounds, type DuelState, type Player } from "../shared/protocol.ts";
+import { duelRounds, type DuelState, type Player } from "../shared/protocol.ts";
 
 function message(game: DuelState) {
   const { phase, scores, winner } = game;
   if (phase === "waiting") return "Warten …";
   if (phase === "go") return "JETZT";
-  if (phase === "result") {
-    if (winner) return scores.find((p) => p.seat === winner)!.name + " +1";
-    return scores.every((p) => p.early) ? "Alle zu früh!" : "Zeit vorbei!";
-  }
+  const missed = scores.every((p) => p.early) ? "Alle zu früh!" : "Zeit vorbei!";
+  if (phase === "result")
+    return winner ? scores.find((p) => p.seat === winner)!.name + " +1" : missed;
   const high = Math.max(...scores.map((p) => p.points));
+  if (!high) return missed;
   const leaders = scores.filter((p) => p.points === high);
   return leaders.length === 1 ? leaders[0].name + " gewinnt!" : "Gleichstand!";
 }
@@ -51,9 +51,9 @@ export function DuelScreen({
         <Wheel />
         <div className={"signal " + game.phase}>
           <small>
-            {done ? "Endstand" : "Runde " + game.round + " / " + rounds}
+            {done ? "Endstand" : duelRounds > 1 ? "Runde " + game.round + " / " + duelRounds : "Reaktionsduell"}
           </small>
-          {done ? (
+          {done && duelRounds > 1 ? (
             <div className="trophy">★</div>
           ) : (
             <Clock key={game.round} game={game} />
@@ -65,14 +65,12 @@ export function DuelScreen({
           <button className="again" onClick={start} disabled={ready < 2}>
             {ready < 2
               ? "Zwei Spieler benötigt"
-              : "Revanche · " + ready + " Spieler"}
+              : "Nochmal · " + ready + " Spieler"}
           </button>
         ) : (
           <p className="cue">
             {game.phase === "result"
-              ? game.round === rounds
-                ? "Gleich kommt der Endstand"
-                : "Gleich geht’s weiter …"
+              ? "Gleich geht’s weiter …"
               : game.phase === "go"
                 ? "Drück den Buzzer!"
                 : "Erst bei „JETZT“ drücken!"}
@@ -115,7 +113,7 @@ export function DuelPad({
       ) : (
         <>
           <p>
-            Runde {game.round} / {rounds} · Punkte {me.points}
+            {duelRounds > 1 && `Runde ${game.round} / ${duelRounds} · `}Punkte {me.points}
           </p>
           <button
             className={"pad " + game.phase}
@@ -137,7 +135,9 @@ export function DuelPad({
           </button>
           <p>
             {game.phase === "finished"
-              ? "Warte auf die Revanche."
+              ? game.elapsedMs !== undefined
+                ? "Siegerzeit · " + game.elapsedMs + " ms"
+                : "Warte auf die nächste Partie."
               : me.early
                 ? "Zu früh! Diese Runde setzt du aus."
                 : game.phase === "result" && game.elapsedMs !== undefined

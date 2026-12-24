@@ -18,7 +18,7 @@ export default function TV({ game }: { game: MansionPublic }) {
           (el: HTMLCanvasElement) =>
             mount(el, () => latest.current, layer.current!),
       ),
-    "Spukvilla",
+    "Luigi's Ghost Mansion",
   );
   const done = game.phase === "result" || game.phase === "finished";
   return (

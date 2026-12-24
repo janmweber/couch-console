@@ -101,7 +101,7 @@ export function RunnerPad({ game, seat, available, steer }: Pad<HuntRunnerView> 
   const [held, hold] = useState(false);
   if (game.phase === "setup")
     return (
-      <Message title="Lampionjagd">
+      <Message title="Mario Chase">
         <p>Du bist als Läufer vorgesehen. Der Gastgeber kann das noch ändern.</p>
       </Message>
     );
@@ -179,7 +179,7 @@ export function ChaserPad({
   const style = { "--look": look.color, "--near": near } as React.CSSProperties;
   if (game.phase === "setup")
     return (
-      <Message title="Lampionjagd">
+      <Message title="Mario Chase">
         <p>Du bist als Fänger vorgesehen. Der Gastgeber stellt die Jagd ein.</p>
       </Message>
     );
@@ -289,7 +289,7 @@ export function ChaserPad({
 export function WatchPad({ game, seat, available }: Pad<HuntWatchView>) {
   if (game.phase === "setup")
     return (
-      <Message title="Lampionjagd">
+      <Message title="Mario Chase">
         <p>
           {game.members.some((m) => m.seat === seat)
             ? "Der Läufer wird beim Start ausgelost. Gleich geht es los!"

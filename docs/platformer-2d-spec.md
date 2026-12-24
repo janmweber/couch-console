@@ -1,12 +1,12 @@
-# Sprungwerk – technischer Entwurf für Couch Console
+# Super Mario Bros. – technischer Entwurf für Couch Console
 
 Stand 14.12.2026 · Spielkennung `platformer` · 1–4 Handys und ein gemeinsamer TV
 
-Das Team durchquert drei seitlich scrollende Strecken einer windbetriebenen Werkstatt. Eine Figur am Fahnenmast bringt alle weiter. Alle vier Kuriere haben dieselbe Physik. Eigene Silhouetten (Fliegerbrille, Schal, Kappe, Zöpfe), Sitzfarbe und Platznummer machen sie auch beim Kreuzen erkennbar. Figuren, Animationen, Musik und Karten werden eigenständig gestaltet. Der vorgegebene Ordnername bleibt als technischer Pfad erhalten.
+Das Team durchquert drei seitlich scrollende Strecken einer windbetriebenen Werkstatt. Eine Figur am Fahnenmast bringt alle weiter. Alle vier Kuriere haben dieselbe Physik. Eigene Silhouetten (Fliegerbrille, Schal, Kappe, Zöpfe), Sitzfarbe und Platznummer machen sie auch beim Kreuzen erkennbar. Figuren, Animationen, Musik und Karten werden eigenständig gestaltet. Seit dem 24.12.2026 heißt das Spiel im UI „Super Mario Bros.“ (vorher „Sprungwerk“). Der vorgegebene Ordnername bleibt als technischer Pfad erhalten.
 
 ## Einbindung und Setup
 
-Grundlage sind AGENTS.md und CLAUDE.md auf main von janmweber/couch-console. Lampionjagd liefert das Muster für Vorphase, Rollenansichten und laufende Synchronisation (src/server/hunt.ts, src/client/hunt/HuntGame.tsx). Reaktionsduell liefert das Muster für getrennte TV- und Pad-Komponenten, Eingabeprüfung und Zeitprüfungen (src/server/duel.ts, src/client/Duel.tsx).
+Grundlage sind AGENTS.md und CLAUDE.md auf main von janmweber/couch-console. Mario Chase liefert das Muster für Vorphase, Rollenansichten und laufende Synchronisation (src/server/hunt.ts, src/client/hunt/HuntGame.tsx). Reaktionsduell liefert das Muster für getrennte TV- und Pad-Komponenten, Eingabeprüfung und Zeitprüfungen (src/server/duel.ts, src/client/Duel.tsx).
 
 - In src/shared/protocol.ts die Startauswahl, ClientEvents und beide View-Rollen um das optionale Spielfeld `platformer` erweitern. Gemeinsame Typen und Konstanten in src/shared/platformer.ts. Nur löschbare TypeScript-Syntax, Typimporte und explizite .ts-Endungen. Spielinstanz in src/server/platformer.ts, React-Ansichten in src/client/Platformer.tsx, Canvas, Pad und gekapselte Styles unter src/client/platformer/.
 - In src/client/main.tsx die Host-Kachel, den Mindestspielerhinweis und die Revanche anpassen. In src/server/lobby.ts dieselbe Grenze vor jedem Löschen bestehender Instanzen prüfen. Ausschließlich dieses Spiel erlaubt 1–4 verbundene Spieler, in M1 genau einen. Bei fünf oder mehr zurückweisen. Alle anderen Spiele behalten ihre Grenzen und das Duell bleibt Standard.

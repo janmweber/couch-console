@@ -23,7 +23,7 @@ function status(game: PlatformerView, available: boolean) {
   if (game.paused) return "Pause · Warte auf Verbindung";
   if (game.phase === "retry") return "Neuer Versuch …";
   if (game.phase === "clear") return "Geschafft!";
-  if (game.phase === "brief") return "Windwiese";
+  if (game.phase === "brief") return "Super Mario Bros.";
   return "";
 }
 
@@ -166,7 +166,7 @@ function Screen({ game, color, view, available, socket }: Props & { color: strin
       <Landscape key={game.attemptId} game={game} color={color} name={view.players[game.seat - 1].name} />
       {label && (
         <div className="sw-panel" aria-live="polite">
-          <small>SPRUNGWERK　/　{game.level}</small>
+          <small>WINDWIESE　/　{game.level}</small>
           <h1>{label}</h1>
           {brief && <p>Erreiche die Fahne! B für Tempo, A für Höhe. Mit ↑ die Zeituhr abwerfen und für 30 Extrasekunden auffangen.</p>}
           {done && <p>{game.time.toFixed(1).replace(".", ",")} s · {game.attempt}. Versuch · {game.lives} Leben</p>}

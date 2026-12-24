@@ -1,15 +1,15 @@
-# Lampionjagd – technische Spec (Neubau, 3D-Split-Screen, 1 gegen 1–4)
+# Mario Chase – technische Spec (Neubau, 3D-Split-Screen, 1 gegen 1–4)
 
 Stand: 19.12.2026 · Status: **Meilenstein 1 bis 4 umgesetzt** (Design-Entscheidungen in Kapitel 5).
 
-„Lampionjagd“ wird von Grund auf neu gebaut: Ein **Läufer** entkommt 1–4 **Fängern**. Die Fänger teilen
+„Mario Chase“ wird von Grund auf neu gebaut: Ein **Läufer** entkommt 1–4 **Fängern**. Die Fänger teilen
 sich den Fernseher im Split-Screen und müssen sich laut zurufen, wo der Läufer steckt. Alle spielen mit ihrer normalen
 Lobbyfigur; der Läufer trägt einen leuchtenden Lampion, die Fänger bunte Kappen und Umhänge. Vorbild ist die
-asymmetrische Verfolgungsjagd aus *Mario Chase*. Karten, Figuren, Klänge, Namen und Zahlenwerte sind eigene Entwürfe;
-die Oberfläche verwendet keine fremden Namen oder Figuren.
+asymmetrische Verfolgungsjagd aus *Mario Chase*. Karten, Figuren, Klänge und Zahlenwerte sind eigene Entwürfe.
+Seit dem 24.12.2026 trägt das Spiel im UI den Namen des Vorbilds (vorher „Lampionjagd“), fremde Figuren verwendet es nicht.
 
 Der Neubau ersetzt das alte Spiel an derselben Stelle: `kind: "hunt"`, Raumfeld `room.hunt`, View-Feld `hunt`,
-Event `hunt`, Anzeigename „Lampionjagd“. Es gibt nie zwei Jagd-Spiele nebeneinander.
+Event `hunt`, Anzeigename „Mario Chase“. Es gibt nie zwei Jagd-Spiele nebeneinander.
 
 | Konvention | Vorbild im Repo |
 | --- | --- |
@@ -54,7 +54,7 @@ Event `hunt`, Anzeigename „Lampionjagd“. Es gibt nie zwei Jagd-Spiele nebene
 ### 1.1 Überblick
 
 - 2–5 aktive Spieler: genau ein Läufer, die übrigen 1–4 (`f`) sind Fänger. Bei 6–8 Online-Spielern spielen 5, der Rest
-  schaut zu und rückt mit der Rotation nach.
+  schaut zu und rückt mit der Rotation nach, falls sie an ist (1.10).
 - **Fänger gewinnen**, sobald einer den Läufer fängt (1.6). **Der Läufer gewinnt**, wenn die Zeit abläuft.
 - Nur der Läufer hat eine Karte, und zwar auf seinem Handy. Die Fänger sehen ihre Kachel am Fernseher, die Zone, in der sie
   stehen, und ihre Entfernung zum Läufer in ganzen Metern. Eine Richtung oder Minimap gibt es nicht.
@@ -63,9 +63,9 @@ Event `hunt`, Anzeigename „Lampionjagd“. Es gibt nie zwei Jagd-Spiele nebene
 
 | Phase | Dauer | Inhalt |
 | --- | --- | --- |
-| `setup` | offen | Host wählt am TV: Läufer (Tipp oder „Zufall“), Arena, Dauer, Rotation an/aus, Zonen-Hinweis an/aus, Besetzung bei > 5. Button „Jagd beginnen“. |
+| `setup` | offen | Host wählt am TV: Läufer (Tipp oder „Zufall“), Arena, Besetzung bei > 5. Button „Jagd beginnen“. Dauer, Rotation und Zonen-Hinweis haben seit dem 24.12.2026 keinen Knopf mehr, die Befehle nimmt der Server weiterhin an. |
 | `brief` | **8 s** | Vorsprung. Der Läufer läuft frei. Die Fänger stehen im Pavillon, das TV zeigt je Kachel die eigene Figur vor dem verschlossenen Gatter und den Countdown. Keine Meterzahl. |
-| `chase` | **2:00** oder **2:30** | Jagd, Server-Takt 50 ms (20 Hz). Vorgabe mit Rotation 2:00, ohne 2:30; eine manuelle Wahl bleibt fest (`manual`, wie in der Spukvilla). |
+| `chase` | **2:00** oder **2:30** | Jagd, Server-Takt 50 ms (20 Hz). Vorgabe mit Rotation 2:00, ohne 2:30; eine manuelle Wahl bleibt fest (`manual`, wie in Luigi's Ghost Mansion). |
 | `result` | 9 s, dann bis zur Host-Wahl | Fang-Zeitlupe (2,4 s) und Jubel (1,3 s), dann Gesamtkarte mit der gelaufenen Route, Punkte. Danach `ready`: „Nächste Runde“ / „Serie beenden“. |
 | `finished` | – | Endstand der Serie, Revanche oder Spielauswahl. |
 
@@ -243,8 +243,8 @@ Der Puls nutzt `useHeartbeat(nearOf(m), …)` mit `nearOf(m) = clamp((13 − m) 
 **Zonen-Hinweis:** Das Ereignis `zone` nennt nur die Zone des Läufers, nie eine Koordinate. Der TV-Rand blitzt 1,5 s in der
 Zonenfarbe, dazu steht groß „BLAU ≈“. Es kommt
 
-- im Endspurt bei 30, 20 und 10 s Rest, abschaltbar im Setup (Vorgabe an),
-- bei `f = 1` zusätzlich als **Zonen-Glocke** alle 15 s bis zum Endspurt (5.3). Der Schalter im Setup betrifft sie nicht.
+- im Endspurt bei 30, 20 und 10 s Rest, am Server abschaltbar (Vorgabe an, kein Knopf im Setup),
+- bei `f = 1` zusätzlich als **Zonen-Glocke** alle 15 s bis zum Endspurt (5.3). Der Schalter betrifft sie nicht.
 
 Das Läufer-Handy warnt 3 s vorher: „Gleich blitzt deine Zone!“.
 
@@ -271,8 +271,8 @@ Gleichstände bleiben Gleichstände.
 wartende Zuschauer rücken zuerst nach, Offline-Spieler werden übersprungen. In `result` ist die Vorschau
 `next = { round, runner, cast, watchers }` öffentlich. Eine abgebrochene Runde zählt als Läufer-Runde dieser Person.
 
-**Umsetzung (M3):** Die Rotation ist im Setup umschaltbar (`rotation`) und standardmäßig an, sobald jemand zuschaut (> 5 Spieler); dann
-gilt `defaultSeconds` = 120 s, sonst 150 s, solange die Dauer nicht von Hand gewählt wurde. Die Serie behält ID, Punkte und
+**Umsetzung (M3, Standard geändert am 24.12.2026):** Die Rotation ist per Befehl `rotation` umschaltbar und standardmäßig **aus**, auch mit
+Zuschauern (vorher an, sobald jemand zuschaute). Das Setup zeigt keinen Schalter mehr. Mit Rotation gilt `defaultSeconds` = 120 s, sonst 150 s, solange die Dauer nicht von Hand gewählt wurde. Die Serie behält ID, Punkte und
 Einstellungen; jede Runde bekommt eine neue `round`-Nummer (das Handy-Protokoll prüft sie bei jedem Befehl). Nach jeder Runde bleibt
 `result` stehen, bis der Host `next` oder `end` sendet; der Server erkennt über `preview()`, ob noch jemand an der Reihe ist, sonst
 wird die Serie `finished`. Am TV zeigt die Ergebniskarte „Runde 2 von 4“, die Vorschau mit Läufer und Zuschauern, **Nächste Runde**
@@ -619,12 +619,12 @@ huntStick: (id: string, round: number, x: number, y: number) => void;   // volat
 - `start("hunt")`: Die Grenze „höchstens 5“ an **beiden** Stellen entfernen (`lobby.ts` und `disabled` in `main.tsx`). Besetzung = erste
   5 Online-Spieler, Rest Zuschauer. Arena, Dauer, Rotation und Hinweise der letzten Serie übernehmen.
 - Das neue Spiel hat einen Dauertakt. Deshalb muss `room.hunt?.dispose()` auf jedem Weg laufen, der `room.hunt` löscht oder ersetzt: im
-  `lobby`-Zweig, im `platformer`-Zweig und gemeinsam mit Heist und Spukvilla ab „Ab hier ist die Anfrage gültig“.
-- `leavable()` wie in der Spukvilla: Rückkehr zur Auswahl aus `setup`, aus fertigem `result` und aus `finished`. Das alte Kommando
+  `lobby`-Zweig, im `platformer`-Zweig und gemeinsam mit Heist und Luigi's Ghost Mansion ab „Ab hier ist die Anfrage gültig“.
+- `leavable()` wie in Luigi's Ghost Mansion: Rückkehr zur Auswahl aus `setup`, aus fertigem `result` und aus `finished`. Das alte Kommando
   `back` entfällt.
 - Der Sonderfall `active.room.hunt?.input(…)` im `disconnect`-Handler entfällt; der neue Server fragt `online(seat)` ab.
 - Neue Handler `hunt` und `huntStick` mit `active?.connection === socket`-Guard.
-- Spielliste: `["hunt", "Lampionjagd", "3D-Split-Screen · 1 gegen alle · 2–5 Personen"]`.
+- Spielliste: `["hunt", "Mario Chase", "3D-Split-Screen · 1 gegen alle · 2–5 Personen"]`.
 
 | Wer fehlt | Verhalten in `brief`/`chase` |
 | --- | --- |
@@ -732,7 +732,7 @@ Kollisionsradius von 0,35 m. Der Hase ist wegen der Ohren am höchsten und bleib
 - **Schirmkappe** in Fängerfarbe, Symbol vorn. Die Kappe sitzt am Kopf (`parts.head`) und nickt mit; Ohren bleiben sichtbar.
 - **Flatternder Umhang** in Fängerfarbe, etwa 0,5 m lang, mit dunklem Saum. Der Saum hält Weiß auch im Schnee des Hafens lesbar.
 - **Symbol-Plakette** (Ø 0,22 m) auf dem Rücken zwischen den Schultern. Die eigene Kamera schaut fast immer auf den Rücken.
-- **Farbring** am Boden wie in der Spukvilla.
+- **Farbring** am Boden wie in Luigi's Ghost Mansion.
 
 Die Lobbyfiguren haben eigene Fell- und Hemdfarben, darunter Orange, Pink und Blau. Deshalb tragen Kappe, Umhang, Plakette und Ring die
 Rolle, nie das Fell. Ein Fänger mit der Figur „Fuchs“ darf nicht wie der Läufer wirken: Krone, Lampion und Gold-Orange gibt es nur
@@ -756,7 +756,7 @@ beim Läufer.
 `prefers-reduced-motion`: Umhang hängt ruhig mit leichter Biegung, kein Wippen, keine Funken.
 
 **Technik:**
-- Lokales „vorn“ von `candidate()` ist +z, also `root.rotation.y = π/2 − yaw` wie in der Spukvilla.
+- Lokales „vorn“ von `candidate()` ist +z, also `root.rotation.y = π/2 − yaw` wie in Luigi's Ghost Mansion.
 - Beine sind hier **zwei** eigene Gruppen mit Drehpunkt an der Hüfte; in `mansion/Figures.ts` sind sie ein starres Stück.
 - Eine Figur braucht 12–13 Draw-Calls, fünf Figuren höchstens 65 je Kachel.
 - Eigener `kit` für die Figuren: `kit(true)` bei f ≤ 2 (6.000–8.000 Dreiecke je Figur), `kit()` bei f ≥ 3 (1.000–1.500).
@@ -791,7 +791,7 @@ Schein besteht deshalb nur aus eigenen Flächen, die dieselbe Verdeckung durchla
 - **Global:** Uhr (≥ 56 px, letzte 30 s pulsierend), Stern-Balken, Banner (`aria-live="assertive"`), Ton-Schalter, Rundenzähler.
 - Meterzahlen werden Screenreadern nur beim Wechsel der Stufe gemeldet (`aria-live="polite"`).
 
-**Lifecycle:** `useScene(canvas, load, "Lampionjagd")`, Key `id:round:arena`. Beim Unmount: Schleife stoppen, Listener entfernen,
+**Lifecycle:** `useScene(canvas, load, "Mario Chase")`, Key `id:round:arena`. Beim Unmount: Schleife stoppen, Listener entfernen,
 `release(renderer, scene, [kit, texturen, cover, fx], track("hunt"))`. Bei Ladefehler oder `webglcontextlost` erscheint der
 **2D-Fallback `Radar.tsx`**: gleiche Kachelaufteilung, je Fänger ein mitgedrehter Ausschnitt von 8 m Radius, hell nur innerhalb des
 `fan()`-Polygons seiner Sichtlinie. Der Läufer erscheint nur in Kacheln aus `by`. Auch im Fallback gibt es also keine Gesamtkarte.
@@ -886,7 +886,7 @@ tatsächlich ausgeführte Prüfungen.
 - **Tests:** `hunt-maps` (Regeln 1–9 für `garten`), `hunt.test.ts` (Phasen, Stickkurve, Sprung, Puffer, Aufprall, kein Fang durch Ecken,
   Fang im letzten Takt, Skalierung), `hunt-socket.test.ts`, `hunt-leak.test.ts` als **Grundtest** (Beweise 1 und 5 aus M4).
 - **Abnahme:** Host und 1–4 Handys spielen je einmal `gefangen` und `entkommen`; 1280 × 720, 844 × 390 und 390 × 844 angesehen. Bildrate mit
-  f = 4 gemessen. Bombe, Duell, Quizstudio, Kneipe, Museum und Spukvilla laden ihre 3D-Szenen weiterhin.
+  f = 4 gemessen. Bombe, Duell, Quizstudio, Kneipe, Museum und Luigi's Ghost Mansion laden ihre 3D-Szenen weiterhin.
 
 ### M2: Stern, Ruf, Audio, Effekte, Endspurt
 

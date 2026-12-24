@@ -3,14 +3,12 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 import {
   awardTexts,
   emoteTexts,
-  modKinds,
   modTexts,
   roundOptions,
   type IceCommand,
   type IceEmote,
   type IceEvent,
   type IceSeat,
-  type IceSetup,
   type IceTvView,
 } from "../../shared/ice.ts";
 import { BotTag } from "../BotTag.tsx";
@@ -46,14 +44,10 @@ function Setup({ game, online, send, back }: Props) {
   }, []);
   if (!setup) return null;
   const { rounds: chosen, mods, problem } = setup;
-  const change = (part: Partial<IceSetup>) => send({ type: "setup", setup: { rounds: chosen, mods, ...part } });
   return (
     <div className="ic-setup">
-      <h1>Eisschollen-Arena</h1>
-      <p>
-        Schubst die anderen ins Polarmeer! Links steuern, rechts rammen. Alle acht Sekunden bricht der äußere Ring der Scholle
-        ab. Wer zuletzt auf dem Eis steht, bekommt drei Punkte, jeder Rauswurf bringt einen.
-      </p>
+      <h1>Bumper Balls</h1>
+      <p>Links steuern, rechts rammen. Wer zuletzt auf dem Eis steht, bekommt drei Punkte, jeder Rauswurf bringt einen.</p>
       <ul className="ic-crew">
         {game.seats.map((s) => (
           <li key={s.seat} style={seatStyle(s.seat)} data-off={!s.online || undefined}>
@@ -72,32 +66,14 @@ function Setup({ game, online, send, back }: Props) {
             key={rounds}
             disabled={!online}
             aria-pressed={chosen === rounds}
-            onClick={() => change({ rounds })}
+            onClick={() => send({ type: "setup", setup: { rounds, mods } })}
           >
-            {rounds} Runden
+            {rounds} {rounds === 1 ? "Runde" : "Runden"}
           </button>
         ))}
       </div>
-      <div className="ic-mods" role="group" aria-label="Modifikatoren ab Runde 2">
-        {modKinds.map((mod) => {
-          const on = mods.includes(mod);
-          return (
-            <button
-              key={mod}
-              disabled={!online}
-              aria-pressed={on}
-              onClick={() => change({ mods: on ? mods.filter((m) => m !== mod) : [...mods, mod] })}
-            >
-              <strong>{modTexts[mod].title}</strong>
-              <span>{modTexts[mod].text}</span>
-              <small>{on ? "An" : "Aus"}</small>
-            </button>
-          );
-        })}
-      </div>
       <p className="ic-problem" role="status">
-        {problem ??
-          (mods.length ? "Ab Runde 2 gilt in jeder Runde einer davon." : "Ohne Modifikatoren: jede Runde blankes Eis.")}
+        {problem ?? (chosen > 1 && mods.length > 0 && "Ab Runde 2 bringt jede Runde eine Überraschung.")}
       </p>
       <div className="ic-options">
         <button className="ic-quiet" disabled={!online} onClick={back}>
@@ -172,22 +148,24 @@ function Arena({ game, online, send, again, lobby }: Props) {
       <Suspense fallback={null}>
         <Stage game={game} />
       </Suspense>
-      <div className="ic-round">
-        Runde {round} / {rounds}
-        {mod && (
-          <span className="ic-mod" data-now={wind?.blowing || undefined}>
-            {modTexts[mod].title}
-            {wind && (
-              <span
-                className="ic-vane"
-                role="img"
-                aria-label="Windrichtung"
-                style={{ rotate: `${Math.atan2(wind.z, wind.x)}rad` }}
-              />
-            )}
-          </span>
-        )}
-      </div>
+      {rounds > 1 && (
+        <div className="ic-round">
+          Runde {round} / {rounds}
+          {mod && (
+            <span className="ic-mod" data-now={wind?.blowing || undefined}>
+              {modTexts[mod].title}
+              {wind && (
+                <span
+                  className="ic-vane"
+                  role="img"
+                  aria-label="Windrichtung"
+                  style={{ rotate: `${Math.atan2(wind.z, wind.x)}rad` }}
+                />
+              )}
+            </span>
+          )}
+        </div>
+      )}
       {phase !== "finished" && (
         <ol className="ic-board" aria-label="Punkte">
           {seats.map((s) => (
@@ -243,11 +221,17 @@ function Arena({ game, online, send, again, lobby }: Props) {
   );
 }
 
+// Wer wen versenkt hat, in Sturzreihenfolge.
+function Knocks({ game }: Pick<Props, "game">) {
+  const who = (seat?: number) => game.seats.find((s) => s.seat === seat)?.name;
+  const knocks = (game.falls ?? []).filter((f) => f.by !== undefined);
+  return knocks.length > 0 && <p>{knocks.map((f) => `${who(f.by)} versenkt ${who(f.seat)}`).join(" · ")}</p>;
+}
+
 function RoundEnd({ game, online, send }: Pick<Props, "game" | "online" | "send">) {
-  const { gains = [], falls = [], seats } = game;
+  const { gains = [], seats } = game;
   const who = (seat: number) => seats.find((s) => s.seat === seat);
   const winner = gains.find((g) => g.survived);
-  const knocks = falls.filter((f) => f.by !== undefined);
   return (
     <section className="ic-card" aria-live="polite">
       <h2>{winner ? `${who(winner.seat)?.name} bleibt stehen!` : "Alle baden gegangen!"}</h2>
@@ -264,9 +248,7 @@ function RoundEnd({ game, online, send }: Pick<Props, "game" | "online" | "send"
             </li>
           ))}
       </ul>
-      {knocks.length > 0 && (
-        <p>{knocks.map((f) => `${who(f.by!)?.name} versenkt ${who(f.seat)?.name}`).join(" · ")}</p>
-      )}
+      <Knocks game={game} />
       {game.waiting && (
         <>
           <p role="status">Warten auf Mitspieler: Sobald zwei Handys verbunden sind, geht es weiter.</p>
@@ -322,9 +304,10 @@ function Finale({
           </ul>
         )}
       </div>
+      <Knocks game={game} />
       <div className="ic-options">
         <button className="ic-go" disabled={!online} onClick={again}>
-          Revanche
+          {game.rounds === 1 ? "Nochmal" : "Revanche"}
         </button>
         <button disabled={!online} onClick={lobby}>
           Zur Spielauswahl

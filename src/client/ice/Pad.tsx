@@ -42,7 +42,7 @@ function status(game: IcePadView, online: boolean, seat: number) {
 // Was statt der Steuerung zu lesen ist, solange die eigene Figur nicht auf dem Eis steht.
 function message(game: IcePadView, seat: number): [string, string] {
   const { me, phase, champions = [], seats } = game;
-  if (phase === "setup") return ["Eisschollen-Arena", "Links steuern, rechts rammen. Der Gastgeber startet am Fernseher."];
+  if (phase === "setup") return ["Bumper Balls", "Links steuern, rechts rammen. Der Gastgeber startet am Fernseher."];
   if (phase === "finished") {
     if (!me) return ["Das war’s!", "Bei der nächsten Partie bist du dabei."];
     if (!champions.includes(seat)) return ["Das war’s!", "Den Endstand zeigt auch der Fernseher."];
@@ -55,7 +55,10 @@ function message(game: IcePadView, seat: number): [string, string] {
       game.waiting ? "Sobald zwei Handys verbunden sind, geht es weiter." : "Gleich geht es weiter.",
     ];
   const left = seats.filter((s) => s.alive).length;
-  return [me.state === "out" ? "Platsch!" : "Willkommen zurück!", `Nächste Runde bist du wieder dabei. Noch ${left} auf dem Eis.`];
+  return [
+    me.state === "out" ? "Platsch!" : "Willkommen zurück!",
+    (game.rounds > 1 ? "Nächste Runde bist du wieder dabei. " : "") + `Noch ${left} auf dem Eis.`,
+  ];
 }
 
 function Board({ game, seat }: { game: IcePadView; seat: number }) {
@@ -110,7 +113,7 @@ function Watch({
       <div className="ic-news">
         <h1>{title}</h1>
         <p className={me || phase === "finished" ? undefined : "ic-soon"}>{text}</p>
-        {phase !== "setup" && phase !== "finished" && (
+        {phase !== "setup" && phase !== "finished" && rounds > 1 && (
           <p className="ic-now">
             <strong>
               Runde {round} von {rounds}
@@ -200,7 +203,7 @@ export function IcePad({
         <span className="ic-status" role="status">
           {status(game, online, player.seat)}
         </span>
-        {phase !== "setup" && (
+        {phase !== "setup" && game.rounds > 1 && (
           <span className="ic-lap">
             Runde {game.round}/{game.rounds}
           </span>

@@ -98,14 +98,13 @@ test("Ablauf: setup → brief → hunt, Rollen und Startplätze", () => {
   assert.equal(m.phase, "hunt");
   assert.deepEqual([ghost(m).self?.x, ghost(m).self?.z], [22.5, 14.5]);
   assert.equal(ghost(m).corners, undefined);
-  assert.equal(host(m).seconds, 150);
+  assert.equal(host(m).seconds, 210);
 });
 
 test("Rundendauer: 2:30 mit Rotation, 3:30 ohne, manuelle Wahl bleibt fest", () => {
   const { m } = setup(3);
-  assert.deepEqual(host(m).setup, { ghost: 1, random: false, rotation: true, seconds: 150, manual: false });
-  m.command(0, m.id, 1, { type: "rotation", on: false });
-  assert.equal(host(m).setup.seconds, 210);
+  assert.deepEqual(host(m).setup, { ghost: 1, random: false, rotation: false, seconds: 210, manual: false });
+  assert.equal(host(m).rounds, 1);
   m.command(0, m.id, 1, { type: "rotation", on: true });
   assert.equal(host(m).setup.seconds, 150);
   m.command(0, m.id, 1, { type: "seconds", seconds: 99 });

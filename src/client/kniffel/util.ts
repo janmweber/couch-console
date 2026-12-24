@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { categoryNames, type Category, type KniffelView } from "../../shared/kniffel.ts";
 import { colors } from "../duel/Booths.tsx";
 
-export const title = "Klau-Kniffel";
-export const titleOf = (game: KniffelView) => (game.setup.mode === "classic" ? "Klassik-Kniffel" : title);
+export const title = "Kniffel";
 
 // Farbe je Tischplatz – auf TV und Handy gleich.
 export function seatColor(game: KniffelView, seat: number) {

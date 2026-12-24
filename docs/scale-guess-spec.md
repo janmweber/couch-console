@@ -12,7 +12,7 @@ Eigene Festlegungen, die der Auftrag offenließ, sind mit **[Annahme]** markiert
 
 | Option | Werte | Standard |
 |---|---|---|
-| Runden | 5 / 8 / 12 | 8 |
+| Runden | 1 / 5 / 8 | 1 |
 
 - Mit „Los geht’s“ spielen alle mit, die dann verbunden sind (mindestens eine Person). Es gibt keine Auswahl am Tisch.
 - Ein Raum hat höchstens acht Plätze. Zuschauer sind deshalb nur Personen, die während der Partie beitreten.
@@ -34,7 +34,7 @@ setup ─begin─▶ intro ─2,5 s─▶ guess ─alle eingeloggt / Zeit─▶ 
 | `reveal` | 7–9 s | Tipps, dann Wahrheit mit Maßlinien (1.7) | bis zum Einrasten „Schau auf den Fernseher“, danach das eigene Ergebnis |
 | `finished` | bis Revanche | Rangliste und Auszeichnungen | eigener Platz und eigene Auszeichnungen |
 
-Die Partie dauert bei 5 / 8 / 12 Runden höchstens etwa 2,6 / 4,2 / 6,3 Minuten (Rechenwert, volle 20 s und 9 s je Runde).
+Die Partie dauert bei 1 / 5 / 8 Runden höchstens etwa 0,5 / 2,6 / 4,2 Minuten (Rechenwert, volle 20 s und 9 s je Runde).
 
 **Gleich groß in `intro` und `guess`** heißt: Beide Objekte werden in ein gleich großes Quadrat eingepasst, sodass ihre jeweils
 **längere** Seite gleich lang ist. Der Rahmen hängt nur vom `aspectRatio` ab, nie von einer echten Größe.
@@ -43,10 +43,12 @@ Die Partie dauert bei 5 / 8 / 12 Runden höchstens etwa 2,6 / 4,2 / 6,3 Minuten 
 
 `r = sizeMm(Ziel) / sizeMm(Referenz)` ist das wahre Verhältnis, gemessen an den Bezugsachsen beider Objekte.
 
-| Typ | Runden bei 5 / 8 / 12 | Verhältnis | Besonderheit |
+Eine einzelne Runde ist immer Klassik. Kette und Zoom-Schock gibt es erst ab fünf Runden.
+
+| Typ | Runden bei 5 / 8 | Verhältnis | Besonderheit |
 |---|---|---|---|
 | `classic` Klassik | alle übrigen | 1 : 5 bis 5 : 1, mindestens Faktor 1,1 | verschiedene Kategorien |
-| `chain` Kette | 3 / 4, 7 / 4, 7, 10 | wie Klassik | das Ziel der Vorrunde wird Referenz |
+| `chain` Kette | 3 / 4, 7 | wie Klassik | das Ziel der Vorrunde wird Referenz |
 | `zoom` Zoom-Schock | letzte Runde | 1 : 12 bis 12 : 1, mindestens Faktor 3 | Basispunkte zählen doppelt |
 
 - In der Kette kennt die Couch die Größe der Referenz aus der letzten Auflösung. Der Fernseher zeigt nur das Banner
@@ -190,7 +192,7 @@ total  = max(7000; snapAt + 4500)       n = 1: 7,0 s · n = 8: 9,0 s
 scale: (id: string, step: number, action: ScaleAction) => void;
 
 export type ScaleAction =
-  | { type: "setup"; rounds: 5 | 8 | 12 }   // Host, nur setup
+  | { type: "setup"; rounds: 1 | 5 | 8 }    // Host, nur setup
   | { type: "begin" }                       // Host, nur setup
   | { type: "draft"; s: number }            // Mitspieler, nur guess
   | { type: "lock"; s: number };            // Mitspieler, nur guess, endgültig
@@ -387,7 +389,7 @@ Bauwerke brauchen keine Sonderregel: Das Band 1 : 5 trennt sie von selbst vom Ha
 
 **Probelauf** mit dem Katalog aus 3.4 (Wegwerfskript, 150 Partien je Länge, ohne Rücksicht auf eine vorige Partie): etwa 635 erlaubte Paare
 für Klassik, 519 für den Zoom-Schock. Stufe 0 gelang immer, im Mittel nach 1 bis 2 Versuchen, höchstens nach 6. Jedes Objekt
-hat mindestens drei Klassik-Partner. Mit den 20 Startobjekten aus M1 gelingen 5 und 8 Runden auf Stufe 0, 12 Runden erst auf Stufe 2.
+hat mindestens drei Klassik-Partner. Mit den 20 Startobjekten aus M1 gelingen 5 und 8 Runden auf Stufe 0.
 
 ### 3.4 Katalog (100 Objekte)
 
@@ -691,7 +693,7 @@ Ergänzende Datei: `src/client/scale/Plaque.tsx`.
 2. **Zero-Leak:** In `intro` und `guess` enthält keine Ansicht (TV, Mitspieler, Zuschauer) Schlüssel außerhalb der Whitelist oder die Werte von
    `sizeMm`, `r`, `sTrue` oder fremden Tipps. Handys erhalten sie auch in `reveal` erst ab `snapAt`. Keine Datei unter `src/client/scale` oder `src/shared/scale*` importiert aus `src/server`.
 3. **Katalog:** mindestens 60 Objekte, IDs in Metadaten, Zeichnungen und Größentabelle deckungsgleich, `viewBox` und Umriss nach 3.1, keine Längen
-   in Namen, Plan für 5, 8 und 12 Runden ohne Wiederholung.
+   in Namen, Plan für 1, 5 und 8 Runden ohne Wiederholung.
 4. **Übergänge:** alle eingeloggt, Zeitablauf mit und ohne Entwurf, Spieler offline und zurück, TV-Pause mit Restzeit, `dispose()`.
 
 Kein Browser-Skript, keine Simulations- oder Fuzz-Tests, keine E2E-Suite. Am Ende einmalig:
@@ -736,3 +738,5 @@ Handys. Offen bleibt auch das Nachschlagen der Maße, deren `source` „Allgemei
 1. **Wertung strenger:** Exponent 3,5 statt 2,2. Genaue Tipps (10–25 % daneben) bringen weiter rund 840–970 Punkte, Faktor 1,5 noch 562 und Faktor 2 nur 186.
 2. **„Einloggen“ ist endgültig.**
 3. **20 Sekunden je Runde,** fest und ohne Schalter im Setup.
+
+**Geändert am 24.12.2026:** Rundenzahl 1 / 5 / 8 mit Standard 1 statt 5 / 8 / 12 mit Standard 8. Die Umsetzungsstände in Abschnitt 5 nennen noch die alten Zahlen.

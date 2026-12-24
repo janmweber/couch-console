@@ -132,7 +132,10 @@ test(
     await t.waitFor(() => assert.equal(ps[0].view().heist?.phase, "setup"));
     const game = () => host.view().heist!;
     const id = game().id;
-    assert.equal(game().setup.rotation, true);
+    assert.equal(game().setup.rotation, false, "Standard ist eine einzelne Runde");
+    assert.equal(game().rounds, 1);
+    host.socket.emit("heist", id, 1, { type: "rotation", on: true });
+    await t.waitFor(() => assert.equal(game().setup.rotation, true));
     assert.equal(game().map, "galerie");
     // Spieler dürfen die Karte nicht wählen, der Host schon.
     ps[0].socket.emit("heist", id, 1, { type: "map", map: "tresor" });

@@ -10,7 +10,7 @@ import type {
 import { colors } from "../duel/Booths.tsx";
 import { clock, smoothClock } from "./clock.ts";
 
-export const title = "Sofa-Casino";
+export const title = "Casino";
 
 // Farbe je Spielerplatz, gleich auf Fernseher und Handy.
 export const seatColor = (seat: number) => colors[(seat - 1) % colors.length];

@@ -83,7 +83,7 @@ export class ScaleGuess {
     this.notify = notify;
     this.online = online;
     this.rng = rng;
-    this.rounds = previous?.rounds ?? 8;
+    this.rounds = previous?.rounds ?? 1;
     this.recent = new Set(previous?.recent);
   }
 

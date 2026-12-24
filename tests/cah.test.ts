@@ -275,6 +275,9 @@ test("Rando-Bot: Standard bei drei Spielern, anonym im Reveal, punktet und kann 
   t.mock.timers.enable({ apis: ["setInterval"] });
   assert.equal(table(3).game.view(0).setup!.rando, true);
   assert.equal(table(4).game.view(0).setup!.rando, false);
+  // Auch die Revanche richtet sich nach der aktuellen Runde.
+  const four = [1, 2, 3, 4].map((seat) => ({ seat, name: "P" + seat, character: 0 }));
+  assert.equal(new Cah(four, () => {}, () => true, table(3).game.carry()).view(0).setup!.rando, false);
   const { game, act, submit, others, setup } = table(3);
   t.after(() => game.dispose());
   setup({ rando: true, target: 5 });

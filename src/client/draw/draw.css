@@ -821,15 +821,6 @@
   line-height: 1.2;
   font-weight: 800;
 }
-.draw-rules {
-  text-align: left;
-  font-size: 19px;
-  line-height: 1.35;
-}
-.draw .draw-rules li {
-  display: list-item;
-  list-style: decimal inside;
-}
 .draw-choices {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
