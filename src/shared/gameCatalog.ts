@@ -170,6 +170,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#f2b880",
   },
   {
+    kind: "ice",
+    title: "Eisschollen-Arena",
+    summary: "3D · Rammen und schlittern: Wer zuletzt auf der Scholle steht, gewinnt",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "2–7 Min.",
+    tags: ["3D", "Tempo", "Rammen"],
+    accent: "#7fd4ff",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -247,6 +259,7 @@ export const allGameKinds: readonly GameKind[] = [
   "scale-guess",
   "casino",
   "draw",
+  "ice",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

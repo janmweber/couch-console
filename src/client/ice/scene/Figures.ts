@@ -1,0 +1,141 @@
+// Eisschollen-Arena: Spielerfigur aus Cast.ts mit Beinen, Positionsring und Posen (Spec 3.3).
+import * as T from "three";
+import { bodyRadius, dash } from "../../../shared/ice.ts";
+import type { Kit } from "../../hunt/models.ts";
+import { candidate } from "../../studio/Cast.ts";
+import type { Shown } from "../motion.ts";
+import { seaY } from "./Sea.ts";
+
+const scale = 0.7,
+  ink = "#1d1a2c",
+  arc = 60; // Schritte des Rings
+const lift = 2.2,
+  gravity = 18,
+  minOut = 2.4; // so schnell fliegt mindestens, wer fällt, sonst steckte die Figur im Schollenrand
+
+type Pose = { t: number; dt: number; moving: boolean; cheer: boolean };
+
+export function iceFigure(k: Kit, character: number, color: string, shade: T.Texture) {
+  const fig = candidate(k, character, 0, true);
+  const legs = [-1, 1].map((side) => {
+    const leg = new T.Group();
+    k.tube(leg, ink, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
+    k.ball(leg, ink, 0, -0.82, 0.07, 0.16, 0.09, 0.24);
+    k.batch(leg);
+    leg.position.set(side * 0.19, 0.9, 0);
+    fig.root.add(leg);
+    return leg;
+  });
+  fig.root.scale.setScalar(scale);
+  const tilt = new T.Group(); // kippt um die Füße
+  tilt.add(fig.root);
+  const root = new T.Group();
+  root.add(tilt);
+
+  // Positionsring in Platzfarbe mit dunkler Kontur. Er liegt außerhalb von tilt und dreht sich nicht mit.
+  const ground = new T.Group();
+  const decal = (geometry: T.BufferGeometry, material: T.MeshBasicMaterial, y: number, order: number) => {
+    const mesh = new T.Mesh(geometry, material);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = y;
+    mesh.renderOrder = order;
+    ground.add(mesh);
+    return mesh;
+  };
+  const flat = (options: T.MeshBasicMaterialParameters) =>
+    new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, ...options });
+  decal(new T.PlaneGeometry(1.7, 1.7), flat({ map: shade, opacity: 0.5 }), 0.022, 3);
+  decal(new T.RingGeometry(bodyRadius - 0.05, bodyRadius + 0.21, arc), flat({ color: "#10263c", opacity: 0.75 }), 0.028, 4);
+  const charge = new T.RingGeometry(bodyRadius, bodyRadius + 0.16, arc, 1);
+  const chargeMat = flat({ color });
+  decal(charge, chargeMat, 0.034, 5);
+
+  let phase = 0,
+    ahead = 0, // geglättete Neigung nach vorn und zur Seite
+    side = 0;
+  let fall: { x: number; z: number; vx: number; vz: number; t: number; wet: boolean } | undefined;
+
+  return {
+    root,
+    ground,
+    height: 2.05, // Oberkante für das Namensschild
+    // Sturz: Der Server meldet nur Ort und Tempo, den Flugbogen rechnet das Bild.
+    drop(x: number, z: number, vx: number, vz: number) {
+      const d = Math.hypot(x, z) || 1;
+      const push = Math.max(0, minOut - (vx * x + vz * z) / d);
+      fall = { x, z, vx: vx + (x / d) * push, vz: vz + (z / d) * push, t: 0, wet: false };
+    },
+    reset() {
+      fall = undefined;
+      ahead = side = 0;
+    },
+    // Liefert den Ort des Eintauchens genau in dem Bild, in dem die Figur das Wasser trifft.
+    update(b: Shown, { t, dt, moving, cheer }: Pose): { x: number; z: number } | undefined {
+      const { body, head, arms } = fig.parts;
+      ground.visible = b.state !== "out";
+      if (b.state === "out") {
+        if (!fall) {
+          root.visible = false;
+          return undefined;
+        }
+        fall.t += dt;
+        const y = lift * fall.t - (gravity / 2) * fall.t * fall.t;
+        root.visible = y > seaY - 2.4;
+        root.position.set(fall.x + fall.vx * fall.t, y, fall.z + fall.vz * fall.t);
+        tilt.rotation.set(moving ? fall.t * 4.5 : 0.6, 0, 0);
+        arms.forEach((arm, i) => arm.rotation.set(-2.6, 0, (i ? 1 : -1) * (0.5 + (moving ? 0.4 * Math.sin(t * 30) : 0))));
+        if (fall.wet || y > seaY) return undefined;
+        fall.wet = true;
+        return { x: root.position.x, z: root.position.z };
+      }
+      fall = undefined;
+      root.visible = true;
+      root.position.set(b.x, 0, b.z);
+      root.rotation.y = Math.PI / 2 - b.yaw;
+      ground.position.set(b.x, 0, b.z);
+      const ready = b.cool === 0;
+      charge.setDrawRange(0, 6 * Math.round(arc * (1 - b.cool / dash.cool)));
+      chargeMat.opacity = ready ? 1 : 0.7;
+
+      const speed = Math.hypot(b.vx, b.vz);
+      const run = Math.min(1, speed / 5);
+      const cos = Math.cos(b.yaw),
+        sin = Math.sin(b.yaw);
+      const along = b.vx * cos + b.vz * sin,
+        across = b.vx * sin - b.vz * cos;
+      const lean = (v: number, k: number, max: number) => Math.max(-max, Math.min(max, v * k));
+      const ease = moving ? 1 - Math.exp(-dt * 14) : 1;
+      ahead += ((b.dash ? 0.62 : lean(along, 0.045, 0.32)) - ahead) * ease;
+      side += (-lean(across, 0.05, 0.3) - side) * ease;
+      phase += dt * (2 + speed * 1.5);
+      const swing = Math.sin(phase) * 0.45 * run;
+
+      tilt.rotation.set(ahead, 0, side);
+      tilt.position.y = 0;
+      body.position.y = 0.012 * Math.sin(t * 2.2);
+      head.position.y = 2.112 + 0.015 * Math.sin(t * 2.3);
+      head.rotation.set(-ahead * 0.5, 0, 0);
+      legs.forEach((leg, i) => (leg.rotation.x = b.dash ? (i ? 0.7 : -0.5) : (i ? -1 : 1) * swing));
+      arms.forEach((arm, i) => {
+        const out = i ? 1 : -1;
+        if (b.dash) arm.rotation.set(-1.45, 0, -out * 0.25); // Schulter voran, Fäuste vorn
+        else arm.rotation.set(out * swing, 0, out * (0.25 + 0.5 * run)); // Arme zum Balancieren
+      });
+      if (b.state === "edge") {
+        // Taumeln: rudernde Arme, Oberkörper pendelt.
+        const w = moving ? t * 24 : 0.8;
+        tilt.rotation.x += 0.22 * Math.sin(w * 0.7);
+        tilt.rotation.z += 0.3 * Math.sin(w * 0.55 + 1);
+        arms.forEach((arm, i) => arm.rotation.set(Math.sin(w + i * Math.PI) * 1.2, 0, (i ? 1 : -1) * 1.7));
+      } else if (cheer) {
+        const hop = moving ? Math.abs(Math.sin(t * 6.5)) : 0;
+        tilt.position.y = 0.3 * hop;
+        tilt.rotation.set(0, 0, 0);
+        root.rotation.y = moving ? 0.35 * Math.sin(t * 2.4) : 0; // zur Kamera
+        arms.forEach((arm, i) => arm.rotation.set(-2.75, 0, (i ? 1 : -1) * (0.25 + (moving ? 0.2 * Math.sin(t * 13) : 0))));
+        for (const leg of legs) leg.rotation.x = 0.35 * hop;
+      }
+      return undefined;
+    },
+  };
+}

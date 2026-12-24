@@ -25,6 +25,7 @@ const fields = [
   "scale",
   "casino",
   "draw",
+  "ice",
 ] as const;
 const running = (view?: View) => fields.find((f) => view?.[f]);
 
@@ -86,6 +87,7 @@ test(
       ["scale-guess", 1],
       ["casino", 1],
       ["draw", 3],
+      ["ice", 2],
     ];
     for (const [kind, count] of kinds) {
       await t.test(kind, async () => {

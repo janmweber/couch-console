@@ -22,6 +22,7 @@ import { CahGame } from "./cah/CahGame.tsx";
 import { ScaleGame } from "./scale/ScaleGame.tsx";
 import { CasinoGame } from "./casino/CasinoGame.tsx";
 import { DrawGame } from "./draw/DrawGame.tsx";
+import { IceGame } from "./ice/IceGame.tsx";
 import { unlock } from "./bomb/sound.ts";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
@@ -437,6 +438,7 @@ function App() {
     view?.scale?.id ??
     view?.casino?.id ??
     view?.draw?.id ??
+    view?.ice?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -531,6 +533,19 @@ function App() {
         <DrawGame
           key={view.draw.id}
           game={view.draw}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.ice)
+    return (
+      <>
+        <IceGame
+          key={view.ice.id}
+          game={view.ice}
           view={view}
           socket={socket}
           online={available}
