@@ -8,8 +8,9 @@ const tickMs = 1000 / tps,
   keep = 12;
 
 export type Shown = IceBody & { vx: number; vz: number };
-export type Frame = { bodies: Shown[]; floe: IceFloe; round: number; events: IceEvent[] };
-type Snap = { tick: number; live: boolean; bodies: IceBody[]; floe: IceFloe };
+type Props = Pick<IceTvView, "bumpers" | "crystal" | "wind">; // springen von Stand zu Stand, wie die Brüche
+export type Frame = Props & { bodies: Shown[]; floe: IceFloe; round: number; events: IceEvent[] };
+type Snap = Props & { tick: number; live: boolean; bodies: IceBody[]; floe: IceFloe };
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -43,7 +44,8 @@ export function createMotion() {
       if (!view.floe) return;
       if (!frozen) arrivals = [...arrivals, now - view.tick * tickMs].slice(-window);
       if (snaps.at(-1)?.tick === view.tick) snaps.pop(); // Verbindungswechsel: gleicher Tick, neuer Inhalt
-      snaps.push({ tick: view.tick, live: view.phase === "play", bodies: view.bodies, floe: view.floe });
+      const { tick, bodies, floe, bumpers, crystal, wind } = view;
+      snaps.push({ tick, live: view.phase === "play", bodies, floe, bumpers, crystal, wind });
       if (snaps.length > keep) snaps.shift();
     },
 
@@ -83,7 +85,8 @@ export function createMotion() {
       // Was beim Laden oder in einem verborgenen Tab liegen blieb, wird übersprungen statt geballt nachgeholt.
       const due = queue.filter((e) => e.tick <= shown && e.tick > shown - tps);
       queue = queue.filter((e) => e.tick > shown);
-      return { bodies, floe, round, events: due };
+      const { bumpers, crystal, wind } = from;
+      return { bodies, floe, round, events: due, bumpers, crystal, wind };
     },
   };
 }

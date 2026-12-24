@@ -1,9 +1,10 @@
 // Eisschollen-Arena: Spielerfigur aus Cast.ts mit Beinen, Positionsring und Posen (Spec 3.3).
 import * as T from "three";
-import { bodyRadius, dash } from "../../../shared/ice.ts";
+import { bodyRadius, crystal, dash } from "../../../shared/ice.ts";
 import type { Kit } from "../../hunt/models.ts";
 import { candidate } from "../../studio/Cast.ts";
 import type { Shown } from "../motion.ts";
+import { crystalColor } from "./Mods.ts";
 import { seaY } from "./Sea.ts";
 
 const scale = 0.7,
@@ -11,6 +12,7 @@ const scale = 0.7,
   arc = 60; // Schritte des Rings
 const lift = 2.2,
   gravity = 18,
+  bulk = 1.15, // Schwergewicht: so viel größer
   minOut = 2.4; // so schnell fliegt mindestens, wer fällt, sonst steckte die Figur im Schollenrand
 
 type Pose = { t: number; dt: number; moving: boolean; cheer: boolean };
@@ -49,16 +51,34 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
   const charge = new T.RingGeometry(bodyRadius, bodyRadius + 0.16, arc, 1);
   const chargeMat = flat({ color });
   decal(charge, chargeMat, 0.034, 5);
+  // Schwergewicht: äußerer Ring mit der Restzeit und drei kreisende Splitter
+  const rest = new T.RingGeometry(bodyRadius + 0.24, bodyRadius + 0.38, arc, 1);
+  const restRing = decal(rest, flat({ color: crystalColor }), 0.036, 5);
+  const shards = new T.Group();
+  const shardGeo = new T.OctahedronGeometry(0.12),
+    shardMat = new T.MeshBasicMaterial({ color: crystalColor, toneMapped: false });
+  for (let i = 0; i < 3; i++) {
+    const shard = new T.Mesh(shardGeo, shardMat);
+    const angle = (i / 3) * 2 * Math.PI;
+    shard.position.set(Math.cos(angle) * 0.85, 1 + 0.25 * (i - 1), Math.sin(angle) * 0.85);
+    shard.scale.y = 1.6;
+    shards.add(shard);
+  }
+  shards.visible = restRing.visible = false;
+  root.add(shards);
 
   let phase = 0,
     ahead = 0, // geglättete Neigung nach vorn und zur Seite
-    side = 0;
+    side = 0,
+    size = 1;
   let fall: { x: number; z: number; vx: number; vz: number; t: number; wet: boolean } | undefined;
 
   return {
     root,
     ground,
-    height: 2.05, // Oberkante für das Namensschild
+    get height() {
+      return 2.05 * size; // Oberkante für das Namensschild
+    },
     // Sturz: Der Server meldet nur Ort und Tempo, den Flugbogen rechnet das Bild.
     drop(x: number, z: number, vx: number, vz: number) {
       const d = Math.hypot(x, z) || 1;
@@ -68,11 +88,15 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
     reset() {
       fall = undefined;
       ahead = side = 0;
+      size = 1;
+      tilt.scale.setScalar(1);
     },
     // Liefert den Ort des Eintauchens genau in dem Bild, in dem die Figur das Wasser trifft.
     update(b: Shown, { t, dt, moving, cheer }: Pose): { x: number; z: number } | undefined {
       const { body, head, arms } = fig.parts;
       ground.visible = b.state !== "out";
+      const heavy = b.state === "out" ? 0 : (b.heavy ?? 0);
+      shards.visible = restRing.visible = heavy > 0;
       if (b.state === "out") {
         if (!fall) {
           root.visible = false;
@@ -96,6 +120,11 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
       const ready = b.cool === 0;
       charge.setDrawRange(0, 6 * Math.round(arc * (1 - b.cool / dash.cool)));
       chargeMat.opacity = ready ? 1 : 0.7;
+
+      rest.setDrawRange(0, 6 * Math.ceil((arc * heavy) / crystal.ticks));
+      if (moving) shards.rotation.y = t * 3.2;
+      size += ((heavy ? bulk : 1) - size) * (moving ? 1 - Math.exp(-dt * 10) : 1);
+      tilt.scale.setScalar(size);
 
       const speed = Math.hypot(b.vx, b.vz);
       const run = Math.min(1, speed / 5);

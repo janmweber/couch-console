@@ -191,6 +191,21 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
     { track: "draw", intensity: "calm", active: false },
   );
 
+  // Eisschollen-Arena: treibt an, sobald nur noch die Restscholle steht
+  const ice = (phase: string, safe?: number, paused = false) =>
+    resolveMusic(
+      hostView({
+        ice: { role: "tv", phase, paused, floe: safe && { start: 6, safe } } as unknown as View["ice"],
+      }),
+    );
+  assert.deepEqual(ice("setup"), { track: "ice", intensity: "calm", active: true });
+  assert.deepEqual(ice("roundIntro", 6), { track: "ice", intensity: "normal", active: true });
+  assert.deepEqual(ice("play", 2.4), { track: "ice", intensity: "normal", active: true });
+  assert.deepEqual(ice("play", 1.4), { track: "ice", intensity: "rush", active: true });
+  assert.deepEqual(ice("roundEnd", 1.4), { track: "ice", intensity: "calm", active: true });
+  assert.deepEqual(ice("finished", 1.4), { track: "ice", intensity: "calm", active: true });
+  assert.deepEqual(ice("play", 6, true), { track: "ice", intensity: "calm", active: false });
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -257,6 +272,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "tavern",
     "cah",
     "draw",
+    "ice",
     "casino",
     "quiz",
     "estimate",

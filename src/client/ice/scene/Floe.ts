@@ -127,6 +127,29 @@ function crackTexture() {
   return map;
 }
 
+// Schräge Lichtbahnen für spiegelglattes Eis. Mit Steigung 1 und Wiederholung um die Kachelbreite ohne Naht.
+function glossTexture() {
+  const map = texture(256, (c) => {
+    for (const [start, width, tone] of [
+      [20, 34, "#ffffffd0"],
+      [78, 9, "#ffffffa0"],
+      [150, 20, "#ffffffb8"],
+      [205, 5, "#ffffff90"],
+    ] as const) {
+      c.strokeStyle = tone;
+      c.lineWidth = width;
+      for (const x of [start - 256, start, start + 256]) {
+        c.beginPath();
+        c.moveTo(x - 64, -64);
+        c.lineTo(x + 320, 320);
+        c.stroke();
+      }
+    }
+  });
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  return map;
+}
+
 // Ring in der Ebene mit weltweiten Texturkoordinaten.
 function flat(inner: number, outer: number) {
   const geo = inner > 0 ? new T.RingGeometry(inner, outer, 72) : new T.CircleGeometry(outer, 48);
@@ -164,6 +187,8 @@ export function createFloe() {
     toneMapped: false,
   });
   const glow = new T.MeshBasicMaterial({ color: "#ff5a3c", transparent: true, depthWrite: false, toneMapped: false });
+  const shine = glossTexture();
+  const gloss = new T.MeshBasicMaterial({ map: shine, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
   const line = new T.MeshBasicMaterial({ color: "#e8391d", transparent: true, depthWrite: false, toneMapped: false });
   const matrix = new T.Matrix4(),
     turn = new T.Quaternion(),
@@ -179,7 +204,10 @@ export function createFloe() {
     mesh.frustumCulled = false;
     const patch = flat(inner, outer - 0.06);
     const crack = new T.Mesh(patch, cracks),
-      heat = new T.Mesh(patch, glow);
+      heat = new T.Mesh(patch, glow),
+      sheen = new T.Mesh(patch, gloss);
+    sheen.position.y = 0.005;
+    sheen.renderOrder = 1;
     heat.position.y = 0.008;
     crack.position.y = 0.014;
     heat.renderOrder = 1;
@@ -192,7 +220,7 @@ export function createFloe() {
     }
     // Der Ring trägt seine Risse; so gehen sie beim Bruch mit unter.
     const group = new T.Group();
-    group.add(mesh, heat, crack);
+    group.add(mesh, sheen, heat, crack);
     root.add(group);
     const place = (shake: number, t: number) => {
       for (let n = 0; n < count; n++) {
@@ -203,15 +231,18 @@ export function createFloe() {
       mesh.instanceMatrix.needsUpdate = true;
     };
     place(0, 0);
-    return { outer, inner, mesh, group, crack, heat, mark, place, sunk: Infinity, shaking: false };
+    return { outer, inner, mesh, group, crack, heat, sheen, mark, place, sunk: Infinity, shaking: false };
   });
   let round = -1;
 
   return {
     root,
-    update(floe: IceFloe, current: number, t: number, moving: boolean) {
+    update(floe: IceFloe, current: number, t: number, moving: boolean, slick: boolean) {
       const fresh = current !== round;
       round = current;
+      // Spiegelglatt: tieferes Blau mit wandernden Lichtbahnen
+      material.color.set(slick ? "#a6dcf8" : "#ffffff");
+      if (slick && moving) shine.offset.x = (t * 0.06) % 1;
       const crack = floe.crack ?? 0;
       const pulse = moving ? 0.75 + 0.25 * Math.sin(t * 9) : 1;
       cracks.opacity = Math.min(1, 0.25 + crack * 1.1);
@@ -225,6 +256,7 @@ export function createFloe() {
         else if (r.sunk === Infinity) r.sunk = t;
         const gone = there ? 0 : moving ? Math.min(1, (t - r.sunk) / sinkS) : 1;
         r.group.visible = gone < 1;
+        r.sheen.visible = slick;
         r.group.position.y = -1.3 * gone * gone;
         const size = last && floe.safe < core ? Math.max(0.001, floe.safe / core) : 1;
         r.group.scale.set(size, 1, size);

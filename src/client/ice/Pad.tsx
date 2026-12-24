@@ -1,6 +1,6 @@
 // Eisschollen-Arena: Handy mit schwebendem Stick und Ramm-Knopf, reines 2D (Spec 3.8).
 import { useEffect, useRef, type CSSProperties } from "react";
-import { dash, type IceCommand, type IcePadView } from "../../shared/ice.ts";
+import { dash, emoteKinds, emoteTexts, modTexts, tps, type IceCommand, type IceEmote, type IcePadView } from "../../shared/ice.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { Stick } from "../mansion/Stick.tsx";
@@ -19,7 +19,8 @@ function status(game: IcePadView, online: boolean, seat: number) {
   }
   if (me.state === "absent") return "Nächste Runde wieder dabei";
   if (me.state === "out") return "Im Wasser";
-  if (phase === "roundIntro") return `Gleich geht’s los … ${count ?? ""}`;
+  if (phase === "roundIntro") return `${game.mod ? modTexts[game.mod].title : "Gleich geht’s los"} … ${count ?? ""}`;
+  if (me.heavy && me.state === "in") return `Schwergewicht! ${Math.ceil(me.heavy / tps)}`;
   return me.state === "edge" ? "Kante!" : "Auf dem Eis";
 }
 
@@ -73,6 +74,10 @@ export function IcePad({
   const ram = () => {
     if (usable && phase === "play") send({ type: "dash" });
   };
+  // Wer reagieren darf und wann wieder, entscheidet der Server.
+  const cheer = (emote: IceEmote) => {
+    if (usable && game.emote?.ready) send({ type: "emote", emote });
+  };
   const [title, text] = message(game, player.seat);
   return (
     <div
@@ -107,6 +112,20 @@ export function IcePad({
         <div className="ic-note">
           <h1>{title}</h1>
           <p>{text}</p>
+          {game.emote && (
+            <div className="ic-emotes" role="group" aria-label="Reaktion am Fernseher zeigen">
+              {emoteKinds.map((emote) => (
+                <button
+                  key={emote}
+                  disabled={!usable || !game.emote?.ready}
+                  onPointerDown={() => cheer(emote)}
+                  onClick={(e) => e.detail === 0 && cheer(emote)}
+                >
+                  {emoteTexts[emote]}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

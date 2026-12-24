@@ -3,6 +3,7 @@
 // die Lobby- und Modusmusik nicht unterbrechen. Alle Zustände werden rein aus der öffentlichen Host-View abgeleitet.
 import { useEffect, useRef } from "react";
 import { rushMs } from "../shared/draw.ts";
+import { core as iceCore } from "../shared/ice.ts";
 import type { View } from "../shared/protocol.ts";
 import {
   getMusicMuted,
@@ -22,6 +23,7 @@ export type MusicTrackId =
   | "tavern"
   | "cah"
   | "draw"
+  | "ice"
   | "casino"
   | "quiz"
   | "estimate"
@@ -139,6 +141,15 @@ export function resolveMusic(view?: View): MusicState | null {
     if (clock && clock.left <= rushMs) return { track: "draw", intensity: "rush", active: true };
     const lively = phase === "draw" || phase === "vote";
     return { track: "draw", intensity: lively ? "normal" : "calm", active: true };
+  }
+
+  if (view.ice && view.ice.role === "tv") {
+    // Eisschollen-Arena: treibt an, sobald nur noch die Restscholle steht.
+    const { phase, floe, paused } = view.ice;
+    if (paused) return { track: "ice", intensity: "calm", active: false };
+    if (phase === "play")
+      return { track: "ice", intensity: floe && floe.safe <= iceCore ? "rush" : "normal", active: true };
+    return { track: "ice", intensity: phase === "roundIntro" ? "normal" : "calm", active: true };
   }
 
   if (view.kniffel) {
@@ -538,6 +549,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0],
     hatSteps: [2, 5, 6],
+  },
+
+  // Flotter Schlittschuh-Groove für die Eisschollen-Arena: klares G-Dur, glockige Melodie, hüpfender Bass
+  ice: {
+    bpm: 124,
+    rushBpm: 144,
+    calmBpm: 104,
+    leadType: "sine",
+    bassType: "triangle",
+    cutoff: 2300,
+    leadGain: 0.075,
+    bassGain: 0.13,
+    chordGain: 0.022,
+    hatGain: 0.02,
+    kickGain: 0.11,
+    lead: [
+      79, 0, 83, 86, 0, 83, 79, 0,
+      78, 0, 81, 86, 0, 81, 78, 0,
+      76, 79, 83, 0, 88, 86, 83, 0,
+      84, 0, 83, 79, 0, 81, 83, 0,
+    ],
+    bass: [
+      43, 0, 43, 50, 0, 43, 50, 0,
+      38, 0, 38, 45, 0, 38, 45, 0,
+      40, 0, 40, 47, 0, 40, 47, 0,
+      36, 0, 36, 43, 0, 48, 47, 45,
+    ],
+    chords: [
+      [55, 59, 62],
+      [54, 57, 62],
+      [55, 59, 64],
+      [55, 60, 64],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 3, 6, 7],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

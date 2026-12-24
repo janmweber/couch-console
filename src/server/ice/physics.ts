@@ -1,5 +1,5 @@
 // Eisschollen-Arena: Kreis-Physik auf der XZ-Ebene (Spec 1.3). Reine Rechnung ohne Zufall, Uhr und Spielregeln.
-import { bodyRadius, bounce, dash, substeps, topSpeed, tps, type Surface } from "../../shared/ice.ts";
+import { bodyRadius, bounce, bumper, dash, substeps, topSpeed, tps, type Spot, type Surface } from "../../shared/ice.ts";
 
 export type Puck = {
   x: number;
@@ -12,6 +12,9 @@ export type Puck = {
 };
 export type Push = { x: number; z: number }; // Stick auf der Eisfläche, Länge ≤ 1
 export type Contact<P> = { a: P; b: P; x: number; z: number; power: number }; // power: Annäherung in m/s
+export type Bump<P> = { p: P; post: number; x: number; z: number; power: number }; // power: Tempo weg vom Pfeiler
+export type Terrain = { surface: Surface; wind?: Push; posts?: readonly Spot[] }; // wind in m/s²
+const calm: Push = { x: 0, z: 0 };
 
 const h = 1 / tps / substeps;
 
@@ -22,13 +25,13 @@ function cap(p: Puck) {
   p.vz *= topSpeed / v;
 }
 
-function glide(p: Puck, push: Push, { accel }: Surface, keep: number) {
+function glide(p: Puck, push: Push, { accel }: Surface, wind: Push, keep: number) {
   if (p.dash > 0) {
     p.vx = Math.cos(p.yaw) * dash.speed;
     p.vz = Math.sin(p.yaw) * dash.speed;
   } else {
-    p.vx = (p.vx + accel * push.x * h) * keep;
-    p.vz = (p.vz + accel * push.z * h) * keep;
+    p.vx = (p.vx + (accel * push.x + wind.x) * h) * keep;
+    p.vz = (p.vz + (accel * push.z + wind.z) * h) * keep;
   }
   p.x += p.vx * h;
   p.z += p.vz * h;
@@ -65,23 +68,54 @@ export function collide<P extends Puck>(a: P, b: P): Contact<P> | undefined {
   return { a, b, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, power };
 }
 
+// Fester Eispfeiler: Er weicht nicht und wirft stärker zurück, als man ankommt. Nur wer sich nähert, prallt ab.
+export function rebound<P extends Puck>(p: P, post: Spot, index: number): Bump<P> | undefined {
+  const dx = p.x - post.x,
+    dz = p.z - post.z;
+  const d = Math.hypot(dx, dz);
+  const reach = bodyRadius + bumper.radius;
+  if (d >= reach) return undefined;
+  const nx = d > 1e-9 ? dx / d : 1,
+    nz = d > 1e-9 ? dz / d : 0;
+  p.x = post.x + nx * reach;
+  p.z = post.z + nz * reach;
+  const into = -(p.vx * nx + p.vz * nz);
+  if (into <= 0) return undefined;
+  const power = Math.max(bumper.min, bumper.gain * into);
+  p.vx += nx * (into + power);
+  p.vz += nz * (into + power);
+  p.dash = 0;
+  cap(p);
+  return { p, post: index, x: post.x + nx * bumper.radius, z: post.z + nz * bumper.radius, power };
+}
+
 // Ein ganzer Tick. Die Reihenfolge von `pucks` bestimmt die Reihenfolge der Paare und muss fest sein.
-export function slide<P extends Puck>(pucks: P[], push: (p: P) => Push, surface: Surface): Contact<P>[] {
-  const contacts: Contact<P>[] = [];
+export function slide<P extends Puck>(
+  pucks: P[],
+  push: (p: P) => Push,
+  { surface, wind = calm, posts = [] }: Terrain,
+): { contacts: Contact<P>[]; bumps: Bump<P>[] } {
+  const contacts: Contact<P>[] = [],
+    bumps: Bump<P>[] = [];
   const keep = Math.exp(-surface.drag * h);
   const pushes = pucks.map(push);
   for (let n = 0; n < substeps; n++) {
-    pucks.forEach((p, i) => glide(p, pushes[i], surface, keep));
+    pucks.forEach((p, i) => glide(p, pushes[i], surface, wind, keep));
     for (let i = 0; i < pucks.length; i++)
       for (let j = i + 1; j < pucks.length; j++) {
         const contact = collide(pucks[i], pucks[j]);
         if (contact) contacts.push(contact);
       }
+    for (const p of pucks)
+      posts.forEach((post, i) => {
+        const bump = rebound(p, post, i);
+        if (bump) bumps.push(bump);
+      });
   }
   for (const p of pucks)
     if (p.dash > 0 && --p.dash === 0) {
       p.vx *= dash.exit;
       p.vz *= dash.exit;
     }
-  return contacts;
+  return { contacts, bumps };
 }

@@ -1,6 +1,6 @@
 # Spec: „Eisschollen-Arena“ – rammen, schlittern, nicht baden gehen
 
-Stand: 24.12.2026 · Status: freigegeben, M1 umgesetzt (nur Typprüfung, Proberunde steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
+Stand: 24.12.2026 · Status: freigegeben, M1 und M2 umgesetzt (nur Typprüfung, Proberunde steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
 
 Alle stehen gleichzeitig auf einer runden Eisscholle, die Ring für Ring abbricht. Gesteuert wird mit Stick und Ramm-Dash am Handy,
 gespielt wird auf dem gemeinsamen 3D-Bild am TV. Wer zuletzt auf dem Eis steht, gewinnt die Runde. 2–8 Personen, 3, 5 oder 7 Runden.
@@ -122,10 +122,11 @@ Kantenrettungen, „Eigen-Platscher“ für die meisten Stürze ohne fremde Hilf
 ### 1.7 Runden-Modifikatoren (M2)
 
 Runde 1 ist immer blankes Eis. Ab Runde 2 gilt genau ein aktiver Modifikator, gezogen ohne Wiederholung, bis alle dran waren. **[entschieden]**
+Beginnt ein neuer Durchgang, folgt nie zweimal derselbe aufeinander, außer es ist nur einer eingeschaltet. Sind alle aus, bleibt es bei blankem Eis.
 
 | Modifikator | Regel |
 |---|---|
-| **Eisberg-Bumper** | Bis 4 Spieler ein Pfeiler bei r = 3,0 m, sonst zwei gegenüberliegende bei r = 4,2 m, Radius 0,6 m, zwischen den Startplätzen. Abprall mit 110 % des Aufpralltempos, mindestens 6 m/s. Beim dritten Bruch (24 s) versinken sie mit ihrem Ring. |
+| **Eisberg-Bumper** | Bis 4 Spieler ein Pfeiler bei r = 3,0 m, sonst zwei gegenüberliegende bei r = 4,2 m, Radius 0,6 m, zwischen den Startplätzen (bei 5 und 7 Spielern deshalb nur fast gegenüber). Abprall mit 110 % des Aufpralltempos, mindestens 6 m/s. Beim dritten Bruch (24 s) versinken sie mit ihrem Ring. |
 | **Spiegelglatt** | Werte aus 1.3. |
 | **Polarwind** | Ab 5 s alle 7 s eine Böe: 1 s Ankündigung mit Richtung, dann 2,5 s lang 2,5 m/s² Schub auf alle. Dagegen anlaufen geht immer. |
 | **Schwergewicht-Kristall** | Ab 4 s liegt ein Kristall auf sicherem Eis, mindestens 2 m von jeder Figur, soweit Platz ist. Aufsammeln bei 0,9 m Abstand: 6 s lang Masse 2. Der nächste kommt 8 s nach dem Aufsammeln; versinkt er mit seinem Ring, wird er sofort neu gelegt. |
@@ -160,7 +161,7 @@ export type IceCommand =
   | { type: "begin" }                   // Host, nur setup
   | { type: "finish" }                  // Host, nur bei waiting
   | { type: "dash" }                    // Spieler auf dem Eis, nur play
-  | { type: "emote"; emote: IceEmote }; // Teilnehmer im Wasser, play und roundEnd (M2)
+  | { type: "emote"; emote: IceEmote }; // alle im Wasser und Zuschauer, play und roundEnd
 ```
 
 - `round` ist im Setup 0. Falsche ID, Runde, Phase oder Rolle und ungültige Werte werden still ignoriert. Der Platz kommt immer aus der Sitzung.
@@ -178,7 +179,7 @@ type IceBase = {
   id: string; phase: IcePhase; round: number; rounds: 3 | 5 | 7;
   paused: boolean; waiting: boolean;
   count?: number;                        // 3, 2, 1 in roundIntro und im Vorlauf nach einer Pause
-  mod?: IceMod;
+  mod?: IceMod;                          // roundIntro bis roundEnd
   seats: { seat: number; name: string; character: number; online: boolean; points: number; alive: boolean }[];
   gains?: { seat: number; points: number; survived: boolean }[];  // roundEnd
   falls?: { seat: number; by?: number }[];                        // roundEnd: wer wen versenkt hat
@@ -200,17 +201,19 @@ export type IceTvView = IceBase & {
   bodies: IceBody[];
   bumpers?: { x: number; z: number }[]; crystal?: { x: number; z: number };
   wind?: { x: number; z: number; blowing: boolean };
+  guests: { seat: number; name: string; character: number }[];  // verbundene Zuschauer, für ihre Emotes
   events: IceEvent[];
 };
 
 export type IcePadView = IceBase & {
   role: "pad";
   me?: { state: "in" | "edge" | "out" | "absent"; cool: number; heavy?: number; hits: number }; // fehlt bei Zuschauern
+  emote?: { ready: boolean };            // nur wer gerade reagieren darf
 };
 ```
 
 `IceEvent` hat fortlaufende `id` und `tick`; die Arten sind `dash`, `hit` (zwei Plätze, Ort, Kraft), `bump`, `save`, `crack`, `break`, `splash` (Platz, Ort,
-Tempo, ggf. `by`), `gust`, `kristall` und `emote`. Ereignisse bleiben 1 s in der Ansicht, höchstens 24. Der TV zeigt jede `id` genau einmal; nach dem Neuladen gilt der
+Tempo, ggf. `by`), `gust` (mit der Ankündigung), `kristall` und `emote`. Ereignisse bleiben 1 s in der Ansicht, höchstens 24. Der TV zeigt jede `id` genau einmal; nach dem Neuladen gilt der
 vorhandene Stand als schon gezeigt.
 
 ### 2.3 Takt und Datenmenge
@@ -335,7 +338,7 @@ Boden, Positionsringe und Effekte tragen `toneMapped: false`, sonst verblassen d
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- Rechts die Punkteleiste mit Avatar, Farbe, Name und Punkten; wer im Wasser ist, erscheint gedimmt mit Wellensymbol. Emotes erscheinen als Sprechblase an der eigenen Zeile.
+- Rechts die Punkteleiste mit Avatar, Farbe, Name und Punkten; wer im Wasser ist, erscheint gedimmt mit Wellensymbol. Emotes erscheinen 1,8 s lang als Sprechblase in der eigenen Zeile und verdecken so nie das Spielfeld. Verbundene Zuschauer haben dafür eine schmale Zeile ohne Punkte.
 - Oben links Runde und Modifikator, in der Mitte nur Kurzes: Countdown, „LOS!“, „+1 KO“ am Ort des Sturzes in der Farbe des Verursachers.
 - `roundEnd` zeigt die Wertung als Karte über der weiterlaufenden Szene, `finished` Podest und Titel. Unten links bleiben 72 × 72 px für das `GameMenu` frei.
 
@@ -376,7 +379,7 @@ Hochformat 390 × 844                    Querformat 844 × 390
   beim Loslassen mit. Maße und Farben werden unter `.ice` überschrieben.
 - **RAMMEN:** mindestens 140 px, füllt die rechte Hälfte. `onPointerDown` plus `onClick` mit `detail === 0`. Der Ring zeigt `me.cool` vom Server, nicht eine eigene Schätzung.
 - **Status:** „Auf dem Eis“, „Kante!“, „Im Wasser“, „Nächste Runde wieder dabei“, „Fernseher getrennt“. Hintergrund in Platzfarbe, im Wasser blau gedimmt.
-- **Im Wasser (M2):** Statt Stick und Dash vier große Emote-Knöpfe: „Jaaa!“, „Haha!“, „Brrr!“, „Autsch!“.
+- **Im Wasser und als Zuschauer (M2):** Statt Stick und Dash vier große Emote-Knöpfe: „Jaaa!“, „Haha!“, „Brrr!“, „Autsch!“.
 - **Vibration** über `navigator.vibrate?.` bei Dash, Treffer (`me.hits` steigt) und Sturz. iPhones unterstützen das nicht; alles ist auch sichtbar. Handys bleiben stumm.
 - `touch-action: none`, `user-select: none`, kein Kontextmenü, `svh`/`dvh`, `env(safe-area-inset-*)`. Bei `!available` sind Stick und Knopf gesperrt, mit sichtbarem Hinweis.
 - **Zuschauer** sehen Rundenstand, Punkteleiste und wer noch auf dem Eis ist.
@@ -396,6 +399,14 @@ Es gibt kein Browser-Skript, keine Massensimulation und keine Fuzz-Tests. Damit 
 je eine kurze Proberunde mit echten Handys.** Die Spielwerte aus 1.3 und 1.4 sind gerechnet, nicht erspielt, und stehen deshalb alle als Konstanten in `shared/ice.ts`.
 
 Die volle Suite `npm test` läuft laut `AGENTS.md` einmal vor dem Merge. Sie gehört nicht zu M4.
+
+**Umsetzungsstand (24.12.2026)**
+
+- **M1:** umgesetzt und committet.
+- **M2:** umgesetzt, geprüft nur mit `npm run typecheck`. `tests/music.test.ts` ist um den Track `ice` ergänzt, aber noch nicht ausgeführt. Weder Bild noch Ton noch Spielwerte der
+  Modifikatoren sind bisher in einer Partie erprobt.
+- Klänge hängen an der Host-Ansicht statt an der 3D-Szene, um 75 ms (Platscher zusätzlich um die Flugzeit) versetzt. So passen sie zum Bild und laufen auch ohne WebGL.
+- **M3 und M4:** offen.
 
 ### 4.2 Testumfang `tests/ice.test.ts`
 

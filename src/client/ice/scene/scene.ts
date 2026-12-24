@@ -10,6 +10,7 @@ import { startLoop } from "../../three/loop.ts";
 import type { Motion } from "../motion.ts";
 import { iceFigure } from "./Figures.ts";
 import { createFloe } from "./Floe.ts";
+import { createMods } from "./Mods.ts";
 import { createSea, haze, seaY } from "./Sea.ts";
 
 const elevation = (50 * Math.PI) / 180,
@@ -46,7 +47,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
   const k = kit(true);
   const floe = createFloe();
   const sea = createSea();
-  scene.add(floe.root, sea.root);
+  const mods = createMods();
+  scene.add(floe.root, sea.root, mods.root);
   // Weicher Schatten als Decal, eine Textur für alle.
   const shade = texture(128, (c) => {
     const g = c.createRadialGradient(64, 64, 8, 64, 64, 62);
@@ -100,7 +102,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
         if (e.kind === "splash") {
           cast.find((c) => c.seat === e.seat)?.figure.drop(e.x, e.z, e.vx, e.vz);
           if (e.by !== undefined) knocked(e.by, e.x, e.z, now);
-        }
+        } else if (e.kind === "bump") mods.bump(e.post);
 
       const ended = view.phase === "roundEnd" || view.phase === "finished";
       let reach = Math.max(minFit, frame.floe.safe);
@@ -114,7 +116,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
         const wet = c.figure.update(b, { t, dt: view.paused ? 0 : dt, moving, cheer: ended && b.state === "in" });
         if (wet) sea.ripple(wet.x, wet.z, 1);
       }
-      floe.update(frame.floe, frame.round, t, moving);
+      floe.update(frame.floe, frame.round, t, moving, view.mod === "glatt");
+      mods.update(frame, { dt: view.paused ? 0 : dt, moving });
       sea.update(t, dt, frame.floe.safe, moving);
 
       fit = fit && moving ? fit + (reach - fit) * (1 - Math.exp(-dt * 4)) : reach;
@@ -145,6 +148,6 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
     stop();
     for (const { tag } of cast) tag.remove();
     for (const { el } of popups) el.remove();
-    release(renderer, scene, [k, floe], report);
+    release(renderer, scene, [k, floe, mods], report);
   };
 }

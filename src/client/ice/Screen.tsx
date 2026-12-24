@@ -1,8 +1,21 @@
 // Eisschollen-Arena: Fernseher mit Setup, HUD über der 3D-Bühne, Rundenende und Endstand (Spec 3.6).
-import { lazy, Suspense, useEffect, useRef, type CSSProperties } from "react";
-import { roundOptions, type IceCommand, type IceSeat, type IceTvView } from "../../shared/ice.ts";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  awardTexts,
+  emoteTexts,
+  modKinds,
+  modTexts,
+  roundOptions,
+  type IceCommand,
+  type IceEmote,
+  type IceEvent,
+  type IceSeat,
+  type IceSetup,
+  type IceTvView,
+} from "../../shared/ice.ts";
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
+import { unlock, useIceSound } from "./sound.ts";
 
 const loadStage = () => import("./Stage.tsx");
 const Stage = lazy(loadStage);
@@ -20,6 +33,7 @@ type Props = {
 };
 
 export function IceScreen(props: Props) {
+  useIceSound(props.game, props.online);
   return props.game.phase === "setup" ? <Setup {...props} /> : <Arena {...props} />;
 }
 
@@ -30,6 +44,8 @@ function Setup({ game, online, send, back }: Props) {
     void import("./scene/scene.ts");
   }, []);
   if (!setup) return null;
+  const { rounds: chosen, mods, problem } = setup;
+  const change = (part: Partial<IceSetup>) => send({ type: "setup", setup: { rounds: chosen, mods, ...part } });
   return (
     <div className="ic-setup">
       <h1>Eisschollen-Arena</h1>
@@ -51,28 +67,96 @@ function Setup({ game, online, send, back }: Props) {
           <button
             key={rounds}
             disabled={!online}
-            aria-pressed={setup.rounds === rounds}
-            onClick={() => send({ type: "setup", setup: { rounds } })}
+            aria-pressed={chosen === rounds}
+            onClick={() => change({ rounds })}
           >
             {rounds} Runden
           </button>
         ))}
       </div>
-      <button className="ic-go" disabled={!online || !!setup.problem} onClick={() => send({ type: "begin" })}>
-        Los geht’s
-      </button>
+      <div className="ic-mods" role="group" aria-label="Modifikatoren ab Runde 2">
+        {modKinds.map((mod) => {
+          const on = mods.includes(mod);
+          return (
+            <button
+              key={mod}
+              disabled={!online}
+              aria-pressed={on}
+              onClick={() => change({ mods: on ? mods.filter((m) => m !== mod) : [...mods, mod] })}
+            >
+              <strong>{modTexts[mod].title}</strong>
+              <span>{modTexts[mod].text}</span>
+              <small>{on ? "An" : "Aus"}</small>
+            </button>
+          );
+        })}
+      </div>
       <p className="ic-problem" role="status">
-        {setup.problem}
+        {problem ??
+          (mods.length ? "Ab Runde 2 gilt in jeder Runde einer davon." : "Ohne Modifikatoren: jede Runde blankes Eis.")}
       </p>
-      <button className="ic-quiet" disabled={!online} onClick={back}>
-        Zurück
-      </button>
+      <div className="ic-options">
+        <button className="ic-quiet" disabled={!online} onClick={back}>
+          Zurück
+        </button>
+        <button
+          className="ic-go"
+          disabled={!online || !!problem}
+          onClick={() => {
+            unlock(); // dieser Klick ist die Geste, die den Ton freischaltet
+            send({ type: "begin" });
+          }}
+        >
+          Los geht’s
+        </button>
+      </div>
     </div>
   );
 }
 
+const bubbleMs = 1800;
+
+// Neueste Reaktion je Platz. Ereignisse stehen nur 1 s in der Ansicht, die Blase etwas länger. Was beim ersten Stand schon
+// da ist, gilt als gezeigt.
+function useEmotes(events: IceEvent[]) {
+  const [shown, setShown] = useState<Partial<Record<number, { id: number; emote: IceEmote }>>>({});
+  const seen = useRef<number>(undefined);
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const newest = Math.max(0, ...events.map((e) => e.id));
+    const last = (seen.current ??= newest);
+    seen.current = Math.max(last, newest);
+    for (const e of events) {
+      if (e.kind !== "emote" || e.id <= last) continue;
+      const { id, seat, emote } = e;
+      setShown((all) => ({ ...all, [seat]: { id, emote } }));
+      const timer = setTimeout(() => {
+        timers.current.delete(timer);
+        setShown((all) => (all[seat]?.id === id ? { ...all, [seat]: undefined } : all));
+      }, bubbleMs);
+      timers.current.add(timer);
+    }
+  }, [events]);
+  useEffect(() => {
+    const running = timers.current;
+    return () => running.forEach(clearTimeout);
+  }, []);
+  return shown;
+}
+
+function Bubble({ said }: { said?: { id: number; emote: IceEmote } }) {
+  return (
+    said && (
+      <span key={said.id} className="ic-bubble">
+        {emoteTexts[said.emote]}
+      </span>
+    )
+  );
+}
+
 function Arena({ game, online, again, lobby }: Props) {
-  const { phase, round, rounds, count, seats } = game;
+  const { phase, round, rounds, count, seats, guests, mod, wind } = game;
+  const emotes = useEmotes(game.events);
   // „LOS!“ nur, wenn der Countdown hier auch zu sehen war, nicht nach dem Neuladen mitten in der Runde.
   const counted = useRef(0);
   if (phase === "roundIntro") counted.current = round;
@@ -83,17 +167,52 @@ function Arena({ game, online, again, lobby }: Props) {
       </Suspense>
       <div className="ic-round">
         Runde {round} / {rounds}
+        {mod && (
+          <span className="ic-mod" data-now={wind?.blowing || undefined}>
+            {modTexts[mod].title}
+            {wind && (
+              <span
+                className="ic-vane"
+                role="img"
+                aria-label="Windrichtung"
+                style={{ rotate: `${Math.atan2(wind.z, wind.x)}rad` }}
+              />
+            )}
+          </span>
+        )}
       </div>
-      <ol className="ic-board" aria-label="Punkte">
-        {seats.map((s) => (
-          <li key={s.seat} style={seatStyle(s.seat)} data-wet={(phase === "play" && !s.alive) || undefined}>
-            <Avatar id={s.character} />
-            <strong>{s.name}</strong>
-            {!s.online ? <small>getrennt</small> : phase === "play" && !s.alive && <small>im Wasser</small>}
-            <span>{s.points}</span>
-          </li>
-        ))}
-      </ol>
+      {phase !== "finished" && (
+        <ol className="ic-board" aria-label="Punkte">
+          {seats.map((s) => (
+            <li
+              key={s.seat}
+              style={seatStyle(s.seat)}
+              data-wet={(phase === "play" && !s.alive) || undefined}
+              data-loud={!!emotes[s.seat] || undefined}
+            >
+              <Avatar id={s.character} />
+              <strong>{s.name}</strong>
+              {!s.online ? <small>getrennt</small> : phase === "play" && !s.alive && <small>im Wasser</small>}
+              <span className="ic-score">{s.points}</span>
+              <Bubble said={emotes[s.seat]} />
+            </li>
+          ))}
+          {guests.map((g) => (
+            <li key={g.seat} className="ic-guest" style={seatStyle(g.seat)}>
+              <Avatar id={g.character} />
+              <strong>{g.name}</strong>
+              <small>schaut zu</small>
+              <Bubble said={emotes[g.seat]} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {phase === "roundIntro" && mod && (
+        <section key={round} className="ic-intro" role="status">
+          <h2>{modTexts[mod].title}</h2>
+          <p>{modTexts[mod].text}</p>
+        </section>
+      )}
       {phase === "roundIntro" && count !== undefined && (
         <div key={count} className="ic-count" role="status">
           {count}
@@ -138,22 +257,39 @@ function RoundEnd({ game }: { game: IceTvView }) {
 }
 
 function Finale({ game, online, again, lobby }: Pick<Props, "game" | "online" | "again" | "lobby">) {
-  const { champions = [] } = game;
+  const { champions = [], awards = [] } = game;
+  const named = (seats: number[]) => listed.format(game.seats.filter((s) => seats.includes(s.seat)).map((s) => s.name));
   const names = game.seats.filter((s) => champions.includes(s.seat)).map((s) => s.name);
   const ranking: IceSeat[] = [...game.seats].sort((a, b) => b.points - a.points || a.seat - b.seat);
   return (
     <section className="ic-card ic-end" aria-live="polite">
       <h2>{names.length > 1 ? `${listed.format(names)} teilen sich den Sieg!` : `${names[0]} gewinnt!`}</h2>
-      <ol className="ic-gains">
-        {ranking.map((s) => (
-          <li key={s.seat} style={seatStyle(s.seat)}>
-            <span>{ranking.findIndex((r) => r.points === s.points) + 1}.</span>
-            <Avatar id={s.character} />
-            <strong>{s.name}</strong>
-            <span>{s.points}</span>
-          </li>
-        ))}
-      </ol>
+      <div className="ic-result">
+        <ol className="ic-gains">
+          {ranking.map((s) => (
+            <li key={s.seat} style={seatStyle(s.seat)}>
+              <span>{ranking.findIndex((r) => r.points === s.points) + 1}.</span>
+              <Avatar id={s.character} />
+              <strong>{s.name}</strong>
+              <span>{s.points}</span>
+            </li>
+          ))}
+        </ol>
+        {awards.length > 0 && (
+          <ul className="ic-awards" aria-label="Auszeichnungen">
+            {awards.map(({ title, seats, value }) => (
+              <li key={title} style={seatStyle(seats[0])}>
+                <strong>{awardTexts[title].title}</strong>
+                <span>{named(seats)}</span>
+                <small>
+                  {seats.length > 1 && "je "}
+                  {value} {value === 1 ? awardTexts[title].one : awardTexts[title].many}
+                </small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       <div className="ic-options">
         <button className="ic-go" disabled={!online} onClick={again}>
           Revanche
