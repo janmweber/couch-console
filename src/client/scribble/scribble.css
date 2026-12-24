@@ -1,0 +1,792 @@
+/* skribbl.io – alles unter .scribble, globale Element-Styles werden bewusst überschrieben. */
+.scribble {
+  --sun: #ffd23f;
+  --night: #13233c;
+  --desk: #24507f;
+  --light: #f7fafd;
+  --soft: #bcd0e6;
+  --line: #6d92ba;
+  position: fixed;
+  inset: 0;
+  color: var(--light);
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(160deg, #2d6196, var(--desk) 45%, #193a60);
+  -webkit-tap-highlight-color: transparent;
+}
+.scribble :where(button) {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  text-align: center;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.scribble button:hover,
+.scribble button:active {
+  transform: none;
+}
+.scribble button:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+}
+.scribble button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.scribble :where(h1, h2, p, ol, ul, li) {
+  margin: 0;
+  padding: 0;
+}
+.scribble :where(li) {
+  display: flex;
+  border: 0;
+}
+.scribble :where(li strong) {
+  flex: none;
+}
+.scribble :where(small) {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.scribble :is(h1, h2) {
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.scribble h2 {
+  display: block;
+}
+.scribble .avatar {
+  width: 1.8em;
+  height: 1.8em;
+  flex: none;
+}
+.scribble .scribble-go {
+  padding: 14px 30px;
+  border-radius: 12px;
+  background: var(--sun);
+  color: var(--night);
+  font-size: 21px;
+}
+.scribble .scribble-quiet {
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  font-size: 19px;
+}
+.scribble-clock {
+  flex: none;
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.scribble-clock.low {
+  color: #ffb09a;
+}
+.scribble-name {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scribble-mark {
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+
+/* Wortmaske. Kein text-transform: Aus „ß“ würde „SS“. Lange Wörter schrumpfen, statt umzubrechen. */
+.scribble-mask {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 0.7em;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.scribble-word {
+  display: flex;
+  gap: 0.16em;
+  min-width: 0;
+  max-width: 100%;
+}
+.scribble-letter,
+.scribble-dash {
+  flex: 0 1 0.8em;
+  min-width: 0;
+  height: 1.2em;
+  text-align: center;
+}
+.scribble-letter {
+  border-bottom: 0.11em solid;
+}
+.scribble-dash {
+  flex-basis: 0.5em;
+}
+.scribble-count {
+  color: var(--soft);
+  font-size: 0.6em;
+}
+
+.scribble-ranks {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-size: 17px;
+  font-weight: 700;
+}
+.scribble-ranks li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 12px 2px 8px;
+  border-radius: 9px;
+  border-left: 5px solid var(--hue);
+  background: #0f1f36b8;
+  text-align: left;
+}
+.scribble-ranks li.off {
+  opacity: 0.55;
+}
+.scribble-ranks li.first {
+  background: var(--sun);
+  color: var(--night);
+}
+.scribble-ranks .scribble-name {
+  flex: 1;
+}
+.scribble-ranks strong {
+  font-variant-numeric: tabular-nums;
+}
+.scribble-place {
+  min-width: 1.4em;
+}
+
+/* ---------- Fernseher ---------- */
+.scribble-tv {
+  --side: min(52vw, 100vh - 218px); /* Kantenlänge der Zeichnung */
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 28px 16px;
+  overflow: hidden;
+}
+.scribble-top {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  height: 64px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.scribble-task {
+  max-width: 620px;
+  font-size: 38px;
+}
+.scribble-task h1 {
+  font-size: 42px;
+  white-space: nowrap;
+}
+.scribble-task h1 small {
+  color: var(--soft);
+  font-size: 24px;
+}
+.scribble-host {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 18px;
+}
+.scribble-tv .scribble-clock {
+  font-size: 46px;
+}
+/* Feste Größe für alle Beschriftungen, damit nichts springt. */
+.scribble .scribble-skip {
+  flex: none;
+  width: 150px;
+  height: 52px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  line-height: 19px;
+}
+.scribble .scribble-skip.sure {
+  border-color: var(--light);
+  background: var(--light);
+  color: var(--night);
+}
+.scribble-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  gap: 36px;
+}
+.scribble-board {
+  display: block;
+  width: var(--side);
+  height: var(--side);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 14px 36px #0007;
+}
+.scribble-side {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+}
+.scribble-big {
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 800;
+  text-wrap: balance;
+}
+.scribble-ticker {
+  height: 290px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end; /* der neueste Tipp bleibt immer sichtbar */
+  gap: 8px;
+  font-size: 24px;
+}
+/* Fehltipps verblassen nach ein paar Sekunden; wer getroffen hat, trägt unten weiter ein Häkchen. */
+.scribble-ticker li {
+  justify-content: flex-start;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border-left: 6px solid var(--hue);
+  background: #0f1f36b8;
+  overflow-wrap: anywhere;
+  animation: scribble-tick 7s forwards;
+}
+.scribble-ticker li strong {
+  max-width: 45%;
+  flex: 0 1 auto;
+}
+.scribble-ticker li.hit {
+  background: #2fbf71;
+  color: #06210f;
+  font-weight: 800;
+}
+@keyframes scribble-tick {
+  0% {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  4%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.scribble-gains {
+  display: grid;
+  gap: 8px;
+  max-width: 520px;
+  font-size: 23px;
+  font-weight: 800;
+}
+.scribble-gains li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 4px 16px 4px 10px;
+  border-radius: 10px;
+  border-left: 6px solid var(--hue, transparent);
+  background: #0f1f36b8;
+}
+.scribble-gains .scribble-name {
+  flex: 1;
+}
+.scribble-gains strong {
+  color: var(--sun);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.scribble-intro {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+.scribble-intro .avatar {
+  width: 190px;
+  height: 190px;
+}
+.scribble-intro h1 {
+  font-size: 48px;
+  text-align: center;
+}
+.scribble-status {
+  flex: none;
+  min-height: 28px;
+  text-align: center;
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 700;
+}
+/* Links unten liegt das Zahnrad des Einstellungsmenüs. */
+.scribble-scores {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding-left: 60px;
+  font-size: 18px;
+}
+.scribble-seat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 14px 3px 8px;
+  border-radius: 10px;
+  border-bottom: 4px solid var(--hue);
+  background: #0f1f36b8;
+  font-weight: 700;
+}
+.scribble-seat.off {
+  opacity: 0.5;
+}
+.scribble-seat.drawing {
+  background: var(--light);
+  color: var(--night);
+}
+.scribble-seat.solved {
+  background: #2fbf71;
+  color: #06210f;
+}
+.scribble-seat strong {
+  font-variant-numeric: tabular-nums;
+}
+.scribble-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.scribble-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+}
+
+.scribble-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 1080px;
+  margin: auto;
+  padding: 24px 36px;
+  border-radius: 18px;
+  background: #0f1f36d9;
+  box-shadow: 0 20px 60px #0006;
+}
+.scribble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.scribble-head h1 {
+  color: var(--sun);
+  font-size: 56px;
+  line-height: 1;
+}
+.scribble-tagline {
+  font-size: 23px;
+}
+.scribble-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 40px;
+}
+.scribble-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 10px;
+}
+.scribble-group h2 {
+  width: 100%;
+  font-size: 20px;
+}
+.scribble-group > small {
+  color: var(--soft);
+  font-size: 15px;
+}
+.scribble .scribble-chip {
+  min-width: 64px;
+  min-height: 48px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  font-size: 20px;
+}
+.scribble .scribble-chip[aria-pressed="true"] {
+  border-color: var(--light);
+  background: var(--light);
+  color: var(--night);
+}
+/* Das letzte Pack ist gesperrt, aber aktiv: gut lesbar lassen. */
+.scribble .scribble-chip[aria-pressed="true"]:disabled {
+  opacity: 0.85;
+}
+.scribble-chip small {
+  display: block;
+  font-size: 14px;
+}
+.scribble-setup .scribble-scores {
+  padding-left: 0;
+}
+
+.scribble-finale {
+  width: 100%;
+  max-width: 620px;
+  margin: auto;
+  display: grid;
+  gap: 18px;
+}
+.scribble-finale h1 {
+  color: var(--sun);
+  font-size: 46px;
+  text-align: center;
+}
+.scribble-finale .scribble-ranks {
+  font-size: 23px;
+}
+
+/* ---------- Handy ---------- */
+.scribble-pad {
+  --top-room: max(12px, env(safe-area-inset-top));
+  --right-room: max(16px, env(safe-area-inset-right));
+  --bottom-room: max(12px, env(safe-area-inset-bottom));
+  --left-room: max(16px, env(safe-area-inset-left));
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  overflow: auto;
+  overscroll-behavior: none;
+  padding: var(--top-room) var(--right-room) var(--bottom-room) var(--left-room);
+}
+.scribble-pad:has(.scribble-sketch) {
+  overflow: hidden;
+  touch-action: none;
+}
+.scribble-lost {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: #a83a2a;
+  text-align: center;
+  font-weight: 800;
+}
+.scribble-cover {
+  position: fixed;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  background: #13233cf2;
+  text-align: center;
+  font-size: 19px;
+  touch-action: none;
+}
+.scribble-cover h1 {
+  font-size: 34px;
+}
+.scribble-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.scribble-wait {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.scribble-wait h1 {
+  margin-bottom: 8px;
+  font-size: 32px;
+}
+.scribble-wait .scribble-ranks {
+  max-width: 420px;
+}
+.scribble-gain {
+  color: var(--sun);
+  font-size: 56px;
+  line-height: 1.1;
+  font-weight: 900;
+}
+.scribble-words {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+}
+.scribble .scribble-words .scribble-go {
+  min-height: 64px;
+  padding: 10px 16px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.scribble-guess {
+  display: grid;
+  gap: 14px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.scribble-guess .scribble-mask {
+  font-size: 28px;
+}
+.scribble-entry {
+  display: flex;
+  gap: 10px;
+}
+.scribble .scribble-entry input {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--light);
+  color: var(--night);
+  font-size: 20px;
+}
+.scribble .scribble-entry .scribble-go {
+  flex: none;
+  padding: 0 20px;
+  font-size: 19px;
+}
+.scribble-answer {
+  min-height: 30px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.scribble-answer.near {
+  color: var(--sun);
+  font-weight: 800;
+}
+
+/* Zeichenfläche. Neben dem Papier brauchen Wort, Werkzeuge und Ränder hochkant 292 px Höhe, quer 400 px Breite. */
+.scribble-sketch {
+  --paper: min(100vw - var(--left-room) - var(--right-room), 100dvh - 292px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.scribble-sketch .scribble-bar {
+  flex: none;
+  width: 100%;
+  min-height: 44px;
+}
+.scribble-sketch h1 {
+  min-width: 0;
+  font-size: 25px;
+}
+.scribble-sketch h1 small {
+  color: var(--soft);
+  font-size: 15px;
+}
+.scribble-paper {
+  flex: none;
+  width: var(--paper);
+  height: var(--paper);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 26px #0006;
+  touch-action: none;
+  cursor: crosshair;
+}
+.scribble-tools {
+  flex: none;
+  width: 100%;
+  max-width: 420px;
+  display: grid;
+  gap: 10px;
+}
+.scribble-colors,
+.scribble-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.scribble .scribble-color,
+.scribble .scribble-tool {
+  height: 44px;
+  border-radius: 10px;
+}
+.scribble .scribble-color {
+  border: 3px solid var(--light);
+}
+.scribble .scribble-tool {
+  display: grid;
+  place-items: center;
+  background: var(--light);
+  color: var(--night);
+  font-size: 22px;
+}
+.scribble .scribble-tool.sure {
+  background: #ff8f78;
+}
+.scribble .scribble-color[aria-pressed="true"],
+.scribble .scribble-tool[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--night),
+    0 0 0 5px var(--sun);
+}
+.scribble-dot {
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #0004;
+}
+.scribble-dot.empty {
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--night);
+}
+.scribble-rubber {
+  width: 24px;
+  height: 15px;
+  border: 2px solid var(--night);
+  border-radius: 4px;
+  background: linear-gradient(to right, #ff7eb9 55%, #fff 55%);
+  transform: rotate(-25deg);
+}
+.scribble-note {
+  min-height: 20px;
+  text-align: center;
+  font-size: 15px;
+  line-height: 20px;
+}
+
+/* Handy quer */
+@media (orientation: landscape) and (max-height: 600px) {
+  .scribble-wait {
+    gap: 10px;
+    font-size: 18px;
+  }
+  .scribble-wait h1 {
+    margin-bottom: 4px;
+    font-size: 26px;
+  }
+  .scribble-gain {
+    font-size: 44px;
+  }
+  .scribble-words {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 760px;
+  }
+  .scribble .scribble-words .scribble-go {
+    font-size: 20px;
+  }
+  .scribble-pad .scribble-ranks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 12px;
+    max-width: 680px;
+  }
+  .scribble-guess {
+    gap: 8px;
+  }
+  .scribble-guess .scribble-mask {
+    font-size: 24px;
+  }
+  .scribble .scribble-entry input {
+    height: 48px;
+  }
+  .scribble-sketch {
+    --paper: min(
+      100dvh - var(--top-room) - var(--bottom-room),
+      100vw - var(--left-room) - var(--right-room) - 368px
+    );
+    flex-direction: row;
+    gap: 16px;
+  }
+  .scribble-sketch .scribble-bar {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-wrap: anywhere;
+  }
+  .scribble-sketch h1 {
+    font-size: 21px;
+  }
+  .scribble-sketch h1 small {
+    display: block;
+  }
+  .scribble-tools {
+    flex: none;
+    width: 204px;
+    gap: 8px;
+  }
+  .scribble-colors {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .scribble-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+/* ---------- Weniger Bewegung ---------- */
+/* Tickerzeilen erscheinen und verschwinden dann ohne Fahrt und ohne Überblendung. */
+@media (prefers-reduced-motion: reduce) {
+  .scribble-ticker li {
+    animation-name: scribble-hold;
+  }
+  @keyframes scribble-hold {
+    0%,
+    99.9% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+}

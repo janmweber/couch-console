@@ -1,4 +1,3 @@
-import { categories, type Category } from "../shared/protocol.ts";
 import {
   canStartGame,
   filterGames,
@@ -8,11 +7,10 @@ import {
   type GameCategoryId,
   type GameMeta,
 } from "../shared/gameCatalog.ts";
-import { PlatformerGame } from "./Platformer.tsx";
 import { HuntGame } from "./Hunt.tsx";
 import { Avatar, Picker } from "./Character.tsx";
-import { QuizScreen, QuizPad } from "./Quiz.tsx";
-import { DuelScreen, DuelPad } from "./Duel.tsx";
+import { QuizGame } from "./quiz/QuizGame.tsx";
+import { DuelGame } from "./duel/DuelGame.tsx";
 import { BombGame } from "./Bomb.tsx";
 import { HeistGame } from "./Heist.tsx";
 import { MansionGame } from "./Mansion.tsx";
@@ -22,13 +20,13 @@ import { CahGame } from "./cah/CahGame.tsx";
 import { ScaleGame } from "./scale/ScaleGame.tsx";
 import { CasinoGame } from "./casino/CasinoGame.tsx";
 import { DrawGame } from "./draw/DrawGame.tsx";
+import { ScribbleGame } from "./scribble/ScribbleGame.tsx";
 import { IceGame } from "./ice/IceGame.tsx";
 import { EyesGame } from "./eyes/EyesGame.tsx";
-import { unlock } from "./bomb/sound.ts";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
 import { BotSeats, BotTag } from "./BotTag.tsx";
-import { useEffect, useState, useRef, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
 import { QRCodeSVG } from "qrcode.react";
@@ -39,8 +37,6 @@ import type {
   View,
 } from "../shared/protocol.ts";
 import "./style.css";
-import "./studio.css";
-import "./duel/duel.css";
 
 const socket: Socket<ServerEvents, ClientEvents> = io({ autoConnect: false });
 const [, route, initial = ""] = location.pathname.split("/");
@@ -84,10 +80,6 @@ function Host({
 }) {
   const onlineCount = view.players.filter((p) => p.online).length;
   const botCount = view.bots?.length ?? 0;
-  const picker = useRef<HTMLDialogElement>(null);
-  const bombPicker = useRef<HTMLDialogElement>(null);
-  const [hard, setHard] = useState(false);
-  const [topics, setTopics] = useState<Category[]>([]);
   const [category, setCategory] = useState<GameCategoryId | "all">("all");
   const [onlyPlayable, setOnlyPlayable] = useState(false);
   const [copy, setCopy] = useState("Link kopieren");
@@ -108,9 +100,7 @@ function Host({
 
   function launchGame(game: GameMeta) {
     unlockMusic();
-    if (game.kind === "quiz") picker.current?.showModal();
-    else if (game.kind === "bomb") bombPicker.current?.showModal();
-    else socket.emit("start", null, game.kind);
+    socket.emit("start", null, game.kind);
   }
 
   const playableCount = filterGames({ onlyPlayable: true, onlineCount }).length;
@@ -236,80 +226,6 @@ function Host({
             )}
           </div>
         )}
-        <dialog className="topics" ref={picker} aria-labelledby="topics-title">
-          <h2 id="topics-title">Quizduell</h2>
-          <p>5 Fragen · je 15 Sekunden</p>
-          <button aria-pressed={!topics.length} onClick={() => setTopics([])}>
-            Alles gemischt
-          </button>
-          <div>
-            {categories.map((topic) => (
-              <button
-                key={topic}
-                aria-pressed={topics.includes(topic)}
-                onClick={() =>
-                  setTopics(
-                    topics.includes(topic)
-                      ? topics.filter((t) => t !== topic)
-                      : [...topics, topic],
-                  )
-                }
-              >
-                {topic}
-              </button>
-            ))}
-          </div>
-          <button
-            disabled={!available || onlineCount < 2}
-            onClick={() => {
-              unlockMusic();
-              socket.emit("start", null, "quiz", topics);
-            }}
-          >
-            Quiz starten
-          </button>
-          <button className="cancel" onClick={() => picker.current?.close()}>
-            Zurück
-          </button>
-        </dialog>
-        <dialog
-          className="topics"
-          ref={bombPicker}
-          aria-labelledby="bomb-title"
-        >
-          <h2 id="bomb-title">Keep Talking and Nobody Explodes</h2>
-          <p>Regeln am Fernseher, Module auf den Handys. Redet miteinander!</p>
-          <div>
-            <button aria-pressed={!hard} onClick={() => setHard(false)}>
-              Mit Namen
-            </button>
-            <button aria-pressed={hard} onClick={() => setHard(true)}>
-              Mit Merkmalen
-            </button>
-          </div>
-          <p>
-            {hard
-              ? "Schwerer: Ab Zünder 2 nennen die Regeln Symbole statt Namen."
-              : "3 Zünder, 3 Fehler erlaubt."}
-          </p>
-          <button
-            disabled={!available || onlineCount < 2}
-            onClick={() => {
-              unlock();
-              unlockMusic();
-              socket.emit("start", null, "bomb", undefined, hard);
-            }}
-          >
-            Bombe scharf machen
-          </button>
-          <button
-            className="cancel"
-            onClick={() => bombPicker.current?.close()}
-          >
-            Zurück
-          </button>
-        </dialog>
-
         <div className="game-header">
           <p className="game-heading">Spiel wählen</p>
           <button
@@ -376,8 +292,6 @@ function Host({
                   {group.games.map((game) => {
                     const playable = canStartGame(game, onlineCount);
                     const fit = playerFit(game, onlineCount);
-                    // Super Mario Bros. verlangt genau eine Person, dort sind Bots im Weg.
-                    const crowded = !playable && botCount > 0 && canStartGame(game, onlineCount - botCount);
                     return (
                       <button
                         key={game.kind}
@@ -392,11 +306,9 @@ function Host({
                             {game.title} starten
                           </span>
                           <span className="game-badge">
-                            {crowded
-                              ? "Erst Bots entfernen"
-                              : fit === "spectators"
-                                ? `${game.maxPlayers} aktiv + Zuschauer`
-                                : game.playersLabel}
+                            {fit === "spectators"
+                              ? `${game.maxPlayers} aktiv + Zuschauer`
+                              : game.playersLabel}
                           </span>
                         </span>
                         <span className="game-card-summary">{game.summary}</span>
@@ -416,9 +328,8 @@ function Host({
         )}
         {onlineCount < 2 && (
           <p className="game-hint">
-            Super Mario Bros. braucht genau eine Person, Augenmaß und Casino
-            gehen ab einer, Cards Against Humanity und Drawful ab drei, alle
-            anderen Spiele ab zwei.
+            Augenmaß und Casino gehen ab einer Person, Cards Against Humanity
+            und Drawful ab drei, alle anderen Spiele ab zwei.
           </p>
         )}
       </section>
@@ -488,17 +399,16 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
       socket.disconnect();
     };
   }, []);
-  const match = view?.quiz ?? view?.duel;
   const available = online && !busy;
   // Einstellungsmenü (Ton, Musik, Spiel beenden): am TV immer erreichbar (auch in der Spielauswahl).
   const gameId =
-    view?.platformer?.id ??
     view?.tavern?.id ??
     view?.cah?.id ??
     view?.kniffel?.id ??
     view?.scale?.id ??
     view?.casino?.id ??
     view?.draw?.id ??
+    view?.scribble?.id ??
     view?.ice?.id ??
     view?.eyes?.id ??
     view?.bomb?.id ??
@@ -511,19 +421,6 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.role === "host" ? (
       <GameMenu gameId={gameId} socket={socket} available={available} />
     ) : null;
-  if (view?.platformer)
-    return (
-      <>
-        <PlatformerGame
-          key={view.platformer.id}
-          game={view.platformer}
-          view={view}
-          socket={socket}
-          available={available}
-        />
-        {menu}
-      </>
-    );
   if (view?.tavern)
     return (
       <>
@@ -595,6 +492,19 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         <DrawGame
           key={view.draw.id}
           game={view.draw}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.scribble)
+    return (
+      <>
+        <ScribbleGame
+          key={view.scribble.id}
+          game={view.scribble}
           view={view}
           socket={socket}
           online={available}
@@ -680,6 +590,20 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         {menu}
       </>
     );
+  if (view?.quiz)
+    return (
+      <>
+        <QuizGame key={view.quiz.id} game={view.quiz} view={view} socket={socket} online={available} />
+        {menu}
+      </>
+    );
+  if (view?.duel)
+    return (
+      <>
+        <DuelGame key={view.duel.id} game={view.duel} view={view} socket={socket} online={available} />
+        {menu}
+      </>
+    );
   return (
     <>
       <header>
@@ -697,46 +621,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
       </header>
       <main>
         {error && <p role="alert">{error}</p>}
-        {view?.quiz ? (
-          view.role === "host" ? (
-            <QuizScreen
-              game={view.quiz}
-              players={view.players}
-              rematch={() => {
-                if (available)
-                  socket.emit("start", view.quiz!.id, view.quiz!.mode);
-              }}
-            />
-          ) : (
-            <QuizPad
-              game={view.quiz}
-              seat={view.player.seat}
-              available={available}
-              answer={(i) =>
-                socket.emit("answer", view.quiz!.id, view.quiz!.round, i)
-              }
-            />
-          )
-        ) : view?.duel ? (
-          view.role === "host" ? (
-            <DuelScreen
-              game={view.duel}
-              players={view.players}
-              start={() => {
-                if (available) socket.emit("start", view.duel!.id);
-              }}
-            />
-          ) : (
-            <DuelPad
-              game={view.duel}
-              player={view.player}
-              available={available}
-              press={() =>
-                socket.volatile.emit("press", view.duel!.id, view.duel!.round)
-              }
-            />
-          )
-        ) : view?.role === "host" ? (
+        {view?.role === "host" ? (
           <Host view={view} available={available} />
         ) : view ? (
           <section className="card">
@@ -815,15 +700,6 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
           </section>
         )}
         {menu}
-        {view?.role === "host" && match?.phase === "finished" && (
-          <button
-            className="back"
-            disabled={!available}
-            onClick={() => socket.emit("start", match.id, "lobby")}
-          >
-            Zur Spielauswahl
-          </button>
-        )}
       </main>
     </>
   );

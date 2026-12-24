@@ -34,14 +34,14 @@ test("Schätzspiel: nächster Abstand, Gleichstand und leere Runde", () => {
 
 test("Schätzspiel: verdeckte Tipps, gültige Zahlen, Punktvergabe und Endstand", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
-  const quiz = new Quiz(
-    [
+  const players = [
       { seat: 1, name: "Ada" },
       { seat: 2, name: "Ben" },
-    ],
-    () => {},
-    "estimate",
-  );
+    ];
+  const quiz = new Quiz(() => players, () => {}, () => true, "estimate");
+  quiz.command(0, quiz.id, { type: "setup", topics: ["Sport"] });
+  assert.deepEqual(quiz.view(0).topics, []);
+  quiz.begin();
   const seen = new Set<string>();
   for (let round = 1; round <= 5; round++) {
     const state = quiz.view(0);

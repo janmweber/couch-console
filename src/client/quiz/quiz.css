@@ -1,0 +1,359 @@
+/* Quizduell und Schätzspiel. Gemeinsame Bausteine stehen in show/show.css. */
+.quiz {
+  --from: #55409f;
+  --desk: #33246f;
+  --to: #1b1145;
+  --night: #1b1145;
+  --plate: #120b30c8;
+  --soft: #cbbff2;
+  --line: #8d7bd0;
+}
+
+/* ---------- Fernseher ---------- */
+.quiz-top {
+  flex: none;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  height: 60px;
+  padding: 0 28px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.quiz-top > :nth-child(2) {
+  color: var(--sun);
+  font-weight: 800;
+}
+.quiz-top > :last-child {
+  justify-self: end;
+}
+.quiz-top .show-clock {
+  font-size: 46px;
+}
+/* Das Studio füllt die obere Bildhälfte, die Kopfzeile liegt darüber. */
+.quiz-studio {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: #090832;
+}
+.quiz-top + .quiz-studio {
+  margin-top: -60px;
+}
+.on-question:not([data-mode="estimate"]) .quiz-top,
+.on-reveal:not([data-mode="estimate"]) .quiz-top {
+  background: linear-gradient(#0a0628e0, #0a062800);
+  text-shadow: 0 2px 8px #0a0628;
+}
+.quiz-stage {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.show .quiz-plate {
+  position: absolute;
+  bottom: 12px;
+  z-index: 1;
+  min-width: 8.7%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 4px 12px;
+  transform: translateX(-50%);
+  background: #120b30f0;
+  font-size: clamp(14px, 1.4vw, 24px);
+  line-height: 1.25;
+}
+.quiz-board,
+.quiz-finale {
+  flex: none;
+  display: grid;
+  gap: 14px;
+  padding: 14px 28px 20px;
+}
+.quiz-board h1,
+.quiz-estimate h1 {
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(26px, 4.4vh, 52px);
+}
+/* Immer Platz für zwei Zeilen, sonst springt das Studio von Frage zu Frage. */
+.quiz-board h1 {
+  display: grid;
+  align-content: center;
+  min-height: 2.3em;
+  line-height: 1.15;
+}
+.quiz-options {
+  display: grid;
+  gap: 12px;
+}
+.quiz-board .quiz-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+.show .quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 8px 18px 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--plate);
+  text-align: left;
+  font-size: clamp(20px, 3.2vh, 38px);
+  line-height: 1.2;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.quiz-letter {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 8px;
+  background: var(--light);
+  color: var(--night);
+}
+.quiz-tick {
+  margin-left: auto;
+}
+.show .quiz-option.correct {
+  border-color: var(--good);
+  background: var(--good);
+  color: #06210f;
+}
+.show .quiz-option.dim {
+  opacity: 0.5;
+}
+/* Links unten liegt das Zahnrad des Einstellungsmenüs. */
+.quiz-board .show-status {
+  margin: 0 60px;
+}
+.quiz-finale {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.quiz-finale h1 {
+  text-wrap: balance;
+  color: var(--sun);
+  font-size: 42px;
+  text-align: center;
+}
+.quiz-finale .show-ranks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  font-size: 20px;
+}
+.quiz[data-mode="estimate"] .quiz-finale {
+  max-width: 620px;
+  margin: auto;
+}
+.quiz[data-mode="estimate"] .show-ranks {
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 23px;
+}
+.quiz-estimate {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 16px;
+  padding: 0 80px 24px;
+}
+.quiz-estimate h1 {
+  max-width: 22em;
+  font-size: clamp(34px, 6.6vh, 80px);
+}
+.quiz-solution {
+  display: grid;
+  align-content: center;
+  height: 130px;
+  color: var(--soft);
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+.quiz-solution strong {
+  color: var(--sun);
+  font-size: 76px;
+  line-height: 1.1;
+  font-weight: 900;
+}
+.quiz-tips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+}
+.show .quiz-tips .show-plate {
+  flex: 0 1 calc(25% - 9px);
+  gap: 12px;
+  font-size: 20px;
+}
+.quiz-tips .show-plate > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.2;
+}
+.quiz-tips .show-plate > strong {
+  font-size: 28px;
+}
+.quiz-tip {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Handy ---------- */
+.quiz-play {
+  flex: 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.quiz-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  color: var(--soft);
+  font-size: 18px;
+  font-weight: 700;
+}
+.quiz-bar .show-clock:not(.low) {
+  color: var(--light);
+}
+.quiz-play h1 {
+  font-size: clamp(22px, 6.4vw, 30px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.show-pad .quiz-options {
+  flex: 0 1 460px;
+  grid-auto-rows: minmax(64px, 1fr);
+}
+.show-pad .quiz-option {
+  width: 100%;
+  font-size: 20px;
+}
+.show .quiz-option.selected {
+  border-color: var(--sun);
+  background: var(--sun);
+  color: var(--night);
+}
+.show .quiz-option.wrong {
+  border-color: #ff8f78;
+  background: #ff8f78;
+  color: var(--night);
+}
+.show-pad .quiz-option:disabled:not(.dim) {
+  opacity: 1;
+}
+.quiz-entry {
+  display: grid;
+  gap: 12px;
+}
+.quiz-entry > div {
+  display: flex;
+  gap: 10px;
+}
+.show .quiz-entry input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--light);
+  color: var(--night);
+  font-size: 24px;
+  font-weight: 700;
+}
+.show .quiz-entry .show-go {
+  flex: none;
+  padding: 0 20px;
+}
+.quiz-entry .show-status {
+  color: var(--soft);
+  font-size: 18px;
+}
+.quiz-verdict {
+  display: grid;
+  gap: 18px;
+  margin-top: 6vh;
+  text-align: center;
+  font-size: 19px;
+}
+.quiz-verdict strong {
+  display: block;
+  font-size: 46px;
+  line-height: 1.15;
+}
+.quiz-verdict p + p strong {
+  color: var(--sun);
+}
+.quiz-verdict .good {
+  color: #7df0ae;
+}
+
+/* Handy quer: Antworten nebeneinander */
+@media (orientation: landscape) and (max-height: 600px) {
+  .quiz-play {
+    max-width: 860px;
+    gap: 8px;
+  }
+  .quiz-play h1 {
+    font-size: 21px;
+  }
+  .show-pad .quiz-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(52px, auto);
+    flex: none;
+    gap: 8px;
+  }
+  .show-pad .quiz-option {
+    font-size: 17px;
+  }
+  .quiz-verdict {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 0;
+  }
+  .quiz-verdict .show-status {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- 2D-Ersatz für das Studio ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .quiz .owl {
+    animation: quiz-float 3s ease-in-out infinite;
+  }
+  .quiz .happy .head {
+    animation: quiz-cheer 0.65s ease-in-out infinite;
+  }
+  @keyframes quiz-float {
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes quiz-cheer {
+    50% {
+      transform: translateY(-9px) rotate(4deg);
+    }
+  }
+}

@@ -117,16 +117,21 @@ test(
     assert(game);
     assert.deepEqual(
       game.scores.map((p) => p.seat),
-      [1, 2],
+      [1, 2, 3],
     );
-    late.emit("press", game.id, 1);
+    // Erst der Fernseher beginnt; der Gast kam in der Vorphase dazu und spielt schon mit.
+    assert.equal(game.phase, "setup");
+    controller.emit("duel", game.id, { type: "begin" });
+    await assert.rejects(enter({ type: "create" }, controller), /verbunden/);
+    screen.emit("duel", game.id, { type: "begin" });
+    await assert.rejects(enter({ type: "create" }, screen), /verbunden/);
     controller.emit("press", game.id, 1);
     await assert.rejects(enter({ type: "create" }, controller), /verbunden/);
     const rejoined = await resume(ada.token);
     assert.equal(rejoined.view.duel?.id, game.id);
     assert.deepEqual(
       rejoined.view.duel?.scores.map((p) => p.early),
-      [true, false],
+      [true, false, false],
     );
     for (let i = 4; i <= 8; i++)
       await enter({ type: "join", code, name: "Gast " + i });

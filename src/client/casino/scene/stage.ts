@@ -18,7 +18,7 @@ export type Look = {
   shot: Shot;
   shake?: number;
   hall: boolean; // Halle sichtbar
-  sky?: { color: string; near: number; far: number }; // eigene Kulisse: Himmel und Dunst statt der Halle
+  sky?: { color: T.ColorRepresentation; haze: number }; // eigene Kulisse: Farbe und Dichte des Dunstes. Licht und Himmel bringt sie mit.
   side?: number; // rückt die Bühne nach rechts neben eine HUD-Tafel, in Bildpunkten bei 1280 × 720
   follow?: boolean; // Ziel wandert stetig mit, die Kamera läuft dann ohne zusätzliche Dämpfung nach
   cut?: string; // ein neuer Wert ist ein harter Schnitt

@@ -6,7 +6,7 @@
 //
 // Voraussetzung: laufender Server (`npm start`), Chrome bzw. Chromium installiert.
 //   node scripts/bomb-browser.mjs [full|eight] [Ausgabeordner]
-// Umgebung: BASE_URL (Standard http://localhost:3000), CHROME (Pfad zur Chrome-Binary).
+// Umgebung: BASE_URL (Standard http://localhost:3000), CHROME (Pfad zur Chrome-Binary), DEBUG_PORT (Standard 9333).
 // Screenshots landen im Ausgabeordner (Standard: <tmp>/couch-bomb-browser).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -28,7 +28,8 @@ const chromePath =
     darwin: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   }[process.platform] ??
   "google-chrome";
-const debugPort = 9333;
+const title = "Keep Talking and Nobody Explodes";
+const debugPort = Number(process.env.DEBUG_PORT ?? 9333);
 fs.mkdirSync(outDir, { recursive: true });
 const chrome = spawn(
   chromePath,
@@ -79,10 +80,16 @@ ws.onmessage = (e) => {
   } else if (m.method === "Runtime.exceptionThrown" || (m.method === "Runtime.consoleAPICalled" && m.params.type === "error"))
     logs.push(JSON.stringify(m.params).slice(0, 400));
 };
-function send(method, params = {}, sessionId) {
+// Antwortet Chrome nicht, bricht das Skript ab, statt endlos zu warten.
+function send(method, params = {}, sessionId, ms = 20000) {
   return new Promise((res, rej) => {
     const id = ++next;
-    pending.set(id, (m) => (m.error ? rej(Error(method + ": " + m.error.message)) : res(m.result)));
+    const timer = setTimeout(() => (pending.delete(id), rej(Error(method + ": keine Antwort von Chrome"))), ms);
+    pending.set(id, (m) => {
+      clearTimeout(timer);
+      if (m.error) rej(Error(method + ": " + m.error.message));
+      else res(m.result);
+    });
     ws.send(JSON.stringify({ id, method, params, sessionId }));
   });
 }
@@ -106,7 +113,9 @@ async function page(name, width, height, mobile) {
     view: () => views.get(sessionId),
     go: (url) => send("Page.navigate", { url }, sessionId),
     shot: async (file) => {
-      const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+      // Bei stehenden Seiten bleibt die erste Aufnahme gelegentlich aus, die zweite kommt dann.
+      const take = () => send("Page.captureScreenshot", { format: "png" }, sessionId, 4000);
+      const { data } = await take().catch(take);
       fs.writeFileSync(outDir + "/" + file + ".png", Buffer.from(data, "base64"));
     },
     until: async (expr, ms = 8000) => {
@@ -194,11 +203,13 @@ try {
     await p.until(`document.body.textContent.includes("Hi, ${name}")`);
     players.push(p);
   }
-  await host.click("Bombenentschärfung starten");
-  await sleep(300);
+  await host.click(title);
+  await host.until(`!!document.querySelector(".bomb-prep")`);
   if (mode === "eight") await host.click("Mit Merkmalen");
-  await host.shot("01-dialog");
-  await host.click("Bombe scharf machen");
+  await sleep(300);
+  await host.shot("01-tv-setup");
+  await players[0].shot("01-pad-setup");
+  await host.click("Los geht");
   await host.until(`!!document.querySelector(".bomb-tv")`);
   await sleep(400);
   await host.shot("02-tv-intro");
@@ -300,18 +311,19 @@ try {
       await host.until(`document.querySelector(".bomb-tv")?.classList.contains("exploded")`);
       await sleep(300);
       await host.click("Zur Spielauswahl");
-      await host.until(`!document.querySelector(".bomb-tv") && [...document.querySelectorAll("button")].some(b => b.textContent.includes("Bombenentschärfung starten"))`);
-      await host.click("Bombenentschärfung starten");
-      await sleep(300);
-      await host.click("Bombe scharf machen");
+      await host.until(`!document.querySelector(".bomb-tv") && [...document.querySelectorAll("button")].some(b => b.textContent.includes("${title}"))`);
+      await host.click(title);
+      await host.until(`!!document.querySelector(".bomb-prep")`);
+      await host.click("Los geht");
       await host.until(`!!document.querySelector(".bomb-tv")`);
     }
+    // Erst zählen, wenn auch die letzte Szene steht.
+    await host.until(`document.querySelector(".bomb-tv")?.classList.contains("armed")`, 8000);
+    await bunker(host, players.length);
     const stats = JSON.parse(await host.ev(`JSON.stringify(window.__couch3d ?? null)`));
     const leaks = stats?.releases.filter((r) => r.geometries || r.textures) ?? [];
     console.log("3D-Szenen aufgebaut:", stats?.mounts, "· abgebaut:", stats?.releases.length, "· Reste:", leaks.length ? leaks : "keine");
     if (!stats || stats.mounts < 7 || stats.releases.length < 6 || leaks.length) process.exitCode = 1;
-    await host.until(`document.querySelector(".bomb-tv")?.classList.contains("armed")`, 8000);
-    await bunker(host, players.length);
 
     // Ohne WebGL: TV neu laden, die laufende Bombe erscheint als 2D-Fallback.
     await send(

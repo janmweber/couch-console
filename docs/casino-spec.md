@@ -487,17 +487,19 @@ Rand ins Fach, die Höhe bekommt die Sprünge. So kann sie nicht durch Stege ode
 
 **Crash-Rakete (M2)** · eigene Kulisse, `hall: false`
 
-- **Start:** runde Rampe aus Mahagoni und Messing, Rakete in Elfenbein, Rot und Messing. Vor dem Start stehen alle, die gesetzt haben, als kleine Figuren am Geländer der Rakete.
-- **Flugbahn** aus dem Multiplikator, mit `s = log2(m)`: `x = 3 · s`, `y = 2,2 · s^1,3`. Eine leuchtende Spur zeichnet die Kurve nach, Messingringe mit Schildern markieren 1,5×, 2×, 3×, 5×, 10×, 20× und 50×.
+- **Start:** achteckige Betonrampe mit Warnstreifen, Feuerschacht, vier Flutlichtmasten und Gittermast, dessen Arme mit der Zündung wegschwenken. Bauchige Retro-Rakete (`LatheGeometry`) in Creme, Rot
+  und Messing. Vor dem Start stehen alle, die gesetzt haben, als kleine Figuren am Geländer der Rakete.
+- **Flugbahn** aus dem Multiplikator, mit `s = log2(m)`: `x = 3 · s`, `y = 2,2 · s^1,3`. Eine leuchtende Spur zeichnet die Kurve nach, feine waagerechte Messinglinien mit Schildern hinter der Rakete markieren 1,5×, 2×, 3×, 5×, 10×, 20× und 50×.
 - Der Hintergrund wandert von warmem Abendlicht über Sternenhimmel zum Mond bei 50×.
 - **Auszahlung:** Die Figur springt an genau ihrer Stelle der Kurve ab und schwebt am Fallschirm in Platzfarbe hinaus, daneben ein Schild mit Wert und Gewinn.
-- **Crash:** Blitz, Funken (`InstancedMesh`, höchstens 300), Rauch, kurzes Wackeln. Die übrigen Figuren purzeln rußig, aber heil heraus.
+- **Crash:** Blitz, Funken und Rauch als weiche Billboards (`billows` in `scene/craft.ts`, je ein Zeichenaufruf), kurzes Wackeln. Die übrigen Figuren purzeln rußig, aber heil heraus.
 - Der Multiplikator steht mit 160 px fest im HUD und nicht an der Rakete, damit er ruhig lesbar bleibt.
 
 **Derby (M2)** · eigene Kulisse, `hall: false`
 
-- Gerade Sandbahn, 60 Einheiten lang, sechs Spuren, Startboxen, weiße Zäune, Tribüne aus Mahagoni mit Lampions, Zielbogen aus Messing.
-- Sechs Low-Poly-Pferde aus dem Baukasten: Körper, Hals und Kopf als ein Netz, dazu vier Beine und Schweif. Farbe und Nummer liegen auf der Satteldecke. Die Beinbewegung folgt der
+- Gerade Sandbahn, 60 Einheiten lang, sechs Spuren, Startboxen mit Gittertüren, weiße Reling, überdachte Tribüne in Creme mit grün-goldener Markise und Publikum. Der Zielbogen steht knapp hinter der
+  Linie und weit außen, damit er im Zielfoto keine Nase verdeckt.
+- Sechs geformte Low-Poly-Pferde (`scene/horses.ts`) mit eigener Fellfarbe, zweigliedrigen Beinen und Viertakt-Galopp. Farbe und Nummer liegen auf der Satteldecke. Die Beinbewegung folgt der
   zurückgelegten Strecke, dadurch rutscht nichts.
 - **Kamera:** schräg von der Seite, fährt mit der Mitte aus Führendem und Feld mit. Das `Rig` folgt mit Verzögerung, das Ziel wird deshalb um die Laufgeschwindigkeit vorgehalten.
 - Zwischen den Stützpunkten des Servers wird monoton interpoliert, die Szene kennt höchstens die nächste Sekunde.

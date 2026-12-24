@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Studio } from "../Studio.tsx";
 import { BotTag } from "../BotTag.tsx";
+import { hue } from "../show/parts.tsx";
 import type { Player, QuizState } from "../../shared/protocol.ts";
 
 export type CastMember = {
@@ -76,11 +77,11 @@ export function QuizStudio({
     };
   }, []);
   return (
-    <div className="broadcast">
+    <div className="quiz-studio">
       {mode !== "ready" && <Studio game={game} players={players} />}
       {mode !== "fallback" && (
         <canvas
-          className="stage"
+          className="quiz-stage"
           ref={canvas}
           aria-label="3D-Quizstudio mit Eule und Kandidaten"
         />
@@ -89,20 +90,22 @@ export function QuizStudio({
         cast.map((s) => (
           <div
             key={s.seat}
-            className={
-              "placard " + (s.win ? "winner" : s.answered ? "locked" : "")
-            }
+            className={"show-plate quiz-plate" + (s.win ? (done ? " first" : " hit") : "")}
             style={{
+              ...hue(s.seat),
               left: 50 + (100 * s.x) / 11.6 + "%",
               maxWidth: [0, 20, 16, 12.8, 10][size] + "%",
             }}
             title={s.name}
           >
-            <span>{s.name}</span>
-            <strong>
-              {s.points} P. {s.status}
-              <BotTag seat={s.seat} />
-            </strong>
+            <span className="show-name">{s.name}</span>
+            {/* Im Endstand stehen die Punkte in der Rangliste darunter. */}
+            {!done && (
+              <span>
+                <strong>{s.points}</strong> {s.status}
+                <BotTag seat={s.seat} />
+              </span>
+            )}
           </div>
         ))}
     </div>

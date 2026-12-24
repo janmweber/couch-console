@@ -14,6 +14,7 @@ import {
   type Module,
   type Shape,
 } from "../shared/bomb.ts";
+import { minPlayers } from "../shared/protocol.ts";
 import { accepts, answer, generate, type Stage, type Task } from "./bombGen.ts";
 
 type Member = {
@@ -103,17 +104,18 @@ function parse(
 
 export class Bomb {
   readonly id = randomUUID();
-  readonly hard: boolean;
-  phase: BombView["phase"] = "intro";
+  hard: boolean;
+  phase: BombView["phase"] = "setup";
   outcome?: BombView["outcome"];
   stage = 1;
   strikes = 0;
   private readonly seed: number;
-  private readonly members: Member[];
+  private members: Member[] = []; // leer bis zum Start
+  private readonly roster: () => { seat: number; name: string }[];
   private readonly notify: () => void;
   private readonly online: (seat: number) => boolean;
   private current!: Stage;
-  private timer: NodeJS.Timeout;
+  private timer?: NodeJS.Timeout;
   private deadline = 0;
   private phaseEnd = 0;
   private left = 0;
@@ -125,7 +127,7 @@ export class Bomb {
   private shown = "";
 
   constructor(
-    players: { seat: number; name: string }[],
+    roster: () => { seat: number; name: string }[],
     notify: () => void,
     online: (seat: number) => boolean,
     hard = false,
@@ -135,6 +137,25 @@ export class Bomb {
     this.seed = seed;
     this.notify = notify;
     this.online = online;
+    this.roster = roster;
+  }
+
+  // Vom Fernseher, nur in der Vorphase. `seat` kommt aus der Sitzung, alles andere ist ungeprüft.
+  command(seat: number, id: unknown, action: unknown) {
+    if (seat !== 0 || id !== this.id || this.phase !== "setup") return;
+    const { type, hard } = (action ?? {}) as { type?: unknown; hard?: unknown };
+    if (type === "begin") this.begin();
+    else if (type === "setup" && typeof hard === "boolean") {
+      this.hard = hard;
+      this.notify();
+    }
+  }
+
+  // Wer jetzt verbunden ist, bekommt ein Modul.
+  begin() {
+    if (this.phase !== "setup") return;
+    const players = this.roster().filter((p) => this.online(p.seat));
+    if (players.length < minPlayers) return;
     this.members = players.map(({ seat, name }) => ({
       seat,
       name,
@@ -147,6 +168,7 @@ export class Bomb {
     this.prepare(performance.now());
     this.timer = setInterval(() => this.tick(), 100);
     this.timer.unref();
+    this.notify();
   }
 
   private prepare(now: number) {
@@ -360,6 +382,18 @@ export class Bomb {
   }
 
   view(seat: number): BombView {
+    if (this.phase === "setup")
+      return {
+        id: this.id,
+        hard: this.hard,
+        stage: 1,
+        phase: this.phase,
+        seconds: 0,
+        paused: false,
+        strikes: 0,
+        hold: 0,
+        team: [],
+      };
     const now = performance.now();
     const base: BombView = {
       id: this.id,

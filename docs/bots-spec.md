@@ -41,7 +41,6 @@ Zwei Betriebsarten: **Zug** (Aktion nach Denkzeit, ausgelöst durch neue Ansicht
 | `ghost-mansion` → `mansion` | `mansionStick`, `mansion` | 150 ms | **Geist:** Ecke wählen, zum Jäger mit dem größten Abstand zu den anderen, Kegeln ausweichen, `scare` bei `canScare`, `flicker` bei zwei Kegeln. **Jäger:** eigene Position ist bekannt; Streife durch die Räume, Lampe je nach Akku und `proximity`, bei Ohnmacht `help`. | 3 |
 | `heist` → `heist` | `heist` | 900 ms | **Dieb:** Eingang wählen, `route` zur nächsten vollen Vitrine, bei `exitOpen` zum Ausgang. Der Weg wird am Server gesucht. **Sicherheit:** nur eigene Stationen aus `members`; Licht, Kamera und Wache auf `exposed` oder den jüngsten Ping, Tür gelegentlich, sonst Schwenk. | 3 |
 | `ice` → `ice` | `iceStick`, `ice` | 150 ms | Siehe 1.4. Ausgeschiedene schicken ab und zu ein Emote. | 3 |
-| `platformer` → `platformer` | `platformerInput` | 100 ms | Rechts halten, vor Lücken und Stufen aus `world.grid` springen, Sprung bis zum Scheitel halten. Ohne Rennen. Endet über das Ziel oder verbrauchte Leben. | 3 |
 
 Der Stick verfällt in Hunt, Mansion und Ice nach 8 Ticks (0,4 s). 150 ms halten ihn sicher frisch.
 
@@ -49,14 +48,11 @@ Der Stick verfällt in Hunt, Mansion und Ice nach 8 Ticks (0,4 s). 150 ms halten
 Rempler, eine halbe Sekunde Reaktionszeit der Jäger. Die Sicherheit bedient je Takt höchstens eine Station, auch wenn ihr
 alle sechs gehören. Ein Dieb im Licht rennt und lässt die Vitrine stehen, bevor er gefasst wird.
 
-**Super Mario Bros.** verlangt genau eine Person online. Es läuft also mit 0 Menschen und 1 Bot. Mit Mensch und Bot
-bleibt es gesperrt, bis die Bots entfernt sind; dafür gibt es keinen Sonderfall.
-
 ### 1.3 Was am Fernseher bleibt
 
 Bots klicken hier nicht, auch nicht bei 0 Menschen (entschieden):
 
-- `begin` in jeder Vorphase, `open`, Tischwahl und Kassensturz im Casino, `begin` in Super Mario Bros.
+- `begin` in jeder Vorphase, `open`, Tischwahl und Kassensturz im Casino
 - Aufdecken in „Cards Against Humanity“ im Demokratie-Modus (dort darf es laut Server nur der Host)
 - `next` oder `end` nach einer Rotationsrunde (Einbruch, Luigi's Ghost Mansion, Mario Chase). Alle drei starten seit dem
   24.12.2026 ohne Rotation, also mit einer einzelnen Runde und ohne diesen Schritt.
@@ -150,7 +146,7 @@ function dispatch(who: Session, action: GameAction): void
 - **Socket:** eine Schleife über `gameEvents`; `if (active?.connection === socket) dispatch(active, [event, ...args])`
 - **Bot:** `dispatch(bot, action)`
 
-`start`, `leave`, `character`, `platformer` und `bot` gehören nicht dazu, ein Bot kann sie also schon laut Typ nicht
+`start`, `leave`, `character`, `quiz`, `duel`, `bomb` und `bot` gehören nicht dazu, ein Bot kann sie also schon laut Typ nicht
 senden. Die Engines prüfen ID, Schritt, Phase und Platz wie bisher.
 
 ### 2.4 `BotManager` (`src/server/bots/manager.ts`)
@@ -299,7 +295,7 @@ Unter der Liste „Deine Runde“ steht eine Zeile, Schaltflächen mindestens 48
 
 - `+ Bot` ist bei 8 / 8 gesperrt, `− Bot` ohne Bots, beide bei `!available`. „Tempo“ erscheint ab dem ersten Bot.
 - Jede Bot-Zeile hat rechts ein `×` („Robo-Mia entfernen“) und statt „Online“ das Badge.
-- Leere Couch: Zusatz „Oder teste allein mit Bots.“ Super Mario Bros. zeigt mit Mensch und Bots „Erst Bots entfernen“.
+- Leere Couch: Zusatz „Oder teste allein mit Bots.“
 - `onlineCount` enthält Bots, „Startbar“ und Zufallsspiel stimmen also ohne Änderung an `gameCatalog.ts`.
 
 ### 3.3 `BOT`-Badge
@@ -330,7 +326,7 @@ Entschieden: immer verfügbar. `BOTS=off` blendet die Zeile aus und lässt den S
 - **Prüfung:** `npm run typecheck`
 
 ### M3 – Echtzeit (umgesetzt, nur Typecheck gelaufen)
-- Takt-Modus im Manager, `nav.ts`; Adapter: `hunt`, `mansion`, `heist`, `ice`, `platformer`
+- Takt-Modus im Manager, `nav.ts`; Adapter: `hunt`, `mansion`, `heist`, `ice`
 - Ein Intervall je Raum, Wegfelder im Cache, keine Ansichten in `sync()`
 - **Prüfung:** `npm run typecheck`
 

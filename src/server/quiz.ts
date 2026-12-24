@@ -1,9 +1,7 @@
 import { estimates, nearest } from "./estimate.ts";
 import { randomInt, randomUUID } from "node:crypto";
-import { rounds, type QuizState } from "../shared/protocol.ts";
-
+import { categories, minPlayers, rounds, type Category, type QuizState } from "../shared/protocol.ts";
 import { questions } from "./questions.ts";
-import { categories, type Category } from "../shared/protocol.ts";
 
 function draw(topics: readonly Category[], previous: Set<string>) {
   const piles = topics.map((category) =>
@@ -42,44 +40,72 @@ function shuffle<T>(values: T[]) {
 const lastCall = 3000;
 export class Quiz {
   readonly id = randomUUID();
-  phase: QuizState["phase"] = "question";
+  phase: QuizState["phase"] = "setup";
   private round = 1;
   private mode: QuizState["mode"];
-  readonly topics: readonly Category[];
+  topics: readonly Category[]; // leer: alle Themen gemischt
+  private asked: Set<string>; // Fragen der letzten Partie kommen nicht gleich wieder
   private deck: {
     category?: Category;
     question: string;
     options: string[];
     correct: number;
-  }[];
+  }[] = [];
   private winners = new Set<number>();
 
   private answers = new Map<number, number>();
-  private scores: { name: string; seat: number; points: number }[];
+  private scores: { name: string; seat: number; points: number }[] = [];
+  private roster: () => { name: string; seat: number }[];
   private notify: () => void;
+  private online: (seat: number) => boolean;
   private timer?: NodeJS.Timeout;
   private next?: NodeJS.Timeout;
   private closing?: NodeJS.Timeout;
   private deadline = 0;
 
   constructor(
-    players: { name: string; seat: number }[],
+    roster: () => { name: string; seat: number }[],
     notify: () => void,
+    online: (seat: number) => boolean,
     mode: QuizState["mode"] = "quiz",
-    topics?: Category[],
     previous?: Quiz,
   ) {
+    this.roster = roster;
+    this.notify = notify;
+    this.online = online;
     this.mode = mode;
-    this.topics = topics?.length ? topics : (previous?.topics ?? categories);
+    this.topics = previous?.topics ?? [];
+    this.asked = new Set(previous?.deck.map((q) => q.question));
+  }
+
+  // Vom Fernseher, nur in der Vorphase. `seat` kommt aus der Sitzung, alles andere ist ungeprüft.
+  command(seat: number, id: unknown, action: unknown) {
+    if (seat !== 0 || id !== this.id || this.phase !== "setup") return;
+    const { type, topics } = (action ?? {}) as { type?: unknown; topics?: unknown };
+    if (type === "begin") this.begin();
+    else if (type === "setup" && this.mode === "quiz" && Array.isArray(topics)) {
+      // Feste Reihenfolge, keine Dopplungen; alle einzeln gewählt ist dasselbe wie gemischt.
+      const chosen = categories.filter((c) => topics.includes(c));
+      if (chosen.length !== topics.length) return;
+      this.topics = chosen.length === categories.length ? [] : chosen;
+      this.notify();
+    }
+  }
+
+  // Wer jetzt verbunden ist, spielt mit.
+  begin() {
+    if (this.phase !== "setup") return;
+    const players = this.roster().filter((p) => this.online(p.seat));
+    if (players.length < minPlayers) return;
     this.deck =
-      mode === "estimate"
+      this.mode === "estimate"
         ? shuffle(estimates)
             .slice(0, rounds)
             .map(([question, correct]) => ({ question, correct, options: [] }))
-        : draw(this.topics, new Set(previous?.deck.map((q) => q.question)));
+        : draw(this.topics.length ? this.topics : categories, this.asked);
     this.scores = players.map(({ name, seat }) => ({ name, seat, points: 0 }));
-    this.notify = notify;
     this.ask();
+    this.notify();
   }
   // Vorzeitiges Ende durch den Host: Frist und Übergang zur nächsten Frage anhalten.
   dispose() {
@@ -102,6 +128,19 @@ export class Quiz {
     }, 1000).unref();
   }
   view(seat: number): QuizState {
+    if (this.phase === "setup")
+      return {
+        id: this.id,
+        round: this.round,
+        phase: this.phase,
+        mode: this.mode,
+        topics: this.topics,
+        question: "",
+        options: [],
+        seconds: 0,
+        // In der Vorphase kommen und gehen noch Leute.
+        scores: this.roster().map(({ name, seat }) => ({ name, seat, points: 0, answered: false })),
+      };
     const open = this.phase === "question";
     const { question, options, correct } = this.current;
     return {

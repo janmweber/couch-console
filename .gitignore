@@ -3,3 +3,4 @@ dist/
 /public/assets/custom-pack/
 /src/server/cah/decks/*.local.json
 /src/server/draw/prompts/*.local.json
+/src/server/scribble/words/*.local.json

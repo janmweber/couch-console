@@ -1,0 +1,286 @@
+/* Quizduell, Schätzspiel, Reaktionsduell und die Vorbereitung der Bombe – alles unter .show, globale Element-Styles werden bewusst überschrieben.
+   Die Farben setzt das jeweilige Spiel (.quiz, .duel, .bomb-prep). */
+.show {
+  --sun: #ffd23f;
+  --good: #2fbf71;
+  --light: #f9f7ff;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: var(--light);
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(160deg, var(--from), var(--desk) 45%, var(--to));
+  -webkit-tap-highlight-color: transparent;
+}
+.show :where(button) {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  text-align: center;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.show button:hover,
+.show button:active {
+  transform: none;
+}
+.show button:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 3px;
+}
+.show button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.show :where(h1, h2, p, ol, ul, li) {
+  margin: 0;
+  padding: 0;
+}
+.show :where(li) {
+  display: flex;
+  border: 0;
+}
+.show :where(li strong) {
+  flex: none;
+}
+.show :where(small) {
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.show :is(h1, h2) {
+  display: block;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.show strong {
+  font-variant-numeric: tabular-nums;
+}
+.show .avatar {
+  width: 1.8em;
+  height: 1.8em;
+  flex: none;
+}
+.show .show-go {
+  padding: 14px 30px;
+  border-radius: 12px;
+  background: var(--sun);
+  color: var(--night);
+  font-size: 21px;
+}
+.show .show-quiet {
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  font-size: 19px;
+}
+.show-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+}
+.show-name {
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.show-clock {
+  flex: none;
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.show-clock.low {
+  color: #ffb09a;
+}
+.show-status {
+  min-height: 28px;
+  text-align: center;
+  font-size: 21px;
+  line-height: 28px;
+  font-weight: 700;
+}
+/* Namensschild in der Platzfarbe */
+.show .show-plate {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 14px 5px 8px;
+  border-radius: 10px;
+  border-bottom: 4px solid var(--hue);
+  background: var(--plate);
+  font-size: 18px;
+  font-weight: 700;
+}
+.show .show-plate.off {
+  opacity: 0.5;
+}
+.show .show-plate.hit {
+  background: var(--good);
+  color: #06210f;
+}
+.show .show-plate.first {
+  background: var(--sun);
+  color: var(--night);
+}
+.show-ranks {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-size: 17px;
+  font-weight: 700;
+}
+.show .show-ranks li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 12px 3px 10px;
+  border-radius: 9px;
+  border-left: 5px solid var(--hue);
+  background: var(--plate);
+  text-align: left;
+}
+.show .show-ranks li.first {
+  background: var(--sun);
+  color: var(--night);
+}
+.show-ranks strong {
+  margin-left: auto;
+}
+.show-place {
+  min-width: 1.4em;
+}
+.show-lost {
+  position: fixed;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: #a83a2a;
+  color: #fff;
+  text-align: center;
+  font-weight: 800;
+}
+
+/* ---------- Fernseher ---------- */
+.show-tv {
+  display: flex;
+  flex-direction: column;
+}
+.show-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: calc(100% - 200px);
+  max-width: 1080px;
+  margin: auto;
+  padding: 28px 36px;
+  border-radius: 18px;
+  background: var(--plate);
+  box-shadow: 0 20px 60px #0006;
+}
+.show-setup h1 {
+  color: var(--sun);
+  font-size: 56px;
+  line-height: 1;
+}
+.show-tagline {
+  font-size: 23px;
+}
+.show-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.show-group h2 {
+  width: 100%;
+  font-size: 20px;
+}
+.show .show-chip {
+  min-height: 48px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  font-size: 20px;
+}
+.show .show-chip[aria-pressed="true"] {
+  border-color: var(--light);
+  background: var(--light);
+  color: var(--night);
+}
+.show-crew {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.show-crew .show-name {
+  max-width: 200px;
+}
+
+/* ---------- Handy ---------- */
+.show-pad {
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: auto;
+  overscroll-behavior: none;
+  padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+}
+.show-me {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 14px 4px 10px;
+  border-radius: 12px;
+  border-left: 8px solid var(--hue);
+  background: var(--plate);
+  font-size: 19px;
+  font-weight: 800;
+}
+.show-me strong {
+  flex: none;
+  margin-left: auto;
+}
+.show-wait {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.show-wait h1 {
+  margin-bottom: 8px;
+  font-size: 32px;
+}
+.show-wait .show-ranks {
+  max-width: 420px;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .show-pad {
+    gap: 8px;
+  }
+  .show-me {
+    min-height: 42px;
+  }
+  .show-pad .show-ranks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 680px;
+  }
+}

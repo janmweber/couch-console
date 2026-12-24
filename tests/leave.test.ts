@@ -12,7 +12,6 @@ import type {
 
 type Kind = NonNullable<Parameters<ClientEvents["start"]>[1]>;
 const fields = [
-  "platformer",
   "duel",
   "quiz",
   "hunt",
@@ -25,6 +24,7 @@ const fields = [
   "scale",
   "casino",
   "draw",
+  "scribble",
   "ice",
   "eyes",
 ] as const;
@@ -74,7 +74,6 @@ test(
     }
 
     const kinds: [Kind, number][] = [
-      ["platformer", 1],
       ["duel", 2],
       ["quiz", 2],
       ["estimate", 2],
@@ -88,6 +87,7 @@ test(
       ["scale-guess", 1],
       ["casino", 1],
       ["draw", 3],
+      ["scribble", 2],
       ["ice", 2],
       ["eyes", 2],
     ];

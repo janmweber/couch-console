@@ -31,14 +31,12 @@ test("Spielkatalog deckt alle registrierten Spielmodi vollständig und eindeutig
 });
 
 test("Spielerzahl-Prüfung und Zuschauer-Hinweis entsprechen den Serverregeln", () => {
-  const platformer = gameCatalog.find((g) => g.kind === "platformer")!;
+  const casino = gameCatalog.find((g) => g.kind === "casino")!;
   const hunt = gameCatalog.find((g) => g.kind === "hunt")!;
   const quiz = gameCatalog.find((g) => g.kind === "quiz")!;
 
-  assert.equal(canStartGame(platformer, 0), false);
-  assert.equal(canStartGame(platformer, 1), true);
-  assert.equal(canStartGame(platformer, 2), false);
-  assert.equal(playerFit(platformer, 2), "only-solo");
+  assert.equal(canStartGame(casino, 0), false);
+  assert.equal(canStartGame(casino, 1), true);
 
   assert.equal(canStartGame(hunt, 1), false);
   assert.equal(playerFit(hunt, 1), "need-more");
@@ -61,18 +59,13 @@ test("Filter und Zufallsspiel wählen nur passende Modi", () => {
   const soloPlayable = filterGames({ onlyPlayable: true, onlineCount: 1 });
   assert.deepEqual(
     soloPlayable.map((g) => g.kind),
-    ["casino", "scale-guess", "platformer"],
+    ["casino", "scale-guess"],
   );
 
   const groupPlayable = filterGames({ onlyPlayable: true, onlineCount: 4 });
-  assert.equal(groupPlayable.length, gameCatalog.length - 1);
-  assert.equal(
-    groupPlayable.some((g) => g.kind === "platformer"),
-    false,
-  );
+  assert.equal(groupPlayable.length, gameCatalog.length);
 
   assert.equal(pickRandomPlayable(0), undefined);
   assert.equal(pickRandomPlayable(1, () => 0.5)?.kind, "scale-guess");
-  const picked = pickRandomPlayable(4, () => 0);
-  assert(picked && picked.kind !== "platformer");
+  assert.equal(pickRandomPlayable(4, () => 0)?.kind, gameCatalog[0].kind);
 });

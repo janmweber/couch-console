@@ -7,7 +7,7 @@ export type GameKind = Exclude<
   "lobby"
 >;
 
-export type GameCategoryId = "asymmetric" | "coop-bluff" | "show" | "solo";
+export type GameCategoryId = "asymmetric" | "coop-bluff" | "show";
 
 export type GameCategory = {
   id: GameCategoryId;
@@ -31,11 +31,6 @@ export const gameCategories: readonly GameCategory[] = [
     label: "Show & Tempo",
     description: "Wissen, Schätzen und schnelle Reflexe",
   },
-  {
-    id: "solo",
-    label: "Solo",
-    description: "Klassisches Jump-’n’-Run für eine Person",
-  },
 ] as const;
 
 export type GameMeta = {
@@ -45,8 +40,6 @@ export type GameMeta = {
   category: GameCategoryId;
   minPlayers: number;
   maxPlayers: number;
-  // Wenn gesetzt, lässt der Server das Spiel nur bei exakt dieser Spielerzahl starten.
-  exactPlayers?: number;
   // Weitere verbundene Personen schauen bei vollen Runden automatisch zu.
   supportsSpectators?: boolean;
   playersLabel: string;
@@ -170,6 +163,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#f2b880",
   },
   {
+    kind: "scribble",
+    title: "skribbl.io",
+    summary: "Eine Person zeichnet live, alle anderen tippen um die Wette die Lösung",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "3–13 Min.",
+    tags: ["2D", "Zeichnen", "Raten"],
+    accent: "#8ec5ff",
+  },
+  {
     kind: "ice",
     title: "Bumper Balls",
     summary: "3D · Rammen und schlittern: Wer zuletzt auf der Scholle steht, gewinnt",
@@ -241,23 +246,9 @@ export const gameCatalog: readonly GameMeta[] = [
     tags: ["Tempo", "Buzzer"],
     accent: "#ffcb54",
   },
-  {
-    kind: "platformer",
-    title: "Super Mario Bros.",
-    summary: "Windwiese · Klassisches 2D-Jump-’n’-Run mit Querformat-Pad",
-    category: "solo",
-    minPlayers: 1,
-    maxPlayers: 1,
-    exactPlayers: 1,
-    playersLabel: "Genau 1 Person",
-    duration: "2–4 Min.",
-    tags: ["2D", "Jump-’n’-Run"],
-    accent: "#9bf0b8",
-  },
 ] as const;
 
 export const allGameKinds: readonly GameKind[] = [
-  "platformer",
   "hunt",
   "quiz",
   "estimate",
@@ -271,21 +262,18 @@ export const allGameKinds: readonly GameKind[] = [
   "scale-guess",
   "casino",
   "draw",
+  "scribble",
   "ice",
   "eyes",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {
-  if (game.exactPlayers !== undefined) return onlineCount === game.exactPlayers;
   return onlineCount >= game.minPlayers;
 }
 
-export type PlayerFit = "ready" | "spectators" | "need-more" | "only-solo";
+export type PlayerFit = "ready" | "spectators" | "need-more";
 
 export function playerFit(game: GameMeta, onlineCount: number): PlayerFit {
-  if (game.exactPlayers !== undefined) {
-    return onlineCount === game.exactPlayers ? "ready" : "only-solo";
-  }
   if (onlineCount < game.minPlayers) return "need-more";
   if (onlineCount > game.maxPlayers && game.supportsSpectators) {
     return "spectators";

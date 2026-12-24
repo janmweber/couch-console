@@ -1,0 +1,22 @@
+{
+  "id": "en-classic",
+  "lang": "en",
+  "title": "Classic",
+  "note": "For everyone",
+  "words": [
+    "octopus", "lighthouse", "ice cream", "umbrella", "snowman", "elephant", "banana", "bicycle",
+    "guitar", "crocodile", "volcano", "penguin", "hammock", "toothbrush", "hot-air balloon", "turtle",
+    "windmill", "pizza", "rocket", "spider web", "cactus", "glasses", "scissors", "crown",
+    "strawberry", "giraffe", "campfire", "waterfall", "wheelbarrow", "kangaroo", "fried egg", "tractor",
+    "pirate ship", "butterfly", "microphone", "treasure chest", "rainbow", "helicopter", "dinosaur", "pineapple",
+    "candle", "key", "trumpet", "hedgehog", "snail", "bat", "ladybird", "mushroom",
+    "sunflower", "palm tree", "tent", "ladder", "hammer", "frying pan", "teapot", "fridge",
+    "washing machine", "television", "alarm clock", "hourglass", "parachute", "submarine", "fire engine", "train",
+    "skateboard", "roller coaster", "football", "tennis racket", "fishing rod", "anchor", "treasure map", "knight",
+    "dragon", "unicorn", "ghost", "robot", "witch", "clown", "pretzel", "hamburger",
+    "watermelon", "cherry", "carrot", "birthday cake", "lollipop", "popcorn", "swing", "slide",
+    "kite", "camel", "lion", "owl", "parrot", "flamingo", "dolphin", "shark",
+    "crab", "starfish", "bee", "snake", "glove", "backpack", "sandcastle", "bow tie",
+    "doughnut", "sandwich", "bridge", "castle", "igloo", "mermaid"
+  ]
+}

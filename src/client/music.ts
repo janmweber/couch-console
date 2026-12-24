@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { rushMs } from "../shared/draw.ts";
 import { rushMs as eyesRushMs } from "../shared/eyes.ts";
+import { rushMs as scribbleRush } from "../shared/scribble.ts";
 import { core as iceCore } from "../shared/ice.ts";
 import type { View } from "../shared/protocol.ts";
 import {
@@ -16,7 +17,6 @@ import {
 
 export type MusicTrackId =
   | "lobby"
-  | "platformer"
   | "hunt"
   | "heist"
   | "mansion"
@@ -24,6 +24,7 @@ export type MusicTrackId =
   | "tavern"
   | "cah"
   | "draw"
+  | "scribble"
   | "ice"
   | "eyes"
   | "casino"
@@ -43,19 +44,6 @@ export type MusicState = {
 // Handys (role !== "host") erhalten immer null.
 export function resolveMusic(view?: View): MusicState | null {
   if (!view || view.role !== "host") return null;
-
-  if (view.platformer) {
-    const g = view.platformer;
-    if (g.paused) return { track: "platformer", intensity: "calm", active: false };
-    if (g.phase === "running") {
-      return {
-        track: "platformer",
-        intensity: g.seconds <= 30 ? "rush" : "normal",
-        active: true,
-      };
-    }
-    return { track: "platformer", intensity: "calm", active: true };
-  }
 
   if (view.hunt) {
     const g = view.hunt;
@@ -145,6 +133,15 @@ export function resolveMusic(view?: View): MusicState | null {
     return { track: "draw", intensity: lively ? "normal" : "calm", active: true };
   }
 
+  if (view.scribble) {
+    // skribbl.io: treibt nur, solange gezeichnet und geraten wird.
+    const { phase, clock, paused } = view.scribble;
+    if (paused) return { track: "scribble", intensity: "calm", active: false };
+    if (phase !== "paint") return { track: "scribble", intensity: "calm", active: true };
+    const rush = !!clock && clock.left <= scribbleRush;
+    return { track: "scribble", intensity: rush ? "rush" : "normal", active: true };
+  }
+
   if (view.ice && view.ice.role === "tv") {
     // Eisschollen-Arena: treibt an, sobald nur noch die Restscholle steht.
     const { phase, floe, paused } = view.ice;
@@ -210,7 +207,7 @@ export function resolveMusic(view?: View): MusicState | null {
     if (g.phase === "go") {
       return { track: "duel", intensity: "rush", active: true };
     }
-    if (g.phase === "waiting") {
+    if (g.phase === "setup" || g.phase === "waiting") {
       return { track: "duel", intensity: "calm", active: true };
     }
     return { track: "duel", intensity: "normal", active: true };
@@ -280,41 +277,6 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 5],
     hatSteps: [2, 6],
-  },
-
-  // Fröhlicher 16-Bit-Chiptune für Sprungwerk
-  platformer: {
-    bpm: 126,
-    rushBpm: 150,
-    calmBpm: 108,
-    leadType: "square",
-    bassType: "triangle",
-    cutoff: 2100,
-    leadGain: 0.052,
-    bassGain: 0.13,
-    chordGain: 0.02,
-    hatGain: 0.02,
-    kickGain: 0.11,
-    lead: [
-      72, 0, 76, 79, 0, 76, 72, 0,
-      74, 0, 77, 81, 0, 79, 77, 0,
-      76, 79, 84, 0, 81, 79, 76, 72,
-      74, 0, 76, 74, 72, 0, 0, 0,
-    ],
-    bass: [
-      48, 0, 55, 0, 48, 0, 55, 0,
-      50, 0, 57, 0, 50, 0, 55, 0,
-      52, 0, 55, 0, 57, 0, 52, 0,
-      50, 0, 55, 0, 48, 0, 55, 0,
-    ],
-    chords: [
-      [60, 64, 67],
-      [62, 65, 69],
-      [60, 64, 69],
-      [59, 62, 67],
-    ],
-    kickSteps: [0, 4],
-    hatSteps: [1, 3, 5, 7],
   },
 
   // Verspielter Garten-Groove für Setup/Vorsprung/Ergebnis der Lampionjagd
@@ -560,6 +522,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0],
     hatSteps: [2, 5, 6],
+  },
+
+  // Verspielter Hüpfer für skribbl.io: gezupfte Melodie in F-Dur, Bass auf Grundton und Quinte
+  scribble: {
+    bpm: 112,
+    rushBpm: 138,
+    calmBpm: 96,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 1500,
+    leadGain: 0.055,
+    bassGain: 0.11,
+    chordGain: 0.02,
+    hatGain: 0.012,
+    kickGain: 0.05,
+    lead: [
+      77, 0, 81, 0, 84, 0, 81, 0,
+      79, 0, 0, 77, 0, 74, 0, 0,
+      74, 0, 77, 0, 82, 0, 81, 0,
+      79, 0, 76, 0, 72, 0, 0, 0,
+    ],
+    bass: [
+      41, 0, 0, 0, 48, 0, 0, 0,
+      38, 0, 0, 0, 45, 0, 0, 0,
+      46, 0, 0, 0, 41, 0, 0, 0,
+      36, 0, 0, 0, 43, 0, 40, 0,
+    ],
+    chords: [
+      [53, 57, 60, 64],
+      [50, 53, 57, 60],
+      [53, 58, 62, 65],
+      [52, 55, 58, 60],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 6],
   },
 
   // Flotter Schlittschuh-Groove für die Eisschollen-Arena: klares G-Dur, glockige Melodie, hüpfender Bass

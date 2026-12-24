@@ -1,5 +1,3 @@
-import { categories } from "../shared/protocol.ts";
-import { Platformer } from "./platformer.ts";
 import { Hunt } from "./hunt.ts";
 import { isCharacter } from "../shared/protocol.ts";
 import { Quiz } from "./quiz.ts";
@@ -19,6 +17,7 @@ import { minPlayers as scaleMin } from "../shared/scale.ts";
 import { Casino } from "./casino/casino.ts";
 import { Draw } from "./draw/draw.ts";
 import { minPlayers as drawMin } from "../shared/draw.ts";
+import { Scribble } from "./scribble/scribble.ts";
 import { Ice } from "./ice/ice.ts";
 import { Eyes } from "./eyes/eyes.ts";
 import { randomBytes, randomInt } from "node:crypto";
@@ -43,7 +42,6 @@ type Session = {
   bot?: true; // vom Server gespielt: keine Verbindung, kein Token
 };
 type Room = {
-  platformer?: Platformer;
   bomb?: Bomb;
   heist?: Heist;
   mansion?: Mansion;
@@ -53,6 +51,7 @@ type Room = {
   scale?: ScaleGuess;
   casino?: Casino;
   draw?: Draw;
+  scribble?: Scribble;
   ice?: Ice;
   eyes?: Eyes;
   hunt?: Hunt;
@@ -64,7 +63,6 @@ type Room = {
 };
 
 const gameFields = [
-  "platformer",
   "duel",
   "quiz",
   "hunt",
@@ -77,6 +75,7 @@ const gameFields = [
   "scale",
   "casino",
   "draw",
+  "scribble",
   "ice",
   "eyes",
 ] as const satisfies readonly GameField[];
@@ -208,7 +207,6 @@ export function attachLobby(
     return seat === 0
       ? {
           role: "host",
-          platformer: room.platformer?.view(seat),
           bomb: room.bomb && bombScreen(room.bomb, botSeats),
           heist: room.heist?.view(seat),
           mansion: room.mansion?.view(seat),
@@ -218,6 +216,7 @@ export function attachLobby(
           scale: room.scale?.view(seat),
           casino: room.casino?.view(seat),
           draw: room.draw?.view(seat),
+          scribble: room.scribble?.view(seat),
           ice: room.ice?.view(seat),
           eyes: room.eyes?.view(seat),
           hunt: room.hunt?.view(seat),
@@ -232,7 +231,6 @@ export function attachLobby(
         }
       : {
           role: "player",
-          platformer: room.platformer?.view(seat),
           bomb: room.bomb?.view(seat),
           heist: room.heist?.view(seat),
           mansion: room.mansion?.view(seat),
@@ -242,6 +240,7 @@ export function attachLobby(
           scale: room.scale?.view(seat),
           casino: room.casino?.view(seat),
           draw: room.draw?.view(seat),
+          scribble: room.scribble?.view(seat),
           ice: room.ice?.view(seat),
           eyes: room.eyes?.view(seat),
           hunt: room.hunt?.view(seat),
@@ -260,6 +259,11 @@ export function attachLobby(
     for (const member of room.members)
       member.connection?.emit("view", view(member));
     room.bots?.sync();
+  }
+  // Vollständige Ansicht nur für einen Platz, wenn die Änderung sonst niemanden betrifft.
+  function push(room: Room, seat: number) {
+    const member = room.members[seat];
+    member?.connection?.emit("view", view(member));
   }
   // Bots eines Raums sehen die Ansicht ihres eigenen Platzes, in vier Spielen auch das Fernsehbild, und handeln
   // über denselben Weg wie ein Handy.
@@ -313,10 +317,6 @@ export function attachLobby(
   function dispatch(who: Session, action: GameAction) {
     const { room, seat } = who;
     switch (action[0]) {
-      case "platformerInput": {
-        const [, id, attempt, mask] = action;
-        return room.platformer?.input(seat, id, attempt, mask);
-      }
       case "hunt": {
         const [, id, round, cmd] = action;
         return room.hunt?.command(seat, id, round, cmd);
@@ -400,6 +400,11 @@ export function attachLobby(
         if (room.draw?.id === id) room.draw.act(seat, step, move);
         return;
       }
+      case "scribble": {
+        const [, id, step, move] = action;
+        if (room.scribble?.id === id) room.scribble.act(seat, step, move);
+        return;
+      }
       case "ice": {
         const [, id, round, cmd] = action;
         return room.ice?.command(seat, id, round, cmd);
@@ -474,7 +479,6 @@ export function attachLobby(
       const previous = session.connection;
       session.connection = socket;
       previous?.disconnect(true);
-      session.room.platformer?.connectionChanged(session.seat);
       reply({ token, view: view(session) });
       update(session.room);
     });
@@ -486,7 +490,7 @@ export function attachLobby(
       active.character = value;
       update(room);
     });
-    socket.on("start", (previousId, kind = "duel", topics, hard) => {
+    socket.on("start", (previousId, kind = "duel") => {
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       const previous = current(room);
@@ -509,6 +513,8 @@ export function attachLobby(
         delete room.ice;
         room.draw?.dispose();
         delete room.draw;
+        room.scribble?.dispose();
+        delete room.scribble;
         room.casino?.dispose();
         delete room.casino;
         room.scale?.dispose();
@@ -523,7 +529,6 @@ export function attachLobby(
         delete room.mansion;
         room.hunt?.dispose();
         delete room.hunt;
-        delete room.platformer;
         delete room.tavern;
         delete room.bomb;
         delete room.quiz;
@@ -533,7 +538,6 @@ export function attachLobby(
         return;
       }
       if (
-        kind !== "platformer" &&
         kind !== "hunt" &&
         kind !== "quiz" &&
         kind !== "estimate" &&
@@ -547,57 +551,14 @@ export function attachLobby(
         kind !== "scale-guess" &&
         kind !== "casino" &&
         kind !== "draw" &&
+        kind !== "scribble" &&
         kind !== "ice" &&
         kind !== "eyes"
       )
         return;
       const players = room.members.slice(1).filter(present);
-      if (kind === "platformer") {
-        if (players.length !== 1) return;
-        room.eyes?.dispose();
-        delete room.eyes;
-        room.ice?.dispose();
-        delete room.ice;
-        room.draw?.dispose();
-        delete room.draw;
-        room.casino?.dispose();
-        delete room.casino;
-        room.scale?.dispose();
-        delete room.scale;
-        room.kniffel?.dispose();
-        delete room.kniffel;
-        room.cah?.dispose();
-        delete room.cah;
-        room.heist?.dispose();
-        delete room.heist;
-        room.mansion?.dispose();
-        delete room.mansion;
-        room.hunt?.dispose();
-        delete room.hunt;
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.platformer = new Platformer(
-          players[0].seat,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-        );
-        update(room);
-        return;
-      }
       if (players.length < (kind === "cah" ? cahMin : kind === "draw" ? drawMin : kind === "scale-guess" ? scaleMin : kind === "casino" ? 1 : 2)) return;
-      if (
-        (kind === "quiz" || kind === "estimate" || kind === "duel") &&
-        topics !== undefined &&
-        (!Array.isArray(topics) ||
-          topics.length > categories.length ||
-          new Set(topics).size !== topics.length ||
-          !topics.every((t) => categories.includes(t)))
-      )
-        return;
       // Ab hier ist die Anfrage gültig; erst jetzt werden die alten Spiele abgeräumt.
-      delete room.platformer;
       const previousHeist = room.heist;
       previousHeist?.dispose();
       delete room.heist;
@@ -622,6 +583,9 @@ export function attachLobby(
       const previousDraw = room.draw;
       previousDraw?.dispose();
       delete room.draw;
+      const previousScribble = room.scribble;
+      previousScribble?.dispose();
+      delete room.scribble;
       const previousIce = room.ice;
       previousIce?.dispose();
       delete room.ice;
@@ -677,6 +641,21 @@ export function attachLobby(
           () => update(room),
           (seat) => present(room.members[seat]),
           previousDraw?.carry(),
+        );
+        update(room);
+        return;
+      }
+      if (kind === "scribble") {
+        delete room.tavern;
+        delete room.bomb;
+        delete room.quiz;
+        delete room.duel;
+        room.scribble = new Scribble(
+          players,
+          () => update(room),
+          (seat) => present(room.members[seat]),
+          (seat) => push(room, seat),
+          previousScribble?.carry(),
         );
         update(room);
         return;
@@ -821,12 +800,15 @@ export function attachLobby(
       if (kind === "bomb") {
         delete room.quiz;
         delete room.duel;
+        const previousBomb = room.bomb;
         room.bomb = new Bomb(
-          players,
+          () => room.members.slice(1).map(({ seat, name }) => ({ seat, name })),
           () => update(room),
           (seat) => present(room.members[seat]),
-          hard === true,
+          previousBomb?.hard,
         );
+        // „Neue Bombe“ geht mit denselben Regeln sofort weiter.
+        if (previousBomb) room.bomb.begin();
         update(room);
         return;
       }
@@ -862,17 +844,16 @@ export function attachLobby(
         return;
       }
       const previousQuiz = room.quiz;
+      const previousDuel = room.duel;
       delete room.duel;
       delete room.quiz;
-      if (kind !== "duel")
-        room.quiz = new Quiz(
-          players,
-          () => update(room),
-          kind,
-          topics,
-          previousQuiz,
-        );
-      else room.duel = new Duel(players, () => update(room));
+      const roster = () => room.members.slice(1).map(({ seat, name }) => ({ seat, name }));
+      const online = (seat: number) => present(room.members[seat]);
+      if (kind === "duel") room.duel = new Duel(roster, () => update(room), online);
+      else room.quiz = new Quiz(roster, () => update(room), online, kind, previousQuiz);
+      // Revanche und „Nochmal“ gehen ohne Umweg über die Einstellungen weiter.
+      if (previousDuel && kind === "duel") room.duel!.begin();
+      if (previousQuiz && kind !== "duel") room.quiz!.begin();
       update(room);
     });
     // Einstellungsmenü: Der Host beendet das laufende Spiel jederzeit und kehrt zur Spielauswahl zurück.
@@ -880,7 +861,6 @@ export function attachLobby(
       if (active?.connection !== socket || active.seat !== 0) return;
       const room = active.room;
       if (typeof id !== "string" || current(room)?.id !== id) return;
-      room.platformer?.dispose();
       room.duel?.dispose();
       room.quiz?.dispose();
       room.hunt?.dispose();
@@ -893,16 +873,17 @@ export function attachLobby(
       room.scale?.dispose();
       room.casino?.dispose();
       room.draw?.dispose();
+      room.scribble?.dispose();
       room.ice?.dispose();
       room.eyes?.dispose();
       delete room.eyes;
       delete room.ice;
       delete room.draw;
+      delete room.scribble;
       delete room.casino;
       delete room.scale;
       delete room.kniffel;
       delete room.cah;
-      delete room.platformer;
       delete room.duel;
       delete room.quiz;
       delete room.hunt;
@@ -916,17 +897,15 @@ export function attachLobby(
     socket.on("bot", (cmd) => {
       if (active?.connection === socket && active.seat === 0 && botsAllowed) manageBots(active.room, cmd);
     });
-    socket.on("platformer", (id, command) => {
-      if (active?.connection !== socket || active.seat !== 0) return;
-      const room = active.room;
-      const game = room.platformer;
-      if (!game || game.id !== id || game.phase !== "brief") return;
-      if (command === "begin") game.begin();
-      if (command === "back") {
-        delete room.platformer;
-        arrange(room);
-        update(room);
-      }
+    // Einstellungen und Start am Fernseher. Das Handy hat dafür keine Rechte, die Spiele prüfen den Platz.
+    socket.on("quiz", (id, action) => {
+      if (active?.connection === socket) active.room.quiz?.command(active.seat, id, action);
+    });
+    socket.on("duel", (id, action) => {
+      if (active?.connection === socket) active.room.duel?.command(active.seat, id, action);
+    });
+    socket.on("bomb", (id, action) => {
+      if (active?.connection === socket) active.room.bomb?.command(active.seat, id, action);
     });
     // Die Nutzdaten sind ungeprüft, die Spiele weisen alles Unpassende selbst ab.
     for (const event of gameEvents)
@@ -936,7 +915,6 @@ export function attachLobby(
     socket.on("disconnect", () => {
       if (active?.connection !== socket) return;
       active.connection = undefined;
-      active.room.platformer?.connectionChanged(active.seat);
       update(active.room);
     });
   });

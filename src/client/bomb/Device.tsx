@@ -1,4 +1,4 @@
-import { bars, lit } from "../duel/Clock.tsx";
+import { bars, lit } from "./digits.ts";
 import { secondsFor, type BombView } from "../../shared/bomb.ts";
 
 const ink = "#221c34";

@@ -47,32 +47,6 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
     active: true,
   });
 
-  // Sprungwerk
-  assert.deepEqual(
-    resolveMusic(
-      hostView({
-        platformer: { phase: "running", paused: false, seconds: 60 } as unknown as View["platformer"],
-      }),
-    ),
-    { track: "platformer", intensity: "normal", active: true },
-  );
-  assert.deepEqual(
-    resolveMusic(
-      hostView({
-        platformer: { phase: "running", paused: false, seconds: 18 } as unknown as View["platformer"],
-      }),
-    ),
-    { track: "platformer", intensity: "rush", active: true },
-  );
-  assert.equal(
-    resolveMusic(
-      hostView({
-        platformer: { phase: "running", paused: true, seconds: 60 } as unknown as View["platformer"],
-      }),
-    )?.active,
-    false,
-  );
-
   // Lampionjagd: übergibt in `chase` an die eigene Jagd-Musik, spielt aber im Setup/Brief
   assert.deepEqual(
     resolveMusic(
@@ -191,6 +165,19 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
     { track: "draw", intensity: "calm", active: false },
   );
 
+  // skribbl.io: nur beim Zeichnen lebhaft, ab zehn Sekunden Rest drängend
+  const scribble = (phase: string, left?: number, paused = false) =>
+    resolveMusic(
+      hostView({
+        scribble: { phase, paused, clock: left && { left, total: 80_000 } } as unknown as View["scribble"],
+      }),
+    );
+  assert.deepEqual(scribble("choose", 8_000), { track: "scribble", intensity: "calm", active: true });
+  assert.deepEqual(scribble("paint", 40_000), { track: "scribble", intensity: "normal", active: true });
+  assert.deepEqual(scribble("paint", 10_000), { track: "scribble", intensity: "rush", active: true });
+  assert.deepEqual(scribble("reveal"), { track: "scribble", intensity: "calm", active: true });
+  assert.deepEqual(scribble("paint", 40_000, true), { track: "scribble", intensity: "calm", active: false });
+
   // Eisschollen-Arena: treibt an, sobald nur noch die Restscholle steht
   const ice = (phase: string, safe?: number, paused = false) =>
     resolveMusic(
@@ -280,7 +267,6 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
 test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
   const expected: MusicTrackId[] = [
     "lobby",
-    "platformer",
     "hunt",
     "heist",
     "mansion",
@@ -288,6 +274,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "tavern",
     "cah",
     "draw",
+    "scribble",
     "ice",
     "eyes",
     "casino",

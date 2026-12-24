@@ -128,11 +128,18 @@ export function DerbyFlat({ game, table }: HudProps) {
   );
 }
 
-// Nummern über den Pferden.
+// Schmale Nummern über den Köpfen der Jockeys. Gleichauf liegende Pferde stehen im Bild 32 px auseinander.
 export function DerbyLabels() {
   return runners.map((_, i) => (
-    <div key={i} className="cs-label cs-tag" data-anchor={"runner:" + i} data-mid>
-      <Badge runner={i} />
+    <div
+      key={i}
+      className="cs-label cs-tag"
+      style={{ background: runners[i].color }}
+      data-light={(i > 2 && i !== 4) || undefined}
+      data-anchor={"runner:" + i}
+      data-mid
+    >
+      {i + 1}
     </div>
   ));
 }

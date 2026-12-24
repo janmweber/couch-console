@@ -41,10 +41,11 @@ export function Booths({
     return {
       ...s,
       online: player.online,
+      bot: player.bot,
       character: player.character,
       x: span * (i - (count - 1) / 2),
       span,
-      color: colors[i],
+      color: colors[(s.seat - 1) % colors.length],
       go: game.phase === "go",
       early: (!done || duelRounds === 1) && s.early,
       won,
@@ -81,12 +82,12 @@ export function Booths({
     };
   }, []);
   return (
-    <div className={"booths" + (ready ? "" : " flat")}>
+    <div className={"duel-booths" + (ready ? "" : " flat")}>
       <canvas ref={ref} aria-hidden="true" />
       {stations.map((s) => (
         <div
           key={s.seat}
-          className={"station" + (s.won ? " champion" : "")}
+          className={"duel-station" + (s.won ? " won" : "")}
           style={
             {
               "--hue": s.color,
@@ -97,24 +98,22 @@ export function Booths({
         >
           {!ready && <Avatar id={s.character} />}
           {(!s.online || s.early || s.won) && (
-            <span className="notice">
+            <span className="duel-notice">
               {!s.online
                 ? "Offline"
                 : s.early
-                  ? "Frühstart"
-                  : done
-                    ? "★"
-                    : "+1"}
+                  ? "Zu früh"
+                  : "+1"}
             </span>
           )}
-          <div className="panel" title={s.name}>
-            <strong>{s.name}</strong>
-            <span>
-              <span role="img" aria-label={s.points + " Punkte"}>
-                ★ {s.points}
+          <div className="duel-panel" title={s.name}>
+            <span className="show-name">{s.name}</span>
+            {(duelRounds > 1 || s.bot) && (
+              <span>
+                {duelRounds > 1 && <span aria-label={s.points + " Punkte"}>{s.points}</span>}
+                <BotTag seat={s.seat} />
               </span>
-              <BotTag seat={s.seat} />
-            </span>
+            )}
           </div>
         </div>
       ))}

@@ -1,6 +1,6 @@
 # Spec: „Augen auf!“ – hinschauen, merken, richtig tippen
 
-Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 bis M4 umgesetzt (Branch `feat/eyes-open`) · intern `kind: "eyes"`, Raumfeld `room.eyes`, Wurzelklasse `.eyes`, CSS-Präfix `ey-`
+Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 bis M4 umgesetzt · intern `kind: "eyes"`, Raumfeld `room.eyes`, Wurzelklasse `.eyes`, CSS-Präfix `ey-`
 
 Am TV läuft wenige Sekunden eine lebendige 3D-Szene. Dann fällt der Vorhang, und erst jetzt kommt die Frage, verdeckt am Handy mit vier Antworten.
 Zur Auflösung öffnet sich der Vorhang wieder und die Szene zeigt die Lösung. 2–8 Personen, 3, 5 oder 7 Runden.
@@ -167,14 +167,13 @@ tests/eyes.test.ts
 |---|---|
 | `src/shared/protocol.ts` | `View.eyes`, `"eyes"` in `start`, Event `eyes(id, step, action)` |
 | `src/shared/gameCatalog.ts` | Eintrag „Augen auf!“ in `show`: 2–8, „1–3 Min.“, Tags `3D`, `Beobachten`, `Tempo`; dazu `allGameKinds` |
-| `src/server/lobby.ts` | `Room`, `gameFields`, beide Zweige von `view()`, Fall in `dispatch`, `kind`-Prüfung, Startzweig (nach einer Vorgängerpartie direkt `begin`), Aufräumen in `lobby`, `platformer`, allgemeinem Teil und `leave` |
+| `src/server/lobby.ts` | `Room`, `gameFields`, beide Zweige von `view()`, Fall in `dispatch`, `kind`-Prüfung, Startzweig (nach einer Vorgängerpartie direkt `begin`), Aufräumen in `lobby`, allgemeinem Teil und `leave` |
 | `src/server/bots/types.ts`, `registry.ts` | `GameField`, `gameEvents`; Adapter |
 | `src/client/main.tsx` | Routing und `gameId`-Kette |
 | `src/client/music.ts` | Track `eyes` und Zweig in `resolveMusic` (M2) |
 | `tests/leave.test.ts`, `bots.test.ts`, `music.test.ts` | je die Einträge für das neue Spiel; `catalog.test.ts` leitet alles aus dem Katalog ab |
 
 `src/client/studio/Cast.ts` und `src/client/hunt/models.ts` bleiben unverändert.
-skribbl.io (`scribble`) ändert zurzeit im selben Arbeitsverzeichnis fast dieselben zentralen Dateien. „Augen auf!“ entsteht deshalb im eigenen Worktree `couch-console-eyes` (Branch `feat/eyes-open`); beim Zusammenführen bleiben in den zentralen Dateien beide Seiten stehen.
 
 ### 3.3 Aktionen und Ansicht
 

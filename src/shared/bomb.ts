@@ -58,6 +58,8 @@ export type BombMove =
   | { kind: "code"; digits: number[] }
   | { kind: "keys"; order: number[] }
   | { kind: "hold"; down: boolean };
+// Nur Host, nur in der Vorphase. `hard`: Regeln nennen Merkmale statt Namen.
+export type BombAction = { type: "setup"; hard: boolean } | { type: "begin" };
 // Öffentlicher Zustand eines Moduls für den TV: Farben ja, Nummern und Symbole nie.
 export type Shape = {
   size: number;
@@ -71,7 +73,7 @@ export type BombView = {
   id: string;
   hard: boolean;
   stage: number;
-  phase: "intro" | "armed" | "cleared" | "finale" | "finished";
+  phase: "setup" | "intro" | "armed" | "cleared" | "finale" | "finished";
   outcome?: "defused" | "exploded";
   seconds: number;
   paused: false | "host" | "team";
