@@ -8,7 +8,7 @@ import { place, project } from "../../three/anchors.ts";
 import { release, track } from "../../three/dispose.ts";
 import { startLoop, type Frame } from "../../three/loop.ts";
 import type { Motion } from "../motion.ts";
-import { iceFigure } from "./Figures.ts";
+import { grayMaterial, iceFigure } from "./Figures.ts";
 import { createFloe } from "./Floe.ts";
 import { createFx } from "./Fx.ts";
 import { createMods } from "./Mods.ts";
@@ -98,6 +98,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
   scene.add(sky, sun, rim);
 
   const k = kit(true);
+  const gray = grayMaterial();
   const floe = createFloe();
   const sea = createSea();
   const mods = createMods();
@@ -115,7 +116,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
   // Die Teilnehmer stehen ab „Los geht’s“ fest, erst danach wird die Szene gemountet.
   const hue = (seat: number) => colors[(seat - 1) % colors.length];
   const cast = read().seats.map(({ seat, name, character }) => {
-    const figure = iceFigure(k, character, hue(seat), shade);
+    const figure = iceFigure(k, character, hue(seat), shade, gray);
     figure.root.visible = figure.ground.visible = false;
     scene.add(figure.root, figure.ground);
     const tag = document.createElement("div");
@@ -188,7 +189,13 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
       }
       // Bei reduzierter Bewegung folgt der Ausschnitt nur der Scholle, sonst ruckte er mit jeder Figur an der Kante.
       if (b.state !== "out" && moving) reach = Math.max(reach, Math.min(9, Math.hypot(b.x, b.z)));
-      const wet = c.figure.update(b, { t, dt: view.paused ? 0 : dt, moving, cheer: ended && b.state === "in" });
+      const wet = c.figure.update(b, {
+        t,
+        dt: view.paused ? 0 : dt,
+        moving,
+        cheer: ended && b.state === "in",
+        online: !!view.seats.find((p) => p.seat === c.seat)?.online,
+      });
       if (wet) {
         sea.ripple(wet.x, wet.z, 1);
         fx.splash(wet.x, wet.z, moving);
@@ -274,6 +281,6 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
     document.removeEventListener("visibilitychange", reset);
     for (const { tag } of cast) tag.remove();
     for (const { el } of popups) el.remove();
-    release(renderer, scene, [k, floe, mods, fx], report);
+    release(renderer, scene, [k, gray, floe, mods, fx], report);
   };
 }

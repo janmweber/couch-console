@@ -23,6 +23,7 @@ function status(game: IcePadView, online: boolean, seat: number) {
   if (game.paused) return "Fernseher getrennt";
   if (phase === "setup") return "Bereit";
   if (phase === "finished") return "Partie vorbei";
+  if (phase === "play" && count) return `Weiter in ${count} …`;
   if (!me) return "Du schaust zu";
   if (phase === "roundEnd") {
     const gain = game.gains?.find((g) => g.seat === seat);
@@ -47,7 +48,11 @@ function message(game: IcePadView, seat: number): [string, string] {
     return champions.length > 1 ? ["Geteilter Sieg!", "Ihr habt gleich viele Punkte."] : ["Gewonnen!", "Standfester war niemand."];
   }
   if (!me) return ["Du schaust zu", "Du bist bei der nächsten Partie dabei."];
-  if (phase === "roundEnd") return [me.state === "in" ? "Letzter auf dem Eis!" : "Runde vorbei", "Gleich geht es weiter."];
+  if (phase === "roundEnd")
+    return [
+      me.state === "in" ? "Letzter auf dem Eis!" : "Runde vorbei",
+      game.waiting ? "Sobald zwei Handys verbunden sind, geht es weiter." : "Gleich geht es weiter.",
+    ];
   const left = seats.filter((s) => s.alive).length;
   return [me.state === "out" ? "Platsch!" : "Willkommen zurück!", `Nächste Runde bist du wieder dabei. Noch ${left} auf dem Eis.`];
 }
@@ -158,23 +163,25 @@ export function IcePad({
   const playing = afloat && (phase === "play" || phase === "roundIntro");
   const usable = online && !game.paused;
   const cool = me?.cool ?? 0;
-  const armed = usable && phase === "play" && cool === 0;
+  const live = usable && phase === "play" && game.count === undefined; // nicht im Vorlauf nach einer Pause
+  const armed = live && cool === 0;
   const points = game.seats.find((s) => s.seat === player.seat)?.points;
 
-  // Vibration nur bei Änderungen, nicht beim ersten Bild. Auf iPhones gibt es sie nicht.
-  const before = useRef({ hits: me?.hits ?? 0, state: me?.state, cool });
+  // Vibration nur bei Änderungen, nicht beim ersten Bild und nicht für Verpasstes nach dem Wiederverbinden. Auf iPhones
+  // gibt es sie nicht.
+  const before = useRef<{ hits: number; state?: string; cool: number }>(undefined);
   useEffect(() => {
     const last = before.current;
-    before.current = { hits: me?.hits ?? 0, state: me?.state, cool };
-    if (!me) return;
+    before.current = online ? { hits: me?.hits ?? 0, state: me?.state, cool } : undefined;
+    if (!me || !online || !last) return;
     if (me.state === "out" && last.state !== "out" && last.state !== "absent") navigator.vibrate?.([60, 40, 120]);
     else if (me.hits > last.hits) navigator.vibrate?.(45);
     else if (cool > last.cool) navigator.vibrate?.(25);
-  }, [me?.hits, me?.state, cool]);
+  }, [me?.hits, me?.state, cool, online]);
 
   // Der Server merkt sich einen Druck kurz vor Ablauf der Abklingzeit, deshalb geht auch der hinaus.
   const ram = () => {
-    if (usable && phase === "play") send({ type: "dash" });
+    if (live) send({ type: "dash" });
   };
   return (
     <div
@@ -202,7 +209,7 @@ export function IcePad({
           <div className="ic-ramspot">
             <button
               className="ic-ram"
-              disabled={!usable || phase !== "play"}
+              disabled={!live}
               data-ready={armed || undefined}
               style={{ "--charge": 1 - cool / dash.cool } as CSSProperties}
               onPointerDown={ram}

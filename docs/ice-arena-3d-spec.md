@@ -1,6 +1,6 @@
 # Spec: „Eisschollen-Arena“ – rammen, schlittern, nicht baden gehen
 
-Stand: 24.12.2026 · Status: freigegeben, M1 bis M3 umgesetzt (nur Typprüfung, Proberunde steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
+Stand: 24.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt (Regeln und Ausfälle getestet, Proberunde mit Bild, Ton und Handys steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
 
 Alle stehen gleichzeitig auf einer runden Eisscholle, die Ring für Ring abbricht. Gesteuert wird mit Stick und Ramm-Dash am Handy,
 gespielt wird auf dem gemeinsamen 3D-Bild am TV. Wer zuletzt auf dem Eis steht, gewinnt die Runde. 2–8 Personen, 3, 5 oder 7 Runden.
@@ -140,7 +140,7 @@ Beginnt ein neuer Durchgang, folgt nie zweimal derselbe aufeinander, außer es i
 | Zurück, Figur im Wasser oder nicht aufgestellt | „Nächste Runde bist du wieder dabei.“ Punkte bleiben erhalten. |
 | Offline beim Rundenbeginn | Wird nicht aufgestellt, damit niemand geschenkte KOs bekommt. |
 | Am Ende von `roundEnd` weniger als zwei online | `waiting`: Es beginnt keine neue Runde. Sie startet von selbst, sobald zwei da sind; der Host kann mit „Partie werten“ beenden. |
-| TV offline | `paused` in `roundIntro`, `play` und `roundEnd`: Takt und Uhren stehen, Eingaben werden verworfen. Nach der Rückkehr in `play` geht es nach 1,5 s Vorlauf (`thaw`) weiter. |
+| TV offline | `paused` in `roundIntro`, `play` und `roundEnd`: Takt und Uhren stehen, Eingaben werden verworfen. Nach der Rückkehr in `play` geht es nach 1,5 s Vorlauf (`thaw`, 3-2-1) weiter: Auch darin stehen Takt und Fristen, der Stick darf schon liegen, Dash und Reaktionen sind noch gesperrt. |
 | Stick ohne Update über 0,4 s (8 Ticks) | gilt als losgelassen, wie in Spukvilla und Lampionjagd |
 | Host beendet | `leave(id)` in jeder Phase, `dispose()` stoppt den Takt sofort |
 
@@ -311,7 +311,9 @@ Boden, Positionsringe und Effekte tragen `toneMapped: false`, sonst verblassen d
 
 - Der Versatz zwischen Server-Takt und lokaler Uhr kommt aus der jeweils schnellsten Ankunft der letzten 20 Ansichten. Ein einzelnes spätes Paket ruckelt dann nicht.
 - Fehlt der nächste Stand, geht es höchstens einen Tick mit dem letzten Tempo weiter, danach bleibt das Bild stehen.
-- Neue Runde, `paused` und Neuladen leeren den Puffer; Figuren springen dann, statt über das Eis zu gleiten.
+- Neue Runde und Neuladen leeren den Puffer; Figuren springen dann, statt über das Eis zu gleiten.
+- Ein getrennter Fernseher erfährt von seiner eigenen Pause nichts. Die Anzeigezeit läuft deshalb nie mehr als einen Tick über den letzten Stand hinaus, und nach einer Lücke ab 0,5 s oder einem
+  Vorlauf wird der Uhrenversatz neu gemessen.
 - Ereignisse werden abgespielt, wenn die Anzeigezeit ihren `tick` erreicht. So sitzen Klang, Splitter und Bild zusammen.
 - **Hitstop (M3):** Ab 7 m/s Aufprall steht nur die Anzeigezeit 60 ms still und holt danach auf. Der Server weiß davon nichts, der Rückstand wächst nie über 120 ms.
 
@@ -344,7 +346,7 @@ Boden, Positionsringe und Effekte tragen `toneMapped: false`, sonst verblassen d
 
 ### 3.7 Ton (M2, nur TV)
 
-`sound.ts` folgt `client/draw/sound.ts`: Web Audio über `output(ctx)`, Auslöser sind nur Ereignisse und Übergänge der Host-Ansicht, still direkt nach dem Wiederverbinden,
+`sound.ts` folgt `client/draw/sound.ts`: Web Audio über `output(ctx)`, Auslöser sind nur Ereignisse und Übergänge der Host-Ansicht, still direkt nach dem Wiederverbinden (nur der Countdown des Vorlaufs ist zu hören),
 `dispose()` schließt den Context beim Verlassen.
 
 | Auslöser | Klang |
@@ -412,7 +414,11 @@ Die volle Suite `npm test` läuft laut `AGENTS.md` einmal vor dem Merge. Sie geh
   - **Kamerafahrt:** Vor Runde 1 richtet sie sich nach dem Countdown und endet 0,25 s vor „LOS!“, die Serverzeiten sind unverändert. Im Finale dauert sie 5,6 s, der Endstand
     erscheint nach 2,8 s. Nach dem Neuladen entfällt sie.
   - **Handy:** Im Wasser, als Zuschauer und zwischen den Runden zeigt es Runde, Modifikator, Punkteliste und die Reaktionen mit Sperrzeit.
-- **M4:** offen.
+- **M4:** umgesetzt. Bestanden: `npm run typecheck`, `npm run build` und `node --test` für `tests/ice.test.ts` (19 Tests), `tests/leave.test.ts`, `tests/catalog.test.ts` und `tests/music.test.ts`.
+  - **Neu:** Vorlauf nach der Fernseher-Pause, `waiting` mit „Partie werten“, entsättigte Figuren für Getrennte. Eingaben werden jeden Takt an einer Stelle gelöscht, solange Handy oder Fernseher fehlt.
+  - **Behoben:** Nach einem Ausfall lief die Anzeigezeit am TV dem Server davon, das Bild ruckelte und Effekte fielen aus. Am Handy vibrierten Treffer aus der Offline-Zeit nach.
+  - Die drei zentralen Tests waren schon auf dem Stand von `kind: "ice"` und blieben unverändert.
+  - Kein Feintuning beauftragt, die Spielwerte sind unverändert. Bild, Ton, Bildrate und Handygefühl sind weiterhin nicht automatisch geprüft.
 
 ### 4.2 Testumfang `tests/ice.test.ts`
 
@@ -428,3 +434,5 @@ Die volle Suite `npm test` läuft laut `AGENTS.md` einmal vor dem Merge. Sie geh
 8. **Modifikatoren:** Runde 1 ohne, danach keine Wiederholung, bis alle dran waren; Schwergewicht wird schwächer gestoßen.
 9. **Ausfälle:** Offline-Figur rutscht aus, Rückkehr auf dem Eis und im Wasser, `waiting` unter zwei Spielern, TV-Pause friert Positionen und Uhren ein.
 10. **`dispose()`:** Danach ruft nichts mehr `notify()` auf.
+11. **Anzeige:** `motion.ts` ist nach einem Ausfall des Fernsehers sofort wieder im Takt und zeigt kein Ereignis doppelt.
+12. **Socket-Ablauf:** Handy und Fernseher trennen sich und kehren zurück, danach beendet der Host mitten in der Runde.

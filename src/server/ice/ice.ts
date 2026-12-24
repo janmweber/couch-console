@@ -31,6 +31,7 @@ import {
   staleTicks,
   startRadius,
   survivorPoints,
+  thawTicks,
   tiePoints,
   tps,
   type IceAward,
@@ -83,6 +84,7 @@ export class Ice {
   private setup: IceSetup;
   private tick = 0;
   private left = 0; // Restticks von roundIntro und roundEnd
+  private thaw = 0; // Restticks des Vorlaufs nach einer Pause in `play`
   private played = 0; // Ticks seit „LOS!“
   private floe: IceFloe = { start: 0, safe: 0 };
   private gains = new Map<number, number>();
@@ -147,11 +149,15 @@ export class Ice {
     if (id !== this.id || round !== this.round || !cmd || typeof cmd !== "object") return;
     const c = cmd as Record<string, unknown>;
     if (seat === 0) {
+      if (c.type === "finish" && this.waiting) {
+        this.finish();
+        this.notify();
+      }
       if (this.phase !== "setup") return;
       if (c.type === "setup") this.configure(c.setup);
       else if (c.type === "begin") this.begin();
     } else if (this.paused) return;
-    else if (c.type === "dash" && this.phase === "play") {
+    else if (c.type === "dash" && this.phase === "play" && !this.thaw) {
       const body = this.standing(seat);
       if (body) body.wish = dash.wish;
     } else if (c.type === "emote") this.emote(seat, c.emote);
@@ -163,7 +169,7 @@ export class Ice {
   }
 
   private emoteReady(seat: number) {
-    return this.tick - (this.emoted.get(seat) ?? -Infinity) >= emoteTicks;
+    return !this.thaw && this.tick - (this.emoted.get(seat) ?? -Infinity) >= emoteTicks;
   }
 
   private emote(seat: number, emote: unknown) {
@@ -174,7 +180,7 @@ export class Ice {
     if (this.phase === "roundEnd") this.notify(); // in `play` geht ohnehin jeder Tick hinaus
   }
 
-  // Handy oben = am Fernseher nach hinten (−z). Schon beim Countdown erlaubt, wirkt aber erst ab „LOS!“.
+  // Handy oben = am Fernseher nach hinten (−z). Schon beim Countdown und im Vorlauf erlaubt, wirkt aber erst danach.
   stick(seat: number, id: unknown, round: unknown, x: unknown, y: unknown) {
     if (id !== this.id || round !== this.round || this.paused) return;
     if (this.phase !== "play" && this.phase !== "roundIntro") return;
@@ -346,6 +352,7 @@ export class Ice {
   }
 
   private count() {
+    if (this.thaw) return Math.ceil((3 * this.thaw) / thawTicks);
     if (this.phase !== "roundIntro" || this.left > 3 * countTicks) return undefined;
     return Math.ceil(this.left / countTicks);
   }
@@ -353,13 +360,21 @@ export class Ice {
   // Rechnet einen Tick; true, wenn sich sichtbar etwas geändert hat.
   private advance(): boolean {
     if (this.phase === "setup" || this.phase === "finished") return false;
-    if (this.paused) {
-      // Nach der Pause startet niemand mit alten Eingaben.
-      for (const b of this.bodies) {
+    // Ohne Handy oder Fernseher gilt alles als losgelassen. So startet auch nach der Rückkehr niemand mit alten Eingaben.
+    for (const b of this.bodies)
+      if (this.paused || !this.online(b.seat)) {
         b.stick = released();
         b.wish = 0;
       }
+    if (this.paused) {
+      if (this.phase === "play") this.thaw = thawTicks;
       return false; // die Pause selbst meldet schon die Lobby beim Verbindungswechsel
+    }
+    if (this.thaw) {
+      // Auch im Vorlauf stehen Takt und alle Fristen still.
+      const before = this.count();
+      this.thaw--;
+      return this.count() !== before;
     }
     this.tick++;
     if (this.phase === "play") {
@@ -375,13 +390,17 @@ export class Ice {
     }
     // Abgelaufene Sperren melden, sonst blieben die Reaktions-Knöpfe am Handy grau.
     const rearmed = [...this.emoted.values()].some((at) => this.tick - at === emoteTicks);
+    const due = this.left === 1;
     if (this.left > 0 && --this.left > 0) return rearmed;
-    if (this.round >= this.setup.rounds) {
-      this.phase = "finished";
-      this.dispose();
-    } else if (this.present().length >= minPlayers) this.startRound();
-    else return rearmed || this.tick % tps === 0; // wartet; ab und zu melden, damit der Hinweis erscheint
+    if (this.round >= this.setup.rounds) this.finish();
+    else if (this.present().length >= minPlayers) this.startRound();
+    else return rearmed || due; // wartet; Rückkehrer meldet die Lobby
     return true;
+  }
+
+  private finish() {
+    this.phase = "finished";
+    this.dispose();
   }
 
   private expire() {
@@ -417,14 +436,12 @@ export class Ice {
     if (alive.length - fallen.length <= 1) this.endRound(fallen);
   }
 
-  // Übernimmt Stick und Dash-Wunsch. Ohne Verbindung oder frische Eingabe rutscht die Figur nur noch aus.
+  // Übernimmt Stick und Dash-Wunsch. Ohne frische Eingabe rutscht die Figur nur noch aus.
   private steer(b: Body) {
     if (b.cool > 0) b.cool--;
-    const online = this.online(b.seat);
-    const idle = !online || this.tick - b.stick.at > staleTicks || Math.hypot(b.stick.x, b.stick.z) < dead;
+    const idle = this.tick - b.stick.at > staleTicks || Math.hypot(b.stick.x, b.stick.z) < dead;
     if (idle) b.stick = { ...b.stick, x: 0, z: 0 };
     else if (b.dash === 0) b.yaw = Math.atan2(b.stick.z, b.stick.x);
-    if (!online) b.wish = 0;
     if (b.wish === 0) return;
     b.wish--;
     if (b.cool > 0) return;

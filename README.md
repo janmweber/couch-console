@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk, Augenmaß und Sofa-Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Augenmaß, Sofa-Casino, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch, Spukvilla und Kritzel-Bluff (ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk, Augenmaß und Sofa-Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Augenmaß, Sofa-Casino, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch, Spukvilla, Eisschollen-Arena und Kritzel-Bluff (ab drei Personen) wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -215,6 +215,26 @@ Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplet
 - **Eigenes Pack:** `src/server/draw/prompts/custom.local.json` im Format der mitgelieferten Packs (`"id": "custom"`, IDs mit Präfix `custom-`). `lang` (`de` oder `en`) und `decoys` (höchstens zwei Haus-Lügen je Titel) sind optional; ohne `lang` steht das Pack in beiden Sprachen bereit. Die Datei steht in der `.gitignore` und wird bei jeder neuen Partie frisch gelesen. Ist sie fehlerhaft, schreibt der Server eine Warnung ins Log und lässt sie aus.
 - **Ausfälle:** Auf ein getrenntes Handy wartet eine Phase höchstens 15 Sekunden. Der Gastgeber kann mit **Ohne Nachzügler weiter** (zweimal klicken) früher weiterschalten. Ein angefangenes Bild zählt auch ohne „Fertig“, ein leeres wird übersprungen. Wer zurückkommt, findet Striche, Lüge und Stimme wieder vor. Ist der Fernseher getrennt, pausiert die Partie mit Restzeit. Ohne ein einziges Handy steht die Uhr, mit nur einem beginnt kein neues Bild von selbst.
 - **Geheimhaltung:** Fremde Titel und Striche verlassen den Server erst, wenn das Bild hängt. Künstler, Original und Autoren stehen in keiner Ansicht, bevor der Fernseher sie auflöst. Nur der Künstler selbst kennt seinen Titel.
+
+## Eisschollen-Arena
+
+Rammen, schlittern, nicht baden gehen: Zwei bis acht Personen stehen gleichzeitig auf einer Eisscholle, die Ring für Ring abbricht. Spec: [docs/ice-arena-3d-spec.md](docs/ice-arena-3d-spec.md).
+
+1. Am Laptop **Eisschollen-Arena starten** wählen, Rundenzahl (3, 5 oder 7) und Modifikatoren festlegen, dann **Los geht’s**.
+2. **Steuern:** links am Handy der Stick, rechts **RAMMEN**. Der Rammstoß lädt 2,5 Sekunden nach. Wer trifft, bleibt fast stehen, wer verfehlt, rutscht weit.
+3. **Scholle:** Alle acht Sekunden bricht der äußere Ring, Risse kündigen das 2,5 Sekunden vorher an. Zuletzt schmilzt auch die Restscholle. An der Kante bleibt ein kurzer Moment, um sich zu retten.
+4. **Im Wasser** schickt ihr Reaktionen auf den Fernseher und seid zur nächsten Runde wieder dabei.
+
+| Ereignis | Punkte |
+|---|---|
+| Als Einziger noch auf dem Eis | +3 |
+| Die Letzten fallen gleichzeitig | je +1 |
+| Jemand fällt höchstens drei Sekunden nach deiner Berührung | +1 |
+
+- **Modifikatoren:** Runde 1 ist blankes Eis, danach gilt je Runde einer: Eisberg-Bumper, Spiegelglatt, Polarwind oder Schwergewicht-Kristall. Keiner kommt doppelt, bevor alle dran waren. Jeder lässt sich einzeln abschalten.
+- **Endstand:** Bei Gleichstand teilt ihr euch den Sieg. Dazu gibt es die Titel „Eisbrecher“, „Kanten-Akrobat“ und „Eigen-Platscher“. Eine Revanche behält die Einstellungen.
+- **Ausfälle:** Ein getrenntes Handy hält nichts auf, die Figur rutscht aus und kann gerammt werden. Wer zurückkommt, steuert sofort weiter oder ist ab der nächsten Runde wieder dabei. Ist der Fernseher getrennt, steht die Runde still und geht nach seiner Rückkehr mit einem kurzen 3-2-1 weiter. Sind am Rundenende weniger als zwei Handys verbunden, wartet das Spiel; der Gastgeber kann stattdessen **Partie werten** wählen.
+- Ohne WebGL zeigt der Fernseher die Scholle als 2D-Aufsicht.
 
 ## Museums-Einbruch
 
@@ -744,6 +764,15 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `node --test tests/draw.test.ts tests/leave.test.ts tests/catalog.test.ts tests/music.test.ts`: 36 Tests bestanden. Vor dem Merge lief einmal die komplette Suite `npm test`: 489 Tests, 487 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/draw.test.ts` (15 Tests) prüft die vier Packs und fehlerhafte eigene Packs, Strichprüfung und Grenzen, Original-Sperre, doppelte Lügen, Haus-Lügen, Wertung, Optionen und Revanche, Schonfrist, leere Bilder, Fernseher-Pause, `dispose()` und die Geheimhaltung in allen Ansichten. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handys und Fernseher, verbindet sie wieder und beendet das Spiel.
 - Nicht geprüft: Aussehen und Bedienung im Browser, Ton und echte Handys.
+
+### Eisschollen-Arena (Meilenstein 4)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/ice.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts` und `tests/music.test.ts`: 41 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/ice.test.ts` (19 Tests) prüft Stick, Drift, Rammstoß mit Sperre, Kollisionen, Zeitplan der Scholle, Kantenfrist, KO-Zuordnung, Wertung, Modifikatoren, Reaktionen, getrennte Handys, Fernseher-Pause mit Vorlauf, `dispose()` und die Bildglättung nach einem Ausfall. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mitten in der Runde.
+- Nicht geprüft: 3D-Bild, 2D-Aufsicht, Bildrate, Ton und Bedienung im Browser sowie echte Handys.
 
 ### Quizduell: änderbare Antwort, Kneipe: Karten per Knopf
 

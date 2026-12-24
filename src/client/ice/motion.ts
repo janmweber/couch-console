@@ -5,7 +5,8 @@ import { tps, type IceBody, type IceEvent, type IceFloe, type IceTvView } from "
 const tickMs = 1000 / tps,
   delay = 1.5, // Ticks
   window = 20, // Ankünfte für den Uhrenabgleich
-  keep = 12;
+  keep = 12,
+  stallMs = 500; // kommt ein Stand so viel später als erwartet, stand der Server still
 const hitstopMs = 60,
   maxBehind = 120, // mehr Rückstand sammelt sich auch bei vielen Treffern nicht an
   catchUp = 0.5; // danach läuft die Anzeige um so viel schneller, bis der Rückstand weg ist
@@ -49,12 +50,14 @@ export function createMotion() {
       if (seen === undefined) seen = newest;
       for (const e of view.events) if (e.id > seen) queue.push(e);
       seen = Math.max(seen, newest);
-      if (view.paused !== frozen) {
-        frozen = view.paused;
-        arrivals = []; // in der Pause steht die Serverzeit, der alte Versatz gilt danach nicht mehr
-      }
+      // In der Pause und im Vorlauf danach steht die Serverzeit, der alte Versatz gilt anschließend nicht mehr. Von der
+      // Pause selbst erfährt der getrennte Fernseher nichts, sie zeigt sich nur an der Lücke.
+      const still = view.paused || (view.phase === "play" && view.count !== undefined);
+      const offset = now - view.tick * tickMs;
+      if (still !== frozen || offset - Math.min(...arrivals) > stallMs) arrivals = [];
+      frozen = still;
       if (!view.floe) return;
-      if (!frozen) arrivals = [...arrivals, now - view.tick * tickMs].slice(-window);
+      if (!frozen) arrivals = [...arrivals, offset].slice(-window);
       if (snaps.at(-1)?.tick === view.tick) snaps.pop(); // Verbindungswechsel: gleicher Tick, neuer Inhalt
       const { tick, bodies, floe, bumpers, crystal, wind } = view;
       snaps.push({ tick, live: view.phase === "play", bodies, floe, bumpers, crystal, wind });
@@ -68,7 +71,11 @@ export function createMotion() {
       sampled = now;
       behind = now < stopUntil ? Math.min(maxBehind, behind + passed) : Math.max(0, behind - passed * catchUp);
       // Die schnellste Ankunft bestimmt den Versatz, ein einzelnes spätes Paket ruckelt dann nicht.
-      if (!frozen && arrivals.length) shown = Math.max(shown, (now - behind - Math.min(...arrivals)) / tickMs - delay);
+      // Ohne neue Stände (Verbindung weg) wartet die Anzeige; liefe sie voraus, käme sie danach lange nicht in Tritt.
+      if (!frozen && arrivals.length) {
+        const due = (now - behind - Math.min(...arrivals)) / tickMs - delay;
+        shown = Math.max(shown, Math.min(due, last.tick + 1));
+      }
       let i = snaps.length - 1;
       while (i > 0 && snaps[i].tick > shown) i--;
       const from = snaps[i],
@@ -82,7 +89,7 @@ export function createMotion() {
         const b = to?.bodies.find((p) => p.seat === a.seat);
         const p = before?.bodies.find((q) => q.seat === a.seat);
         const [u, w, ticks] = b ? [a, b, span] : p ? [p, a, from.tick - before!.tick] : [a, a, 1];
-        const moving = from.live && a.state !== "out";
+        const moving = from.live && !frozen && a.state !== "out";
         const dx = moving ? (w.x - u.x) / ticks : 0,
           dz = moving ? (w.z - u.z) / ticks : 0;
         return {

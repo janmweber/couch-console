@@ -228,9 +228,11 @@ export function useIceSound(game: IceTvView, online: boolean) {
     const { phase, count, events } = game;
     before.current = { seen: Math.max(last?.seen ?? 0, newest(events)), phase, count };
     if (last?.phase === "play" && phase !== "play") hush();
-    if (!last || performance.now() < quiet.current) return;
+    if (!last) return;
+    // Der Countdown läuft gerade jetzt, auch als Vorlauf nach einer Pause. Alles andere bleibt nach der Rückkehr kurz still.
     if (count !== undefined && count !== last.count) play(beep);
-    if (phase === "play" && last.phase === "roundIntro") play(start);
+    if (phase === "play" && count === undefined && (last.phase === "roundIntro" || last.count !== undefined)) play(start);
+    if (performance.now() < quiet.current) return;
     for (const e of events) {
       if (e.id <= last.seen) continue;
       const cue = cues[e.kind] as ((e: IceEvent) => void) | undefined;

@@ -15,9 +15,22 @@ const lift = 2.2,
   bulk = 1.15, // Schwergewicht: so viel größer
   minOut = 2.4; // so schnell fliegt mindestens, wer fällt, sonst steckte die Figur im Schollenrand
 
-type Pose = { t: number; dt: number; moving: boolean; cheer: boolean };
+type Pose = { t: number; dt: number; moving: boolean; cheer: boolean; online: boolean };
 
-export function iceFigure(k: Kit, character: number, color: string, shade: T.Texture) {
+// Getrennte Spieler: dieselbe Figur, aber fast ohne Farbe. Ein Material für alle.
+export function grayMaterial() {
+  const material = new T.MeshLambertMaterial({ vertexColors: true });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), vec3(0.42, 0.47, 0.52), 0.35);`,
+    );
+  };
+  return material;
+}
+
+export function iceFigure(k: Kit, character: number, color: string, shade: T.Texture, gray: T.Material) {
   const fig = candidate(k, character, 0, true);
   const legs = [-1, 1].map((side) => {
     const leg = new T.Group();
@@ -29,6 +42,10 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
     return leg;
   });
   fig.root.scale.setScalar(scale);
+  const solid: { mesh: T.Mesh; own: T.Material }[] = [];
+  fig.root.traverse((o) => {
+    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) solid.push({ mesh: o, own: o.material });
+  });
   const tilt = new T.Group(); // kippt um die Füße
   tilt.add(fig.root);
   const root = new T.Group();
@@ -70,7 +87,8 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
   let phase = 0,
     ahead = 0, // geglättete Neigung nach vorn und zur Seite
     side = 0,
-    size = 1;
+    size = 1,
+    colored = true;
   let fall: { x: number; z: number; vx: number; vz: number; t: number; wet: boolean } | undefined;
 
   return {
@@ -92,8 +110,13 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
       tilt.scale.setScalar(1);
     },
     // Liefert den Ort des Eintauchens genau in dem Bild, in dem die Figur das Wasser trifft.
-    update(b: Shown, { t, dt, moving, cheer }: Pose): { x: number; z: number } | undefined {
+    update(b: Shown, { t, dt, moving, cheer, online }: Pose): { x: number; z: number } | undefined {
       const { body, head, arms } = fig.parts;
+      if (online !== colored) {
+        colored = online;
+        for (const { mesh, own } of solid) mesh.material = online ? own : gray;
+        chargeMat.color.set(online ? color : "#8b99a6");
+      }
       ground.visible = b.state !== "out";
       const heavy = b.state === "out" ? 0 : (b.heavy ?? 0);
       shards.visible = restRing.visible = heavy > 0;

@@ -14,6 +14,7 @@ export const introTicks = 50, // 2,5 s
   modIntroTicks = 80, // 4 s, damit der Modifikator gelesen werden kann
   countTicks = 17, // je Zahl im Countdown 3-2-1
   endTicks = 70, // 3,5 s
+  thawTicks = 1.5 * tps, // Vorlauf, wenn der Fernseher mitten in der Runde zurückkommt
   staleTicks = 8, // Stick ohne Update > 0,4 s gilt als losgelassen
   eventTicks = tps,
   maxEvents = 24;
@@ -124,6 +125,7 @@ export const awardTexts: Record<IceTitle, { title: string; one: string; many: st
 export type IceCommand =
   | { type: "setup"; setup: IceSetup }
   | { type: "begin" }
+  | { type: "finish" } // nur bei `waiting`
   | { type: "dash" }
   | { type: "emote"; emote: IceEmote };
 
@@ -168,7 +170,7 @@ type IceBase = {
   rounds: IceRounds;
   paused: boolean; // Fernseher getrennt
   waiting: boolean; // Rundenende, aber weniger als zwei verbunden
-  count?: number; // 3, 2, 1
+  count?: number; // 3, 2, 1: vor „LOS!“ und in `play` im Vorlauf nach einer Pause
   mod?: IceMod; // von roundIntro bis roundEnd
   seats: IceSeat[];
   gains?: { seat: number; points: number; survived: boolean }[]; // roundEnd

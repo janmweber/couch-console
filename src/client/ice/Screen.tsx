@@ -154,7 +154,7 @@ function Bubble({ said }: { said?: { id: number; emote: IceEmote } }) {
   );
 }
 
-function Arena({ game, online, again, lobby }: Props) {
+function Arena({ game, online, send, again, lobby }: Props) {
   const { phase, round, rounds, count, seats, guests, mod, wind } = game;
   const emotes = useEmotes(game.events);
   // „LOS!“ nur, wenn der Countdown hier auch zu sehen war, nicht nach dem Neuladen mitten in der Runde.
@@ -216,13 +216,13 @@ function Arena({ game, online, again, lobby }: Props) {
           <p>{modTexts[mod].text}</p>
         </section>
       )}
-      {phase === "roundIntro" && count !== undefined && (
+      {count !== undefined && (
         <div key={count} className="ic-count" role="status">
           {count}
         </div>
       )}
       {phase === "play" && counted.current === round && <div className="ic-count ic-los">LOS!</div>}
-      {phase === "roundEnd" && <RoundEnd game={game} />}
+      {phase === "roundEnd" && <RoundEnd game={game} online={online} send={send} />}
       {phase === "finished" && <Finale game={game} online={online} again={again} lobby={lobby} late={watched.current} />}
       {game.paused && (
         <div className="ic-lost" role="status">
@@ -233,7 +233,7 @@ function Arena({ game, online, again, lobby }: Props) {
   );
 }
 
-function RoundEnd({ game }: { game: IceTvView }) {
+function RoundEnd({ game, online, send }: Pick<Props, "game" | "online" | "send">) {
   const { gains = [], falls = [], seats } = game;
   const who = (seat: number) => seats.find((s) => s.seat === seat);
   const winner = gains.find((g) => g.survived);
@@ -254,7 +254,14 @@ function RoundEnd({ game }: { game: IceTvView }) {
       {knocks.length > 0 && (
         <p>{knocks.map((f) => `${who(f.by!)?.name} versenkt ${who(f.seat)?.name}`).join(" · ")}</p>
       )}
-      {game.waiting && <p role="status">Warten auf Mitspieler: Es müssen mindestens zwei Handys verbunden sein.</p>}
+      {game.waiting && (
+        <>
+          <p role="status">Warten auf Mitspieler: Sobald zwei Handys verbunden sind, geht es weiter.</p>
+          <button disabled={!online} onClick={() => send({ type: "finish" })}>
+            Partie werten
+          </button>
+        </>
+      )}
     </section>
   );
 }
