@@ -20,6 +20,7 @@ import { minPlayers as drawMin } from "../shared/draw.ts";
 import { Scribble } from "./scribble/scribble.ts";
 import { Ice } from "./ice/ice.ts";
 import { Eyes } from "./eyes/eyes.ts";
+import { Potato } from "./potato/potato.ts";
 import { Pinpoint } from "./pinpoint/pinpoint.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
@@ -55,6 +56,7 @@ type Room = {
   scribble?: Scribble;
   ice?: Ice;
   eyes?: Eyes;
+  potato?: Potato;
   pinpoint?: Pinpoint;
   hunt?: Hunt;
   quiz?: Quiz;
@@ -80,6 +82,7 @@ const gameFields = [
   "scribble",
   "ice",
   "eyes",
+  "potato",
   "pinpoint",
 ] as const satisfies readonly GameField[];
 
@@ -222,6 +225,7 @@ export function attachLobby(
           scribble: room.scribble?.view(seat),
           ice: room.ice?.view(seat),
           eyes: room.eyes?.view(seat),
+          potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -247,6 +251,7 @@ export function attachLobby(
           scribble: room.scribble?.view(seat),
           ice: room.ice?.view(seat),
           eyes: room.eyes?.view(seat),
+          potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -419,6 +424,11 @@ export function attachLobby(
         if (room.eyes?.id === id) room.eyes.act(seat, step, move);
         return;
       }
+      case "potato": {
+        const [, id, step, move] = action;
+        if (room.potato?.id === id) room.potato.act(seat, step, move);
+        return;
+      }
       case "pinpoint": {
         const [, id, step, move] = action;
         if (room.pinpoint?.id === id) room.pinpoint.act(seat, step, move);
@@ -517,6 +527,8 @@ export function attachLobby(
       )
         return;
       if (kind === "lobby") {
+        room.potato?.dispose();
+        delete room.potato;
         room.pinpoint?.dispose();
         delete room.pinpoint;
         room.eyes?.dispose();
@@ -566,6 +578,7 @@ export function attachLobby(
         kind !== "scribble" &&
         kind !== "ice" &&
         kind !== "eyes" &&
+        kind !== "potato" &&
         kind !== "pinpoint"
       )
         return;
@@ -605,9 +618,31 @@ export function attachLobby(
       const previousEyes = room.eyes;
       previousEyes?.dispose();
       delete room.eyes;
+      const previousPotato = room.potato;
+      previousPotato?.dispose();
+      delete room.potato;
       const previousPinpoint = room.pinpoint;
       previousPinpoint?.dispose();
       delete room.pinpoint;
+      if (kind === "potato") {
+        delete room.tavern;
+        delete room.bomb;
+        delete room.quiz;
+        delete room.duel;
+        room.potato = new Potato(
+          () =>
+            room.members
+              .slice(1)
+              .map(({ seat, name, character }) => ({ seat, name, character })),
+          () => update(room),
+          (seat) => present(room.members[seat]),
+          previousPotato?.mode,
+        );
+        // „Nochmal“ geht ohne Umweg über das Setup weiter.
+        if (previousPotato) room.potato.act(0, room.potato.step, { type: "begin" });
+        update(room);
+        return;
+      }
       if (kind === "pinpoint") {
         delete room.tavern;
         delete room.bomb;
@@ -915,6 +950,8 @@ export function attachLobby(
       delete room.pinpoint;
       room.eyes?.dispose();
       delete room.eyes;
+      room.potato?.dispose();
+      delete room.potato;
       delete room.ice;
       delete room.draw;
       delete room.scribble;

@@ -24,7 +24,7 @@ Commit-Messages auf Deutsch.
   `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
 - Anzeigetitel stehen in `src/shared/gameCatalog.ts` und in den Spielansichten. Sie weichen von den internen Namen ab, die unverändert bleiben (`kind`, Dateien, Events,
   Musik-Keys, CSS-Präfixe, Spec-Dateinamen): `hunt` = Mario Chase, `ghost-mansion`/`mansion` = Luigi's Ghost Mansion, `bomb` = Keep Talking and Nobody Explodes,
-  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `scribble` = skribbl.io, `ice` = Bumper Balls, `eyes` = „Augen auf!“.
+  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `scribble` = skribbl.io, `ice` = Bumper Balls, `eyes` = „Augen auf!“, `potato` = „Heiße Kartoffel“.
 - Standard ist eine kurze Partie: Bumper Balls, Augenmaß und Reaktionsduell (`duelRounds`, nicht `rounds`) mit einer Runde direkt in den Endstand, Mario Chase, Luigi's Ghost Mansion
   und Museums-Einbruch mit `rotation: false`. Die Setups am TV zeigen nur ein bis zwei Kernoptionen. Übrige Optionen (Rotation, Dauer, Zugzeit, echtes Deck, Demokratie, Modifikatoren …)
   gibt es weiter am Server mit festen Standardwerten und in den Tests, aber ohne Knopf; nicht als toten Code entfernen.
@@ -47,7 +47,7 @@ Commit-Messages auf Deutsch.
   (`<Spiel>Game.tsx` routet zu `Screen.tsx` und `Pad.tsx`). Beide beginnen mit der Vorphase `setup` (Host-Events `quiz(id, action)` und `duel(id, action)`, `begin` nimmt alle dann Verbundenen auf);
   „Revanche“ und „Nochmal“ überspringen sie, `lobby.ts` ruft dann sofort `begin()`. Gemeinsame Bausteine stehen in `src/client/show/` (`Setup`, `Ranks`, `Encore`, `PadHead`, `Wait`, `Lost`; Wurzelklasse `.show`,
   Farben als Variablen je Spiel in `quiz.css` und `duel.css`). Ton nur am TV: `show/sound.ts` (`useShowSound`, gemeinsamer Audio-Context) spielt, was die reinen Funktionen `quiz/cues.ts` und `duel/cues.ts`
-  aus zwei aufeinanderfolgenden Host-Ansichten ableiten (`tests/show-cues.test.ts`); die Töne stehen in `sound.ts` je Spiel. Im Duell bleibt vor „JETZT“ alles tief, damit niemand es für das Signal hält. Die 3D-Szenen (`studio/`, `duel/Stage.ts`) laden dynamisch und fallen auf SVG zurück.
+  aus zwei aufeinanderfolgenden Host-Ansichten ableiten (`tests/show-cues.test.ts`); die Töne stehen in `sound.ts` je Spiel. Im Duell endet die Runde nicht mit dem ersten Treffer: Der Sieg steht dann fest, `duelGrace` lässt den anderen Zeit für ihr eigenes `ms`. Vor „JETZT“ bleibt alles tief, damit niemand es für das Signal hält. Die 3D-Szenen (`studio/`, `duel/Stage.ts`) laden dynamisch und fallen auf SVG zurück.
 - Museums-Einbruch (Spec `docs/museum-heist-3d-spec.md`): `src/shared/heist.ts` (Typen, Sichtlinien, Stationen),
   `src/server/heist.ts` (100-ms-Takt, geheimer Dieb-Zustand nur in `#secret`), `src/server/heistView.ts` (einzige
   Stelle für Projektionen). Der Dieb löst nie `notify()` aus; `tests/heist.test.ts` prüft Nichtinterferenz.
@@ -87,6 +87,10 @@ Commit-Messages auf Deutsch.
   `src/server/eyes/scene.ts` (`makeRound`, rein aus dem `Rng`), `ask.ts` (Fragen; `holds` prüft als einzige Stelle, was stimmt), `eyes.ts` (100-ms-Takt, Plan und Lösung nur in `#secret`), `view.ts` (einzige Projektionen). Den Plan bekommt nur der TV, Szene B erst hinter dem Vorhang.
   Eine Pause in `intro` oder `watch` beginnt dieselbe Runde mit neuer Szene, in `answer` und `reveal` geht es an derselben Stelle weiter. Inhalte der Bühne hängen deshalb am Schritt ihres `intro`, nicht an der Rundennummer (`Stage.tsx`).
   Client: `timeline.ts` und `reveal.ts` sind reine Funktionen der Szenenzeit, 3D (`scene/scene.ts`) und 2D-Ersatz (`scene/flat.ts`) lesen beide daraus. Ton nur am TV: `src/client/eyes/sound.ts`, in `watch` bewusst ohne Klänge zu Ereignissen.
+- Heiße Kartoffel (`kind: "potato"`, Spec `docs/hot-potato-spec.md`): `src/shared/potato.ts` (Typen, alle Spielwerte, `swipeDir` und `barAt` für Handy und Server), `src/server/potato/fuse.ts` (Zündzeit aus vier unabhängig gezogenen Abschnitten,
+  `heatAt` ist die einzige Stelle, an der daraus etwas nach außen geht), `tasks.ts` (`makeTask`, `check` als einzige Wertung), `potato.ts` (100-ms-Takt, `view(seat)` ist die einzige Stelle für Ansichten). Läuft die Zündzeit im Flug ab, darf sich bis zur Landung keine Ansicht ändern.
+  `paused` und Autopilot (`auto`) werden aus den Verbindungen abgeleitet. Bild, Ton und Musik hängen nur an `heat`, nie an der Zeit in einer Stufe, sonst ließe sich die Explosion ablesen.
+  Client: `motion.ts` und `bits.ts` sind rein, 3D (`scene/`) und 2D-Ersatz (`Plan.tsx`) lesen beide daraus. Ton nur am TV: `src/client/potato/sound.ts`. Nur `scene/` importiert `three`.
 - Punktlandung (`kind: "pinpoint"`, Spec `docs/pinpoint-spec.md`): `src/shared/pinpoint.ts` (Typen, alle Spielwerte, sämtliche Bahnen als geschlossene Formeln; `tapValue`/`holdValue` messen, `judge` ist die einzige Wertung),
   `src/server/pinpoint/plan.ts` (Folge und Rundenwerte, rein aus dem `Rng`), `pinpoint.ts` (50-ms-Takt nur für Fristen, gewertet wird die Eingangszeit; `view(seat)` ist die einzige Stelle für Ansichten). `idealMs` nie in eine Ansicht geben.
   Zeit: `pinpointSync` gleicht die Uhren ab, Tippen schickt `at` in Serverzeit, Halten die Dauer; beides begrenzt der Server auf `lagMs`. Drücken und Abbrechen gehen über `push(seat)`, nie über `notify()`, sonst wüsste der TV, dass jemand hält.

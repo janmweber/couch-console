@@ -209,6 +209,16 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(eyes("finished"), { track: "eyes", intensity: "calm", active: true });
   assert.deepEqual(eyes("answer", 4_000, "tv"), { track: "eyes", intensity: "calm", active: false });
 
+  // Heiße Kartoffel: hängt nur an Phase und Hitzestufe
+  const potato = (phase: string, heat = 0, paused?: string) =>
+    resolveMusic(hostView({ potato: { phase, heat, paused } as unknown as View["potato"] }));
+  assert.deepEqual(potato("setup"), { track: "potato", intensity: "calm", active: true });
+  assert.deepEqual(potato("countdown"), { track: "potato", intensity: "normal", active: true });
+  assert.deepEqual(potato("solve", 1), { track: "potato", intensity: "normal", active: true });
+  assert.deepEqual(potato("flight", 2), { track: "potato", intensity: "rush", active: true });
+  assert.deepEqual(potato("boom", 3), { track: "potato", intensity: "calm", active: true });
+  assert.deepEqual(potato("finished", 3), { track: "potato", intensity: "calm", active: true });
+  assert.deepEqual(potato("aim", 3, "tv"), { track: "potato", intensity: "calm", active: false });
   // Punktlandung: drängt beim Tippen und schweigt beim Halten, sonst wäre der Takt eine Stoppuhr
   const pinpoint = (phase: string, discipline?: string, paused?: string) =>
     resolveMusic(hostView({ pinpoint: { phase, discipline, paused } as unknown as View["pinpoint"] }));
@@ -290,6 +300,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "scribble",
     "ice",
     "eyes",
+    "potato",
     "pinpoint",
     "casino",
     "quiz",

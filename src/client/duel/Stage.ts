@@ -30,12 +30,14 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
   const ink = "#2f0a1a",
     chrome = "#f9f7ff",
     warm = "#ffd23f";
-  const floor = texture(1024, (c) => {
-    c.scale(1024 / 12, 1024 / 12);
-    c.translate(6, 6);
+  // Die Pulte stehen auf 12 Einheiten, die Bühne reicht darüber hinaus bis an die Ränder breiter Fenster.
+  const wide = 30;
+  const floor = texture(2048, (c) => {
+    c.scale(2048 / wide, 2048 / 12);
+    c.translate(wide / 2, 6);
     // Durchsichtig, damit der Boden mit dem Hintergrund von Rot auf Grün wechselt.
     c.fillStyle = "#1a040c66";
-    c.fillRect(-6, -6, 12, 12);
+    c.fillRect(-wide / 2, -6, wide, 12);
     for (const { x, span, color } of players) {
       c.fillStyle = color + "66";
       c.fillRect(x - span * 0.43, 0.5, span * 0.86, 5.5);
@@ -52,15 +54,15 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
     }
   });
   const deck = new T.Mesh(
-    new T.PlaneGeometry(12, 12),
+    new T.PlaneGeometry(wide, 12),
     new T.MeshBasicMaterial({ map: floor, transparent: true }),
   );
   deck.rotation.x = -Math.PI / 2;
   scene.add(deck);
   const props = new T.Group();
-  box(props, ink, 0, 0.125, -5.7, 12, 0.25, 0.25);
-  box(props, chrome, 0, 0.24, -5.7, 12, 0.09, 0.28);
-  for (let i = -16; i <= 16; i++)
+  box(props, ink, 0, 0.125, -5.7, wide, 0.25, 0.25);
+  box(props, chrome, 0, 0.24, -5.7, wide, 0.09, 0.28);
+  for (let i = -40; i <= 40; i++)
     ball(props, warm, i * 0.37, 0.34, -5.7, 0.075);
   scene.add(batch(props));
   const toys = players.map(({ character, x, span, color }) => {
@@ -131,22 +133,30 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
   function draw(now: number) {
     frame = requestAnimationFrame(draw);
     const state = read();
-    const w = Math.min(1920, Math.round(canvas.clientWidth * devicePixelRatio));
-    if (!w) return;
-    if (w !== canvas.width || !previous)
-      renderer.setSize(w, Math.round(w * 0.375), false);
-    else if (previous === state && (reduced.matches || now - last < 32)) return;
+    const { clientWidth, clientHeight } = canvas;
+    if (!clientWidth || !clientHeight) return;
+    // Höchstens 720 Zeilen, das sind 1920 Punkte über die Breite der Pulte.
+    const ratio = Math.min(devicePixelRatio, 720 / clientHeight);
+    const w = Math.round(clientWidth * ratio),
+      h = Math.round(clientHeight * ratio);
+    if (w !== canvas.width || h !== canvas.height || !previous) {
+      renderer.setSize(w, h, false);
+      // Die Höhe ist fest, in die Breite zeigt die Kamera so viel Bühne, wie das Fenster hergibt.
+      camera.right = (2.25 * clientWidth) / clientHeight;
+      camera.left = -camera.right;
+      camera.updateProjectionMatrix();
+    } else if (previous === state && (reduced.matches || now - last < 32)) return;
     previous = state;
     last = now;
     toys.forEach((toy, i) => {
-      const { won, early, go } = state[i];
-      const hit = won || early;
+      const { won, early, go, hit: pressed } = state[i];
+      const hit = won || early || pressed;
       if (hit && !toy.hit) toy.when = now;
       toy.hit = hit;
       const age = now - toy.when;
       const press = early
         ? 1
-        : won && !reduced.matches
+        : hit && !reduced.matches
           ? Math.max(0, 1 - Math.max(0, age - 180) / 240)
           : 0;
       toy.cap.position.y = 1.31 - press * 0.112;

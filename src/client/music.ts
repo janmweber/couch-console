@@ -28,6 +28,7 @@ export type MusicTrackId =
   | "scribble"
   | "ice"
   | "eyes"
+  | "potato"
   | "pinpoint"
   | "casino"
   | "quiz"
@@ -151,6 +152,15 @@ export function resolveMusic(view?: View): MusicState | null {
     if (phase === "play")
       return { track: "ice", intensity: floe && floe.safe <= iceCore ? "rush" : "normal", active: true };
     return { track: "ice", intensity: phase === "roundIntro" ? "normal" : "calm", active: true };
+  }
+
+  if (view.potato) {
+    // Heiße Kartoffel: zieht mit der Hitzestufe an, sonst mit nichts. Die Zündzeit bleibt geheim.
+    const { phase, heat, paused } = view.potato;
+    if (paused) return { track: "potato", intensity: "calm", active: false };
+    if (phase === "setup" || phase === "boom" || phase === "finished")
+      return { track: "potato", intensity: "calm", active: true };
+    return { track: "potato", intensity: heat >= 2 ? "rush" : "normal", active: true };
   }
 
   if (view.eyes) {
@@ -638,6 +648,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [2, 5, 6],
+  },
+
+  // Treibende Polka für die Heiße Kartoffel: e-Moll, Wechselbass auf jeder Achtel, Hi-Hat dazwischen
+  potato: {
+    bpm: 122,
+    rushBpm: 146,
+    calmBpm: 104,
+    leadType: "square",
+    bassType: "triangle",
+    cutoff: 1800,
+    leadGain: 0.042,
+    bassGain: 0.15,
+    chordGain: 0.018,
+    hatGain: 0.02,
+    kickGain: 0.12,
+    lead: [
+      76, 0, 79, 76, 75, 76, 79, 0,
+      81, 0, 84, 81, 80, 81, 84, 0,
+      83, 81, 78, 75, 78, 81, 83, 0,
+      79, 78, 76, 0, 71, 0, 76, 0,
+    ],
+    bass: [
+      40, 0, 47, 0, 40, 0, 47, 47,
+      45, 0, 52, 0, 45, 0, 52, 52,
+      47, 0, 54, 0, 47, 0, 51, 54,
+      40, 0, 47, 0, 40, 43, 46, 47,
+    ],
+    chords: [
+      [52, 55, 59],
+      [52, 57, 60],
+      [51, 57, 59],
+      [52, 55, 59],
+    ],
+    kickSteps: [0, 2, 4, 6],
+    hatSteps: [1, 3, 5, 7],
   },
 
   // Flotter Spielshow-Loop für Punktlandung: D-Dur mit Offbeat-Bass, kecke Bläserfigur und viel Hi-Hat

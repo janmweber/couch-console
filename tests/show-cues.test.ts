@@ -56,6 +56,11 @@ test("Duell: Start, Signal, Treffer und Zeitablauf", () => {
   assert.deepEqual(duelCues(duel(), duel({ phase: "go" })), ["go"]);
   assert.deepEqual(duelCues(duel({ phase: "go" }), duel({ phase: "finished", winner: 2 })), ["win"]);
   assert.deepEqual(duelCues(duel({ phase: "go" }), duel({ phase: "finished" })), ["none"]);
+  // Der erste Treffer klingt sofort, weder spätere Treffer noch das Ende der Runde wiederholen ihn.
+  const hit = duel({ phase: "go", winner: 1, elapsedMs: 200 });
+  assert.deepEqual(duelCues(duel({ phase: "go" }), hit), ["win"]);
+  assert.deepEqual(duelCues(hit, { ...hit }), []);
+  assert.deepEqual(duelCues(hit, { ...hit, phase: "finished" }), []);
   assert.deepEqual(duelCues(duel({ phase: "go" }), duel({ phase: "go", elapsedMs: 9 })), []);
   assert.deepEqual(duelCues(duel({ phase: "result", winner: 1 }), duel({ phase: "finished", winner: 1 })), []);
 });

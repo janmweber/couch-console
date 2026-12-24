@@ -18,6 +18,7 @@ import type { EyesAction, EyesView } from "./eyes.ts";
 import type { PinAction, PinView } from "./pinpoint.ts";
 import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
+import type { PotatoAction, PotatoView } from "./potato.ts";
 import type { ScaleAction, ScaleView } from "./scale.ts";
 import type { CasinoAction, CasinoView } from "./casino/types.ts";
 import type { TavernAction, TavernView } from "./tavern/types.ts";
@@ -74,6 +75,7 @@ export type View = {
   scribble?: ScribbleView;
   ice?: IceView;
   eyes?: EyesView;
+  potato?: PotatoView;
   pinpoint?: PinView;
 } & (
   | {
@@ -93,7 +95,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "pinpoint" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -115,6 +117,7 @@ export interface ClientEvents {
   casino: (id: string, step: number, action: CasinoAction) => void;
   draw: (id: string, step: number, action: DrawAction) => void;
   eyes: (id: string, step: number, action: EyesAction) => void;
+  potato: (id: string, step: number, action: PotatoAction) => void;
   pinpoint: (id: string, step: number, action: PinAction) => void;
   // Uhrenabgleich für Punktlandung: antwortet nur mit der Serverzeit in ms.
   pinpointSync: (id: string, reply: (now: number) => void) => void;
@@ -132,14 +135,15 @@ export interface ServerEvents {
 
 export const rounds = 5; // Fragen in Quizduell und Schätzspiel
 export const duelRounds: number = 1;
+export const duelGrace = 2000; // Reaktionsduell: so lange dürfen die anderen nach dem ersten Treffer noch drücken
 export const minPlayers = 2; // Quizduell, Schätzspiel, Reaktionsduell und Bombe
 export type DuelState = {
   id: string;
   round: number;
   phase: "setup" | "waiting" | "go" | "result" | "finished";
-  scores: { seat: number; name: string; points: number; early: boolean }[];
+  scores: { seat: number; name: string; points: number; early: boolean; ms?: number }[]; // ms: eigene Reaktionszeit
   winner?: number;
-  elapsedMs?: number;
+  elapsedMs?: number; // läuft ab dem Signal, steht ab dem ersten Treffer
 };
 export type DuelAction = { type: "begin" };
 

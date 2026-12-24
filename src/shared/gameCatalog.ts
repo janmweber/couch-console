@@ -187,6 +187,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#7fd4ff",
   },
   {
+    kind: "potato",
+    title: "Heiße Kartoffel",
+    summary: "3D · Aufgabe am Handy lösen und schnell weiterwerfen, bevor es knallt",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "1–4 Min.",
+    tags: ["3D", "Tempo", "Minispiele"],
+    accent: "#ff8a4c",
+  },
+  {
     kind: "eyes",
     title: "Augen auf!",
     summary: "3D · Kurz hinschauen, alles merken und danach die Frage dazu beantworten",
@@ -277,6 +289,7 @@ export const allGameKinds: readonly GameKind[] = [
   "scribble",
   "ice",
   "eyes",
+  "potato",
   "pinpoint",
 ] as const;
 

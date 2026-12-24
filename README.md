@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -105,10 +105,10 @@ Am Laptop **Schätzspiel starten** wählen und mit **Los geht’s** beginnen. F�
 Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe links in der Kopfzeile des Handys entspricht dem eigenen Pult. Ohne WebGL erscheinen die gezeichneten Figuren. Die Spielregeln bleiben gleich.
 
 1. Sobald mindestens zwei Handys online sind, am Laptop **Reaktionsduell starten** wählen und mit **Los geht’s** beginnen. Alle zu diesem Zeitpunkt verbundenen Spieler nehmen teil.
-2. Finger über die große Taste halten und auf den Laptop schauen. Nach 2 bis 5 Sekunden erscheint **JETZT**. Die Uhr läuft ab dem grünen Signal. Der erste gültige Druck am Server bringt einen Punkt. Die Anzeige hält bei der vom Server gemessenen Zeit an. Die Zeit enthält auch die Übertragungsdauer im Netzwerk.
+2. Finger über die große Taste halten und auf den Laptop schauen. Nach 2 bis 5 Sekunden erscheint **JETZT**. Die Uhr läuft ab dem grünen Signal. Der erste gültige Druck am Server bringt einen Punkt. Die Anzeige hält bei der vom Server gemessenen Siegerzeit an. Alle anderen haben danach noch zwei Sekunden, um für ihre eigene Zeit zu drücken. Jede Zeit steht sofort am Pult auf dem Fernseher und auf dem Handy der Person. Die Zeit enthält auch die Übertragungsdauer im Netzwerk.
 3. Ein Frühstart sperrt den Platz für diese Runde. Wenn alle zu früh drücken oder fünf Sekunden nach dem Signal niemand trifft, gibt es keinen Punkt.
 4. Wer während der Partie neu beitritt, wartet bis zur nächsten. Dafür den bisherigen Link oder die Startseite mit dem Raumcode verwenden. Beim Neuladen bleibt der eigene Punktestand erhalten. Die Uhr läuft weiter.
-5. Eine Partie ist genau eine Runde. Danach zeigt der Laptop direkt den Endstand mit der Siegerzeit, ohne Treffer „Alle zu früh!“ oder „Zeit vorbei!“. **Nochmal** startet sofort die nächste Partie mit allen, die dann verbunden sind.
+5. Eine Partie ist genau eine Runde. Danach zeigt der Laptop direkt den Endstand mit der Siegerzeit und den Zeiten an den Pulten, ohne Treffer „Alle zu früh!“ oder „Zeit vorbei!“. **Nochmal** startet sofort die nächste Partie mit allen, die dann verbunden sind.
 
 ## Keep Talking and Nobody Explodes
 
@@ -267,6 +267,22 @@ Hinschauen, merken, richtig tippen für zwei bis acht Personen. Spec: [docs/eyes
 - **Geheimhaltung:** Handys bekommen die Szene nie, der Fernseher bekommt die Frage erst mit dem Vorhang und die Lösung erst zur Auflösung.
 - Ohne WebGL zeichnet der Fernseher dieselben Szenen in 2D.
 
+## Heiße Kartoffel
+
+Aufgabe lösen, weiterwerfen, nicht erwischt werden, für zwei bis acht Personen. Spec: [docs/hot-potato-spec.md](docs/hot-potato-spec.md).
+
+1. Am Laptop **Heiße Kartoffel** wählen, bei Bedarf den Modus ändern (**1 Runde** oder **K.O.**, Standard 1 Runde), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Wer die Kartoffel hat, löst am Handy eine kurze Aufgabe: Farbe antippen, drei Rechnungen, wischen, Symbole der Reihe nach tippen, Balken stoppen oder einen Gegenstand finden. Nach einem Fehler sind Eingaben kurz gesperrt.
+3. Danach tippst du an, wer sie bekommt. Gibt es nur ein Ziel, fliegt sie von selbst.
+4. Irgendwann explodiert sie, im Schnitt nach 30 Sekunden, im K.O. nach 23. Vier Hitzestufen warnen, den genauen Moment kennt nur der Server.
+
+- **1 Runde:** Eine Explosion entscheidet. Wen es erwischt, der verliert, alle anderen sind gerettet.
+- **K.O.:** Wen es erwischt, der ist raus. Mit neuer Kartoffel geht es weiter, bis eine Person übrig ist.
+- **Wer geworfen hat, ist sicher.** Läuft die Zeit im Flug ab, trifft es bei der Landung den Empfänger.
+- **Nochmal** startet im Endstand sofort die nächste Partie im selben Modus.
+- **Ausfälle:** Ist das Handy mit der Kartoffel getrennt, läuft die Zeit weiter. Nach 3 Sekunden übernimmt der Autopilot und wirft 4 Sekunden später. Wer zurückkommt, macht sofort selbst weiter. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie samt Zündzeit.
+- Ohne WebGL zeigt der Fernseher den Kreis in 2D.
+
 ## Punktlandung
 
 Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Personen. Spec: [docs/pinpoint-spec.md](docs/pinpoint-spec.md).
@@ -411,6 +427,17 @@ npm test
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
 
+### Heiße Kartoffel (24.12.2026)
+
+Lokal unter Windows ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test tests/potato.test.ts`: 13 Tests bestanden. Sie prüfen Zündzeit, Geheimhaltung, alle sechs Aufgaben, Weitergabe, Explosion in jeder Lage, K.O., Pausen und Autopilot. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Start, Wiederverbinden, den getrennten Fernseher und `leave` ab.
+- `node --test` für `tests/leave.test.ts`, `tests/bots.test.ts`, `tests/music.test.ts` und `tests/catalog.test.ts`: 56 Tests bestanden, darunter je eine Partie nur mit Bots in beiden Modi.
+- Im eingebauten Browser mit Bots durchgespielt: beide Modi am TV mit zwei bis acht Personen, alle sechs Aufgaben am Handy (390 × 844, vier davon auch 844 × 390), „Nochmal“, getrennter Fernseher, getrenntes Handy mit Autopilot, 2D-Ersatz nach Verlust von WebGL und reduzierte Bewegung am TV.
+- Vor dem Zusammenführen mit `main` liefen in zwei Teilen alle Testdateien: 568 Tests, 566 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- Nicht geprüft: Ton, Bildrate und echte Handys.
+
 ### Punktlandung (Meilenstein 4, 24.12.2026)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
@@ -430,6 +457,14 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `node --test` für `tests/eyes.test.ts`, `tests/catalog.test.ts`, `tests/leave.test.ts`, `tests/music.test.ts` und `tests/bots.test.ts`: 64 Tests bestanden. Nach dem Zusammenführen mit `main` liefen Typprüfung, Build und in zwei Teilen alle Testdateien: 552 Tests, 550 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/eyes.test.ts` (11 Tests) prüft Szenen und Fragen aller fünf Aufgabentypen, Aufgabenfolge, Wertung, Geheimhaltung je Phase, den Ablauf bis zur Revanche, Pausen, Schonfrist und `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Wiederverbinden, eine verspätete Trennung, den getrennten Fernseher und `leave` in jeder Phase ab.
 - Nicht geprüft: Bild und Ton in einer laufenden Partie, der 2D-Ersatz und echte Handys.
+
+### Reaktionsduell: Zeiten aller Personen, Bühne über die ganze Breite (24.12.2026)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, der Vite-Build (in einen eigenen Ausgabeordner) und die komplette Suite: 553 Tests, 550 bestanden, 2 übersprungen, einer fehlgeschlagen („Alle Kategorien liefern zwei vollständige Partien ohne Wiederholung“ im Quiz). Ursache ist eine Rundung: Die Nachfrist von 3000 ms liegt je nach Uhrzeit minimal über 3000, dann löst die simulierte Uhr des Tests noch nicht aus. Alle 30 Wiederholungen der Quiztests bestanden.
+- Neu geprüft sind die eigenen Zeiten je Platz, das Ende zwei Sekunden nach dem ersten Treffer, getrennte Handys und dass der Treffer nur einmal klingt.
+- In Chrome headless mit zwei simulierten Handys und Bots, drei und acht Pulte, dazu vier Pulte ohne WebGL: Zeiten an Pult und Handy, Frühstart, lange Namen. Endstand in 1024 × 768, 1280 × 720, 1366 × 600, 1536 × 730, 1920 × 940 und 2560 × 1080 ohne abgeschnittene Bühne. Keine Konsolenfehler. Echte Handys sind nicht geprüft.
 
 ### Quizduell, Schätzspiel und Reaktionsduell im einheitlichen Aussehen, Super Mario Bros. entfernt (24.12.2026)
 

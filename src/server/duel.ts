@@ -1,5 +1,5 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { duelRounds, minPlayers, type DuelState } from "../shared/protocol.ts";
+import { duelGrace, duelRounds, minPlayers, type DuelState } from "../shared/protocol.ts";
 
 export class Duel {
   readonly state: DuelState;
@@ -45,7 +45,10 @@ export class Duel {
     state.phase = "waiting";
     delete state.winner;
     delete state.elapsedMs;
-    for (const player of state.scores) player.early = false;
+    for (const player of state.scores) {
+      player.early = false;
+      delete player.ms;
+    }
     this.timer = setTimeout(
       () => {
         state.phase = "go";
@@ -60,7 +63,7 @@ export class Duel {
   view(): DuelState {
     // In der Vorphase kommen und gehen noch Leute.
     if (this.state.phase === "setup") return { ...this.state, scores: this.entries() };
-    return this.state.phase === "go"
+    return this.state.phase === "go" && this.state.winner === undefined
       ? {
           ...this.state,
           elapsedMs: Math.min(
@@ -75,19 +78,25 @@ export class Duel {
     const state = this.state;
     if (state.id !== id || state.round !== round) return;
     const player = state.scores.find((p) => p.seat === seat);
-    if (!player || player.early) return;
+    if (!player || player.early || player.ms !== undefined) return;
     if (state.phase === "waiting") {
       player.early = true;
       if (state.scores.every((p) => p.early)) this.finishRound();
       else this.notify();
     } else if (state.phase === "go") {
       const elapsed = performance.now() - this.signalAt;
-      if (elapsed < 5000) {
-        state.elapsedMs = Math.round(elapsed);
+      if (elapsed >= 5000) return this.finishRound();
+      player.ms = Math.round(elapsed);
+      if (state.winner === undefined) {
+        state.elapsedMs = player.ms;
         player.points++;
         state.winner = seat;
+        // Der Sieg steht fest. Die anderen drücken noch für ihre eigene Zeit.
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.finishRound(), Math.min(duelGrace, 5000 - elapsed)).unref();
       }
-      this.finishRound();
+      if (state.scores.every((p) => p.early || p.ms !== undefined || !this.online(p.seat))) this.finishRound();
+      else this.notify();
     }
   }
 
