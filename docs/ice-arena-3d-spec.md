@@ -414,7 +414,7 @@ Die volle Suite `npm test` läuft laut `AGENTS.md` einmal vor dem Merge. Sie geh
   - **Kamerafahrt:** Vor Runde 1 richtet sie sich nach dem Countdown und endet 0,25 s vor „LOS!“, die Serverzeiten sind unverändert. Im Finale dauert sie 5,6 s, der Endstand
     erscheint nach 2,8 s. Nach dem Neuladen entfällt sie.
   - **Handy:** Im Wasser, als Zuschauer und zwischen den Runden zeigt es Runde, Modifikator, Punkteliste und die Reaktionen mit Sperrzeit.
-- **M4:** umgesetzt. Bestanden: `npm run typecheck`, `npm run build` und `node --test` für `tests/ice.test.ts` (19 Tests), `tests/leave.test.ts`, `tests/catalog.test.ts` und `tests/music.test.ts`.
+- **M4:** umgesetzt. Bestanden: `npm run typecheck`, `npm run build` und `node --test` für `tests/ice.test.ts` (19 Tests), `tests/leave.test.ts`, `tests/catalog.test.ts` und `tests/music.test.ts`. Vor dem Merge lief einmal `npm test`: 509 Tests, keiner fehlgeschlagen.
   - **Neu:** Vorlauf nach der Fernseher-Pause, `waiting` mit „Partie werten“, entsättigte Figuren für Getrennte. Eingaben werden jeden Takt an einer Stelle gelöscht, solange Handy oder Fernseher fehlt.
   - **Behoben:** Nach einem Ausfall lief die Anzeigezeit am TV dem Server davon, das Bild ruckelte und Effekte fielen aus. Am Handy vibrierten Treffer aus der Offline-Zeit nach.
   - Die drei zentralen Tests waren schon auf dem Stand von `kind: "ice"` und blieben unverändert.

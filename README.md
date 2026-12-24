@@ -770,7 +770,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - `npm run typecheck` und `npm run build` bestanden.
-- `node --test` für `tests/ice.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts` und `tests/music.test.ts`: 41 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `node --test` für `tests/ice.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts` und `tests/music.test.ts`: 41 Tests bestanden. Vor dem Merge lief einmal die komplette Suite `npm test`: 509 Tests, 507 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/ice.test.ts` (19 Tests) prüft Stick, Drift, Rammstoß mit Sperre, Kollisionen, Zeitplan der Scholle, Kantenfrist, KO-Zuordnung, Wertung, Modifikatoren, Reaktionen, getrennte Handys, Fernseher-Pause mit Vorlauf, `dispose()` und die Bildglättung nach einem Ausfall. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mitten in der Runde.
 - Nicht geprüft: 3D-Bild, 2D-Aufsicht, Bildrate, Ton und Bedienung im Browser sowie echte Handys.
 
