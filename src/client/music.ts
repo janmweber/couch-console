@@ -134,7 +134,8 @@ export function resolveMusic(view?: View): MusicState | null {
 
   if (view.draw) {
     // Kritzel-Bluff: Galerie-Jazz, beim Betrachten, Lügen und Enthüllen zurückgenommen.
-    const { phase, clock } = view.draw;
+    const { phase, clock, paused } = view.draw;
+    if (paused) return { track: "draw", intensity: "calm", active: false };
     if (clock && clock.left <= rushMs) return { track: "draw", intensity: "rush", active: true };
     const lively = phase === "draw" || phase === "vote";
     return { track: "draw", intensity: lively ? "normal" : "calm", active: true };

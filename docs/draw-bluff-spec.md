@@ -1,6 +1,6 @@
 # Spec: „Kritzel-Bluff“ – Zeichnen, lügen, entlarven
 
-Stand: 23.12.2026 · Status: freigegeben, M1 und M2 umgesetzt · Titel „Kritzel-Bluff“ / „Doodle Bluff“ · intern `kind: "draw"`, Raumfeld `room.draw`
+Stand: 24.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt · Titel „Kritzel-Bluff“ / „Doodle Bluff“ · intern `kind: "draw"`, Raumfeld `room.draw`
 
 Alle zeichnen gleichzeitig einen geheimen, absurden Bildtitel auf dem Handy. Danach hängt der TV Bild für Bild in die
 Galerie, die anderen erfinden falsche Titel und müssen den echten finden. 3–8 Personen, reines 2D, kein WebGL.
@@ -117,7 +117,7 @@ Auffüllen nur, wenn eine Lüge fehlt. Keine Haus-Lüge hängt in einer Partie z
 | Künstler offline, während sein Bild hängt | Läuft normal weiter, er bekommt seine Punkte. Der TV macht daraus keinen Hinweis auf ihn. |
 | Niemand lügt oder stimmt ab | Haus-Lügen füllen auf; ohne Stimmen folgt direkt `truth`. |
 | Weniger als 2 Spieler online | In `reveal` kein automatischer Wechsel zum nächsten Bild („Warten auf Mitspieler“); der Host darf trotzdem weiter. |
-| Alle Spieler offline | Uhren und Takte stehen. |
+| Alle Spieler offline | Uhren, Takte und Schonfristen stehen (`waiting`), der Host darf trotzdem weiter. |
 | TV offline | `paused`: Uhren und Aktionen ruhen, Handys zeigen „Fernseher getrennt“. Ausnahme: `strokes` wird noch angenommen, damit der laufende Strich erhalten bleibt. |
 | Host will weiter | „Ohne Nachzügler weiter“ (`close`) in `draw`, `bluff`, `vote`, mit zweitem Klick zur Bestätigung. |
 | Host beendet | `leave(id)` in jeder Phase, `dispose()` stoppt den Takt. |
@@ -227,6 +227,7 @@ src/client/draw/DrawGame.tsx     Weiche TV/Handy
 src/client/draw/Screen.tsx       TV: Setup, Bühne, Enthüllung, Finale
 src/client/draw/Pad.tsx          Handy: alle Ansichten
 src/client/draw/Sketch.tsx       Touch-Canvas mit Werkzeugen
+src/client/draw/Ranks.tsx        Rangliste für Endstand, Handy und Zuschauer
 src/client/draw/paint.ts         zeichnet Striche auf einen 2D-Context (TV, Handy, Galerie), auch bis Fortschritt t
 src/client/draw/util.ts          Uhr, Platzfarben, kleine Helfer
 src/client/draw/sound.ts         vier Klänge, useDrawSound(), dispose()
@@ -308,6 +309,7 @@ export type DrawView = {
   champions?: number[];                       // finished
   jokers?: { seats: number[]; laughs: number }; // finished: „Meiste Lacher“
   gallery?: DrawPicture[];                    // finished, nur TV
+  exhibited?: { title: string; artist: number }[]; // nur Zuschauer: am TV schon aufgelöste Bilder, ohne Striche
   setup?: DrawSetup & { available: { id: string; title: string; note: string; count: number }[]; problem?: string };
   me?: {                                      // nur eigenes Handy; fehlt bei Zuschauern
     role?: "artist" | "guesser";              // bluff, vote, reveal
@@ -338,6 +340,7 @@ nicht jede Sekunde. So gehen die Zeichnungen nicht unnötig oft über die Leitun
   `Spieler − 1`, auch wenn jemand offline geht.
 - Das eigene Handy muss wissen, dass es der Künstler ist; das steht nur dort als `me.role`. Das Feld `artist` existiert vor `truth` in keiner Ansicht.
 - Optionen bekommen nach dem Mischen neue Zufalls-IDs. Reihenfolge und ID verraten weder Abgabezeit noch Herkunft; Haus-Lügen sind unmarkiert.
+- Zuschauer bekommen mit `exhibited` Titel und Künstler der schon aufgelösten Bilder. Das laufende Bild zählt erst ab `truth` dazu; Striche sind nie dabei.
 - Durch Ausschluss ist der letzte Künstler einer Runde erratbar. Das gehört zum Spiel.
 
 ## 4. TV-Galerie, Audio und Handy
@@ -471,6 +474,21 @@ Musik: Track `draw`, langsamer Galerie-Jazz mit etwa 84 BPM. `draw` und `vote` `
 
 *Fertig, wenn* TV und Handy bei 1280 × 720, 390 × 844 und 844 × 390 ohne Scrollen auskommen (acht Optionen, 60-Zeichen-Titel) und der Typecheck sauber ist.
 
+#### Umsetzungsstand M3
+
+- Umgesetzt wie beschrieben. Geprüft ist nur `npm run typecheck`. Server und Oberfläche liefen nicht: Die Layouts für 1280 × 720, 390 × 844 und 844 × 390 sind
+  gerechnet, nicht angesehen. Optik, Bildschirmtastatur und Touch-Gefühl muss ein Mensch prüfen.
+- TV: Spot, Staffelei und Goldrahmen, das Bild wandert von der Mitte (`bluff`) nach links. In `reveal` hebt sich die Karte des Takts: erst die Reingefallenen, mit dem Pling der
+  Stempel, dann der Autor mit Punkten. Diese Punkte leitet der TV aus den schon aufgedeckten Stimmen ab; der Punktestand ändert sich weiter erst mit `scores`.
+  Dafür liegen die Punktwerte jetzt in `shared/draw.ts`. Gold tragen am TV nur Rahmen, Original und Sieger.
+- `prefers-reduced-motion`: Alle Auftritte haben in `draw.css` eine gleichnamige Fassung, die nur überblendet. Die Takte bleiben gleich lang.
+- Handy: Das Lügenfeld folgt über `visualViewport` der Bildschirmtastatur. In der Abstimmung stehen Kopf und Knopf fest, bei Platzmangel scrollt nur die Liste.
+- Der Künstler bekommt in `bluff` und `vote` dieselbe Eingabe wie alle anderen, nur ohne Wirkung („Nur Tarnung“). Es wird nichts gesendet.
+- Zuschauer sehen Phase, Fortschritt, Titel oder Punktestand und dank des neuen Felds `exhibited` die schon enthüllten Bilder als Titelliste.
+- Sprachdurchgang: 334 von 400 Haus-Lügen neu geschrieben, weil Pointen („Nur die Spitzen, bitte“) neben den sachlichen Bildtiteln sofort auffielen.
+  Doppelte, Länge und Satzzeichen hat das Umschreibskript geprüft, nicht `packProblems`. Prompts und IDs sind unverändert.
+- Paletten: Die drei bunten Farben liegen jetzt in der Helligkeit klar auseinander, jede hat rechnerisch mindestens 3,3:1 Kontrast zum Papier.
+
 ### 5.5 M4 – Ausfälle und Tests
 
 - Schonfrist, `paused`, `waiting`, Host-Weiter mit Bestätigung, Nachsenden der Striche nach dem Wiederverbinden (2.1), alle Fälle aus 1.5.
@@ -486,6 +504,18 @@ Musik: Track `draw`, langsamer Galerie-Jazz mit etwa 84 BPM. `draw` und `vote` `
    kein `artist`, `isReal`, `authors` oder `voters`; in `reveal` nichts, was der aktuelle Takt noch nicht zeigt.
 
 *Fertig, wenn* die Befehle aus 5.1 einmalig bestanden sind und README nur das nennt, was wirklich lief.
+
+#### Umsetzungsstand M4
+
+- Umgesetzt wie beschrieben. `npm run typecheck`, `npm run build` und `node --test tests/draw.test.ts tests/leave.test.ts tests/catalog.test.ts tests/music.test.ts` bestehen (36 Tests,
+  davon 15 in `tests/draw.test.ts`). Die volle Suite `npm test` lief nicht, sie bleibt der Schritt vor dem Merge.
+- `closeIfDone` entscheidet für `draw`, `bluff` und `vote`, ob noch jemand fehlt. Eine Rückkehr setzt die Schonfrist zurück; in der Pause und ohne ein einziges Handy ruht sie.
+- `waiting` gilt in jeder laufenden Phase ohne verbundenes Handy, dazu bei `scores` mit nur einem, sofern noch ein Bild oder eine Runde folgt.
+- Handy: Die Pause legt sich über die gesperrte Eingabe, Text und laufender Strich bleiben erhalten. Was bei Uhr 0 wegen einer Unterbrechung nicht ankam, wird nach der Rückkehr
+  nachgeschickt, solange der Nachlauf dauert. Striche gleicht das Handy nach Inhalt ab, nicht nur nach Anzahl. Ein Doppeltipp auf „Zurück“ nimmt nur noch einen Strich zurück.
+- `loadCustom(file)` nimmt für Tests einen Pfad an, damit kein echtes `custom.local.json` angefasst wird.
+- Ein kompakter Test läuft über echte Socket.IO-Verbindungen, weil sich nur dort zeigt, dass ein spätes Trennen die neue Sitzung nicht abmeldet.
+- Nicht geprüft: Oberfläche, Klang und Touch-Gefühl an TV und Handys, auch nicht Pausenansicht und „Ohne Nachzügler weiter“.
 
 ## 6. Entscheidungen (23.12.2026)
 

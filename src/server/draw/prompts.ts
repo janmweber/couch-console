@@ -89,8 +89,8 @@ function load(): Pack[] {
 export const packs = load();
 
 // Eigenes Pack: wird bei jeder neuen Partie frisch gelesen. Fehlerhaft heißt: mit Meldung auslassen.
-export function loadCustom(): Pack | undefined {
-  const file = new URL("./prompts/custom.local.json", import.meta.url);
+const customFile = new URL("./prompts/custom.local.json", import.meta.url);
+export function loadCustom(file: URL = customFile): Pack | undefined {
   if (!existsSync(file)) return;
   try {
     const pack = JSON.parse(readFileSync(file, "utf8")) as Pack;

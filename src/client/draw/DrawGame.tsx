@@ -29,8 +29,20 @@ export function DrawGame({
   };
   if (view.role === "player")
     return (
-      <div className="draw draw-pad">
-        <DrawPad game={game} seat={view.player.seat} online={online} send={send} />
+      <div className="draw draw-pad" lang={game.lang}>
+        {/* Die Eingabe bleibt in der Pause stehen, nur gesperrt: Getipptes und Gezeichnetes geht nicht verloren. */}
+        <DrawPad
+          game={game}
+          seat={view.player.seat}
+          online={online && !game.paused}
+          send={send}
+        />
+        {online && game.paused && (
+          <div className="draw-paused" role="status">
+            <h1>{t.pausedTitle}</h1>
+            <p>{t.pausedText}</p>
+          </div>
+        )}
         {!online && (
           <div className="draw-lost" role="status">
             {t.disconnected}
@@ -39,7 +51,12 @@ export function DrawGame({
       </div>
     );
   return (
-    <div className="draw draw-tv">
+    <div
+      className={
+        "draw draw-tv on-" + game.phase + (game.reveal ? " beat-" + game.reveal.beat : "")
+      }
+      lang={game.lang}
+    >
       <DrawScreen
         game={game}
         online={online}

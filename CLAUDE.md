@@ -59,6 +59,9 @@ Commit-Messages auf Deutsch.
   gebunden, nicht abgebucht), `view.ts` und `view()` je Tisch (einzige Projektionen), `games/<tisch>.ts` (Regeln, ohne Zugriff auf Konten). Neuer Tisch: Typ in `shared/casino/` und je ein Eintrag in den drei
   `Record<TableKind, …>`-Registries (`games/`, `client/casino/tables/`, `client/casino/scene/`). `paused` wird aus den Verbindungen abgeleitet, Offline-Fristen laufen über `ctx.away(seat)`.
   Client: Zeit immer über `clock.now()` aus `client/casino/clock.ts`, nie `performance.now()`, sonst läuft die Anzeige in der Pause weiter. Nur `scene/` importiert `three`.
+- Kritzel-Bluff (`kind: "draw"`, Spec `docs/draw-bluff-spec.md`): `src/shared/draw.ts` (Typen, Punkte, Paletten; `readStroke` ist die einzige Strichprüfung, `tooClose` der Titelvergleich, `display` vereinheitlicht Titel),
+  `src/server/draw/draw.ts` (250-ms-Takt; `view(seat)` ist die einzige Stelle für Ansichten, `closeIfDone` die einzige für Phasenende mit Schonfrist), `prompts.ts` (prüft `prompts/*.json` beim Serverstart, liest `custom.local.json` je Partie).
+  `strokes` löst nie `notify()` aus. `paused` und `waiting` werden aus den Verbindungen abgeleitet; Uhren am Client nur über `useClock` in `client/draw/util.ts`. In der Pause bleibt die Handy-Eingabe gemountet, sonst gingen Text und laufender Strich verloren. Ton nur am TV: `src/client/draw/sound.ts`.
 - Einstellungsmenü (TV, jedes Spiel): `src/client/GameMenu.tsx` + `gameMenu.css`, in `main.tsx` für den Host eingebunden,
   sobald ein Spiel läuft (`sound={false}` bei Quiz/Duell). Lautstärke und Stummschaltung (`couch:volume`, `couch:muted`) zentral in `src/client/settings.ts`; die Spiele haben keine eigenen Ton-Knöpfe mehr: Web-Audio-Code
   verbindet mit `output(ctx)` statt `ctx.destination`, sonst wirkt der Regler nicht. „Spiel beenden“ = Event `leave(id)`

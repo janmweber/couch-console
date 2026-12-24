@@ -1,9 +1,12 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
+  artistPoints,
   bluffMs,
   cleanTitle,
   display,
+  foundPoints,
   langs,
+  laughPoints,
   maxDouble,
   maxPoints,
   maxStrokes,
@@ -15,6 +18,7 @@ import {
   times,
   titleKey,
   tooClose,
+  trapPoints,
   voteMs,
   type DrawBeat,
   type DrawLang,
@@ -56,10 +60,7 @@ export type DrawCarry = { setup: DrawSetup; used: Set<string> };
 
 const tickMs = 250;
 export const overrunMs = 1000; // so lange kommen nach Ablauf der Uhr noch Eingaben an
-export const foundPoints = 1000;
-export const trapPoints = 500;
-export const artistPoints = 500;
-export const laughPoints = 100;
+export const graceMs = 15_000; // so lange wartet eine Phase auf ein getrenntes Handy
 export const minOptions = 4; // so viele Titel stehen mindestens zur Wahl
 
 // Kritzel-Bluff: setup → draw → (bluff → vote → reveal) je Bild → … → finished.
@@ -94,6 +95,7 @@ export class Draw {
   private gains = new Map<number, number>();
   private left = 0; // Restzeit der Phase bzw. des Takts, läuft bis −overrunMs
   private total = 0;
+  private readonly away = new Map<number, number>(); // Offline-Dauer je Platz in ms
   private timer?: NodeJS.Timeout;
 
   constructor(
@@ -135,11 +137,28 @@ export class Draw {
       : undefined;
   }
 
+  // Ohne Fernseher sieht niemand das Geschehen: Dann ruht die Partie.
+  private get paused() {
+    return this.phase !== "setup" && this.phase !== "finished" && !this.online(0);
+  }
+
+  // Ohne ein einziges Handy stehen Uhren und Takte. Mit nur einem beginnt kein neues Bild von selbst.
+  private get waiting() {
+    if (this.phase === "setup" || this.phase === "finished") return false;
+    const here = this.players.filter((p) => this.online(p.seat)).length;
+    const more = this.index + 1 < this.queue.length || this.round < this.rounds;
+    const last = this.phase === "reveal" && this.beats[this.at].beat === "scores";
+    return !here || (here < 2 && more && last);
+  }
+
   // Einziger Eingang. `seat` kommt aus der Sitzung, alles andere ist ungeprüft.
   act(seat: number, step: unknown, action: unknown) {
     if (!action || typeof action !== "object" || step !== this.step) return;
     const a = action as Record<string, unknown>;
     const host = seat === 0;
+    // In der Pause zählt nur noch der Strich, der beim Abbruch gerade entstand.
+    if (this.paused && a.type !== "strokes") return;
+    if (host && a.type === "close") return this.closePhase();
     switch (this.phase) {
       case "setup":
         if (host && a.type === "setup") this.configure(a.setup);
@@ -299,8 +318,28 @@ export class Draw {
     const draft = this.drafts.get(seat);
     if (!draft || draft.done || !draft.strokes.length) return;
     draft.done = true;
-    if ([...this.drafts.values()].every((d) => d.done)) this.closeDrawing();
-    else this.notify();
+    if (!this.closeIfDone()) this.notify();
+  }
+
+  // Beendet draw, bluff oder vote mit dem, was da ist: alle fertig, Zeit um oder Host-Knopf.
+  private closePhase() {
+    if (this.phase === "draw") this.closeDrawing();
+    else if (this.phase === "bluff") this.startVote();
+    else if (this.phase === "vote") this.startReveal();
+  }
+
+  // Schließt die Phase, sobald niemand mehr fehlt. Wer länger als die Schonfrist weg ist, hält niemanden auf.
+  private closeIfDone(): boolean {
+    const { phase, picture } = this;
+    if (phase !== "draw" && phase !== "bluff" && phase !== "vote") return false;
+    const missing = this.players.some(({ seat }) => {
+      if (seat === picture?.artist) return false;
+      if (phase === "draw" ? this.drafts.get(seat)?.done : (phase === "bluff" ? this.lies : this.votes).has(seat))
+        return false;
+      return this.online(seat) || (this.away.get(seat) ?? 0) < graceMs;
+    });
+    if (!missing) this.closePhase();
+    return !missing;
   }
 
   // Auch unbestätigte Entwürfe zählen; ohne Strich entfällt das Bild.
@@ -346,8 +385,7 @@ export class Draw {
       return;
     }
     this.lies.set(seat, text);
-    if (this.lies.size === this.players.length - 1) this.startVote();
-    else this.notify();
+    if (!this.closeIfDone()) this.notify();
   }
 
   // Füllt auf mindestens vier Titel auf: eigene Haus-Lügen des Bildes, dann die noch nicht ausgeteilter
@@ -386,8 +424,7 @@ export class Draw {
     if (!chosen || (this.setup.laughs && laugh !== undefined && !funny)) return;
     this.votes.set(seat, chosen.id);
     if (funny) this.laughs.set(seat, funny.id);
-    if (this.votes.size === this.players.length - 1) this.startReveal();
-    else this.notify();
+    if (!this.closeIfDone()) this.notify();
   }
 
   private voters(option: Option) {
@@ -455,14 +492,16 @@ export class Draw {
   }
 
   private tick() {
+    if (this.paused || !this.players.some((p) => this.online(p.seat))) return;
+    for (const { seat } of this.players)
+      if (this.online(seat)) this.away.delete(seat);
+      else this.away.set(seat, (this.away.get(seat) ?? 0) + tickMs);
+    if (this.waiting || this.closeIfDone()) return;
     this.left -= tickMs;
     if (this.phase === "reveal") {
       if (this.left <= 0) this.nextBeat();
-    } else if (this.left <= -overrunMs) {
-      if (this.phase === "draw") this.closeDrawing();
-      else if (this.phase === "bluff") this.startVote();
-      else if (this.phase === "vote") this.startReveal();
-    } else if (this.left <= rushMs && this.left + tickMs > rushMs) this.notify(); // einmal, für die Musik am TV
+    } else if (this.left <= -overrunMs) this.closePhase();
+    else if (this.left <= rushMs && this.left + tickMs > rushMs) this.notify(); // einmal, für die Musik am TV
   }
 
   // Einzige Stelle für Ansichten. Felder werden einzeln aufgebaut, damit nichts Geheimes mitrutscht:
@@ -483,6 +522,8 @@ export class Draw {
       lang: this.setup.lang,
       phase,
       step: this.step,
+      paused: this.paused,
+      waiting: this.waiting,
       round: this.round,
       rounds: this.rounds,
       laughs: this.setup.laughs,
@@ -569,6 +610,16 @@ export class Draw {
         })),
         problem: this.problem(),
       };
+    // Zuschauer sehen, was am Fernseher schon aufgelöst wurde: Titel und Künstler, nie Striche. Das laufende Bild
+    // zählt erst ab „truth“ dazu, alle späteren fehlen ganz.
+    if (seat > 0 && phase !== "setup" && !list.some((p) => p.seat === seat)) {
+      const open = picture
+        ? this.gallery.length - this.queue.length + this.index + Number(solved)
+        : this.gallery.length;
+      view.exhibited = this.gallery
+        .slice(0, open)
+        .map((p) => ({ title: p.prompt.text, artist: p.artist }));
+    }
     if (seat > 0 && list.some((p) => p.seat === seat)) {
       const draft = phase === "draw" ? this.drafts.get(seat) : undefined;
       const artist = picture?.artist === seat;

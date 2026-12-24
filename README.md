@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk, Augenmaß und Sofa-Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Augenmaß, Sofa-Casino, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch und Spukvilla wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Sprungwerk, Augenmaß und Sofa-Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Sprungwerk, Lampionjagd, Quizduell, Schätzspiel, Augenmaß, Sofa-Casino, Reaktionsduell, Bombenentschärfung, Zur letzten Kugel, Museums-Einbruch, Spukvilla und Kritzel-Bluff (ab drei Personen) wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -192,6 +192,29 @@ Wer länger als 15 Sekunden offline ist, hält die Auswahl nicht mehr auf. Der G
 **Decks:** Mitgeliefert sind drei Packs mit zusammen 90 schwarzen und 250 weißen Karten: _Bissig_ (rabenschwarzer Alltag), _Eskalation_ (Spätstunden-Humor, noch derber) und _Sarkasmus light_ (trocken und bissig, ohne harte Tabus). Im Setup lassen sie sich einzeln an- und abwählen, ein vorhandenes eigenes Deck erscheint als viertes Pack. Mindestens ein Deck bleibt aktiv; reichen die Karten nicht für die Mitspielenden, nennt der Fernseher den Grund und sperrt „Los geht’s“.
 
 **Ton und Musik (nur Fernseher):** Kartenflip beim Aufdecken, ein kurzer Stinger für den Rundensieg, ein Womp-Womp, wenn Rando gewinnt, und ein Plopp bei Reaktionen. Die Klänge laufen über den Regler im Einstellungsmenü und werden beim Verlassen des Spiels geschlossen. Dazu läuft ein eigener, dezenter Late-Night-Loop, der beim Aufdecken und Küren leiser wird. Beim Wiederverbinden erklingt nichts nachträglich.
+
+## Kritzel-Bluff
+
+Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplett in 2D, auf Deutsch oder Englisch („Doodle Bluff“). Spec: [docs/draw-bluff-spec.md](docs/draw-bluff-spec.md).
+
+1. Am Laptop **Kritzel-Bluff starten** wählen, Optionen festlegen, dann **Los geht’s**.
+2. **Zeichnen:** Alle zeichnen gleichzeitig einen geheimen, absurden Titel am Handy, mit vier Farben, zwei Pinseln und ohne Radiergummi. Einmal pro Bild lässt sich der letzte Strich zurücknehmen.
+3. **Lügen (45 s):** Der Fernseher zeigt ein Bild nach dem anderen. Alle außer dem Künstler erfinden dazu einen falschen Titel. Wer dem Original zu nahe kommt, auch mit Tippfehler, oder eine schon vergebene Lüge schreibt, muss sich etwas Neues ausdenken. Haus-Lügen füllen auf mindestens vier Titel auf.
+4. **Abstimmen (30 s):** Alle außer dem Künstler suchen den echten Titel und dürfen dazu einen Lacher vergeben, beides nie für die eigene Lüge.
+5. **Enthüllen:** Der Fernseher deckt erst die erfolgreichen Lügen auf, dann das Original, die Lacher und die Punkte. Am Ende folgen Podest, „Meiste Lacher“ und die Galerie aller Bilder.
+
+| Ereignis | Punkte |
+|---|---|
+| Echten Titel gefunden | +1000 |
+| Jemand fällt auf deine Lüge herein | +500 je Stimme |
+| Jemand findet den echten Titel deines Bildes | +500 je Stimme |
+| Lacher auf deine Lüge | +100 je Lacher |
+
+- **Optionen:** Sprache, Bilder je Person (zwei nur bei drei bis vier Personen), Zeichenzeit (45, 60 oder 75 s), Packs und Lacher. Eine Revanche behält die Optionen und meidet schon gespielte Titel.
+- **Packs:** Deutsch _Skurril_ (60 Titel) und _Bissig_ (40, ab 18), Englisch `en-quirky` (60) und `en-biting` (40, ab 18). Sie liegen unter `src/server/draw/prompts/`.
+- **Eigenes Pack:** `src/server/draw/prompts/custom.local.json` im Format der mitgelieferten Packs (`"id": "custom"`, IDs mit Präfix `custom-`). `lang` (`de` oder `en`) und `decoys` (höchstens zwei Haus-Lügen je Titel) sind optional; ohne `lang` steht das Pack in beiden Sprachen bereit. Die Datei steht in der `.gitignore` und wird bei jeder neuen Partie frisch gelesen. Ist sie fehlerhaft, schreibt der Server eine Warnung ins Log und lässt sie aus.
+- **Ausfälle:** Auf ein getrenntes Handy wartet eine Phase höchstens 15 Sekunden. Der Gastgeber kann mit **Ohne Nachzügler weiter** (zweimal klicken) früher weiterschalten. Ein angefangenes Bild zählt auch ohne „Fertig“, ein leeres wird übersprungen. Wer zurückkommt, findet Striche, Lüge und Stimme wieder vor. Ist der Fernseher getrennt, pausiert die Partie mit Restzeit. Ohne ein einziges Handy steht die Uhr, mit nur einem beginnt kein neues Bild von selbst.
+- **Geheimhaltung:** Fremde Titel und Striche verlassen den Server erst, wenn das Bild hängt. Künstler, Original und Autoren stehen in keiner Ansicht, bevor der Fernseher sie auflöst. Nur der Künstler selbst kennt seinen Titel.
 
 ## Museums-Einbruch
 
@@ -712,6 +735,15 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `node --test tests/casino.test.ts tests/catalog.test.ts tests/leave.test.ts tests/music.test.ts`: 42 Tests bestanden. Vor dem Merge lief einmal die komplette Suite `npm test`: 461 Tests, 459 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/casino.test.ts` (22 Tests) prüft Konten, Nachkredit mit 0 % und 10 %, Hauslimit, Abbruch, Nachzügler, Tischwechsel und Kassensturz, die Auszahlungen aller vier Tische, die Geheimhaltung in den Ansichten von Fernseher und Handys, Trennung, Zeitablauf, Pause mit Restzeit, Rückkehr und `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel.
 - Nicht geprüft: 3D-Bild, Bildrate, Ton, Pausenhinweis und Bedienung im Browser sowie echte Handys.
+
+### Kritzel-Bluff (Meilenstein 4)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test tests/draw.test.ts tests/leave.test.ts tests/catalog.test.ts tests/music.test.ts`: 36 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/draw.test.ts` (15 Tests) prüft die vier Packs und fehlerhafte eigene Packs, Strichprüfung und Grenzen, Original-Sperre, doppelte Lügen, Haus-Lügen, Wertung, Optionen und Revanche, Schonfrist, leere Bilder, Fernseher-Pause, `dispose()` und die Geheimhaltung in allen Ansichten. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handys und Fernseher, verbindet sie wieder und beendet das Spiel.
+- Nicht geprüft: Aussehen und Bedienung im Browser, Ton und echte Handys.
 
 ### Quizduell: änderbare Antwort, Kneipe: Karten per Knopf
 

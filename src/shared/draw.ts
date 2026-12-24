@@ -1,5 +1,4 @@
 // Kritzel-Bluff: gemeinsame Typen und reine Regeln für Server, TV und Handy (Spec docs/draw-bluff-spec.md).
-// Stand M2: alle Optionen, Deutsch/Englisch, Original-Sperre, Haus-Lügen, Lacher und Galerie.
 import { cleanText } from "./cah.ts";
 
 export const minPlayers = 3;
@@ -9,6 +8,12 @@ export const bluffMs = 45_000;
 export const voteMs = 30_000;
 export const rushMs = 10_000; // ab hier drängen Musik und Uhrfarbe
 export const replayMs = 2000; // so lange zeichnet sich ein Bild am TV selbst nach
+
+// Punkte. Gewertet wird nur am Server; der Fernseher beschriftet damit, was ein Takt gerade aufdeckt.
+export const foundPoints = 1000;
+export const trapPoints = 500;
+export const artistPoints = 500;
+export const laughPoints = 100;
 
 export const langs = ["de", "en"] as const;
 export type DrawLang = (typeof langs)[number];
@@ -30,16 +35,17 @@ export type DrawStroke = {
 
 export type DrawPalette = { paper: string; colors: readonly [string, string, string, string] };
 
-// Je Bild wird eine Palette zugelost. Die erste Farbe ist immer die dunkle Konturfarbe.
+// Je Bild wird eine Palette zugelost. Die erste Farbe ist immer die dunkle Konturfarbe, die drei bunten liegen
+// in der Helligkeit klar auseinander und halten mindestens 3:1 Kontrast zum Papier.
 export const palettes: readonly DrawPalette[] = [
-  { paper: "#fbf6ea", colors: ["#1f1b2e", "#cf2f2f", "#2f6fd0", "#3c8a48"] },
-  { paper: "#fdf3e3", colors: ["#33203a", "#d6541c", "#7a3fb0", "#1f8a8a"] },
-  { paper: "#f7f5ee", colors: ["#16263d", "#e0436f", "#8a6a12", "#2389c4"] },
-  { paper: "#fcf4ec", colors: ["#2b1a12", "#a8481f", "#5b8a1e", "#c23a86"] },
-  { paper: "#f4f7f2", colors: ["#10302b", "#0f8f6b", "#d2432b", "#6a5ad6"] },
-  { paper: "#fdf5f0", colors: ["#3a1022", "#b3174d", "#e0591a", "#3f7f95"] },
-  { paper: "#f6f4fa", colors: ["#1b1746", "#4c4fd1", "#c7399a", "#3b8f3f"] },
-  { paper: "#fbf7e6", colors: ["#22261a", "#6f7d16", "#c2501a", "#3a69a8"] },
+  { paper: "#fbf6ea", colors: ["#1f1b2e", "#c42d2d", "#225198", "#42974f"] },
+  { paper: "#fdf3e3", colors: ["#33203a", "#e25b22", "#6c389d", "#1b7878"] },
+  { paper: "#f7f5ee", colors: ["#16263d", "#d02253", "#6a510e", "#248dca"] },
+  { paper: "#fcf4ec", colors: ["#2b1a12", "#8d3c1a", "#629420", "#bd3882"] },
+  { paper: "#f4f7f2", colors: ["#10302b", "#109872", "#c33e28", "#4d39ce"] },
+  { paper: "#fdf5f0", colors: ["#3a1022", "#a51547", "#e45a1a", "#3a7489"] },
+  { paper: "#f6f4fa", colors: ["#1b1746", "#3c3fcd", "#bb3591", "#3f9743"] },
+  { paper: "#fbf7e6", colors: ["#22261a", "#7e8e19", "#b74b19", "#2e5386"] },
 ];
 
 const isInt = (value: unknown, max: number): value is number =>
@@ -136,6 +142,7 @@ export type DrawAction =
   // Host
   | { type: "setup"; setup: DrawSetup }
   | { type: "begin" }
+  | { type: "close" } // draw, bluff, vote: ohne Nachzügler weiter
   | { type: "next" } // reveal: nächster Takt bzw. nächstes Bild
   // Spieler in draw
   | { type: "strokes"; from: number; strokes: DrawStroke[] } // from = Index des ersten Strichs
@@ -177,6 +184,8 @@ export type DrawView = {
   lang: DrawLang;
   phase: DrawPhase;
   step: number; // gegen Doppelklicks und verspätete Aktionen
+  paused: boolean; // Fernseher getrennt: Uhren und Aktionen ruhen
+  waiting: boolean; // es fehlen Mitspieler: Uhr bzw. Wechsel zum nächsten Bild stehen, bis jemand zurückkommt
   round: number;
   rounds: 1 | 2;
   laughs: boolean; // Lacher eingeschaltet
@@ -195,6 +204,7 @@ export type DrawView = {
   champions?: number[]; // finished
   jokers?: { seats: number[]; laughs: number }; // finished: „Meiste Lacher“
   gallery?: DrawPicture[]; // finished, nur TV
+  exhibited?: { title: string; artist: number }[]; // nur Zuschauer: am TV bereits aufgelöste Bilder, ohne Striche
   setup?: DrawSetup & { available: DrawPackInfo[]; problem?: string };
   // Nur am eigenen Handy; fehlt bei Zuschauern:
   me?: {

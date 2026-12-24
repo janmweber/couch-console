@@ -17,6 +17,9 @@ import { time, useClock, type Send } from "./util.ts";
 const minStep = 4; // Mindestabstand zweier Punkte in Rastereinheiten
 const tolerance = 2;
 
+const equal = (a: DrawStroke, b: DrawStroke) =>
+  a.c === b.c && a.w === b.w && a.p.join() === b.p.join();
+
 type Live = { pointer: number; stroke: DrawStroke };
 
 // Zeichenfläche am Handy. Jeder fertige Strich geht sofort an den Server und bleibt dort geheim;
@@ -31,6 +34,7 @@ export function Sketch({ game, online, send }: { game: DrawView; online: boolean
   const [color, setColor] = useState<DrawStroke["c"]>(0);
   const [brush, setBrush] = useState<DrawStroke["w"]>(0);
   const [asking, ask] = useState(false);
+  const [undone, setUndone] = useState(false); // sofort gesperrt, sonst nähme ein Doppeltipp zwei Striche zurück
   const [, refresh] = useState(0);
   const left = useClock(game) ?? 0;
 
@@ -78,15 +82,24 @@ export function Sketch({ game, online, send }: { game: DrawView; online: boolean
     return () => observer.disconnect();
   }, [palette]);
 
-  // Nach einer Unterbrechung nachreichen, was der Server noch nicht hat. Offline wird nichts gesendet.
+  // Nach einer Unterbrechung oder Pause mit dem Stand des Servers abgleichen und Fehlendes nachreichen.
   useEffect(() => {
     latest.current();
     if (!online) return;
-    const known = game.me?.strokes?.length ?? 0;
-    // Ein „Zurück“, das beim Abbruch verloren ging, zählt sonst als fremder Strich.
-    if (known > strokes.current.length && game.me?.undo) send({ type: "undo" });
-    if (known < strokes.current.length)
-      send({ type: "strokes", from: known, strokes: strokes.current.slice(known) });
+    const known = game.me?.strokes ?? [];
+    const mine = strokes.current;
+    let same = 0;
+    while (same < known.length && same < mine.length && equal(known[same], mine[same])) same++;
+    const extra = known.length - same;
+    if (extra > 1 || (extra && !game.me?.undo)) {
+      // Lässt sich nicht angleichen: Es gilt der Server.
+      strokes.current = [...known];
+      repaint();
+      refresh((n) => n + 1);
+      return;
+    }
+    if (extra) send({ type: "undo" }); // „Zurück“ ging beim Abbruch verloren
+    if (mine.length > same) send({ type: "strokes", from: same, strokes: mine.slice(same) });
     // Nur beim Wechsel des Verbindungsstatus: danach kommt jeder Strich einzeln an.
   }, [online]);
 
@@ -131,10 +144,11 @@ export function Sketch({ game, online, send }: { game: DrawView; online: boolean
     if (live.current?.pointer === event.pointerId) commit();
   };
 
-  const canUndo = online && !over && !!me.undo && strokes.current.length > 0;
+  const canUndo = online && !over && !!me.undo && !undone && strokes.current.length > 0;
   const undo = () => {
     if (!canUndo) return;
     strokes.current.pop();
+    setUndone(true);
     send({ type: "undo" });
     repaint();
     refresh((n) => n + 1);
@@ -144,7 +158,7 @@ export function Sketch({ game, online, send }: { game: DrawView; online: boolean
     <div className="draw-sketch" onContextMenu={(event) => event.preventDefault()}>
       <div className="draw-task">
         <span>{t.yourTitle}</span>
-        <h1>{me.prompt}</h1>
+        <h1 className={(me.prompt?.length ?? 0) > 34 ? "long" : ""}>{me.prompt}</h1>
         <div className={"draw-clock" + (left <= rushMs ? " low" : "")} role="timer">
           {time(left)}
         </div>
@@ -183,7 +197,7 @@ export function Sketch({ game, online, send }: { game: DrawView; online: boolean
                 <button
                   key={value}
                   className="draw-color"
-                  style={{ background: value }}
+                  style={{ background: value, borderColor: palette.paper }}
                   aria-label={t.color(i + 1)}
                   aria-pressed={color === i}
                   onClick={() => setColor(i as DrawStroke["c"])}

@@ -186,6 +186,10 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(draw("vote", 25_000), { track: "draw", intensity: "normal", active: true });
   assert.deepEqual(draw("reveal"), { track: "draw", intensity: "calm", active: true });
   assert.deepEqual(draw("finished"), { track: "draw", intensity: "calm", active: true });
+  assert.deepEqual(
+    resolveMusic(hostView({ draw: { phase: "draw", paused: true } as unknown as View["draw"] })),
+    { track: "draw", intensity: "calm", active: false },
+  );
 
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
