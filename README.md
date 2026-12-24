@@ -443,10 +443,11 @@ Lokal unter Windows ausgeführt:
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - `npm run typecheck` und `npm run build` bestanden.
-- `node --test` für `tests/pinpoint.test.ts` (16 Tests), `tests/bots.test.ts` (31 Tests) sowie `tests/catalog.test.ts`, `tests/leave.test.ts` und `tests/music.test.ts` (zusammen 24 Tests): alle bestanden. Die komplette Suite `npm test` lief nicht.
+- `node --test` für `tests/pinpoint.test.ts` (16 Tests), `tests/bots.test.ts` (31 Tests) sowie `tests/catalog.test.ts`, `tests/leave.test.ts` und `tests/music.test.ts` (zusammen 24 Tests): alle bestanden.
 - `tests/pinpoint.test.ts` prüft Physik, Wertung und Grenzen aller fünf Disziplinen, die Folge ohne Wiederholung, die Begrenzung von Tippzeit und Haltedauer, die Geheimhaltung in jeder Phase, eine ganze Partie, Ausfälle von Fernseher und Handys sowie `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Uhrabgleich, Wiederverbinden, den getrennten Fernseher und `leave` ab.
 - Im eingebauten Browser der Claude-App von Hand durchgespielt (TV 1280 × 720, Handy 375 × 812 und 812 × 375): alle fünf Disziplinen mit acht Personen (Bots), dazu Partien mit zwei und drei. Angesehen wurden Probelauf, Foto-Finish, Gesamtstand, Treppchen und Zuschaueransicht, außerdem getrennte Handys und ein getrennter Fernseher. Tippen lief mit echtem Klick, Halten nur mit simulierten Zeigerereignissen.
 - Dabei behoben: abgeschnittene Namen bei acht Personen, aneinanderstoßende Werte beim Katapult, Weiten hinter der Kopfleiste beim Spätzünder und verdeckte Ergebnisse beim Bowling.
+- Nach dem Zusammenführen mit `main` (Heiße Kartoffel) erneut Typprüfung und Build, dazu in zwei Teilen alle Testdateien: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - Nicht geprüft: Ton, andere Auflösungen am Fernseher und echte Handys im WLAN.
 
 ### Augen auf! (Meilenstein 4, 24.12.2026)
