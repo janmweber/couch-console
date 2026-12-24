@@ -15,6 +15,7 @@ import { Eyes } from "../src/server/eyes/eyes.ts";
 import { Heist } from "../src/server/heist.ts";
 import { Hunt } from "../src/server/hunt.ts";
 import { Ice } from "../src/server/ice/ice.ts";
+import { Potato } from "../src/server/potato/potato.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
 import { Mansion } from "../src/server/mansion.ts";
 import { Quiz } from "../src/server/quiz.ts";
@@ -298,6 +299,17 @@ const cases: Case[] = [
       minutes: 60,
       make: (tab, n) => new Tavern(people(n), tab.notify, tab.online, { mode, variant, clock: 30, seats: [1, 2, 3] } as never, seeded(5)),
       host: (game) => game.phase === "setup" && game.act(0, game.turn, { type: "begin" }),
+    }),
+  ),
+  ...(["single", "ko"] as const).map(
+    (mode): Case => ({
+      name: "Heiße Kartoffel " + mode,
+      field: "potato",
+      count: 4,
+      minutes: 4,
+      make: (tab, n) => new Potato(() => people(n), tab.notify, tab.online, mode, { rng: seeded(3) }),
+      host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+      check: (game) => assert(game.players.some((p: { throws: number }) => p.throws > 0)),
     }),
   ),
   {

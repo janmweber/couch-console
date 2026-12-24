@@ -17,6 +17,7 @@ import type { DrawAction, DrawView } from "./draw.ts";
 import type { EyesAction, EyesView } from "./eyes.ts";
 import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
+import type { PotatoAction, PotatoView } from "./potato.ts";
 import type { ScaleAction, ScaleView } from "./scale.ts";
 import type { CasinoAction, CasinoView } from "./casino/types.ts";
 import type { TavernAction, TavernView } from "./tavern/types.ts";
@@ -73,6 +74,7 @@ export type View = {
   scribble?: ScribbleView;
   ice?: IceView;
   eyes?: EyesView;
+  potato?: PotatoView;
 } & (
   | {
       role: "host";
@@ -91,7 +93,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -113,6 +115,7 @@ export interface ClientEvents {
   casino: (id: string, step: number, action: CasinoAction) => void;
   draw: (id: string, step: number, action: DrawAction) => void;
   eyes: (id: string, step: number, action: EyesAction) => void;
+  potato: (id: string, step: number, action: PotatoAction) => void;
   scribble: (id: string, step: number, action: ScribbleAction) => void;
   ice: (id: string, round: number, cmd: IceCommand) => void;
   // Stick der Eisschollen-Arena: volatile, höchstens 20 Hz. x nach rechts, y nach unten.

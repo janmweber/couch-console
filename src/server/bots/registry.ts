@@ -9,6 +9,7 @@ import { hunt } from "./games/hunt.ts";
 import { ice } from "./games/ice.ts";
 import { kniffel } from "./games/kniffel.ts";
 import { mansion } from "./games/mansion.ts";
+import { potato } from "./games/potato.ts";
 import { quiz } from "./games/quiz.ts";
 import { scale } from "./games/scale.ts";
 import { scribble } from "./games/scribble.ts";
@@ -31,6 +32,7 @@ export const adapters: BotAdapters = {
   ice,
   kniffel,
   mansion,
+  potato,
   quiz,
   scale,
   scribble,

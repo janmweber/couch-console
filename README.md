@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -267,6 +267,22 @@ Hinschauen, merken, richtig tippen für zwei bis acht Personen. Spec: [docs/eyes
 - **Geheimhaltung:** Handys bekommen die Szene nie, der Fernseher bekommt die Frage erst mit dem Vorhang und die Lösung erst zur Auflösung.
 - Ohne WebGL zeichnet der Fernseher dieselben Szenen in 2D.
 
+## Heiße Kartoffel
+
+Aufgabe lösen, weiterwerfen, nicht erwischt werden, für zwei bis acht Personen. Spec: [docs/hot-potato-spec.md](docs/hot-potato-spec.md).
+
+1. Am Laptop **Heiße Kartoffel** wählen, bei Bedarf den Modus ändern (**1 Runde** oder **K.O.**, Standard 1 Runde), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Wer die Kartoffel hat, löst am Handy eine kurze Aufgabe: Farbe antippen, drei Rechnungen, wischen, Symbole der Reihe nach tippen, Balken stoppen oder einen Gegenstand finden. Nach einem Fehler sind Eingaben kurz gesperrt.
+3. Danach tippst du an, wer sie bekommt. Gibt es nur ein Ziel, fliegt sie von selbst.
+4. Irgendwann explodiert sie, im Schnitt nach 30 Sekunden, im K.O. nach 23. Vier Hitzestufen warnen, den genauen Moment kennt nur der Server.
+
+- **1 Runde:** Eine Explosion entscheidet. Wen es erwischt, der verliert, alle anderen sind gerettet.
+- **K.O.:** Wen es erwischt, der ist raus. Mit neuer Kartoffel geht es weiter, bis eine Person übrig ist.
+- **Wer geworfen hat, ist sicher.** Läuft die Zeit im Flug ab, trifft es bei der Landung den Empfänger.
+- **Nochmal** startet im Endstand sofort die nächste Partie im selben Modus.
+- **Ausfälle:** Ist das Handy mit der Kartoffel getrennt, läuft die Zeit weiter. Nach 3 Sekunden übernimmt der Autopilot und wirft 4 Sekunden später. Wer zurückkommt, macht sofort selbst weiter. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie samt Zündzeit.
+- Ohne WebGL zeigt der Fernseher den Kreis in 2D.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -387,6 +403,17 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Heiße Kartoffel (24.12.2026)
+
+Lokal unter Windows ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test tests/potato.test.ts`: 13 Tests bestanden. Sie prüfen Zündzeit, Geheimhaltung, alle sechs Aufgaben, Weitergabe, Explosion in jeder Lage, K.O., Pausen und Autopilot. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Start, Wiederverbinden, den getrennten Fernseher und `leave` ab.
+- `node --test` für `tests/leave.test.ts`, `tests/bots.test.ts`, `tests/music.test.ts` und `tests/catalog.test.ts`: 56 Tests bestanden, darunter je eine Partie nur mit Bots in beiden Modi.
+- Im eingebauten Browser mit Bots durchgespielt: beide Modi am TV mit zwei bis acht Personen, alle sechs Aufgaben am Handy (390 × 844, vier davon auch 844 × 390), „Nochmal“, getrennter Fernseher, getrenntes Handy mit Autopilot, 2D-Ersatz nach Verlust von WebGL und reduzierte Bewegung am TV.
+- Vor dem Zusammenführen mit `main` liefen in zwei Teilen alle Testdateien: 568 Tests, 566 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- Nicht geprüft: Ton, Bildrate und echte Handys.
 
 ### Augen auf! (Meilenstein 4, 24.12.2026)
 
