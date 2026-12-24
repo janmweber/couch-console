@@ -16,6 +16,7 @@ import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { Die } from "../tavern/Dice.tsx";
 import { guestOf, nameOf, news, ranking, seatColor, useClock } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 // Nach dem Ausrollen bleibt die Liste kurz gesperrt, damit kein verspäteter Tipp ein Feld trifft.
 const guardMs = 400;
@@ -291,7 +292,8 @@ function Finish({ game, player }: { game: KniffelView; player: Player }) {
       <div className="kn-ranks">
         {ranking(game).map((s) => (
           <span key={s.seat} style={{ "--hue": seatColor(game, s.seat) } as CSSProperties}>
-            {s.name} <strong>{s.points}</strong>
+            {s.name}
+            <BotTag seat={s.seat} /> <strong>{s.points}</strong>
           </span>
         ))}
       </div>

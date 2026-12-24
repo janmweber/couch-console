@@ -11,7 +11,9 @@ const publicUrl =
     : undefined);
 const addresses = () => publicBases(port, publicUrl);
 const server = createServer(app);
-attachLobby(server, publicUrl ? addresses()[0] : addresses);
+attachLobby(server, publicUrl ? addresses()[0] : addresses, {
+  bots: process.env.BOTS !== "off",
+});
 server.listen(port, "0.0.0.0", () =>
   console.log(
     "Laptop http://localhost:" + port + "  ·  Beitritt " + addresses()[0],

@@ -13,6 +13,7 @@ import {
   type IceSetup,
   type IceTvView,
 } from "../../shared/ice.ts";
+import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
 import { unlock, useIceSound } from "./sound.ts";
@@ -57,7 +58,10 @@ function Setup({ game, online, send, back }: Props) {
         {game.seats.map((s) => (
           <li key={s.seat} style={seatStyle(s.seat)} data-off={!s.online || undefined}>
             <Avatar id={s.character} />
-            <strong>{s.name}</strong>
+            <strong>
+              {s.name}
+              <BotTag seat={s.seat} />
+            </strong>
             {!s.online && <span>getrennt</span>}
           </li>
         ))}
@@ -194,7 +198,10 @@ function Arena({ game, online, send, again, lobby }: Props) {
               data-loud={!!emotes[s.seat] || undefined}
             >
               <Avatar id={s.character} />
-              <strong>{s.name}</strong>
+              <strong>
+                {s.name}
+                <BotTag seat={s.seat} />
+              </strong>
               {!s.online ? <small>getrennt</small> : phase === "play" && !s.alive && <small>im Wasser</small>}
               <span className="ic-score">{s.points}</span>
               <Bubble said={emotes[s.seat]} />
@@ -203,7 +210,10 @@ function Arena({ game, online, send, again, lobby }: Props) {
           {guests.map((g) => (
             <li key={g.seat} className="ic-guest" style={seatStyle(g.seat)}>
               <Avatar id={g.character} />
-              <strong>{g.name}</strong>
+              <strong>
+                {g.name}
+                <BotTag seat={g.seat} />
+              </strong>
               <small>schaut zu</small>
               <Bubble said={emotes[g.seat]} />
             </li>
@@ -246,7 +256,10 @@ function RoundEnd({ game, online, send }: Pick<Props, "game" | "online" | "send"
           .sort((a, b) => b.points - a.points)
           .map((g) => (
             <li key={g.seat} style={seatStyle(g.seat)}>
-              <strong>{who(g.seat)?.name}</strong>
+              <strong>
+                {who(g.seat)?.name}
+                <BotTag seat={g.seat} />
+              </strong>
               <span>+{g.points}</span>
             </li>
           ))}
@@ -286,7 +299,10 @@ function Finale({
             <li key={s.seat} style={seatStyle(s.seat)}>
               <span>{ranking.findIndex((r) => r.points === s.points) + 1}.</span>
               <Avatar id={s.character} />
-              <strong>{s.name}</strong>
+              <strong>
+                {s.name}
+                <BotTag seat={s.seat} />
+              </strong>
               <span>{s.points}</span>
             </li>
           ))}

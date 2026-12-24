@@ -275,3 +275,57 @@ export const titanic: Drawing = {
     { d: [300, 420, 540, 660].map((x) => poly(`${x - 12},30 ${x + 24},30 ${x + 27},46 ${x - 9},46`)).join(""), tone: "ink" },
   ],
 };
+
+export const smartphone: Drawing = {
+  silhouette: rect(0, 0, 485, 1000, 74),
+  base: "ink",
+  layers: [
+    { d: rect(20, 20, 445, 960, 58), tone: "sea" },
+    { d: rect(182, 42, 121, 36, 18), tone: "ink" },
+    { d: rect(46, 48, 70, 16, 6) + rect(372, 48, 66, 16, 6), tone: "white" },
+    { d: rect(140, 150, 205, 80, 14), tone: "white" },
+    { d: [0, 1, 2].map((row) => [0, 2].map((col) => rect(52 + col * 101, 420 + row * 116, 78, 78, 20)).join("")).join(""), tone: "white" },
+    { d: [0, 1, 2].map((row) => [1, 3].map((col) => rect(52 + col * 101, 420 + row * 116, 78, 78, 20)).join("")).join(""), tone: "ochre" },
+    { d: rect(36, 830, 413, 118, 36), tone: "stone" },
+    { d: [0, 1, 2, 3].map((col) => rect(56 + col * 98, 850, 78, 78, 20)).join(""), tone: "slate" },
+    { d: rect(165, 958, 155, 10, 5), tone: "white" },
+  ],
+};
+
+export const heissluftballon: Drawing = {
+  silhouette:
+    mirror(360, "360,0 555,45 685,175 720,335 660,520 530,695 432,815! 418,840! 360,840!") +
+    tube(306, 830, 312, 905, 14) + tube(414, 830, 408, 905, 14) + rect(290, 895, 140, 105, 16),
+  base: "rust",
+  layers: [
+    { d: curve("360,0! 500,110 560,340 500,600 410,840! 390,840! 440,600 470,340 430,110"), tone: "ochre" },
+    { d: curve("360,0! 290,110 250,340 280,600 330,840! 310,840! 220,600 160,340 220,110"), tone: "ochre" },
+    { d: curve("360,0! 392,120 405,340 392,600 372,840! 348,840! 328,600 315,340 328,120"), tone: "white" },
+    { d: stroke("20,335 190,395 360,410 530,395 700,335"), tone: "ink", line: 10 },
+    { d: rect(302, 815, 116, 25), tone: "ink" },
+    { d: poly("360,842 378,876 360,894 342,876"), tone: "ochre" },
+    { d: tube(306, 830, 312, 905, 14) + tube(414, 830, 408, 905, 14), tone: "slate" },
+    { d: rect(290, 895, 140, 105, 16), tone: "ochre" },
+    { d: stroke("292,928! 428,928!") + stroke("292,964! 428,964!") + stroke("337,897! 337,998!") + stroke("383,897! 383,998!"), tone: "ink", line: 6 },
+  ],
+};
+
+export const zeppelin: Drawing = {
+  // Von der Seite, Bug rechts: Rumpf, Leitwerk, Führergondel
+  silhouette:
+    curve("12,88! 110,46 270,12 500,0 750,8 915,36 1000,86 915,134 750,162 500,170 270,160 110,126") +
+    poly("0,14 74,14 190,50 40,80") +
+    poly("40,92 190,122 74,166 0,166") +
+    rect(722, 156, 92, 29, 12),
+  base: "stone",
+  layers: [
+    { d: stroke("60,66 270,38 500,28 750,34 970,66") + stroke("30,88! 1000,86!") + stroke("60,110 270,134 500,142 750,136 965,108"), tone: "slate", line: 3 },
+    { d: [220, 330, 440, 550, 660, 770, 870].map((x) => stroke(`${x},12 ${x + 14},86 ${x},164`)).join(""), tone: "slate", line: 2 },
+    { d: poly("0,14 74,14 190,50 40,80") + poly("40,92 190,122 74,166 0,166"), tone: "slate" },
+    { d: rect(596, 58, 120, 20, 6), tone: "rust" },
+    { d: rect(560, 92, 150, 12, 4), tone: "ink" },
+    { d: rect(722, 160, 92, 25, 12), tone: "slate" },
+    { d: [736, 754, 772, 790].map((x) => rect(x, 167, 10, 8)).join(""), tone: "white" },
+    { d: ellipse(330, 148, 24, 9) + ellipse(520, 154, 24, 9), tone: "ink" },
+  ],
+};

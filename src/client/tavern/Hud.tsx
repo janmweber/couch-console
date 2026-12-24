@@ -9,6 +9,7 @@ import { Bottles, Cup, Die } from "./Dice.tsx";
 import { Drum, odds } from "./Drum.tsx";
 import { streetNames } from "../../shared/tavern/poker.ts";
 import { bullets, headline, seatColor, seatName, tableWord } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 // 2D-Overlay über der 3D-Szene (oder dem Fallback): alle Spielinfos, lesbar aus 3 m.
 export function Hud({
@@ -156,7 +157,10 @@ export function Hud({
             >
               {flat && <Avatar id={s.character} />}
               <div className="plate-main">
-                <b>{s.name}</b>
+                <b>
+                  {s.name}
+                  <BotTag seat={s.seat} />
+                </b>
                 {poker ? (
                   <span className="plate-info">
                     <Drum pulls={0} loaded={s.alive ? (s.stake ?? 0) : 0} dead={!s.alive} />

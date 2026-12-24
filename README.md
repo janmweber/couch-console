@@ -317,6 +317,17 @@ Offener Casino-Abend mit Spielgeld für eine bis acht Personen, Halle und Tische
 - **Ausfälle:** Auf ein getrenntes Handy wartet die Setzphase 3 Sekunden, danach setzt es ohne Verlust aus. Bestätigte Einsätze gelten weiter: Im Blackjack hält die Hand nach 3 Sekunden, in der Rakete wird nach 2 Sekunden ausgezahlt. Ohne Fernseher oder ohne ein einziges Handy am Tisch pausiert das Spiel mit Restzeit.
 - **Geheimhaltung:** Fremde Einsätze, die verdeckte Karte, der Absturzpunkt und der Rennausgang verlassen den Server erst, wenn sie bekannt werden dürfen.
 
+## Allein spielen mit Bots
+
+In der Lobby fügt der Gastgeber mit **+ Bot** Mitspieler hinzu, die der Server steuert. So läuft jedes Spiel auch mit einem Handy oder ganz ohne Handys. **− Bot** entfernt den letzten Bot, das × in seiner Zeile genau diesen.
+
+- Bots heißen „Robo-…“, tragen ein **BOT**-Zeichen und belegen einen der acht Plätze. Menschen sitzen immer vor den Bots; ein voller Raum verdrängt keinen Bot, dann muss der Gastgeber einen entfernen.
+- Hinzufügen und entfernen geht nur ohne laufendes Spiel. **Tempo Schnell** verkürzt die Denkzeit der Bots, nicht die Fristen und Animationen der Spiele.
+- Bots spielen einfach und machen Fehler. Sie sehen nur, was auch ein Mensch auf ihrem Platz sieht, dazu bei Bombe, Eisscholle, Lampionjagd und Spukvilla das Bild am Fernseher.
+- Knöpfe am Fernseher („Los geht’s“, nächste Runde, Tischwahl im Casino) drückt weiterhin der Gastgeber.
+- **Sprungwerk** ist ein Solospiel: Es startet mit einem Handy ohne Bots oder mit einem einzigen Bot ohne Handy.
+- `BOTS=off` vor dem Start schaltet die Funktion ab.
+
 ## Einstellungsmenü (in jedem Spiel)
 
 Am Fernseher steht in jedem laufenden Spiel unten links ein Zahnrad (nur beim Gastgeber, nicht auf den Handys). Es öffnet ein Menü mit:
@@ -792,3 +803,19 @@ Lokal unter Windows ausgeführt, in einer getrennten Kopie des Projekts, weil im
 - Die übrigen Kneipentests bestanden ebenfalls. Die komplette Suite `npm test` lief nicht.
 - In Chrome headless mit Fernseher (3D) und drei Handys eine ganze Partie mit Skatblatt gespielt, dazu die Eröffnung mit 52 Karten. Kein Überlauf bei 844, 740 und 664 px Höhe, auch nicht mit 39 Karten auf der Hand.
 - Nicht geprüft: echte Handys, Ton und Tische mit mehr als drei Personen im Browser.
+
+### Augenmaß: 100 Objekte (24.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden, `node --test tests/scale.test.ts` mit 10 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- Die 24 neuen Zeichnungen in Chrome headless als Kontaktbogen angesehen und nachgebessert.
+- Nicht geprüft: die neuen Objekte in einer laufenden Partie auf Fernseher und Handys.
+
+### Bots (24.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden, `node --test tests/bots.test.ts` mit 29 Tests bestanden. Danach lief die komplette Suite `npm test`: 538 Tests, 536 bestanden, 0 fehlgeschlagen, 2 übersprungen.
+- Mit simulierter Zeit spielten Bots jedes Spiel je einmal bis zum Endstand, dazu alle Varianten der Kneipe, beide Kniffel-Modi und alle vier Casino-Tische. Außerdem geprüft: Bots in der Lobby über Socket.IO, Beitritt und Ende mitten in der Partie, Revanche, getrennter Fernseher, Sicht der Bots und ein fehlerhafter Bot.
+- Nicht geprüft: die Oberfläche (Bot-Zeile, BOT-Zeichen) im Browser, Partien von Menschen gegen Bots und die Spielstärke.

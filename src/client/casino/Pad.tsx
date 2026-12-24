@@ -15,6 +15,7 @@ import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { tables } from "./tables/index.ts";
 import { accountOf, awardName, clockText, creditParts, hue, money, resultOf, signed, title, trend, useSeconds } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 type Send = (action: CasinoAction) => void;
 type Chip = number | "max";
@@ -366,7 +367,10 @@ function Standings({ game }: { game: CasinoView }) {
         return (
           <li key={a.seat} style={hue(a.seat)} data-off={!a.online || undefined}>
             <Avatar id={a.character} />
-            <span className="cs-name">{a.name}</span>
+            <span className="cs-name">
+              {a.name}
+              <BotTag seat={a.seat} />
+            </span>
             <strong>{money(a.chips)}</strong>
             <span className="cs-change" data-trend={playing ? undefined : trend(change)}>
               {!a.online ? "offline" : playing ? "setzt " + money(a.inPlay) : signed(change)}

@@ -10,10 +10,11 @@ import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
 import { useScene } from "../three/useScene.ts";
-import { BadgeCard } from "./Badge.tsx";
+import { BadgeCard, BadgeChip } from "./Badge.tsx";
 import { Device, Digits } from "./Device.tsx";
 import { boom, sounds } from "./sound.ts";
 import { Confetti, describe, headline, Lamps, stars, useFlash, useFresh } from "./util.tsx";
+import { BotTag } from "../BotTag.tsx";
 
 export function BombScreen({
   game,
@@ -55,6 +56,9 @@ export function BombScreen({
   const hue = (seat: number) =>
     ({ "--hue": colors[team.findIndex((m) => m.seat === seat)] }) as CSSProperties;
   const ready = players.filter((p) => p.online).length;
+  // Plaketten der Bots stehen in ihrer Zeile, die getrennter Spieler als Karten darunter.
+  const isBot = (seat: number) => !!players[seat - 1]?.bot;
+  const cards = game.open?.filter((o) => !isBot(o.seat)) ?? [];
   useFresh(running ? game.seconds : undefined, () => {
     if (running) sounds.tick(game.seconds <= 10);
   });
@@ -128,7 +132,10 @@ export function BombScreen({
             <li key={m.seat} style={hue(m.seat)}>
               <Avatar id={players[m.seat - 1]?.character ?? 0} />
               <p>
-                <strong>{m.name}</strong>
+                <strong>
+                  {m.name}
+                  <BotTag seat={m.seat} />
+                </strong>
               </p>
               <span className={"state" + (m.holding ? " ok" : "")}>
                 {!players[m.seat - 1]?.online ? "Offline" : m.holding ? "hält ✓" : "…"}
@@ -158,12 +165,15 @@ export function BombScreen({
           {game.rules?.map(({ seat, rule }) => {
             const m = team.find((t) => t.seat === seat)!;
             const offline = !m.online;
+            const badge = isBot(seat) && game.open?.find((o) => o.seat === seat)?.badge;
             return (
               <li key={seat} style={hue(seat)} className={m.solved || m.bypassed ? "done" : ""}>
                 <Avatar id={players[seat - 1]?.character ?? 0} />
                 <p>
                   <strong>
-                    {m.name} · {moduleNames[rule.module]}
+                    {m.name}
+                    <BotTag seat={seat} /> · {moduleNames[rule.module]}
+                    {badge && <BadgeChip badge={badge} />}
                   </strong>
                   {ruleText(rule, name)}
                 </p>
@@ -174,9 +184,9 @@ export function BombScreen({
             );
           })}
         </ol>
-        {!!game.open?.length && (
+        {!!cards.length && (
           <div className="open-badges">
-            {game.open.map((o) => (
+            {cards.map((o) => (
               <BadgeCard
                 key={o.seat}
                 badge={o.badge}

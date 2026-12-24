@@ -1,4 +1,4 @@
-import { circle, curve, ellipse, mirror, poly, rect, ring, stroke, type Drawing } from "./draw.ts";
+import { circle, curve, ellipse, mirror, poly, rect, ring, stroke, tube, type Drawing } from "./draw.ts";
 
 const columns = [206, 324, 430, 554, 660, 778];
 export const brandenburgertor: Drawing = {
@@ -226,5 +226,91 @@ export const burj: Drawing = {
     { d: stroke("100,0! 100,240!"), tone: "slate", line: 4 },
     { d: rect(96, 240, 8, 760), tone: "white" },
     { d: rect(0, 970, 200, 30), tone: "slate" },
+  ],
+};
+
+// Würfel auf der Spitze: neun Kugeln, verbunden entlang der Kanten und zur Mitte.
+const atoms: [number, number][] = [
+  [424, 88], [88, 363], [424, 363], [760, 363], [424, 500], [88, 637], [424, 637], [760, 637], [424, 912],
+];
+const links = [
+  [0, 1], [0, 3], [0, 2], [1, 5], [1, 6], [3, 7], [3, 6], [2, 5], [2, 7], [8, 5], [8, 7], [8, 6], [4, 0], [4, 8], [4, 1], [4, 3], [4, 5], [4, 7],
+].map(([a, b]) => {
+  // Die Streben enden an den Kugeln, sonst liefen ihre Konturen quer hindurch.
+  const [[x1, y1], [x2, y2]] = [atoms[a], atoms[b]];
+  const cut = Math.min(0.45, 80 / Math.hypot(x2 - x1, y2 - y1));
+  return tube(x1 + (x2 - x1) * cut, y1 + (y2 - y1) * cut, x2 - (x2 - x1) * cut, y2 - (y2 - y1) * cut, 30);
+}).join("");
+const props = tube(86, 718, 60, 978, 26) + tube(762, 718, 788, 978, 26);
+const spheres = atoms.map(([x, y]) => circle(x, y, 88)).join("");
+
+export const atomium: Drawing = {
+  silhouette: spheres + links + props + rect(30, 972, 788, 28),
+  base: "stone",
+  layers: [
+    { d: props, tone: "slate" },
+    { d: links, tone: "slate" },
+    { d: spheres, tone: "stone" },
+    { d: atoms.map(([x, y]) => curve(`${x - 58},${y - 6} ${x - 40},${y - 46} ${x},${y - 62} ${x - 20},${y - 34} ${x - 40},${y}`)).join(""), tone: "white" },
+    { d: atoms.map(([x, y]) => stroke(`${x - 82},${y + 18} ${x},${y + 34} ${x + 82},${y + 18}`)).join(""), tone: "slate", line: 6 },
+  ],
+};
+
+export const triumphbogen: Drawing = {
+  // Der große Bogen ist eine Öffnung, deshalb läuft er gegen den Uhrzeigersinn.
+  silhouette:
+    rect(0, 0, 905, 1000) +
+    "M600 1000L600 558C600 476 534 411 452 411C371 411 305 476 305 558L305 1000Z",
+  base: "ochre",
+  layers: [
+    { d: rect(0, 0, 905, 34) + rect(0, 196, 905, 30) + rect(0, 300, 905, 40), tone: "rust" },
+    { d: Array.from({ length: 16 }, (_, i) => circle(40 + i * 55, 118, 19)).join(""), tone: "rust" },
+    { d: Array.from({ length: 30 }, (_, i) => rect(18 + i * 30, 240, 14, 46)).join(""), tone: "rust" },
+    { d: rect(50, 380, 195, 180) + rect(660, 380, 195, 180), tone: "stone" },
+    { d: rect(70, 620, 155, 300, 20) + rect(680, 620, 155, 300, 20), tone: "stone" },
+    { d: curve("148,645 180,700 165,760 205,880 90,880 130,760 115,700") + curve("758,645 790,700 775,760 815,880 700,880 740,760 725,700"), tone: "slate" },
+    { d: stroke("288,1000! 288,555 300,470 370,398 452,386 535,398 605,470 617,555 617,1000!"), tone: "rust", line: 12 },
+    { d: rect(0, 952, 305, 48) + rect(600, 952, 305, 48), tone: "slate" },
+  ],
+};
+
+const spoke = (i: number, count: number, r: number) => {
+  const a = (i * 2 * Math.PI) / count;
+  return [444.5 + r * Math.cos(a), 444.5 + r * Math.sin(a)] as const;
+};
+const supports = tube(444, 444, 318, 985, 34) + tube(444, 444, 520, 985, 22) + rect(230, 966, 390, 34, 8);
+const pods = Array.from({ length: 32 }, (_, i) => circle(...spoke(i, 32, 426), 18)).join("");
+
+export const londoneye: Drawing = {
+  silhouette:
+    ring(444.5, 444.5, 426, 398) +
+    Array.from({ length: 16 }, (_, i) => tube(444.5, 444.5, ...spoke(i, 16, 410), 6)).join("") +
+    circle(444.5, 444.5, 34) +
+    pods +
+    supports,
+  base: "stone",
+  layers: [
+    { d: Array.from({ length: 16 }, (_, i) => tube(444.5, 444.5, ...spoke(i, 16, 410), 6)).join(""), tone: "slate" },
+    { d: ring(444.5, 444.5, 420, 406), tone: "white" },
+    { d: supports, tone: "slate" },
+    { d: pods, tone: "sea" },
+    { d: circle(444.5, 444.5, 34), tone: "ink" },
+    { d: circle(444.5, 444.5, 14), tone: "white" },
+  ],
+};
+
+export const empirestate: Drawing = {
+  silhouette: mirror(
+    145,
+    "145,0! 149,0! 149,95! 158,100! 158,140! 172,148! 172,196! 195,202! 195,285! 212,290! 212,740! 248,745! 248,855! 290,860! 290,1000! 145,1000!",
+  ),
+  base: "stone",
+  layers: [
+    { d: [100, 122, 145, 168, 190].map((x) => stroke(`${x},215! ${x},735!`)).join(""), tone: "slate", line: 10 },
+    { d: Array.from({ length: 12 }, (_, i) => stroke(`78,${250 + i * 40}! 212,${250 + i * 40}!`)).join(""), tone: "stone", line: 8 },
+    { d: [52, 76, 100, 122, 168, 190, 214, 238].map((x) => stroke(`${x},760! ${x},850!`)).join(""), tone: "slate", line: 10 },
+    { d: [20, 48, 76, 104, 132, 158, 186, 214, 242, 270].map((x) => rect(x - 6, 885, 12, 70)).join(""), tone: "slate" },
+    { d: rect(120, 958, 50, 42, 14), tone: "ink" },
+    { d: rect(137, 100, 16, 100), tone: "slate" },
   ],
 };

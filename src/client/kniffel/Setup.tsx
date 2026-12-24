@@ -17,6 +17,7 @@ import {
 import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { seatColor, titleOf } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 const modeText = {
   steal: ["Klau-Kniffel", "Ein Block für alle. Felder einnehmen und klauen."],
@@ -138,7 +139,10 @@ export function SetupScreen({
                   }
                 >
                   <Avatar id={c.character} />
-                  <strong>{c.name}</strong>
+                  <strong>
+                    {c.name}
+                    <BotTag seat={c.seat} />
+                  </strong>
                   <span>{!c.online ? "offline" : sits ? "spielt mit" : "schaut zu"}</span>
                 </button>
               );

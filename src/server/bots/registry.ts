@@ -1,0 +1,36 @@
+import { bomb } from "./games/bomb.ts";
+import { cah } from "./games/cah.ts";
+import { casino } from "./games/casino.ts";
+import { draw } from "./games/draw.ts";
+import { duel } from "./games/duel.ts";
+import { heist } from "./games/heist.ts";
+import { hunt } from "./games/hunt.ts";
+import { ice } from "./games/ice.ts";
+import { kniffel } from "./games/kniffel.ts";
+import { mansion } from "./games/mansion.ts";
+import { platformer } from "./games/platformer.ts";
+import { quiz } from "./games/quiz.ts";
+import { scale } from "./games/scale.ts";
+import { tavern } from "./games/tavern.ts";
+import type { BotAdapter, GameField, GameOf } from "./types.ts";
+
+// Das Gedächtnis kennt nur der Adapter selbst, deshalb `any`.
+export type BotAdapters = { [F in GameField]?: BotAdapter<GameOf<F>, any> };
+
+// Fehlt ein Spiel, starten seine Partien trotzdem; die Bots tun dann nur nichts.
+export const adapters: BotAdapters = {
+  bomb,
+  cah,
+  casino,
+  draw,
+  duel,
+  heist,
+  hunt,
+  ice,
+  kniffel,
+  mansion,
+  platformer,
+  quiz,
+  scale,
+  tavern,
+};

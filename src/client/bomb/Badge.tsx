@@ -38,6 +38,18 @@ export function Glyph({ id }: { id: number }) {
   );
 }
 
+// Kleine Plakette für die Zeile eines Bots am Fernseher.
+export function BadgeChip({ badge }: { badge: Badge }) {
+  return (
+    <span className="badge-chip" style={toneStyle(badge.tone)}>
+      <Glyph id={badge.symbol} />
+      <span className="badge-chip-text">
+        {badge.number} · {tones[badge.tone]}
+      </span>
+    </span>
+  );
+}
+
 export function BadgeCard({
   badge,
   title = "Deine Plakette",

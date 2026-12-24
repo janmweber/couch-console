@@ -16,6 +16,7 @@ import { Die } from "../tavern/Dice.tsx";
 import { useScene } from "../three/useScene.ts";
 import type { SceneInput } from "./Scene.ts";
 import { closeUp, guestOf, nameOf, news, ranking, seatColor, shortNames, useClock } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 // Anteil der Breite für den Wertungsblock rechts; die Szene rückt den Tisch in die übrige Fläche.
 // Die Klassik-Matrix braucht je Spieler eine Spalte und damit mehr Platz.
@@ -81,6 +82,7 @@ function Plates({ game, plates }: { game: KniffelView; plates: RefObject<Map<num
           }}
         >
           {s.name}
+          <BotTag seat={s.seat} />
           {!s.online && " (offline)"} <strong>{s.points}</strong>
         </div>
       ))}
@@ -128,7 +130,8 @@ function Ranks({ game }: { game: KniffelView }) {
           className={s.online ? "" : "off"}
           style={{ "--hue": seatColor(game, s.seat) } as CSSProperties}
         >
-          {s.name} <strong>{s.points}</strong>
+          {s.name}
+          <BotTag seat={s.seat} /> <strong>{s.points}</strong>
         </span>
       ))}
     </div>
@@ -362,7 +365,10 @@ function Finale({
       {ranking(game).map((s) => (
         <div key={s.seat} className="kn-place" style={{ "--hue": seatColor(game, s.seat) } as CSSProperties}>
           <Avatar id={s.character} />
-          <strong>{s.name}</strong>
+          <strong>
+            {s.name}
+            <BotTag seat={s.seat} />
+          </strong>
           <span>
             {s.fields} {s.fields === 1 ? "Feld" : "Felder"}
             {s.bonus ? ` · Bonus +${s.bonus}` : ""}

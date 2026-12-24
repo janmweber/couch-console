@@ -2,6 +2,7 @@ import { credits, extras, interests, type CasinoAction, type CasinoView } from "
 import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { hue, money, title } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 export function Setup({
   game,
@@ -85,7 +86,10 @@ export function Setup({
           {players.map((p) => (
             <li key={p.seat} style={hue(p.seat)} data-off={!p.online || undefined}>
               <Avatar id={p.character} />
-              <span className="cs-name">{p.name}</span>
+              <span className="cs-name">
+                {p.name}
+                <BotTag seat={p.seat} />
+              </span>
             </li>
           ))}
         </ul>

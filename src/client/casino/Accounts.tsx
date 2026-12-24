@@ -1,6 +1,7 @@
 import type { CasinoAccount, CasinoView } from "../../shared/casino/types.ts";
 import { Avatar } from "../Character.tsx";
 import { hue, money, resultOf, signed, trend } from "./util.ts";
+import { BotTag } from "../BotTag.tsx";
 
 // Kontoleiste in Lounge und an Tischen. Links bleibt Platz für das Zahnrad des Einstellungsmenüs.
 export function Accounts({ game }: { game: CasinoView }) {
@@ -14,7 +15,10 @@ export function Accounts({ game }: { game: CasinoView }) {
           data-ready={(game.table?.stage === "bet" && game.table.ready.includes(account.seat)) || undefined}
         >
           <Avatar id={account.character} />
-          <span className="cs-name">{account.name}</span>
+          <span className="cs-name">
+            {account.name}
+            <BotTag seat={account.seat} />
+          </span>
           <strong>{money(account.chips)}</strong>
           <Status game={game} account={account} />
           {account.creditCount > 0 && (

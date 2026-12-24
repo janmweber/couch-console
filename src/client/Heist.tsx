@@ -19,6 +19,7 @@ import {
   type HeistPublic,
   type HeistView,
 } from "../shared/heist.ts";
+import { BotTag } from "./BotTag.tsx";
 import { Avatar } from "./Character.tsx";
 import { colors } from "./duel/Booths.tsx";
 import { MapThumb, Plan } from "./heist/Plan.tsx";
@@ -161,7 +162,10 @@ function HeistScreen({
               onClick={() => send({ type: "thief", seat: m.seat })}
             >
               <Avatar id={m.character} />
-              <strong>{m.name}</strong>
+              <strong>
+                {m.name}
+                <BotTag seat={m.seat} />
+              </strong>
               <span>{!game.setup.random && game.setup.thief === m.seat ? "Dieb" : "Sicherheit"}</span>
             </button>
           ))}
@@ -186,7 +190,10 @@ function HeistScreen({
                     onClick={() => send({ type: "watch", seat: b.seat, on: playing })}
                   >
                     <Avatar id={b.character} />
-                    <strong>{b.name}</strong>
+                    <strong>
+                      {b.name}
+                      <BotTag seat={b.seat} />
+                    </strong>
                     <span>{b.role === "thief" ? "Dieb" : playing ? "spielt mit" : "schaut zu"}</span>
                   </button>
                 );
@@ -304,7 +311,10 @@ function HeistScreen({
           <div className="thief">
             <Avatar id={thief.character} />
             <span>
-              <strong>{thief.name}</strong>
+              <strong>
+                {thief.name}
+                <BotTag seat={thief.seat} />
+              </strong>
               <small>Dieb</small>
             </span>
             <em className={player(thief.seat)?.online ? "on" : ""} />
@@ -316,7 +326,10 @@ function HeistScreen({
             <div key={m.seat} style={{ borderColor: colors[(m.seat - 1) % colors.length] }}>
               <Avatar id={m.character} />
               <span>
-                <strong>{m.name}</strong>
+                <strong>
+                  {m.name}
+                  <BotTag seat={m.seat} />
+                </strong>
                 <small>{m.stations.map((s) => stationNames[s]).join(" · ") || "getrennt"}</small>
               </span>
               <em className={player(m.seat)?.online ? "on" : ""} />
@@ -399,7 +412,10 @@ function HeistScreen({
             {sorted.map((b) => (
               <li key={b.seat} className={b.role}>
                 <Avatar id={b.character} />
-                <strong>{b.name}</strong>
+                <strong>
+                  {b.name}
+                  <BotTag seat={b.seat} />
+                </strong>
                 <span>
                   {roleNames[b.role]}
                   {b.gain > 0 && <span className="gain"> +{b.gain}</span>}
