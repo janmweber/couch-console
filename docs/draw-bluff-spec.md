@@ -508,7 +508,7 @@ Musik: Track `draw`, langsamer Galerie-Jazz mit etwa 84 BPM. `draw` und `vote` `
 #### Umsetzungsstand M4
 
 - Umgesetzt wie beschrieben. `npm run typecheck`, `npm run build` und `node --test tests/draw.test.ts tests/leave.test.ts tests/catalog.test.ts tests/music.test.ts` bestehen (36 Tests,
-  davon 15 in `tests/draw.test.ts`). Die volle Suite `npm test` lief nicht, sie bleibt der Schritt vor dem Merge.
+  davon 15 in `tests/draw.test.ts`). Vor dem Merge lief einmal die volle Suite `npm test`: 489 Tests, 487 bestanden, 2 übersprungen.
 - `closeIfDone` entscheidet für `draw`, `bluff` und `vote`, ob noch jemand fehlt. Eine Rückkehr setzt die Schonfrist zurück; in der Pause und ohne ein einziges Handy ruht sie.
 - `waiting` gilt in jeder laufenden Phase ohne verbundenes Handy, dazu bei `scores` mit nur einem, sofern noch ein Bild oder eine Runde folgt.
 - Handy: Die Pause legt sich über die gesperrte Eingabe, Text und laufender Strich bleiben erhalten. Was bei Uhr 0 wegen einer Unterbrechung nicht ankam, wird nach der Rückkehr

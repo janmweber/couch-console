@@ -741,7 +741,7 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - `npm run typecheck` und `npm run build` bestanden.
-- `node --test tests/draw.test.ts tests/leave.test.ts tests/catalog.test.ts tests/music.test.ts`: 36 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `node --test tests/draw.test.ts tests/leave.test.ts tests/catalog.test.ts tests/music.test.ts`: 36 Tests bestanden. Vor dem Merge lief einmal die komplette Suite `npm test`: 489 Tests, 487 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/draw.test.ts` (15 Tests) prüft die vier Packs und fehlerhafte eigene Packs, Strichprüfung und Grenzen, Original-Sperre, doppelte Lügen, Haus-Lügen, Wertung, Optionen und Revanche, Schonfrist, leere Bilder, Fernseher-Pause, `dispose()` und die Geheimhaltung in allen Ansichten. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handys und Fernseher, verbindet sie wieder und beendet das Spiel.
 - Nicht geprüft: Aussehen und Bedienung im Browser, Ton und echte Handys.
 
