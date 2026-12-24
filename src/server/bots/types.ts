@@ -4,7 +4,6 @@ import type { Rng } from "../tavern/rng.ts";
 
 // Felder der Ansicht, unter denen ein laufendes Spiel steht. Quizduell und Schätzspiel teilen sich `quiz`.
 export type GameField =
-  | "platformer"
   | "bomb"
   | "heist"
   | "mansion"
@@ -14,6 +13,7 @@ export type GameField =
   | "scale"
   | "casino"
   | "draw"
+  | "scribble"
   | "ice"
   | "hunt"
   | "quiz"
@@ -22,7 +22,6 @@ export type GameOf<F extends GameField> = NonNullable<View[F]>;
 
 // Aktionen, die ein Handy im Spiel senden kann. Raum- und Host-Events fehlen absichtlich: Bots sind nie Host.
 export const gameEvents = [
-  "platformerInput",
   "hunt",
   "huntStick",
   "answer",
@@ -36,6 +35,7 @@ export const gameEvents = [
   "scale",
   "casino",
   "draw",
+  "scribble",
   "ice",
   "iceStick",
   "press",

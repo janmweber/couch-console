@@ -12,7 +12,6 @@ import type {
 
 type Kind = NonNullable<Parameters<ClientEvents["start"]>[1]>;
 const fields = [
-  "platformer",
   "duel",
   "quiz",
   "hunt",
@@ -25,6 +24,7 @@ const fields = [
   "scale",
   "casino",
   "draw",
+  "scribble",
   "ice",
 ] as const;
 const running = (view?: View) => fields.find((f) => view?.[f]);
@@ -73,7 +73,6 @@ test(
     }
 
     const kinds: [Kind, number][] = [
-      ["platformer", 1],
       ["duel", 2],
       ["quiz", 2],
       ["estimate", 2],
@@ -87,6 +86,7 @@ test(
       ["scale-guess", 1],
       ["casino", 1],
       ["draw", 3],
+      ["scribble", 2],
       ["ice", 2],
     ];
     for (const [kind, count] of kinds) {

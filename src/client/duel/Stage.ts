@@ -27,17 +27,15 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
     scene.add(light);
   }
   const players = read();
-  const ink = "#312353",
-    chrome = "#eef6ff",
-    warm = "#ffcb4b";
+  const ink = "#2f0a1a",
+    chrome = "#f9f7ff",
+    warm = "#ffd23f";
   const floor = texture(1024, (c) => {
     c.scale(1024 / 12, 1024 / 12);
     c.translate(6, 6);
-    for (let i = -6; i < 6; i++)
-      for (let j = -6; j < 6; j++) {
-        c.fillStyle = (i + j) % 2 ? "#f1aac0" : "#ffd8cc";
-        c.fillRect(i, j, 1.005, 1.005);
-      }
+    // Durchsichtig, damit der Boden mit dem Hintergrund von Rot auf Grün wechselt.
+    c.fillStyle = "#1a040c66";
+    c.fillRect(-6, -6, 12, 12);
     for (const { x, span, color } of players) {
       c.fillStyle = color + "66";
       c.fillRect(x - span * 0.43, 0.5, span * 0.86, 5.5);
@@ -45,9 +43,9 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
       c.translate(x, 0.84);
       c.scale(span * 0.74, 1.14);
       const shade = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-      shade.addColorStop(0, "#31173fd9");
-      shade.addColorStop(0.59, "#401a63aa");
-      shade.addColorStop(1, "#43144200");
+      shade.addColorStop(0, "#1a040cd9");
+      shade.addColorStop(0.59, "#1a040caa");
+      shade.addColorStop(1, "#1a040c00");
       c.fillStyle = shade;
       c.fillRect(-1, -1, 2, 2);
       c.restore();
@@ -55,12 +53,12 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
   });
   const deck = new T.Mesh(
     new T.PlaneGeometry(12, 12),
-    new T.MeshBasicMaterial({ map: floor }),
+    new T.MeshBasicMaterial({ map: floor, transparent: true }),
   );
   deck.rotation.x = -Math.PI / 2;
   scene.add(deck);
   const props = new T.Group();
-  box(props, "#7255bb", 0, 0.125, -5.7, 12, 0.25, 0.25);
+  box(props, ink, 0, 0.125, -5.7, 12, 0.25, 0.25);
   box(props, chrome, 0, 0.24, -5.7, 12, 0.09, 0.28);
   for (let i = -16; i <= 16; i++)
     ball(props, warm, i * 0.37, 0.34, -5.7, 0.075);

@@ -24,7 +24,7 @@ Commit-Messages auf Deutsch.
   `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
 - Anzeigetitel stehen in `src/shared/gameCatalog.ts` und in den Spielansichten. Sie weichen von den internen Namen ab, die unverändert bleiben (`kind`, Dateien, Events,
   Musik-Keys, CSS-Präfixe, Spec-Dateinamen): `hunt` = Mario Chase, `ghost-mansion`/`mansion` = Luigi's Ghost Mansion, `bomb` = Keep Talking and Nobody Explodes,
-  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `ice` = Bumper Balls, `platformer` = Super Mario Bros.
+  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `scribble` = skribbl.io, `ice` = Bumper Balls.
 - Standard ist eine kurze Partie: Bumper Balls, Augenmaß und Reaktionsduell (`duelRounds`, nicht `rounds`) mit einer Runde direkt in den Endstand, Mario Chase, Luigi's Ghost Mansion
   und Museums-Einbruch mit `rotation: false`. Die Setups am TV zeigen nur ein bis zwei Kernoptionen. Übrige Optionen (Rotation, Dauer, Zugzeit, echtes Deck, Demokratie, Modifikatoren …)
   gibt es weiter am Server mit festen Standardwerten und in den Tests, aber ohne Knopf; nicht als toten Code entfernen.
@@ -37,11 +37,17 @@ Commit-Messages auf Deutsch.
   Konstanten und `ruleText()` von Keep Talking and Nobody Explodes.
 - Keep Talking and Nobody Explodes: `src/server/bombGen.ts` (Seed-PRNG, `generate`, `accepts` als einzige Wertung, `check`
   zählt alle Bestätigungen durch), `src/server/bomb.ts` (Zustandsautomat mit 100-ms-Takt, `online(seat)`-Callback
-  für Überbrücken und Host-Pause). Neue Regelvorlagen immer über `check` absichern, siehe `tests/bomb-gen.test.ts`.
+  für Überbrücken und Host-Pause; vor dem Start Vorphase `setup` mit Host-Event `bomb(id, action)`, `hard` = Regeln mit Merkmalen, „Neue Bombe“ übernimmt `hard` und ruft in `lobby.ts` sofort `begin()`).
+  Vorbereitung an TV und Handy in `src/client/Bomb.tsx` aus den Bausteinen in `show/`. Neue Regelvorlagen immer über `check` absichern, siehe `tests/bomb-gen.test.ts`.
 - Cards Against Humanity (`kind: "cah"`, Spec `docs/cah-party-spec.md`): `src/shared/cah.ts` (Typen, `fill`/`capital` für Lückensätze),
   `src/server/cah/cah.ts` (Zustandsautomat mit 500-ms-Takt; `view(seat)` ist die einzige Stelle für Ansichten), `decks.ts` (prüft die
   Decks in `decks/*.json` beim Serverstart). Jede Aktion nennt den aktuellen `step`. Reines 2D, alles unter `.cah`. Drei Decks (`bissig`, `eskalation`, `sarkasmus-light`), Test prüft Umfang und Duplikate über alle Packs.
   Ton nur am TV: `src/client/cah/sound.ts` (`useCahSound` leitet Klänge aus Übergängen der Host-Ansicht ab, `output(ctx)`, `dispose()` beim Verlassen); Musik-Track `cah` in `music.ts`.
+- Quizduell, Schätzspiel und Reaktionsduell: `src/server/quiz.ts` (`mode` unterscheidet Quiz und Schätzspiel) und `src/server/duel.ts`, Client in `src/client/quiz/` und `src/client/duel/`
+  (`<Spiel>Game.tsx` routet zu `Screen.tsx` und `Pad.tsx`). Beide beginnen mit der Vorphase `setup` (Host-Events `quiz(id, action)` und `duel(id, action)`, `begin` nimmt alle dann Verbundenen auf);
+  „Revanche“ und „Nochmal“ überspringen sie, `lobby.ts` ruft dann sofort `begin()`. Gemeinsame Bausteine stehen in `src/client/show/` (`Setup`, `Ranks`, `Encore`, `PadHead`, `Wait`, `Lost`; Wurzelklasse `.show`,
+  Farben als Variablen je Spiel in `quiz.css` und `duel.css`). Ton nur am TV: `show/sound.ts` (`useShowSound`, gemeinsamer Audio-Context) spielt, was die reinen Funktionen `quiz/cues.ts` und `duel/cues.ts`
+  aus zwei aufeinanderfolgenden Host-Ansichten ableiten (`tests/show-cues.test.ts`); die Töne stehen in `sound.ts` je Spiel. Im Duell bleibt vor „JETZT“ alles tief, damit niemand es für das Signal hält. Die 3D-Szenen (`studio/`, `duel/Stage.ts`) laden dynamisch und fallen auf SVG zurück.
 - Museums-Einbruch (Spec `docs/museum-heist-3d-spec.md`): `src/shared/heist.ts` (Typen, Sichtlinien, Stationen),
   `src/server/heist.ts` (100-ms-Takt, geheimer Dieb-Zustand nur in `#secret`), `src/server/heistView.ts` (einzige
   Stelle für Projektionen). Der Dieb löst nie `notify()` aus; `tests/heist.test.ts` prüft Nichtinterferenz.
@@ -66,9 +72,13 @@ Commit-Messages auf Deutsch.
   gebunden, nicht abgebucht), `view.ts` und `view()` je Tisch (einzige Projektionen), `games/<tisch>.ts` (Regeln, ohne Zugriff auf Konten). Neuer Tisch: Typ in `shared/casino/` und je ein Eintrag in den drei
   `Record<TableKind, …>`-Registries (`games/`, `client/casino/tables/`, `client/casino/scene/`). `paused` wird aus den Verbindungen abgeleitet, Offline-Fristen laufen über `ctx.away(seat)`.
   Client: Zeit immer über `clock.now()` aus `client/casino/clock.ts`, nie `performance.now()`, sonst läuft die Anzeige in der Pause weiter. Nur `scene/` importiert `three`.
+  Rakete und Derby sind Außenkulissen (`Look.sky`) mit eigenem Licht und Himmel; `scene/craft.ts` hält Oberflächen, `loft`/`strut`/`join` und die weichen Schwaden (`billows`), Bauteile stehen in `launch.ts`, `horses.ts` und `racecourse.ts`.
 - Drawful (`kind: "draw"`, Spec `docs/draw-bluff-spec.md`): `src/shared/draw.ts` (Typen, Punkte, Paletten; `readStroke` ist die einzige Strichprüfung, `tooClose` der Titelvergleich, `display` vereinheitlicht Titel),
   `src/server/draw/draw.ts` (250-ms-Takt; `view(seat)` ist die einzige Stelle für Ansichten, `closeIfDone` die einzige für Phasenende mit Schonfrist), `prompts.ts` (prüft `prompts/*.json` beim Serverstart, liest `custom.local.json` je Partie).
   `strokes` löst nie `notify()` aus. `paused` und `waiting` werden aus den Verbindungen abgeleitet; Uhren am Client nur über `useClock` in `client/draw/util.ts`. In der Pause bleibt die Handy-Eingabe gemountet, sonst gingen Text und laufender Strich verloren. Ton nur am TV: `src/client/draw/sound.ts`.
+- skribbl.io (`kind: "scribble"`, Spec `docs/scribble-spec.md`): `src/shared/scribble.ts` (`readInk` prüft Strichstücke, `applyInk` hängt sie an Server und Handy gleich an, `judge` ist die einzige Wertung, `hintsAt` der Zeitplan der Hinweise),
+  `src/server/scribble/scribble.ts` (250-ms-Takt; `view(seat)` ist die einzige Stelle für Ansichten), `words.ts` (prüft `words/*.json` beim Serverstart, liest `custom.local.json` je Partie). Striche, Fehltipps und „knapp daneben“ gehen über
+  `push(seat)` als volle Ansicht an einzelne Plätze, nie über `notify()`. Am Handy gilt nach jeder Unterbrechung `me.strokes` vom Server. `fit`, `simplify`, `titleKey` und die Strichgrenzen kommen aus `draw`: Änderungen dort wirken auch hier. Ton nur am TV: `src/client/scribble/sound.ts`.
 - Bumper Balls (`kind: "ice"`, Spec `docs/ice-arena-3d-spec.md`): `src/shared/ice.ts` (Typen, alle Spielwerte, `floeAt` als einziger Zeitplan der Scholle), `src/server/ice/physics.ts` (reine Kreis-Physik),
   `src/server/ice/ice.ts` (50-ms-Takt; `advance()` rechnet genau einen Tick, `view(seat)` ist die einzige Stelle für Ansichten). `paused` und `waiting` werden aus den Verbindungen abgeleitet; in Pause und Vorlauf (`thaw`) steht `tick`, also auch jede Frist.
   Bei einer Runde entfällt `roundEnd`, `falls` steht dann auch im Endstand, und `start` nach so einer Partie beginnt in `lobby.ts` sofort die nächste („Nochmal“).
@@ -78,7 +88,7 @@ Commit-Messages auf Deutsch.
   Adapter sehen nur fertige Ansichten (`view(seat)`, in den Spielen aus `tvFields` auch `view(0)`), nie eine Spielinstanz, und handeln über `dispatch` wie ein Handy. Zug-Spiele: `cue`/`act`; Echtzeitspiele: `every`/`act` mit einem Intervall je Raum,
   Wegsuche in `nav.ts`. Wirft ein Adapter, ruht der Bot bis zur nächsten Partie. Am Client steht `<BotTag seat />` neben Namen. `BOTS=off` schaltet alles ab.
 - Einstellungsmenü (TV, jedes Spiel): `src/client/GameMenu.tsx` + `gameMenu.css`, in `main.tsx` für den Host eingebunden,
-  sobald ein Spiel läuft (`sound={false}` bei Quiz/Duell). Lautstärke und Stummschaltung (`couch:volume`, `couch:muted`) zentral in `src/client/settings.ts`; die Spiele haben keine eigenen Ton-Knöpfe mehr: Web-Audio-Code
+  sobald ein Spiel läuft. Lautstärke und Stummschaltung (`couch:volume`, `couch:muted`) zentral in `src/client/settings.ts`; die Spiele haben keine eigenen Ton-Knöpfe mehr: Web-Audio-Code
   verbindet mit `output(ctx)` statt `ctx.destination`, sonst wirkt der Regler nicht. „Spiel beenden“ = Event `leave(id)`
   (nur Host, ID muss zum laufenden Spiel passen) → `dispose()` aller Spiele und Rückkehr zur Auswahl. Neue Spiele brauchen
   `dispose()`, das alle Timer stoppt, und einen Eintrag in `lobby.ts` (`leave`) und der ID-Liste in `main.tsx`.
@@ -104,8 +114,8 @@ Commit-Messages auf Deutsch.
 5. Spätere Beitritte sehen „Du bist bei der nächsten Partie dabei.“
 
 ## Neues Minispiel hinzufügen (Checkliste)
-Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `src/client/Duel.tsx`,
-`src/client/duel/`, `tests/duel.test.ts`).
+Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `src/client/duel/`,
+`src/client/show/`, `tests/duel.test.ts`).
 1. **Server** `src/server/<spiel>.ts`: Klasse mit `constructor(players: {seat,name}[], notify)`, `id = randomUUID()`,
    `phase` inkl. `"finished"`, `view(seat)` für rollenspezifische Daten (geheime Infos pro Seat filtern).
    Jede Eingabemethode prüft Spiel-ID, Runde, Phase und Teilnahme (`seat` in Teilnehmern) und ignoriert alles
@@ -118,7 +128,7 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
    andere Spiele beim Start löschen. Spiel-Events in `gameEvents` (`bots/types.ts`, dort auch `GameField`) eintragen und als Fall in `dispatch` behandeln;
    der Guard `active?.connection === socket` steht dort schon in der Schleife. Identität immer aus der Sitzung (`who.seat`), nie aus dem
    Payload. Payloads wie untrusted Input validieren.
-4. **Client** `src/client/<Spiel>.tsx` (+ Unterordner `src/client/<spiel>/` mit eigener CSS-Datei):
+4. **Client** Ordner `src/client/<spiel>/` mit eigener CSS-Datei, für Vorphase, Endstand und Handy-Kopfzeile möglichst die Bausteine aus `src/client/show/`:
    `<Spiel>Screen` (TV, erhält `players` und Start/Revanche-Callback) und `<Spiel>Pad` (Handy, erhält `player`,
    `available` und Aktions-Callbacks). In `main.tsx` routen und in der Spielliste von `Host` eintragen.
 5. **Tests** `tests/<spiel>.test.ts`: Regeln mit `t.mock.timers` und ggf. gemocktem `performance.now`;
@@ -148,8 +158,7 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
 
 ## Bekannte Altlasten (beim Anfassen beachten, nicht ungefragt refaktorieren)
 - Kein Spiel-Registry/Interface: jedes Spiel erfordert Änderungen in `lobby.ts`, `protocol.ts` und `main.tsx`.
-- `start` hat den Default-`kind` `"duel"`; die Duel-Revanche verlässt sich darauf. Der 4. Parameter `hard`
-  gilt nur für die Bombe.
+- `start` hat den Default-`kind` `"duel"`; nur `tests/lobby.test.ts` nutzt ihn noch.
 - Quiz und Schätzspiel teilen sich `Quiz` (`mode`), Hunt hat mit `hunt` und
   `huntStick` zwei eigene Events.
 - Räume/Sitzungen werden nie aufgeräumt; Plätze verlassener Spieler bleiben belegt.

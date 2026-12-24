@@ -1,5 +1,5 @@
 import * as T from "three";
-import { lit } from "../../duel/Clock.tsx";
+import { lit } from "../digits.ts";
 import type { Parts } from "./parts.ts";
 
 // 7-Segment-Anzeige aus Quadern in der xy-Ebene (Blick von +z). Segmente tauschen nur das Material.

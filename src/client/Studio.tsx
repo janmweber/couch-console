@@ -1,4 +1,5 @@
 import { Face, shirts } from "./Character.tsx";
+import { colors } from "./duel/Booths.tsx";
 import type { Player, QuizState } from "../shared/protocol.ts";
 
 function Moderator() {
@@ -108,7 +109,7 @@ export function Studio({
   const high = Math.max(...game.scores.map((s) => s.points));
   return (
     <svg
-      className="stage"
+      className="quiz-stage"
       viewBox="0 0 1200 322"
       role="img"
       aria-label="Quizstudio mit Moderator und Kandidaten"
@@ -245,8 +246,8 @@ export function Studio({
               width="120"
               height="53"
               rx="13"
-              fill="#181435"
-              stroke={win ? "#ffd14d" : s.answered ? "#67ffd0" : "#887bcf"}
+              fill="#120b30"
+              stroke={win ? "#ffd23f" : colors[(s.seat - 1) % colors.length]}
               strokeWidth="3"
             />
             <g textAnchor="middle" fill="white" fontWeight="800" fontSize="17">
@@ -255,8 +256,8 @@ export function Studio({
                   ? Array.from(s.name).slice(0, 8).join("") + "…"
                   : s.name}
               </text>
-              <text y="188" fill={win ? "#ffde72" : "#92f3e8"}>
-                {s.points} P. {status}
+              <text y="188" fill={win ? "#ffd23f" : "#cbbff2"}>
+                {s.points} {status}
               </text>
             </g>
           </g>

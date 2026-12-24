@@ -70,6 +70,8 @@ export function headline(game: BombView) {
   if (game.paused === "host") return "Pause";
   if (game.paused === "team") return "Pause – alle Handys getrennt";
   switch (game.phase) {
+    case "setup":
+      return "Gleich geht’s los";
     case "intro":
       return "Zünder " + game.stage + " wird scharf …";
     case "armed":

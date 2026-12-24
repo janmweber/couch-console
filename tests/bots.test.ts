@@ -16,9 +16,9 @@ import { Hunt } from "../src/server/hunt.ts";
 import { Ice } from "../src/server/ice/ice.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
 import { Mansion } from "../src/server/mansion.ts";
-import { Platformer } from "../src/server/platformer.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
+import { Scribble } from "../src/server/scribble/scribble.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
 import { Tavern } from "../src/server/tavern/tavern.ts";
 import { BotManager, type BotPort } from "../src/server/bots/manager.ts";
@@ -182,7 +182,6 @@ function table(field: GameField, count: number, seed = 1, registry: BotAdapters 
       if (event === "press") game.press(seat, ...args);
       else if (event === "answer") game.answer(seat, ...args);
       else if (event === "defuse") game.move(seat, ...args);
-      else if (event === "platformerInput") game.input(seat, ...args);
       else if (event.endsWith("Stick")) game.stick(seat, ...args);
       else if (["hunt", "heist", "mansion", "ice"].includes(event)) game.command(seat, ...args);
       else if (args[0] === game.id) game.act(seat, ...args.slice(1), port);
@@ -253,11 +252,12 @@ const cases: Case[] = [
     field: "duel",
     count: 3,
     minutes: 3,
-    make: (tab, n) => new Duel(people(n), tab.notify),
+    make: (tab, n) => new Duel(() => people(n), tab.notify, tab.online),
+    host: (game) => game.command(0, game.state.id, { type: "begin" }),
     check: ({ state }) => assert(state.scores.some((s: { points: number }) => s.points > 0)),
   },
   ...(["quiz", "estimate"] as const).map(
-    (mode): Case => ({ name: mode === "quiz" ? "Quizduell" : "Schätzspiel", field: "quiz", count: 3, minutes: 10, make: (tab, n) => new Quiz(people(n), tab.notify, mode) }),
+    (mode): Case => ({ name: mode === "quiz" ? "Quizduell" : "Schätzspiel", field: "quiz", count: 3, minutes: 10, make: (tab, n) => new Quiz(() => people(n), tab.notify, tab.online, mode), host: (game) => game.command(0, game.id, { type: "begin" }) }),
   ),
   {
     name: "Augenmaß",
@@ -335,11 +335,24 @@ const cases: Case[] = [
     check: (_, tab) => assert(tab.actions.some(({ action }) => action[0] === "draw" && action[3].type === "strokes")),
   },
   {
+    name: "skribbl.io",
+    field: "scribble",
+    count: 3,
+    minutes: 8,
+    make: (tab, n) => new Scribble(people(n), tab.notify, tab.online, () => {}),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check(_, tab) {
+      const kinds = new Set(tab.actions.map(({ action }) => (action[0] === "scribble" ? action[3].type : "")));
+      assert(kinds.has("choose") && kinds.has("ink") && kinds.has("guess"), "Bots haben nicht gewählt, gezeichnet oder geraten");
+    },
+  },
+  {
     name: "Bombenentschärfung",
     field: "bomb",
     count: 4,
     minutes: 15,
-    make: (tab, n) => new Bomb(people(n), tab.notify, tab.online, false, 11),
+    make: (tab, n) => new Bomb(() => people(n), tab.notify, tab.online, false, 11),
+    host: (game) => game.command(0, game.id, { type: "begin" }),
     check: (_, tab) => assert(tab.actions.length > 0),
   },
   { name: "Lampionjagd", field: "hunt", count: 3, minutes: 6, make: (tab, n) => new Hunt(people(n), tab.notify, tab.online, { rng: seeded(9) }), host: single },
@@ -352,15 +365,6 @@ const cases: Case[] = [
     minutes: 8,
     make: (tab, n) => new Ice(() => people(n), tab.notify, tab.online, { rounds: 3, mods: ["bumper", "wind", "kristall"] }, { rng: seeded(9) }),
     host: (game) => game.phase === "setup" && cmd(game, { type: "begin" }),
-  },
-  {
-    name: "Sprungwerk",
-    field: "platformer",
-    count: 1,
-    minutes: 5,
-    make: (tab) => new Platformer(1, tab.notify, tab.online),
-    host: (game) => game.begin(),
-    check: (game) => assert(game.view(0).lives > 0, "Der Bot hat das Ziel nicht erreicht"),
   },
 ];
 
@@ -387,10 +391,12 @@ test("Revanche, Pause des Fernsehers und vorzeitiges Ende lassen keinen Timer zu
   // Zug-Spiel: höchstens ein Timer je Bot, die Revanche beginnt mit leerem Gedächtnis.
   const duel = table("duel", 3);
   const done = () => duel.game.state.phase === "finished";
-  duel.game = new Duel(people(3), duel.notify);
+  duel.game = new Duel(() => people(3), duel.notify, duel.online);
+  duel.game.begin();
   const first = duel.game.state.id;
   run(t, 3, done);
-  duel.game = new Duel(people(3), duel.notify);
+  duel.game = new Duel(() => people(3), duel.notify, duel.online);
+  duel.game.begin();
   assert.notEqual(duel.game.state.id, first);
   duel.actions.length = 0;
   run(t, 3, done);

@@ -1,26 +1,43 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { duelRounds, type DuelState } from "../shared/protocol.ts";
+import { duelRounds, minPlayers, type DuelState } from "../shared/protocol.ts";
 
 export class Duel {
   readonly state: DuelState;
   private timer?: NodeJS.Timeout;
   private signalAt = 0;
+  private readonly roster: () => { name: string; seat: number }[];
   private readonly notify: () => void;
+  private readonly online: (seat: number) => boolean;
 
-  constructor(players: { name: string; seat: number }[], notify: () => void) {
+  constructor(
+    roster: () => { name: string; seat: number }[],
+    notify: () => void,
+    online: (seat: number) => boolean,
+  ) {
+    this.roster = roster;
     this.notify = notify;
-    this.state = {
-      id: randomUUID(),
-      round: 1,
-      phase: "waiting",
-      scores: players.map(({ seat, name }) => ({
-        seat,
-        name,
-        points: 0,
-        early: false,
-      })),
-    };
+    this.online = online;
+    this.state = { id: randomUUID(), round: 1, phase: "setup", scores: [] };
+  }
+
+  private entries(players = this.roster()) {
+    return players.map(({ seat, name }) => ({ seat, name, points: 0, early: false }));
+  }
+
+  // Vom Fernseher, nur in der Vorphase. `seat` kommt aus der Sitzung, alles andere ist ungeprüft.
+  command(seat: number, id: unknown, action: unknown) {
+    if (seat !== 0 || id !== this.state.id) return;
+    if ((action as { type?: unknown } | null)?.type === "begin") this.begin();
+  }
+
+  // Wer jetzt verbunden ist, spielt mit.
+  begin() {
+    if (this.state.phase !== "setup") return;
+    const players = this.roster().filter((p) => this.online(p.seat));
+    if (players.length < minPlayers) return;
+    this.state.scores = this.entries(players);
     this.wait();
+    this.notify();
   }
 
   private wait() {
@@ -41,6 +58,8 @@ export class Duel {
   }
 
   view(): DuelState {
+    // In der Vorphase kommen und gehen noch Leute.
+    if (this.state.phase === "setup") return { ...this.state, scores: this.entries() };
     return this.state.phase === "go"
       ? {
           ...this.state,

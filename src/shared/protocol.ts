@@ -1,4 +1,3 @@
-import type { PlatformerView } from "./platformer.ts";
 export const categories = [
   "Geografie",
   "Tierwelt",
@@ -9,12 +8,13 @@ export const categories = [
 ] as const;
 export type Category = (typeof categories)[number];
 import type { HuntCommand, HuntView } from "./hunt.ts";
-import type { BombMove, BombView } from "./bomb.ts";
+import type { BombAction, BombMove, BombView } from "./bomb.ts";
 import type { HeistCommand, HeistView } from "./heist.ts";
 import type { MansionCommand, MansionView } from "./mansion.ts";
 import type { CahAction, CahView } from "./cah.ts";
 import type { KniffelAction, KniffelView } from "./kniffel.ts";
 import type { DrawAction, DrawView } from "./draw.ts";
+import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
 import type { ScaleAction, ScaleView } from "./scale.ts";
 import type { CasinoAction, CasinoView } from "./casino/types.ts";
@@ -55,7 +55,6 @@ export type BotCommand =
   | { type: "remove"; name?: string } // ohne Name: der letzte Bot
   | { type: "pace"; pace: BotPace };
 export type View = {
-  platformer?: PlatformerView;
   bomb?: BombView;
   heist?: HeistView;
   mansion?: MansionView;
@@ -70,6 +69,7 @@ export type View = {
   scale?: ScaleView;
   casino?: CasinoView;
   draw?: DrawView;
+  scribble?: ScribbleView;
   ice?: IceView;
 } & (
   | {
@@ -83,18 +83,18 @@ export type View = {
 );
 export type Reply = { error: string } | { token: string; view: View };
 export interface ClientEvents {
-  platformer: (id: string, command: "begin" | "back") => void;
-  platformerInput: (id: string, attempt: string, mask: number) => void;
   hunt: (id: string, round: number, cmd: HuntCommand) => void;
   // Stick der Lampionjagd: volatile, höchstens 20 Hz. x nach rechts, y nach unten.
   huntStick: (id: string, round: number, x: number, y: number) => void;
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "platformer" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "ice" | "lobby",
-    topics?: Category[],
-    hard?: boolean,
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "lobby",
   ) => void;
+  // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
+  quiz: (id: string, action: QuizAction) => void;
+  duel: (id: string, action: DuelAction) => void;
+  bomb: (id: string, action: BombAction) => void;
   // Nur Host: laufendes Spiel (Spiel-ID) vorzeitig beenden, zurück zur Spielauswahl.
   leave: (id: string) => void;
   // Nur Host. Bots kommen und gehen nur ohne laufendes Spiel.
@@ -110,6 +110,7 @@ export interface ClientEvents {
   scale: (id: string, step: number, action: ScaleAction) => void;
   casino: (id: string, step: number, action: CasinoAction) => void;
   draw: (id: string, step: number, action: DrawAction) => void;
+  scribble: (id: string, step: number, action: ScribbleAction) => void;
   ice: (id: string, round: number, cmd: IceCommand) => void;
   // Stick der Eisschollen-Arena: volatile, höchstens 20 Hz. x nach rechts, y nach unten.
   iceStick: (id: string, round: number, x: number, y: number) => void;
@@ -123,21 +124,24 @@ export interface ServerEvents {
 
 export const rounds = 5; // Fragen in Quizduell und Schätzspiel
 export const duelRounds: number = 1;
+export const minPlayers = 2; // Quizduell, Schätzspiel, Reaktionsduell und Bombe
 export type DuelState = {
   id: string;
   round: number;
-  phase: "waiting" | "go" | "result" | "finished";
+  phase: "setup" | "waiting" | "go" | "result" | "finished";
   scores: { seat: number; name: string; points: number; early: boolean }[];
   winner?: number;
   elapsedMs?: number;
 };
+export type DuelAction = { type: "begin" };
 
 export type QuizState = {
   category?: Category;
   mode: "quiz" | "estimate";
   id: string;
   round: number;
-  phase: "question" | "reveal" | "finished";
+  phase: "setup" | "question" | "reveal" | "finished";
+  topics?: readonly Category[]; // nur setup: gewählte Themen, leer heißt gemischt
   question: string;
   options: string[];
   seconds: number;
@@ -152,3 +156,6 @@ export type QuizState = {
     right?: boolean;
   }[];
 };
+export type QuizAction =
+  | { type: "setup"; topics: Category[] } // leer: alle Themen gemischt
+  | { type: "begin" };

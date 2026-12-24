@@ -1,16 +1,54 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Quiz } from "../src/server/quiz.ts";
-import { categories } from "../src/shared/protocol.ts";
+import { categories, type Category } from "../src/shared/protocol.ts";
 import { questions } from "../src/server/questions.ts";
 
 const players = [
   { seat: 1, name: "Ada" },
   { seat: 2, name: "Ben" },
 ];
+function start(topics: Category[] = [], previous?: Quiz) {
+  const quiz = new Quiz(() => players, () => {}, () => true, "quiz", previous);
+  if (topics.length) quiz.command(0, quiz.id, { type: "setup", topics });
+  quiz.begin();
+  return quiz;
+}
+
+test("Quiz: Vorphase mit Themenwahl nur vom Fernseher, Start ab zwei verbundenen Handys", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const roster = [...players];
+  const offline = new Set([2]);
+  const quiz = new Quiz(() => roster, () => {}, (seat) => !offline.has(seat));
+  const choose = (topics: unknown, seat = 0, id: string = quiz.id) => quiz.command(seat, id, { type: "setup", topics });
+  assert.deepEqual([quiz.phase, quiz.view(1).question, quiz.view(1).options], ["setup", "", []]);
+  choose(["Sport", "Geografie"]);
+  assert.deepEqual(quiz.view(0).topics, ["Geografie", "Sport"]);
+  choose(["Küche"], 1);
+  choose(["Küche"], 0, "alt");
+  for (const junk of [undefined, "Sport", ["Quatsch"], ["Sport", "Sport"], [null]]) choose(junk);
+  for (const junk of [null, 7, "begin", {}]) quiz.command(0, quiz.id, junk);
+  assert.deepEqual(quiz.view(0).topics, ["Geografie", "Sport"]);
+  choose([...categories]);
+  assert.deepEqual(quiz.view(0).topics, []);
+
+  quiz.command(0, quiz.id, { type: "begin" });
+  assert.equal(quiz.phase, "setup");
+  roster.push({ seat: 3, name: "Cem" });
+  quiz.command(1, quiz.id, { type: "begin" });
+  assert.equal(quiz.phase, "setup");
+  quiz.command(0, quiz.id, { type: "begin" });
+  assert.equal(quiz.phase, "question");
+  assert.equal(quiz.view(0).topics, undefined);
+  assert.deepEqual(quiz.view(0).scores.map((p) => p.seat), [1, 3]);
+  choose(["Küche"]);
+  assert.deepEqual(quiz.topics, []);
+  quiz.dispose();
+});
+
 test("Quiz: private und änderbare Auswahl, einmalige Wertung, fünf verschiedene Fragen und Revanche", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
-  const quiz = new Quiz(players, () => {});
+  const quiz = start();
   const seen = new Set<string>();
   let points = [0, 0];
   for (let round = 1; round <= 5; round++) {
@@ -55,7 +93,7 @@ test("Quiz: private und änderbare Auswahl, einmalige Wertung, fünf verschieden
   }
   assert.equal(seen.size, 5);
   assert.equal(quiz.phase, "finished");
-  const next = new Quiz(players, () => {});
+  const next = start();
   assert.notEqual(next.id, quiz.id);
   assert.deepEqual(
     next.view(0).scores.map((p) => p.points),
@@ -66,7 +104,7 @@ test("Quiz: nach 15 Sekunden endet die Frage auch ohne Eingaben", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   let now = 0;
   t.mock.method(performance, "now", () => now);
-  const quiz = new Quiz(players, () => {});
+  const quiz = start();
   for (now = 1000; now <= 15000; now += 1000) t.mock.timers.tick(1000);
   assert.equal(quiz.phase, "reveal");
   const state = quiz.view(0);
@@ -85,7 +123,7 @@ test("Quiz: Nachfrist zum Ändern, gewertet wird die letzte Auswahl", (t) => {
     now += ms;
     t.mock.timers.tick(ms);
   };
-  const quiz = new Quiz(players, () => {});
+  const quiz = start();
   const right = quiz
     .view(0)
     .options.indexOf(
@@ -147,8 +185,8 @@ test("Alle Kategorien liefern zwei vollständige Partien ohne Wiederholung", (t)
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
   const all = new Set<string>();
   for (const topic of categories) {
-    const first = new Quiz(players, () => {}, "quiz", [topic]);
-    const next = new Quiz(players, () => {}, "quiz", undefined, first);
+    const first = start([topic]);
+    const next = start([], first);
     for (const quiz of [first, next]) {
       for (let round = 1; round <= 5; round++) {
         const state = quiz.view(1);
@@ -170,7 +208,7 @@ test("Alle Kategorien liefern zwei vollständige Partien ohne Wiederholung", (t)
 });
 test("Mehrfachauswahl verteilt fünf Fragen gleichmäßig", (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
-  const quiz = new Quiz(players, () => {}, "quiz", ["Geografie", "Sport"]);
+  const quiz = start(["Geografie", "Sport"]);
   const seen = [];
   for (let i = 1; i <= 5; i++) {
     seen.push(quiz.view(0).category);

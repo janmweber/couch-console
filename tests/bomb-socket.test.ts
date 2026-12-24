@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { io, type Socket } from "socket.io-client";
 import { attachLobby } from "../src/server/lobby.ts";
-import { answer } from "../src/server/bombGen.ts";
+import { accepts, answer, moves } from "../src/server/bombGen.ts";
 import type { Badge } from "../src/shared/bomb.ts";
 import type {
   Action,
@@ -53,6 +53,12 @@ test(
     await ada.socket.timeout(1000).emitWithAck("enter", { type: "create" });
     assert.equal(host.view().bomb, undefined, "Nur der Gastgeber startet");
     host.socket.emit("start", null, "bomb");
+    await t.waitFor(() => assert.equal(ada.view().bomb?.phase, "setup"));
+    const { id } = ada.view().bomb!;
+    ada.socket.emit("bomb", id, { type: "begin" });
+    await ada.socket.timeout(1000).emitWithAck("enter", { type: "create" });
+    assert.equal(host.view().bomb?.phase, "setup", "Nur der Gastgeber macht scharf");
+    host.socket.emit("bomb", id, { type: "begin" });
     await t.waitFor(() => assert.equal(ben.view().bomb?.phase, "intro"));
     const tv = host.view().bomb!;
     assert.equal(tv.hard, false);
@@ -127,9 +133,14 @@ test(
     const pads: Awaited<ReturnType<typeof enter>>[] = [];
     for (const name of ["Ada", "Ben", "Cem", "Dana", "Eli", "Finn", "Gül", "Hannelore-Sophie"])
       pads.push(await enter({ type: "join", code, name }));
-    host.socket.emit("start", null, "bomb", undefined, true);
+    host.socket.emit("start", null, "bomb");
+    await t.waitFor(() => assert.equal(host.view().bomb?.phase, "setup"));
+    const { id } = host.view().bomb!;
+    host.socket.emit("bomb", id, { type: "setup", hard: true });
+    host.socket.emit("bomb", id, { type: "begin" });
     await t.waitFor(() => assert(pads.every((p) => p.view().bomb?.module)));
     const tv = host.view().bomb!;
+    assert.equal(tv.hard, true);
     assert.equal(tv.team.length, 8);
     assert.equal(tv.rules?.length, 8);
     assert.equal(tv.module, undefined);
@@ -164,5 +175,16 @@ test(
     pads[0].socket.emit("defuse", ada.id, ada.stage, move);
     await t.waitFor(() => assert.equal(host.view().bomb?.team[0].solved, true));
     assert.equal(host.view().bomb?.flash?.move, move.kind);
+    // Drei Fehler, dann „Neue Bombe“: sofort weiter, mit denselben Regeln.
+    for (const seat of [2, 3, 4]) {
+      const { module } = pads[seat - 1].view().bomb!;
+      const task = { seat, rule: host.view().bomb!.rules!.find((r) => r.seat === seat)!.rule, module: module! };
+      pads[seat - 1].socket.emit("defuse", id, 1, moves(module!).find((m) => !accepts(task, all, m))!);
+    }
+    await t.waitFor(() => assert.equal(host.view().bomb?.outcome, "exploded"));
+    host.socket.emit("start", id, "bomb");
+    await t.waitFor(() => assert.notEqual(host.view().bomb?.id, id));
+    const next = host.view().bomb!;
+    assert.deepEqual([next.phase, next.hard, next.team.length], ["intro", true, 7]);
   },
 );

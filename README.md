@@ -1,8 +1,8 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Super Mario Bros., Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Super Mario Bros., Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
-![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
+![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
 [Studio mit acht Spielern](docs/studio8.png) · [Figurenauswahl auf dem Handy](docs/pick.png)
 
@@ -54,12 +54,6 @@ Beispiel-IP ersetzen. Bei Verbindungsproblemen die Basisadresse direkt auf dem H
 
 Für eine Cloud-Vorschau `PUBLIC_BASE_URL` auf die von allen Geräten erreichbare HTTPS-Adresse ohne Pfad setzen. Der Vorschau-Dienst muss HTTP und Socket.IO auf denselben Server weiterleiten. Die Variable bestimmt nur den Link und den QR-Code und veröffentlicht den Server nicht.
 
-## Super Mario Bros. · Windwiese (1-1)
-
-Für diese Solo-Strecke genau ein Handy per QR-Code verbinden und ins Querformat drehen. Am TV **Super Mario Bros. starten** und **Loslaufen** wählen. Links mit dem Steuerkreuz laufen, rechts B für den Sprint halten und mit A springen. Langes Halten von A erhöht den Sprung. Mit Anlauf über die beiden Lücken springen und die Fahne erreichen. Jeder Absturz kostet eines von fünf Leben. Eine Revanche startet mit fünf neuen Leben. Spec: [docs/platformer-2d-spec.md](docs/platformer-2d-spec.md).
-
-Zum Test am Rechner den Beitrittslink in einem zweiten Fenster im Querformat öffnen. Im Controllerfenster mit den Pfeiltasten laufen, mit B oder linker Umschalttaste sprinten und mit A oder Leertaste springen.
-
 ## Mario Chase
 
 Einer gegen alle, für zwei bis fünf Personen. Sind mehr im Raum, schauen die übrigen zu. Verbindet den Laptop mit dem Fernseher und aktiviert im Browser WebGL 2 und Hardwarebeschleunigung. Ohne WebGL erscheint statt der 3D-Ansicht ein einfacher Radar. Die Handys brauchen keine 3D-Unterstützung und werden am besten quer gehalten.
@@ -88,29 +82,29 @@ Umgesetzt sind die Meilensteine 1 bis 4 der Spezifikation `docs/lampionjagd-chas
 
 ## Quizduell
 
-Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind. Eine oder mehrere Kategorien auswählen und **Quiz starten** drücken. **Alles gemischt** schöpft aus 240 Fragen, je 40 aus Geografie, Tierwelt, Wissenschaft, Kultur, Sport und Küche. Der Server verteilt fünf Fragen möglichst gleichmäßig über die ausgewählten Themen und mischt die vier Antworten pro Frage. Eine direkte Revanche behält die Auswahl und vermeidet Fragen der letzten Partie.
+Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind. In der Vorbereitung am Fernseher ein oder mehrere Themen auswählen und **Los geht’s** drücken; bis dahin kann noch jemand beitreten. **Alles gemischt** schöpft aus 240 Fragen, je 40 aus Geografie, Tierwelt, Wissenschaft, Kultur, Sport und Küche. Der Server verteilt fünf Fragen möglichst gleichmäßig über die ausgewählten Themen und mischt die vier Antworten pro Frage. Eine direkte Revanche behält die Auswahl und vermeidet Fragen der letzten Partie.
 
 - Auf dem Handy innerhalb von 15 Sekunden eine Antwort antippen. Bis zum Ende der Zeit lässt sich die Auswahl durch Antippen einer anderen Antwort ändern, die letzte zählt. Sie bleibt beim Neuladen erhalten. Die anderen sehen währenddessen nur, wer schon geantwortet hat.
 - Haben alle geantwortet, bleiben noch höchstens drei Sekunden zum Ändern. Danach oder bei Zeitablauf erscheint die richtige Lösung für 3,5 Sekunden. Jede richtige Antwort bringt einen Punkt. Falsche oder fehlende Antworten bringen null Punkte.
 - Wer später beitritt, spielt ab der nächsten Partie mit. Bei gleicher Höchstpunktzahl gibt es einen Gleichstand.
-- Am Ende kann der Gastgeber **Revanche starten** oder über **Zur Spielauswahl** im selben Raum das Spiel wechseln. Alle Spiele beginnen mit frischen Punkten.
+- Am Ende kann der Gastgeber direkt eine **Revanche** starten oder über **Zur Spielauswahl** im selben Raum das Spiel wechseln. Alle Spiele beginnen mit frischen Punkten.
 
 ## Schätzspiel
 
-Am Laptop **Schätzspiel starten** wählen. Fünf verschiedene Fragen aus einem Pool von 20 erscheinen auf Laptop und Handys.
+Am Laptop **Schätzspiel starten** wählen und mit **Los geht’s** beginnen. Fünf verschiedene Fragen aus einem Pool von 20 erscheinen auf Laptop und Handys.
 
-1. Pro Frage innerhalb von 15 Sekunden eine ganze Zahl von 0 bis 999999999 ohne Trennzeichen eingeben und **Tipp abgeben** antippen. Der erste gültige Tipp bleibt auch beim Neuladen gespeichert.
+1. Pro Frage innerhalb von 15 Sekunden eine ganze Zahl von 0 bis 999999999 ohne Trennzeichen eingeben und **Tippen** drücken. Der erste gültige Tipp bleibt auch beim Neuladen gespeichert.
 2. Sobald alle geantwortet haben oder die Zeit abläuft, zeigt der Laptop für fünf Sekunden die Lösung und alle abgegebenen Tipps. Zuvor sieht jeder nur den eigenen Tipp.
 3. Der kleinste absolute Abstand zur Lösung bringt einen Punkt. Bei gleichem Mindestabstand erhalten alle gleich guten Tipps je einen Punkt. Ohne Tipp gibt es keinen Punkt.
 4. Nach dem Endstand kann der Gastgeber eine Revanche starten oder zur Spielauswahl zurückkehren.
 
 ## Reaktionsduell
 
-![Vier Stofftiere an den Buzzerpulten](docs/reaktionsduell.png)
+![Drei Stofftiere an den Buzzerpulten, darüber JETZT](docs/reaktionsduell.png)
 
-Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe am oberen Rand der Handykarte entspricht dem eigenen Pult. Ohne WebGL erscheinen die gezeichneten Figuren. Die Spielregeln bleiben gleich.
+Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe links in der Kopfzeile des Handys entspricht dem eigenen Pult. Ohne WebGL erscheinen die gezeichneten Figuren. Die Spielregeln bleiben gleich.
 
-1. Sobald mindestens zwei Handys online sind, am Laptop **Reaktionsduell starten** wählen. Alle zu diesem Zeitpunkt verbundenen Spieler nehmen teil.
+1. Sobald mindestens zwei Handys online sind, am Laptop **Reaktionsduell starten** wählen und mit **Los geht’s** beginnen. Alle zu diesem Zeitpunkt verbundenen Spieler nehmen teil.
 2. Finger über die große Taste halten und auf den Laptop schauen. Nach 2 bis 5 Sekunden erscheint **JETZT**. Die Uhr läuft ab dem grünen Signal. Der erste gültige Druck am Server bringt einen Punkt. Die Anzeige hält bei der vom Server gemessenen Zeit an. Die Zeit enthält auch die Übertragungsdauer im Netzwerk.
 3. Ein Frühstart sperrt den Platz für diese Runde. Wenn alle zu früh drücken oder fünf Sekunden nach dem Signal niemand trifft, gibt es keinen Punkt.
 4. Wer während der Partie neu beitritt, wartet bis zur nächsten. Dafür den bisherigen Link oder die Startseite mit dem Raumcode verwenden. Beim Neuladen bleibt der eigene Punktestand erhalten. Die Uhr läuft weiter.
@@ -120,7 +114,7 @@ Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe am
 
 Kooperativ für zwei bis acht Personen, jede bekommt ein Modul. Der Fernseher zeigt die Bombe, den Countdown, die Fehlerlampen und pro Person eine Regelzeile. Die Bombe steht als 3D-Koffer auf einer Werkbank im Bunker: Countdown, Fehler-LEDs, Warnlicht und je Person ein Schacht in ihrer Farbe mit den Kabel- und Schalterfarben. Nummern und Symbole zeigt nur das Handy. Ohne WebGL zeigt der Fernseher dieselben Infos mit der flachen 2D-Bombe. Jedes Handy zeigt ein eigenes Modul und eine Plakette mit Farbe, Symbol und Zahl. Die eigene Regel steht nur am Fernseher und braucht fast immer die Plakette einer anderen Person. Ihr müsst also miteinander reden.
 
-1. Am Laptop **Keep Talking and Nobody Explodes starten** wählen. **Mit Namen** (Standard) nennt in jeder Regel, wessen Plakette ihr braucht, etwa „Schneide das Kabel in der Farbe von Ben“. **Mit Merkmalen** sagt ab Zünder 2 zum Beispiel „vom Herz“ oder „von der 5“. Dann ruft ihr durchs Wohnzimmer, wer diese Plakette hat.
+1. Am Laptop **Keep Talking and Nobody Explodes starten** wählen, in der Vorbereitung am Fernseher die Regeln festlegen und **Los geht’s** drücken; bis dahin kann noch jemand beitreten. **Mit Namen** (Standard) nennt in jeder Regel, wessen Plakette ihr braucht, etwa „Schneide das Kabel in der Farbe von Ben“. **Mit Merkmalen** sagt ab Zünder 2 zum Beispiel „vom Herz“ oder „von der 5“. Dann ruft ihr durchs Wohnzimmer, wer diese Plakette hat.
 2. Die Bombe hat drei Zünder mit 45, 35 und 30 Sekunden, mit Merkmalen 45, 35 und 25 Sekunden. Restzeit verfällt. Vor jedem Zünder habt ihr drei Sekunden zum Anschauen. Es gibt vier Module:
    - **Kabel:** das richtige Kabel antippen und **Schneiden**.
    - **Schalter:** stellen und **Einrasten**.
@@ -130,7 +124,7 @@ Kooperativ für zwei bis acht Personen, jede bekommt ein Modul. Der Fernseher ze
    Nur das Bestätigen zählt. Vorher dürft ihr beliebig umstellen.
 
 3. Jede falsche Bestätigung leuchtet rot, kostet fünf Sekunden und zündet eine von drei Fehlerlampen. Die dritte Lampe oder eine abgelaufene Zeit lässt die Bombe als Konfettiwolke platzen. Der Fernseher zeigt dann für jedes offene Modul die richtige Lösung.
-4. Nach Zünder 3 kommt das Finale: Alle halten den großen Knopf zwei Sekunden lang gleichzeitig gedrückt. Danach gibt es je nach Fehlerzahl bis zu drei Sterne. **Neue Bombe** erzeugt mit denselben Regeln eine frische Bombe.
+4. Nach Zünder 3 kommt das Finale: Alle halten den großen Knopf zwei Sekunden lang gleichzeitig gedrückt. Danach gibt es je nach Fehlerzahl bis zu drei Sterne. **Neue Bombe** startet sofort mit denselben Regeln und einer frischen Bombe.
 5. Geht ein Handy offline, erscheint seine Plakette sofort am Fernseher, damit alle Regeln lösbar bleiben. Nach fünf Sekunden offline wird sein Modul für den aktuellen Zünder überbrückt. Verliert der Fernseher die Verbindung oder sind alle Handys getrennt, pausiert die Bombe, bis jemand zurück ist. Später Beitretende spielen ab der nächsten Bombe mit.
 
 Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes Modul alle möglichen Bestätigungen durch, also bis zu 729 Codes, und verwirft jede Bombe, bei der nicht genau eine Bestätigung stimmt. Verworfen wird auch eine Bombe, bei der eine Plakette ungenutzt bleibt, eine Regel keine fremde Plakette braucht oder ein Regeltext mit achtstelligen Namen länger als 80 Zeichen wäre. Die Spec mit Begründung und den nächsten Meilensteinen (3D-Bunker am Fernseher) steht in `docs/mini-bomb-defusal-spec.md`.
@@ -214,6 +208,26 @@ Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplet
 - **Eigenes Pack:** `src/server/draw/prompts/custom.local.json` im Format der mitgelieferten Packs (`"id": "custom"`, IDs mit Präfix `custom-`). `lang` (`de` oder `en`) und `decoys` (höchstens zwei Haus-Lügen je Titel) sind optional; ohne `lang` steht das Pack in beiden Sprachen bereit. Die Datei steht in der `.gitignore` und wird bei jeder neuen Partie frisch gelesen. Ist sie fehlerhaft, schreibt der Server eine Warnung ins Log und lässt sie aus.
 - **Ausfälle:** Auf ein getrenntes Handy wartet eine Phase höchstens 15 Sekunden. Der Gastgeber kann mit **Ohne Nachzügler weiter** (zweimal klicken) früher weiterschalten. Ein angefangenes Bild zählt auch ohne „Fertig“, ein leeres wird übersprungen. Wer zurückkommt, findet Striche, Lüge und Stimme wieder vor. Ist der Fernseher getrennt, pausiert die Partie mit Restzeit. Ohne ein einziges Handy steht die Uhr, mit nur einem beginnt kein neues Bild von selbst.
 - **Geheimhaltung:** Fremde Titel und Striche verlassen den Server erst, wenn das Bild hängt. Künstler, Original und Autoren stehen in keiner Ansicht, bevor der Fernseher sie auflöst. Nur der Künstler selbst kennt seinen Titel.
+
+## skribbl.io
+
+Eine Person zeichnet, alle anderen tippen um die Wette: für zwei bis acht Personen, komplett in 2D, auf Deutsch oder Englisch. Spec: [docs/scribble-spec.md](docs/scribble-spec.md).
+
+1. Am Laptop **skribbl.io starten** wählen, Sprache, Packs und Runden (1 oder 2, Standard 1) festlegen, dann **Los geht’s**. Jeder zeichnet einmal pro Runde.
+2. **Wort wählen (10 s):** Wer dran ist, bekommt am Handy geheim drei Wörter. Nach Ablauf wählt der Server.
+3. **Zeichnen und raten (80 s):** Der Fernseher zeichnet live mit. Am Handy gibt es zwölf Farben, drei Pinsel, Radierer, Zurücknehmen und Löschen. Alle anderen tippen ihre Lösung. Bei 40 und 20 Sekunden Rest deckt der Server Buchstaben auf, zusammen höchstens 40 Prozent. Sobald alle verbundenen Rater getroffen haben, endet der Zug.
+4. **Auflösung (4 s):** Wort und Punkte, dann ist die nächste Person dran. Am Ende folgt die Rangliste.
+
+| Ereignis | Punkte |
+|---|---|
+| Wort erraten | 100 bis 500, je nach Restzeit |
+| Eigenes Bild erraten | bis 500, je nach Anteil der Treffer |
+
+- **Tipps:** Groß- und Kleinschreibung, Umlaute (`ä`, `ae` oder `a`), `ß`, Leerzeichen und Artikel spielen keine Rolle. Falsche Tipps stehen kurz am Fernseher. „Knapp daneben“ erscheint nur am eigenen Handy, und bei einem Treffer zeigt der Fernseher nur den Namen.
+- **Packs:** Deutsch _Klassik_ (110 Wörter) und _Schwer_ (70), Englisch `en-classic` (110) und `en-hard` (70). Sie liegen unter `src/server/scribble/words/`.
+- **Eigenes Pack:** `src/server/scribble/words/custom.local.json`, zum Beispiel `{ "id": "custom", "title": "Familie", "words": ["Omas Garten", "Campingbus"] }`. Wörter haben 3 bis 24 Zeichen, nur Buchstaben, Leerzeichen und Bindestriche. Ohne `lang` (`de` oder `en`) steht das Pack in beiden Sprachen bereit. Die Datei steht in der `.gitignore` und wird bei jeder neuen Partie frisch gelesen. Ist sie fehlerhaft, schreibt der Server eine Warnung ins Log und lässt sie aus.
+- **Ausfälle:** Der Gastgeber kann jeden Zug mit **Zug überspringen** beenden. Fehlt die zeichnende Person zehn Sekunden am Stück, folgt die Auflösung. Ist der Fernseher getrennt oder nur noch eine Person verbunden, steht die Uhr. Wer zurückkommt, sieht das ganze Bild wieder.
+- **Bots** wählen Wörter, kritzeln und raten aus den mitgelieferten Packs. Die Lösung kennen sie nicht.
 
 ## Bumper Balls
 
@@ -326,14 +340,13 @@ In der Lobby fügt der Gastgeber mit **+ Bot** Mitspieler hinzu, die der Server 
 - Hinzufügen und entfernen geht nur ohne laufendes Spiel. **Tempo Schnell** verkürzt die Denkzeit der Bots, nicht die Fristen und Animationen der Spiele.
 - Bots spielen einfach und machen Fehler. Sie sehen nur, was auch ein Mensch auf ihrem Platz sieht, dazu bei Bombe, Eisscholle, Mario Chase und Luigi's Ghost Mansion das Bild am Fernseher.
 - Knöpfe am Fernseher („Los geht’s“, nächste Runde, Tischwahl im Casino) drückt weiterhin der Gastgeber.
-- **Super Mario Bros.** ist ein Solospiel: Es startet mit einem Handy ohne Bots oder mit einem einzigen Bot ohne Handy.
 - `BOTS=off` vor dem Start schaltet die Funktion ab.
 
 ## Einstellungsmenü (in jedem Spiel)
 
 Am Fernseher steht in jedem laufenden Spiel unten links ein Zahnrad (nur beim Gastgeber, nicht auf den Handys). Es öffnet ein Menü mit:
 
-- **Ton an/aus** und **Lautstärke** (0–100 %, Schritte von 5): wirken sofort auf alle Töne am Fernseher und bleiben im Browser gespeichert (`couch:muted`, `couch:volume`). Die früheren Ton-Knöpfe in Mario Chase, Luigi's Ghost Mansion, Museums-Einbruch und Kneipe sind entfallen; die Stummschaltung gilt für alle Spiele gemeinsam. Quizduell, Schätzspiel und Reaktionsduell haben keinen Ton, dort fehlt der Regler.
+- **Ton an/aus** und **Lautstärke** (0–100 %, Schritte von 5): wirken sofort auf alle Töne am Fernseher und bleiben im Browser gespeichert (`couch:muted`, `couch:volume`). Die früheren Ton-Knöpfe in Mario Chase, Luigi's Ghost Mansion, Museums-Einbruch und Kneipe sind entfallen; die Stummschaltung gilt für alle Spiele gemeinsam. Auch Quizduell, Schätzspiel und Reaktionsduell haben Musik und Klänge, beides nur am Fernseher.
 - **Spiel beenden**: nach einer Rückfrage beendet der Server das Spiel für alle und die Runde kehrt zur Spielauswahl zurück. Das geht in jeder Phase, auch mitten in der Runde. Der Server prüft, dass die Anfrage vom Gastgeber kommt und zur ID des laufenden Spiels passt; Timer des Spiels werden angehalten.
 
 Das Zahnrad sitzt unten links, in der Kneipe oben rechts. Das Spiel läuft hinter dem geöffneten Menü weiter.
@@ -357,6 +370,23 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Quizduell, Schätzspiel und Reaktionsduell im einheitlichen Aussehen, Super Mario Bros. entfernt (24.12.2026)
+
+Lokal unter Windows mit Node.js ausgeführt:
+
+- `npm run typecheck`, der Vite-Build (in einen eigenen Ausgabeordner) und die komplette Suite: 533 Tests, 531 bestanden, 2 übersprungen, keiner fehlgeschlagen. Neu geprüft sind die Vorphasen beider Spiele: Rechte des Gastgebers, Themenwahl, Mindestzahl und wer beim Start mitspielt.
+- In Chrome headless gegen den laufenden Server, Fernseher 1280 × 720 und zwei bis drei simulierte Handys (390 × 844, Quizduell und Schätzspiel auch 844 × 390): alle drei Spiele von der Vorbereitung bis zum Endstand, jeweils auch mit acht Plätzen (davon sechs Bots), im Reaktionsduell zusätzlich Frühstart, „Nochmal“ und Rückkehr zur Spielauswahl. Quizduell und Reaktionsduell liefen auch ohne WebGL durch. Außer den erwarteten WebGL-Meldungen gab es keine Fehler in der Konsole.
+- Klänge, danach ergänzt: `npm run typecheck`, der Vite-Build und `node --test` für `tests/show-cues.test.ts` (neu, 5 Tests), `quiz`, `estimate`, `duel` und `music` bestanden. In Chrome headless wurden die erzeugten Töne am Fernseher mitgeschrieben und der Pegel gemessen: Alle Klänge kamen zum passenden Übergang, auch direkt nach „Nochmal“ und „Revanche“, ohne Übersteuern und ohne Fehler in der Konsole.
+- Nicht geprüft: echte Handys, Musik und Klänge nach Gehör, die Stille der Klänge nach einem Verbindungsabbruch des Fernsehers und das Beitreten während der Vorbereitung im Browser (nur im Socket-Test).
+
+### Keep Talking and Nobody Explodes mit eigener Vorbereitung (24.12.2026)
+
+Lokal unter Windows ausgeführt:
+
+- `npm run typecheck`, der Vite-Build (in einen eigenen Ausgabeordner) und die komplette Suite in drei Teilen: 539 Tests, 537 bestanden, 2 übersprungen, keiner fehlgeschlagen. Neu geprüft sind die Vorphase (Rechte des Gastgebers, Regelwahl, Mindestzahl, spätere Beitritte) und „Neue Bombe“ mit denselben Regeln.
+- `node scripts/bomb-browser.mjs full` (zweimal) und `eight` in Chrome headless: Vorbereitung an Fernseher und Handy, Entschärfung, Explosion, „Neue Bombe“, fünfmal zurück zur Spielauswahl ohne Reste im Grafikspeicher und der 2D-Fallback, ohne Fehler in der Konsole. Das Skript ist an den neuen Titel und die Vorbereitung angepasst.
+- Nicht geprüft: echte Handys.
 
 ### Neue Titel, schlanke Setups, eine Runde als Standard (24.12.2026)
 
@@ -425,7 +455,7 @@ Lokal unter Windows mit Node.js ausgeführt:
 - `tests/leave.test.ts`: echte Socket.IO-Clients starten nacheinander alle neun Spiele; Spieler, falsche IDs und Nicht-Strings beenden nichts, der Host beendet jedes Spiel, danach startet er sofort ein neues mit neuer ID.
 - `tests/settings.test.ts`: Lautstärke wird begrenzt, gerundet und wirkt live auf einen (simulierten) AudioContext, ein geschlossener Context wird nicht mehr angesprochen.
 - Von Hand in der Browservorschau (TV 1280 × 720, zwei simulierte Handys): Menü, Regler (Wert und Speicherung), Rückfrage und Beenden bei Reaktionsduell und Mario Chase; Zahnrad geöffnet bzw. auf Überdeckung geprüft bei Luigi's Ghost Mansion, Museums-Einbruch, Liar's Bar, Keep Talking and Nobody Explodes und Schätzspiel. Dabei kollidierte das Zahnrad unten links mit dem Ton-Knopf Mario Chase und mit Zurück-Knopf und Karten der Kneipe; die Ton-Knöpfe sind nun im Menü, und in der Kneipe sitzt das Zahnrad oben rechts. Der Schalter „Ton an/aus“ wurde in der Kneipe umgeschaltet und das gespeicherte `couch:muted` geprüft.
-- Nicht geprüft: Super Mario Bros. im Browser, die hörbare Wirkung der Lautstärke auf echte Lautsprecher und die Tischkarte der Kneipe in der linken unteren Ecke (die Szene wählte im Durchlauf eine andere Ecke).
+- Nicht geprüft: die hörbare Wirkung der Lautstärke auf echte Lautsprecher und die Tischkarte der Kneipe in der linken unteren Ecke (die Szene wählte im Durchlauf eine andere Ecke).
 
 ### Abnahme von Mario Chase (Meilenstein 4)
 
@@ -719,12 +749,6 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Liar's Deck Klassisch wurde danach erneut im Browser durchgespielt, weil die Statuszeile jetzt für alle Modi ein Hindernis für Schilder ist.
 - Nicht erweitert ist der Socket.IO-Test. Die Poker-Aktionen gehen über dasselbe Ereignis `tavern`, ihre Prüfung steckt in `Tavern.act`, im Fassadentest und in der Simulation. Weiterhin offen sind echte Handys im WLAN, Lautstärke, Vibration und die Bildrate eines Fernseher-Laptops.
 
-### Abnahme von Super Mario Bros. (M1)
-
-- Typprüfung, Vite-Build und alle 71 Tests bestanden. Neun neue Tests prüfen unter anderem Physik, Eingabemasken, Wiederverbindung, den Lauf bis zum Mast und fünf Abstürze.
-- Headless Chrome mit TV (1280 × 720) und emuliertem Touchgerät (390 × 844 und 844 × 390) geprüft. Der Lauf mit drei gleichzeitigen Kontakten erreichte die Fahne mit fünf Leben. Auch Drehhinweis, Gleiten, Touch-Abbruch, geänderte Bitmasken einschließlich Null, Revanche und Rückkehr zur Spielauswahl wurden geprüft.
-- Der Test auf einem echten Handy im WLAN steht noch aus.
-
 ### Abnahme von Luigi's Ghost Mansion (Meilenstein 1)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
@@ -788,6 +812,15 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `node --test tests/draw.test.ts tests/leave.test.ts tests/catalog.test.ts tests/music.test.ts`: 36 Tests bestanden. Vor dem Merge lief einmal die komplette Suite `npm test`: 489 Tests, 487 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/draw.test.ts` (15 Tests) prüft die vier Packs und fehlerhafte eigene Packs, Strichprüfung und Grenzen, Original-Sperre, doppelte Lügen, Haus-Lügen, Wertung, Optionen und Revanche, Schonfrist, leere Bilder, Fernseher-Pause, `dispose()` und die Geheimhaltung in allen Ansichten. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handys und Fernseher, verbindet sie wieder und beendet das Spiel.
 - Nicht geprüft: Aussehen und Bedienung im Browser, Ton und echte Handys.
+
+### skribbl.io (Meilenstein 2)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test tests/scribble.test.ts tests/leave.test.ts tests/catalog.test.ts tests/music.test.ts tests/bots.test.ts`: 59 Tests bestanden. Die komplette Suite lief für dieses Spiel nicht.
+- `tests/scribble.test.ts` (6 Tests) prüft die vier Packs und fehlerhafte eigene Packs, Striche und ihre Grenzen, Wortmaske und Hinweise, Wertung und Punkte, Fristen, Schonfrist, Fernseher-Pause, Überspringen, Revanche und die Geheimhaltung in allen Ansichten. `tests/bots.test.ts` spielt eine Partie nur mit Bots bis zum Endstand.
+- Nicht geprüft: Aussehen und Bedienung im Browser, Ton, Wiederverbinden über echte Socket.IO-Verbindungen und echte Handys.
 
 ### Bumper Balls (Meilenstein 4)
 

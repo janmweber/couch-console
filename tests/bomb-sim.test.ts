@@ -6,6 +6,7 @@ import type { Badge, BombMove, BombView } from "../src/shared/bomb.ts";
 
 // Erlaubte Phasenwechsel (Spec 6.3).
 const allowed: Record<BombView["phase"], BombView["phase"][]> = {
+  setup: [],
   intro: ["armed"],
   armed: ["cleared", "finale", "finished"],
   cleared: ["intro"],
@@ -32,12 +33,13 @@ test(
       // Manche Partien mit wackligem WLAN, manche stabil.
       const flaky = [0, 0.002, 0.01][game % 3];
       const bomb = new Bomb(
-        seats.map((seat) => ({ seat, name: "Bot" + seat })),
+        () => seats.map((seat) => ({ seat, name: "Bot" + seat })),
         () => {},
         (seat) => !offline.has(seat),
         hard,
         game,
       );
+      bomb.begin();
       let phase: BombView["phase"] = "intro";
       let ticks = 0;
       const bypassed = new Set<string>();

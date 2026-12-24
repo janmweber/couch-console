@@ -1,0 +1,22 @@
+{
+  "id": "klassik",
+  "lang": "de",
+  "title": "Klassik",
+  "note": "Für alle",
+  "words": [
+    "Gießkanne", "Känguru", "Achterbahn", "Leuchtturm", "Regenschirm", "Schneemann", "Elefant", "Banane",
+    "Fahrrad", "Gitarre", "Krokodil", "Vulkan", "Pinguin", "Hängematte", "Zahnbürste", "Heißluftballon",
+    "Schildkröte", "Windmühle", "Pizza", "Rakete", "Spinnennetz", "Kaktus", "Brille", "T-Shirt",
+    "Schere", "Krone", "Erdbeere", "Giraffe", "Lagerfeuer", "Wasserfall", "Schubkarre", "Tintenfisch",
+    "Spiegelei", "Traktor", "Piratenschiff", "Schmetterling", "Mikrofon", "Eiswaffel", "Zebrastreifen", "Schatztruhe",
+    "Regenbogen", "Hubschrauber", "Dinosaurier", "Ananas", "Kerze", "Schlüssel", "Trompete", "Igel",
+    "Schnecke", "Fledermaus", "Marienkäfer", "Pilz", "Sonnenblume", "Palme", "Zelt", "Leiter",
+    "Hammer", "Bratpfanne", "Teekanne", "Kühlschrank", "Waschmaschine", "Staubsauger", "Fernseher", "Wecker",
+    "Sanduhr", "Fallschirm", "U-Boot", "Feuerwehrauto", "Eisenbahn", "Skateboard", "Schlittschuh", "Fußball",
+    "Tennisschläger", "Angel", "Anker", "Schatzkarte", "Ritter", "Drache", "Einhorn", "Gespenst",
+    "Roboter", "Hexe", "Clown", "Brezel", "Hamburger", "Melone", "Kirsche", "Karotte",
+    "Maiskolben", "Geburtstagstorte", "Lutscher", "Popcorn", "Schaukel", "Rutsche", "Drachenflieger", "Kamel",
+    "Löwe", "Eule", "Papagei", "Flamingo", "Delfin", "Haifisch", "Krabbe", "Seestern",
+    "Biene", "Schlange", "Kuckucksuhr", "Handschuh", "Gummistiefel", "Rucksack"
+  ]
+}

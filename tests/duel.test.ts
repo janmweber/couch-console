@@ -2,16 +2,43 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Duel } from "../src/server/duel.ts";
 
+const players = [
+  { name: "Ada", seat: 1 },
+  { name: "Ben", seat: 2 },
+];
+
 function start() {
-  const duel = new Duel(
-    [
-      { name: "Ada", seat: 1 },
-      { name: "Ben", seat: 2 },
-    ],
-    () => {},
-  );
+  const duel = new Duel(() => players, () => {}, () => true);
+  duel.begin();
   return { duel, s: duel.state, points: () => duel.state.scores.map((p) => p.points) };
 }
+
+test("Vorphase: Nur der Fernseher startet, mit mindestens zwei verbundenen Handys", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const roster = [...players];
+  const offline = new Set([2]);
+  let sent = 0;
+  const duel = new Duel(() => roster, () => sent++, (seat) => !offline.has(seat));
+  const { id } = duel.state;
+  const seats = () => duel.view().scores.map((p) => p.seat);
+  const phase = () => duel.view().phase;
+  duel.command(0, id, { type: "begin" });
+  duel.press(1, id, 1);
+  t.mock.timers.tick(20_000);
+  assert.deepEqual([phase(), seats(), sent], ["setup", [1, 2], 0]);
+  roster.push({ name: "Cem", seat: 3 });
+  assert.deepEqual(seats(), [1, 2, 3]);
+  for (const junk of [null, 7, "begin", {}]) duel.command(0, id, junk);
+  duel.command(1, id, { type: "begin" });
+  duel.command(0, "alt", { type: "begin" });
+  assert.equal(phase(), "setup");
+  duel.command(0, id, { type: "begin" });
+  // Wer beim Start fehlt oder später dazukommt, spielt erst in der nächsten Partie mit.
+  roster.push({ name: "Dea", seat: 4 });
+  assert.deepEqual([phase(), seats(), sent], ["waiting", [1, 3], 1]);
+  duel.command(0, id, { type: "begin" });
+  assert.equal(sent, 1);
+});
 
 test("Eine Runde: Frühstart, konkurrierende Eingaben, danach direkt der Endstand", (t) => {
   const clock = t.mock.timers;

@@ -8,9 +8,9 @@ import { hunt } from "./games/hunt.ts";
 import { ice } from "./games/ice.ts";
 import { kniffel } from "./games/kniffel.ts";
 import { mansion } from "./games/mansion.ts";
-import { platformer } from "./games/platformer.ts";
 import { quiz } from "./games/quiz.ts";
 import { scale } from "./games/scale.ts";
+import { scribble } from "./games/scribble.ts";
 import { tavern } from "./games/tavern.ts";
 import type { BotAdapter, GameField, GameOf } from "./types.ts";
 
@@ -29,8 +29,8 @@ export const adapters: BotAdapters = {
   ice,
   kniffel,
   mansion,
-  platformer,
   quiz,
   scale,
+  scribble,
   tavern,
 };

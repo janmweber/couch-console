@@ -11,12 +11,13 @@ function setup(t: TestContext, hard = false, n = 3) {
   const offline = new Set<number>();
   let updates = 0;
   const bomb = new Bomb(
-    names.slice(0, n).map((name, i) => ({ seat: i + 1, name })),
+    () => names.slice(0, n).map((name, i) => ({ seat: i + 1, name })),
     () => updates++,
     (seat) => !offline.has(seat),
     hard,
     1234,
   );
+  bomb.begin();
   function wait(ms: number) {
     for (let i = 0; i < ms; i += 100) {
       now += 100;
@@ -25,6 +26,35 @@ function setup(t: TestContext, hard = false, n = 3) {
   }
   return { bomb, wait, offline, updates: () => updates };
 }
+
+test("Vorphase: Nur der Fernseher wählt die Regeln und startet, mit mindestens zwei verbundenen Handys", (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const roster = [1, 2].map((seat) => ({ seat, name: names[seat - 1] }));
+  const offline = new Set([2]);
+  let sent = 0;
+  const bomb = new Bomb(() => roster, () => sent++, (seat) => !offline.has(seat));
+  const { id } = bomb;
+  const setup = (hard: unknown) => ({ type: "setup", hard });
+  assert.deepEqual([bomb.view(0).phase, bomb.view(1).team, bomb.view(1).module], ["setup", [], undefined]);
+  bomb.command(1, id, setup(true)); // Handy
+  bomb.command(0, "falsch", setup(true));
+  for (const action of [setup("ja"), setup(undefined), null, "begin", {}]) bomb.command(0, id, action);
+  bomb.command(0, id, { type: "begin" }); // nur eine Person verbunden
+  bomb.move(1, id, 1, { kind: "cut", wire: 0 });
+  t.mock.timers.tick(20_000);
+  assert.deepEqual([bomb.view(0).phase, bomb.hard, sent], ["setup", false, 0]);
+  bomb.command(0, id, setup(true));
+  assert.deepEqual([bomb.view(1).hard, sent], [true, 1]);
+  roster.push({ seat: 3, name: "Cem" }); // kommt noch dazu, Platz 2 bleibt getrennt
+  bomb.command(1, id, { type: "begin" });
+  assert.equal(bomb.phase, "setup");
+  bomb.command(0, id, { type: "begin" });
+  assert.deepEqual([bomb.phase, bomb.view(0).team.map((m) => m.seat)], ["intro", [1, 3]]);
+  assert(bomb.view(3).module && !bomb.view(2).module);
+  bomb.command(0, id, setup(false));
+  assert.equal(bomb.hard, true, "Nach dem Start bleiben die Regeln");
+  bomb.dispose();
+});
 function wrong(move: BombMove, module: Module): BombMove {
   if (move.kind === "cut" && module.kind === "wires")
     return { kind: "cut", wire: (move.wire + 1) % module.wires.length };

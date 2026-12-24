@@ -11,6 +11,21 @@
     repeating-conic-gradient(from 0deg at 30% 45%, #ffffff09 0 8deg, transparent 8deg 16deg),
     radial-gradient(ellipse at 30% 30%, #4b3c88, #1c1537 78%);
 }
+/* Vorbereitung an TV und Handy, Bausteine aus show/show.css */
+.bomb-prep {
+  --from: #4b3c88;
+  --desk: #32285f;
+  --to: #1c1537;
+  --night: #1c1537;
+  --plate: #120d28cc;
+  --soft: #d3c8ef;
+  --line: #9382c4;
+}
+.bomb-hint {
+  width: 100%;
+  color: var(--soft);
+  font-size: 20px;
+}
 .bomb-lost {
   position: absolute;
   top: max(10px, env(safe-area-inset-top));
