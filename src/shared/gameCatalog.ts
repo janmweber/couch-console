@@ -199,6 +199,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#ff9f8a",
   },
   {
+    kind: "pinpoint",
+    title: "Punktlandung",
+    summary: "Bremsen, einschenken, loslassen: Mit einem Finger so genau wie möglich",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "1–2 Min.",
+    tags: ["2D", "Timing", "Ein Finger"],
+    accent: "#ffa94d",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -265,6 +277,7 @@ export const allGameKinds: readonly GameKind[] = [
   "scribble",
   "ice",
   "eyes",
+  "pinpoint",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

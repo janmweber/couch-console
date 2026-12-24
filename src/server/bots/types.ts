@@ -16,6 +16,7 @@ export type GameField =
   | "scribble"
   | "ice"
   | "eyes"
+  | "pinpoint"
   | "hunt"
   | "quiz"
   | "duel";
@@ -40,6 +41,7 @@ export const gameEvents = [
   "ice",
   "iceStick",
   "eyes",
+  "pinpoint",
   "press",
 ] as const satisfies readonly (keyof ClientEvents)[];
 type GameEvent = (typeof gameEvents)[number];

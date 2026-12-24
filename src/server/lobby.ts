@@ -20,6 +20,7 @@ import { minPlayers as drawMin } from "../shared/draw.ts";
 import { Scribble } from "./scribble/scribble.ts";
 import { Ice } from "./ice/ice.ts";
 import { Eyes } from "./eyes/eyes.ts";
+import { Pinpoint } from "./pinpoint/pinpoint.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -54,6 +55,7 @@ type Room = {
   scribble?: Scribble;
   ice?: Ice;
   eyes?: Eyes;
+  pinpoint?: Pinpoint;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -78,6 +80,7 @@ const gameFields = [
   "scribble",
   "ice",
   "eyes",
+  "pinpoint",
 ] as const satisfies readonly GameField[];
 
 // Das laufende Spiel. Der Endstand zählt dazu, bis der Host in die Lobby zurückkehrt.
@@ -219,6 +222,7 @@ export function attachLobby(
           scribble: room.scribble?.view(seat),
           ice: room.ice?.view(seat),
           eyes: room.eyes?.view(seat),
+          pinpoint: room.pinpoint?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -243,6 +247,7 @@ export function attachLobby(
           scribble: room.scribble?.view(seat),
           ice: room.ice?.view(seat),
           eyes: room.eyes?.view(seat),
+          pinpoint: room.pinpoint?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -414,6 +419,11 @@ export function attachLobby(
         if (room.eyes?.id === id) room.eyes.act(seat, step, move);
         return;
       }
+      case "pinpoint": {
+        const [, id, step, move] = action;
+        if (room.pinpoint?.id === id) room.pinpoint.act(seat, step, move);
+        return;
+      }
       case "iceStick": {
         const [, id, round, x, y] = action;
         if (seat) room.ice?.stick(seat, id, round, x, y);
@@ -507,6 +517,8 @@ export function attachLobby(
       )
         return;
       if (kind === "lobby") {
+        room.pinpoint?.dispose();
+        delete room.pinpoint;
         room.eyes?.dispose();
         delete room.eyes;
         room.ice?.dispose();
@@ -553,7 +565,8 @@ export function attachLobby(
         kind !== "draw" &&
         kind !== "scribble" &&
         kind !== "ice" &&
-        kind !== "eyes"
+        kind !== "eyes" &&
+        kind !== "pinpoint"
       )
         return;
       const players = room.members.slice(1).filter(present);
@@ -592,6 +605,29 @@ export function attachLobby(
       const previousEyes = room.eyes;
       previousEyes?.dispose();
       delete room.eyes;
+      const previousPinpoint = room.pinpoint;
+      previousPinpoint?.dispose();
+      delete room.pinpoint;
+      if (kind === "pinpoint") {
+        delete room.tavern;
+        delete room.bomb;
+        delete room.quiz;
+        delete room.duel;
+        room.pinpoint = new Pinpoint(
+          () =>
+            room.members
+              .slice(1)
+              .map(({ seat, name, character }) => ({ seat, name, character })),
+          () => update(room),
+          (seat) => present(room.members[seat]),
+          (seat) => push(room, seat),
+          previousPinpoint?.carry(),
+        );
+        // Die Revanche geht ohne Umweg über das Setup weiter.
+        if (previousPinpoint) room.pinpoint.act(0, room.pinpoint.step, { type: "begin" });
+        update(room);
+        return;
+      }
       if (kind === "eyes") {
         delete room.tavern;
         delete room.bomb;
@@ -875,6 +911,8 @@ export function attachLobby(
       room.draw?.dispose();
       room.scribble?.dispose();
       room.ice?.dispose();
+      room.pinpoint?.dispose();
+      delete room.pinpoint;
       room.eyes?.dispose();
       delete room.eyes;
       delete room.ice;
@@ -906,6 +944,11 @@ export function attachLobby(
     });
     socket.on("bomb", (id, action) => {
       if (active?.connection === socket) active.room.bomb?.command(active.seat, id, action);
+    });
+    socket.on("pinpointSync", (id, reply) => {
+      if (active?.connection !== socket || typeof reply !== "function") return;
+      const game = active.room.pinpoint;
+      if (game?.id === id) reply(game.now());
     });
     // Die Nutzdaten sind ungeprüft, die Spiele weisen alles Unpassende selbst ab.
     for (const event of gameEvents)

@@ -15,6 +15,7 @@ import type { CahAction, CahView } from "./cah.ts";
 import type { KniffelAction, KniffelView } from "./kniffel.ts";
 import type { DrawAction, DrawView } from "./draw.ts";
 import type { EyesAction, EyesView } from "./eyes.ts";
+import type { PinAction, PinView } from "./pinpoint.ts";
 import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
 import type { ScaleAction, ScaleView } from "./scale.ts";
@@ -73,6 +74,7 @@ export type View = {
   scribble?: ScribbleView;
   ice?: IceView;
   eyes?: EyesView;
+  pinpoint?: PinView;
 } & (
   | {
       role: "host";
@@ -91,7 +93,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "pinpoint" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -113,6 +115,9 @@ export interface ClientEvents {
   casino: (id: string, step: number, action: CasinoAction) => void;
   draw: (id: string, step: number, action: DrawAction) => void;
   eyes: (id: string, step: number, action: EyesAction) => void;
+  pinpoint: (id: string, step: number, action: PinAction) => void;
+  // Uhrenabgleich für Punktlandung: antwortet nur mit der Serverzeit in ms.
+  pinpointSync: (id: string, reply: (now: number) => void) => void;
   scribble: (id: string, step: number, action: ScribbleAction) => void;
   ice: (id: string, round: number, cmd: IceCommand) => void;
   // Stick der Eisschollen-Arena: volatile, höchstens 20 Hz. x nach rechts, y nach unten.
