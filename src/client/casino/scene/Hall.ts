@@ -33,6 +33,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels:
   const backdrop = new T.Color(haze);
   const fog = new T.Fog(haze, 26, 66); // lässt die hinteren Tische weich verschwinden
   scene.background = backdrop;
+  const air = new T.FogExp2(haze, 0.01); // Dunst der Außenkulissen
   scene.fog = fog;
   const camera = new T.PerspectiveCamera(28, 16 / 9, 0.1, 120);
   const rig = new Rig(camera);
@@ -50,7 +51,9 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels:
   key.position.set(-6, 14, 10);
   const back = new T.DirectionalLight("#ffd29a", 0.8);
   back.position.set(5, 8, -12);
-  scene.add(new T.HemisphereLight("#fff1d6", "#6b2f1c", 1.4), key, back);
+  const lamps = new T.Group(); // nur in der Halle, Außenkulissen haben eigenes Licht
+  lamps.add(new T.HemisphereLight("#fff1d6", "#6b2f1c", 1.4), key, back);
+  scene.add(lamps);
 
   const hall = buildHall();
   scene.add(hall.root);
@@ -152,9 +155,12 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels:
       cut = stage?.cut;
       const sky = stage?.sky;
       backdrop.set(sky?.color ?? haze);
-      fog.color.copy(backdrop);
-      fog.near = sky?.near ?? 26;
-      fog.far = sky?.far ?? 66;
+      lamps.visible = !sky;
+      scene.fog = sky ? air : fog;
+      if (sky) {
+        air.color.copy(backdrop);
+        air.density = sky.haze;
+      }
       // Rückt die Bühne in die freie Fläche zwischen den HUD-Leisten (Werte bei 1280 × 720).
       const free = current ? 68 : phase === "lounge" ? 150 : 0;
       const glide = moving && !jump ? 1 - Math.exp(-dt * 3.2) : 1;

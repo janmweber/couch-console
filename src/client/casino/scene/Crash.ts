@@ -6,6 +6,8 @@ import type { Shot } from "../../tavern/scene/Camera.ts";
 import { smoothClock } from "../clock.ts";
 import { seatColor, viewOf } from "../util.ts";
 import { guest, type Guest } from "./Guests.ts";
+import { billows } from "./craft.ts";
+import { buildClouds, buildHeaven, buildLand, buildMoon, buildPad, buildRocket, haze, pool } from "./launch.ts";
 import { clamp01, ease, noise, sectionClock, type SceneFactory } from "./stage.ts";
 import { canvas, palette } from "./textures.ts";
 
@@ -41,230 +43,159 @@ class Flight extends T.Curve<T.Vector3> {
 const marks = [150, 200, 300, 500, 1000, 2000, 5000];
 const trailSteps = 420;
 const trailSides = 6;
-const sparkCount = 260;
-const puffCount = 44;
-const hold = new T.Vector3(); // Zwischenspeicher
-
-const gradient = (stops: [number, string][]) =>
-  canvas(8, 512, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 512);
-    for (const [at, color] of stops) g.addColorStop(at, color);
-    c.fillStyle = g;
-    c.fillRect(0, 0, 8, 512);
-  });
+const sparkCount = 220;
+const smokeCount = 46; // Rauch der Explosion
+const steamCount = 60; // Dampf aus der Startgrube
+const plumeRate = 12; // Schwaden je Flugsekunde
 
 export const crashScene: SceneFactory = (ctx) => {
   const root = new T.Group();
   const k = ctx.own(kit());
-  const brass = new T.MeshStandardMaterial({ color: palette.brass, metalness: 1, roughness: 0.26 });
   const add = <M extends T.Object3D>(object: M, parent: T.Object3D = root) => {
     parent.add(object);
     return object;
   };
 
-  // Himmel: Abendlicht, darüber blendet die Nacht ein. Beide wandern mit der Kamera.
-  const heaven = add(new T.Group());
-  const dome = new T.SphereGeometry(95, 32, 24);
-  const evening = new T.MeshBasicMaterial({
-    map: gradient([[0, "#38418f"], [0.3, "#a45a94"], [0.44, "#f08a62"], [0.5, "#ffc37a"], [0.52, "#8a5a4a"], [1, "#4a3436"]]),
-    side: T.BackSide,
-    depthWrite: false,
-    fog: false,
-    toneMapped: false,
-  });
-  const night = new T.MeshBasicMaterial({
-    map: gradient([[0, "#04051a"], [0.35, "#0b1140"], [0.6, "#1a1c55"], [1, "#0a0a24"]]),
-    side: T.BackSide,
-    depthWrite: false,
-    transparent: true,
-    fog: false,
-    toneMapped: false,
-  });
-  add(new T.Mesh(dome, evening), heaven).renderOrder = -3;
-  const dark = add(new T.Mesh(dome, night), heaven);
-  dark.renderOrder = -2;
-  const points: number[] = [];
-  for (let i = 0; i < 700; i++) {
-    const h = noise(i) * 1.7 - 0.7;
-    const w = noise(i + 900) * Math.PI * 2;
-    const r = Math.sqrt(Math.max(0, 1 - h * h));
-    points.push(Math.cos(w) * r * 90, h * 90, Math.sin(w) * r * 90);
-  }
-  const starMaterial = new T.PointsMaterial({
-    color: "#fff6dc",
-    size: 2.4,
-    sizeAttenuation: false,
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-    toneMapped: false,
-  });
-  const stars = add(
-    new T.Points(new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(points, 3)), starMaterial),
-    heaven,
-  );
-  stars.renderOrder = -1;
+  // Eigenes Licht: tiefe Abendsonne, violettes Himmelslicht, kühle Kante von hinten, Feuerschein am Triebwerk
+  const sun = add(new T.DirectionalLight("#ffd09a", 3));
+  sun.position.set(7, 6, 9);
+  const rim = add(new T.DirectionalLight("#ff9f8a", 1.7));
+  rim.position.set(-6, 5, -9);
+  const air = add(new T.HemisphereLight("#c9b8f0", "#a86a48", 1.7));
+  const fire = add(new T.PointLight("#ff9a3c", 0, 9, 1.6));
 
-  // Boden, Hügel und Startrampe aus Mahagoni und Messing
-  const land = new T.Group();
-  k.tube(land, "#51603a", 0, -1.05, 0, 90, 0.5, 90, 40);
-  for (let i = 0; i < 11; i++)
-    k.ball(land, i % 2 ? "#3f4f3a" : "#4a4760", -46 + i * 9.5, -1.4, -34 - noise(i) * 12, 9 + noise(i + 5) * 5, 3 + noise(i + 9) * 4, 5);
-  k.tube(land, "#431a10", 0, -0.5, 0, 3, 0.6, 2.8, 40);
-  k.tube(land, palette.mahogany, 0, -0.08, 0, 2.6, 0.32, 2.5, 40);
-  k.box(land, "#431a10", -2.05, 1.7, -0.9, 0.34, 3.6, 0.34);
-  for (let i = 0; i < 4; i++) k.box(land, palette.brass, -1.95, 0.5 + i * 0.9, -0.9, 0.6, 0.08, 0.46);
-  k.ball(land, "#ff5a48", -2.05, 3.62, -0.9, 0.17);
-  add(k.batch(land));
-  const hoop = add(new T.Mesh(new T.TorusGeometry(2.52, 0.06, 8, 64).rotateX(Math.PI / 2), brass));
-  hoop.position.y = 0.09;
+  const { root: heaven, evening, night: dark, starry, nebula } = buildHeaven();
+  add(heaven);
+  const site = add(new T.Group());
+  const pad = buildPad();
+  site.add(buildLand(), pool(), pad.root);
+  const clouds = buildClouds(xAt, yAt);
+  add(clouds.mesh);
 
-  // Abendwolken neben der Bahn: Sie machen das Steigen sichtbar, darüber beginnt die Nacht.
-  const clouds = new T.Group();
-  for (let i = 0; i < 15; i++) {
-    const s = 0.45 + (i / 15) * 1.7;
-    const x = xAt(s) + (noise(i + 200) - 0.35) * 17;
-    const y = yAt(s) + 1.5 + (noise(i + 230) - 0.4) * 7;
-    const z = -6 - noise(i + 260) * 11;
-    for (let j = 0; j < 4; j++)
-      k.ball(clouds, j % 2 ? "#ffe0cc" : "#ffcdb6", x + (j - 1.5) * 1.05, y + (j % 2) * 0.32, z, 1.15 - Math.abs(j - 1.5) * 0.28, 0.5, 0.6);
-  }
-  add(k.batch(clouds));
-
-  // Mond am Ende der Bahn
+  // Mond am Ende der Bahn, etwas dahinter: Die Spitze ragt am Ziel vor seine Scheibe.
   const last = headingAt(sMoon);
-  const moon = add(new T.Group());
-  moon.position.set(xAt(sMoon) + Math.cos(last) * 7.6, yAt(sMoon) + Math.sin(last) * 7.6, -0.6);
-  add(new T.Mesh(new T.SphereGeometry(4.2, 48, 32), new T.MeshLambertMaterial({ color: "#efe8d2", fog: false })), moon);
-  const craters = new T.Group();
-  for (let i = 0; i < 13; i++) {
-    const w = 2.2 + noise(i + 40) * 3.4;
-    const h = noise(i + 70) * 1.5 - 0.75;
-    hold.set(Math.cos(w) * Math.cos(h), Math.sin(h), Math.abs(Math.sin(w)) * Math.cos(h)).normalize().multiplyScalar(4.12);
-    k.ball(craters, "#cfc6ab", hold.x, hold.y, hold.z, 0.2 + noise(i) * 0.5, 0.2 + noise(i) * 0.5, 0.16);
-  }
-  add(k.batch(craters), moon);
+  const moon = add(buildMoon(5));
+  moon.position.set(xAt(sMoon) + Math.cos(last) * 8, yAt(sMoon) + Math.sin(last) * 8, -6);
 
   // Leuchtende Spur, gezeichnet wird nur der geflogene Teil.
-  const trailGeometry = new T.TubeGeometry(new Flight(), trailSteps, 0.075, trailSides);
+  const trailGeometry = new T.TubeGeometry(new Flight(), trailSteps, 0.028, trailSides);
   const trail = add(new T.Mesh(trailGeometry, new T.MeshBasicMaterial({ color: "#ffd27a", fog: false, toneMapped: false })));
   trail.frustumCulled = false;
 
-  // Messingringe an den runden Multiplikatoren, Schilder aus einer gemeinsamen Textur
-  const rings = add(ctx.own(new T.InstancedMesh(new T.TorusGeometry(1.75, 0.06, 8, 56), brass, marks.length)));
-  rings.frustumCulled = false;
-  const pose = new T.Object3D();
-  const signs = marks.map((m, i) => {
+  // Höhenmarken: feine Messinglinien hinter der Rakete, die Schilder am rechten Ende teilen sich eine Textur.
+  const signs: T.BufferGeometry[] = [];
+  const lines: T.BufferGeometry[] = [];
+  const heights = marks.map((m, i) => {
     const s = sOf(m);
     const w = headingAt(s);
-    const [dx, dy] = [Math.cos(w), Math.sin(w)];
-    pose.position.set(xAt(s) + dx * 1.3, yAt(s) + dy * 1.3, 0);
-    pose.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(dx, dy, 0.42).normalize());
-    pose.updateMatrix();
-    rings.setMatrixAt(i, pose.matrix);
-    const plate = new T.PlaneGeometry(1.5, 0.56);
+    const [x, y] = [xAt(s) + Math.cos(w) * 1.3, yAt(s) + Math.sin(w) * 1.3];
+    lines.push(new T.PlaneGeometry(9.4, 0.13).translate(x, y, -1.5));
+    const plate = new T.PlaneGeometry(0.98, 0.37);
     const { uv } = plate.attributes;
     for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - (i + 1 - uv.getY(j)) / marks.length);
-    return plate.translate(pose.position.x + dy * 2.5, pose.position.y - dx * 2.5, 0.3);
+    signs.push(plate.translate(x + 3, y, -1.45));
+    return { s, x, y };
   });
-  const plates = mergeGeometries(signs);
-  signs.forEach((g) => g.dispose());
+  const flat = { transparent: true, depthWrite: false, fog: false, toneMapped: false };
+  // Zu den Enden hin läuft die Linie aus.
+  const thread = canvas(512, 32, (c) => {
+    for (const [y, h, color] of [[8, 16, "110,62,20,.32"], [13, 6, "217,178,95,1"], [15, 2, "255,246,214,1"]] as const) {
+      const g = c.createLinearGradient(0, 0, 512, 0);
+      const clear = color.replace(/[^,]+$/, "0");
+      for (const [at, tone] of [[0, clear], [0.22, color], [0.78, color], [1, clear]] as const) g.addColorStop(at, `rgba(${tone})`);
+      c.fillStyle = g;
+      c.fillRect(0, y, 512, h);
+    }
+  });
+  const levels = add(new T.Group());
+  add(new T.Mesh(mergeGeometries(lines), new T.MeshBasicMaterial({ map: thread, ...flat })), levels).renderOrder = 1;
   const print = canvas(256, 96 * marks.length, (c) => {
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = "bold 62px Georgia, serif";
+    c.font = "bold 58px Georgia, serif";
     marks.forEach((m, i) => {
-      c.fillStyle = "#07261c";
-      c.fillRect(4, i * 96 + 4, 248, 88);
+      c.beginPath();
+      c.roundRect(6, i * 96 + 6, 244, 84, 42);
+      c.fillStyle = "rgba(7,38,28,.84)";
+      c.fill();
       c.strokeStyle = palette.brass;
-      c.lineWidth = 6;
-      c.strokeRect(7, i * 96 + 7, 242, 82);
+      c.lineWidth = 5;
+      c.stroke();
       c.fillStyle = palette.ivory;
       c.fillText((m / 100).toLocaleString("de-DE") + "×", 128, i * 96 + 51);
     });
   });
-  add(new T.Mesh(plates, new T.MeshBasicMaterial({ map: print, fog: false, toneMapped: false })));
-
-  // Rakete mit zwei umlaufenden Balkonen für die Mitreisenden
-  const rocket = add(new T.Group());
-  const hull = new T.Group();
-  k.tube(hull, "#2a2320", 0, 0.12, 0, 0.4, 0.24, 0.27, 20);
-  k.tube(hull, palette.ivory, 0, 1.15, 0, 0.48, 1.9, 0.52, 24);
-  k.tube(hull, palette.red, 0, 2.5, 0, 0.52, 0.85, 0.03, 24);
-  k.tube(hull, palette.red, 0, 1.68, 0, 0.535, 0.14, 0.535, 24);
-  k.ball(hull, palette.brass, 0, 2.94, 0, 0.08);
-  for (let i = 0; i < 3; i++) {
-    const w = (i / 3) * Math.PI * 2 + Math.PI / 2;
-    const fin = k.box(hull, palette.red, Math.cos(w) * 0.62, 0.28, Math.sin(w) * 0.62, 0.5, 0.75, 0.09);
-    fin.rotation.y = -w;
-  }
-  k.ball(hull, "#8fd6ff", 0, 2.02, 0.46, 0.17, 0.17, 0.09);
-  for (const y of [0.32, 1.3]) k.tube(hull, palette.mahogany, 0, y, 0, 1.12, 0.07, 1.12, 32);
-  add(k.batch(hull), rocket);
-  for (const y of [0.62, 1.6]) {
-    const rail = add(new T.Mesh(new T.TorusGeometry(1.12, 0.028, 6, 48).rotateX(Math.PI / 2), brass), rocket);
-    rail.position.y = y;
-  }
-  const flame = add(new T.Group(), rocket);
-  k.tube(flame, "#ff8a2a", 0, -0.6, 0, 0.05, 1.2, 0.34, 14);
-  k.tube(flame, "#fff0a8", 0, -0.36, 0, 0.03, 0.74, 0.2, 12);
-  k.batch(flame, true);
-
-  // Schub, Rauch und Funken
-  const particles = (geometry: T.BufferGeometry, material: T.Material, count: number) => {
-    const mesh = add(ctx.own(new T.InstancedMesh(geometry, material, count)));
-    mesh.setColorAt(0, new T.Color("white")); // Farbpuffer vor dem ersten Bild anlegen
-    mesh.frustumCulled = false;
-    mesh.count = 0;
-    return mesh;
-  };
-  const puffs = particles(
-    new T.IcosahedronGeometry(1, 1),
-    new T.MeshLambertMaterial({ fog: false, transparent: true, opacity: 0.82 }),
-    puffCount,
-  );
-  const sparks = particles(
-    new T.IcosahedronGeometry(1, 0),
-    new T.MeshBasicMaterial({ fog: false, toneMapped: false }),
-    sparkCount,
-  );
-  const flash = add(
+  add(new T.Mesh(mergeGeometries(signs), new T.MeshBasicMaterial({ map: print, ...flat })), levels).renderOrder = 2;
+  // Aufleuchten der Marke, die gerade durchflogen wurde
+  const gleam = add(
     new T.Mesh(
-      new T.SphereGeometry(1, 20, 14),
-      new T.MeshBasicMaterial({ color: "#fff3c4", transparent: true, depthWrite: false, fog: false, toneMapped: false }),
-    ),
-  );
-  const wave = add(
-    new T.Mesh(
-      new T.RingGeometry(0.86, 1, 56),
+      new T.PlaneGeometry(9.4, 0.8),
       new T.MeshBasicMaterial({
-        color: "#ffd890",
-        transparent: true,
-        depthWrite: false,
-        fog: false,
-        toneMapped: false,
-        side: T.DoubleSide,
+        map: canvas(256, 64, (c) => {
+          const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+          g.addColorStop(0, "#ffd98a");
+          g.addColorStop(0.3, "#6a4a1c");
+          g.addColorStop(1, "#000000");
+          c.fillStyle = "#000";
+          c.fillRect(0, 0, 256, 64);
+          c.setTransform(128, 0, 0, 32, 128, 32);
+          c.fillStyle = g;
+          c.fillRect(-1, -1, 2, 2);
+        }),
+        blending: T.AdditiveBlending,
+        ...flat,
       }),
     ),
   );
-  const tint = new T.Color();
-  const put = (mesh: T.InstancedMesh, i: number, x: number, y: number, z: number, size: number, color: string) => {
-    pose.position.set(x, y, z);
-    pose.quaternion.identity();
-    pose.scale.setScalar(Math.max(0.0001, size));
-    pose.updateMatrix();
-    mesh.setMatrixAt(i, pose.matrix);
-    mesh.setColorAt(i, tint.set(color));
-  };
-  const commit = (mesh: T.InstancedMesh, count: number) => {
-    mesh.count = count;
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  };
+
+  const { group: rocket, jet, shroud, cone, core, window: pane } = buildRocket();
+  add(rocket);
+
+  // Dampf und Rauch, dazu alles Glühende: Strahl, Funken, Feuerball
+  const smoke = billows(steamCount + 36 + smokeCount);
+  const glints = billows(sparkCount + 60, { glow: true });
+  add(smoke.mesh).renderOrder = 3;
+  add(glints.mesh).renderOrder = 4;
+  const wave = add(
+    new T.Mesh(
+      new T.PlaneGeometry(2, 2),
+      new T.MeshBasicMaterial({
+        map: canvas(256, 256, (c) => {
+          c.fillStyle = "#000";
+          c.fillRect(0, 0, 256, 256);
+          const g = c.createRadialGradient(128, 128, 76, 128, 128, 127);
+          g.addColorStop(0, "#000000");
+          g.addColorStop(0.7, "#ffc870");
+          g.addColorStop(0.82, "#5a2c10");
+          g.addColorStop(1, "#000000");
+          c.fillStyle = g;
+          c.fillRect(0, 0, 256, 256);
+        }),
+        blending: T.AdditiveBlending,
+        ...flat,
+      }),
+    ),
+  );
 
   // Mitreisende, je Platz mit Fallschirm in Platzfarbe
-  const soot = ctx.own(new T.MeshLambertMaterial({ vertexColors: true, color: "#4d423b" }));
+  const soot = ctx.own(new T.MeshLambertMaterial({ vertexColors: true, color: "#8d7a6c", emissive: "#2e2018" }));
   const canopy = new T.SphereGeometry(0.62, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.42);
+  const gores = ctx.own(
+    canvas(256, 64, (c) => {
+      for (let i = 0; i < 12; i++) {
+        c.fillStyle = i % 2 ? "#ffffff" : "#c9c4bd";
+        c.fillRect((i * 256) / 12, 0, 256 / 12 + 1, 64);
+        c.fillStyle = "rgba(60,40,30,.4)";
+        c.fillRect((i * 256) / 12, 0, 1.5, 64);
+      }
+      const g = c.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, "rgba(255,255,255,.35)");
+      g.addColorStop(0.8, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(60,30,20,.4)");
+      c.fillStyle = g;
+      c.fillRect(0, 0, 256, 64);
+    }),
+  );
   type Crew = { figure: Guest; group: T.Group; chute: T.Group; black: boolean };
   const crew = new Map<number, Crew>();
   function crewOf(seat: number, character: number) {
@@ -277,7 +208,7 @@ export const crashScene: SceneFactory = (ctx) => {
       const cap = add(
         new T.Mesh(
           canopy,
-          new T.MeshLambertMaterial({ color: seatColor(seat), side: T.DoubleSide, fog: false, toneMapped: false }),
+          new T.MeshLambertMaterial({ map: gores, color: seatColor(seat), side: T.DoubleSide, fog: false, toneMapped: false }),
         ),
         chute,
       );
@@ -307,7 +238,14 @@ export const crashScene: SceneFactory = (ctx) => {
 
   const flightClock = smoothClock();
   const endStart = sectionClock(false);
-  const shot: Shot = { target: new T.Vector3(), distance: 14, elevation: 0.1, azimuth: 0 };
+  // Farben des Abends und der Nacht, dazwischen wird mit der Höhe gemischt.
+  const [mist, dusk, deep] = [new T.Color(), new T.Color(haze), new T.Color("#161a4a")];
+  const [gold, silver] = [new T.Color("#ffd09a"), new T.Color("#dfe6ff")];
+  const [white, violet] = [new T.Color("#ffffff"), new T.Color("#5f63a8")];
+  const [cold, hot] = [new T.Color("#1a0f0b"), new T.Color("#ffb04a")];
+  const puffTint = new T.Color();
+  const [warm, pale, gray] = [new T.Color("#ffc988"), new T.Color("#f6e6da"), new T.Color("#a8a0c4")];
+  const shot: Shot = { target: new T.Vector3(), distance: 14, elevation: 0.07, azimuth: 0 };
 
   return {
     root,
@@ -343,81 +281,169 @@ export const crashScene: SceneFactory = (ctx) => {
       rocket.visible = !boom && !(end?.how === "safe" && since > 3200);
       rocket.position.set(x + (noise(now) - 0.5) * jitter, y, 0);
       rocket.rotation.z = heading - Math.PI / 2;
-      const thrust = flying ? 1 : ignition;
-      flame.visible = thrust > 0;
-      flame.scale.set(1, thrust * (moving ? 0.85 + 0.3 * noise(Math.floor(now / 40)) : 1), 1);
+      const thrust = !rocket.visible ? 0 : flying ? 1 : ignition;
+      const flicker = (step: number, seed: number) => (moving ? noise(Math.floor(now / step) + seed) : 0.5);
+      jet.visible = thrust > 0;
+      cone.scale.set(0.92 + 0.16 * flicker(45, 9), thrust * (0.84 + 0.34 * flicker(38, 0)), 1);
+      core.scale.set(1, thrust * (0.9 + 0.2 * flicker(30, 70)), 1);
+      shroud.scale.set(0.95 + 0.12 * flicker(60, 30), thrust * (0.85 + 0.3 * flicker(52, 50)), 1);
+      pane.emissiveIntensity = 0.42 + (moving ? 0.1 * Math.sin(t * 1.9) : 0);
       trailGeometry.setDrawRange(0, Math.floor((s / sMoon) * trailSteps) * trailSides * 6);
+      fire.position.set(x - dx * 0.35, y - dy * 0.35 + 0.15, 0.7);
+      fire.intensity = thrust * (5 + 2.5 * flicker(45, 9));
 
-      // Schubwolken bleiben hinter der Rakete zurück und lösen sich auf.
-      let puffed = 0;
-      if (moving && thrust > 0 && rocket.visible) {
-        for (let i = 0; i < 26; i++) {
-          const age = (t * 1.6 + i / 26) % 1;
-          const side = noise(i * 3.1) - 0.5;
-          const low = s < 0.05;
-          const spread = low ? age * 2.6 : age * 0.5;
-          const back = low ? 0.1 : 0.7 + age * 2.6;
-          put(
-            puffs,
-            puffed++,
-            x - dx * back - dy * side * spread * 2,
-            Math.max(0.02, y - dy * back + dx * side * spread * 2),
-            (noise(i * 7.7) - 0.5) * spread * 2,
-            thrust * (0.12 + 0.3 * age) * (1 - age * age),
-            age < 0.18 ? "#ffd08a" : "#f3e4d4",
+      // Startplatz: Die Arme schwenken mit der Zündung weg, der Schacht glüht, das Warnlicht blinkt.
+      const depth = ease((camS - 0.4) / 2.6);
+      const launched = flying || !!end;
+      levels.visible = launched;
+      const swing = launched ? 1 : moving ? ease(ignition * 1.15) : 0;
+      pad.arms.forEach((arm, i) => (arm.rotation.y = swing * (1.75 - i * 0.2)));
+      pad.pit.color.copy(cold).lerp(hot, thrust * clamp01(1.2 - s * 2.5));
+      const blink = moving ? clamp01(Math.sin(t * 4.2) * 2.2) : 1;
+      pad.beacon.color.setRGB(0.22 + 0.78 * blink, 0.03 + 0.05 * blink, 0.03);
+      pad.warning.opacity = blink;
+      site.position.y = -22 * ease((camS - 1.4) / 2.4);
+      site.visible = camS < 4.2;
+
+      smoke.clear();
+      glints.clear();
+      const steady = !!end && end.how !== "safe"; // Rakete weg oder am Ziel: Es kommt nichts mehr nach.
+      const flown = (s * doubleMs) / 1000;
+      if (moving) {
+        // Dampf quillt aus der Startgrube nach allen Seiten, vorn flacher, damit die Rakete frei bleibt.
+        const burnt = launched ? 0.9 + (camS * doubleMs + since) / 1000 : ignition * 0.9;
+        for (let i = 0; i < steamCount && burnt < 9; i++) {
+          const age = burnt - i * 0.05;
+          const life = 3 + noise(i + 400) * 2.4;
+          if (age <= 0 || age >= life) continue;
+          const w = noise(i * 3.1) * Math.PI * 2;
+          const front = Math.max(0, Math.sin(w));
+          const out = 0.75 + (1.6 + noise(i * 5.3) * 2.6) * (1 - Math.exp(-age * 1.1));
+          const size = 0.28 + (0.62 - 0.22 * front) * Math.sqrt(age);
+          puffTint.copy(warm).lerp(pale, clamp01(age * 1.6)).lerp(gray, 0.4 * clamp01(age / life));
+          smoke.add(
+            Math.cos(w) * out * 1.2,
+            site.position.y + 0.12 + size * 0.45 + age * 0.34 * (1 - 0.75 * front),
+            Math.sin(w) * out,
+            size,
+            size * 0.86,
+            noise(i) * 6 + age * 0.25,
+            puffTint,
+            0.5 * clamp01(age * 5) * (1 - age / life) ** 1.2,
           );
+        }
+        // Schwaden bleiben dort in der Luft stehen, wo die Rakete sie ausgestoßen hat.
+        const newest = Math.floor(flown * plumeRate);
+        for (let j = 0; j < 34; j++) {
+          const n = newest - j;
+          if (n < 1) break;
+          const born = n / plumeRate;
+          const age = flown - born + (steady ? since / 1000 : 0);
+          if (age > 2.7) continue;
+          const from = (born * 1000) / doubleMs;
+          const w = headingAt(from);
+          const back = 0.5 + 1.5 * (1 - Math.exp(-2.2 * age));
+          const off = (noise(n * 3.7) - 0.5) * (0.12 + 0.5 * age);
+          const size = 0.13 + 0.36 * age ** 0.7;
+          puffTint.copy(warm).lerp(pale, clamp01(age * 3)).lerp(gray, 0.75 * depth);
+          smoke.add(
+            xAt(from) - Math.cos(w) * back - Math.sin(w) * off,
+            yAt(from) - Math.sin(w) * back + Math.cos(w) * off,
+            (noise(n * 7.7) - 0.5) * (0.1 + 0.4 * age) - 0.1,
+            size,
+            size,
+            n + age * 0.4,
+            puffTint,
+            0.55 * clamp01(age * 7) * (1 - age / 2.7) ** 1.4,
+          );
+        }
+        // Glut am Triebwerk und Funken im Strahl
+        if (thrust) {
+          const glow = 0.9 + 0.2 * flicker(45, 9);
+          glints.add(x - dx * 0.15, y - dy * 0.15, 0.1, 0.75 * glow, 0.75 * glow, 0, "#ffd48a", 0.75 * thrust);
+          glints.add(x - dx * 0.7, y - dy * 0.7, 0, 1.7 * glow, 1.7 * glow, 0, "#ff7a2a", 0.4 * thrust);
+          for (let i = 0; i < 26; i++) {
+            const age = (t * (1.5 + noise(i) * 0.9) + noise(i + 30)) % 1;
+            const off = (noise(i * 4.1) - 0.5) * (0.2 + age * 1.1);
+            const back = 0.35 + age * 2.7;
+            const size = 0.07 * (1 - age);
+            glints.add(
+              x - dx * back - dy * off,
+              Math.max(site.position.y + 0.14, y - dy * back + dx * off),
+              (noise(i * 9.3) - 0.5) * (0.2 + age),
+              size,
+              size,
+              0,
+              i % 3 ? "#ffb24a" : "#fff0b8",
+              thrust,
+            );
+          }
         }
       }
 
       // Explosion
       const [mx, my] = [x + dx * 1.3, y + dy * 1.3];
-      let sparked = 0;
       const blast = boom && moving && since < 2600;
       if (blast) {
         const sec = since / 1000;
+        for (let i = 0; i < smokeCount; i++) {
+          const up = noise(i + 5) * 2 - 1;
+          const w = noise(i + 50) * Math.PI * 2;
+          const reach = (1 + noise(i + 21) * 2.2) * (1 - Math.exp(-sec * 2.2));
+          const side = Math.sqrt(1 - up * up) * reach;
+          const size = (0.35 + noise(i) * 0.45) * (0.5 + 1.1 * (1 - Math.exp(-sec * 2)));
+          puffTint.copy(hot).lerp(gray, clamp01(sec * 2.6)).multiplyScalar(1 - 0.55 * clamp01(sec * 1.8));
+          smoke.add(
+            mx + Math.cos(w) * side,
+            my + up * reach + sec * 0.45,
+            Math.sin(w) * side,
+            size,
+            size,
+            noise(i + 80) * 6 + sec * 0.4,
+            puffTint,
+            0.62 * clamp01(sec * 8) * clamp01(1.25 - sec / 2.05),
+          );
+        }
         for (let i = 0; i < sparkCount; i++) {
           const up = noise(i) * 2 - 1;
           const w = noise(i + 311) * Math.PI * 2;
           const speed = 2.4 + noise(i + 77) * 6;
           const reach = (speed * (1 - Math.exp(-sec * 1.9))) / 1.9;
-          const flat = Math.sqrt(1 - up * up) * reach;
-          const life = 0.9 + noise(i + 13) * 1.5;
-          put(
-            sparks,
-            sparked++,
-            mx + Math.cos(w) * flat,
+          const side = Math.sqrt(1 - up * up) * reach;
+          const left = 1 - sec / (0.9 + noise(i + 13) * 1.5);
+          if (left <= 0) continue;
+          glints.add(
+            mx + Math.cos(w) * side,
             my + up * reach - 1.3 * sec * sec,
-            Math.sin(w) * flat,
-            0.1 * (1 - sec / life),
+            Math.sin(w) * side,
+            0.17 * left,
+            0.17 * left,
+            0,
             i % 3 ? "#ffb03a" : i % 2 ? "#fff0b0" : "#ff5a36",
+            1,
           );
         }
-        for (let i = 0; i < puffCount; i++) {
-          const up = noise(i + 5) * 2 - 1;
-          const w = noise(i + 50) * Math.PI * 2;
-          const reach = (0.7 + noise(i + 21) * 1.5) * (1 - Math.exp(-sec * 2.2));
-          const flat = Math.sqrt(1 - up * up) * reach;
-          put(
-            puffs,
-            puffed++,
-            mx + Math.cos(w) * flat,
-            my + up * reach + sec * 0.5,
-            Math.sin(w) * flat,
-            (0.3 + noise(i) * 0.4) * Math.min(1, sec * 5) * clamp01(1.25 - sec / 2.1),
-            i % 3 ? "#6d625e" : "#95857a",
-          );
+        // Feuerball und Blitz
+        for (let i = 0; i < 18 && sec < 0.9; i++) {
+          const w = (i / 18) * Math.PI * 2;
+          const reach = (0.4 + noise(i + 640) * 1.1) * ease(sec / 0.4);
+          const size = 0.7 + 1.1 * ease(sec / 0.5);
+          glints.add(mx + Math.cos(w) * reach, my + Math.sin(w) * reach, 0.2, size, size, 0, i % 2 ? "#ff8a2a" : "#ffc45a", 0.6 * (1 - sec / 0.9));
         }
+        const flash = clamp01(1 - since / 300);
+        glints.add(mx, my, 0.6, 2 + since / 45, 2 + since / 45, 0, "#fff3c4", flash);
       }
-      commit(puffs, puffed);
-      commit(sparks, sparked);
-      flash.visible = blast && since < 260;
-      flash.position.set(mx, my, 0);
-      flash.scale.setScalar(0.6 + since / 75);
-      (flash.material as T.MeshBasicMaterial).opacity = clamp01(1 - since / 260);
-      wave.visible = blast && since < 700;
-      wave.position.set(mx, my, 0.1);
-      wave.scale.setScalar(0.5 + 6.5 * ease(since / 700));
-      (wave.material as T.MeshBasicMaterial).opacity = 0.75 * clamp01(1 - since / 700);
+      smoke.commit();
+      glints.commit();
+      wave.visible = blast && since < 750;
+      wave.position.set(mx, my, 0.3);
+      wave.scale.setScalar(0.6 + 6.8 * ease(since / 750));
+      wave.material.opacity = 0.85 * clamp01(1 - since / 750);
+      const passed = heights.filter((mark) => mark.s <= camS).at(-1);
+      const shine = passed && moving && launched ? 1 - ((camS - passed.s) * doubleMs + since) / 900 : 0;
+      gleam.visible = shine > 0;
+      if (passed) gleam.position.set(passed.x, passed.y, -1.52);
+      gleam.material.opacity = clamp01(shine);
 
       // Figuren: an Bord, am Fallschirm oder rußig, aber heil auf dem Weg nach unten
       const aboard = table?.stakes ?? [];
@@ -451,10 +477,10 @@ export const crashScene: SceneFactory = (ctx) => {
           if (age < 5.5) ctx.anchor("out:" + seat, gx, gy + 1.7, oz);
         } else if (boom) {
           const sec = since / 1000;
-          const side = (i - (aboard.length - 1) / 2) * 0.9 + (i % 2 ? 0.5 : -0.5);
+          const side = i - (aboard.length - 1) / 2;
           blacken(entry, true);
           group.visible = moving ? sec < 4 : true;
-          group.position.set(mx + side * (moving ? sec : 1) * 1.2, my + (moving ? 2.4 * sec - 2.1 * sec * sec : -1.4), 1 + (moving ? sec : 0));
+          group.position.set(mx + side * (moving ? sec : 1) * 1.2, my + (i % 2 ? 0.6 : -0.2) + (moving ? 2.4 * sec - 2.1 * sec * sec : -1.4), 1 + (moving ? sec : 0));
           group.rotation.set(0, 0, moving ? -side * sec * 2.4 : 0);
           figure.mood(t, "sad");
         } else {
@@ -473,18 +499,32 @@ export const crashScene: SceneFactory = (ctx) => {
         yAt(camS) + Math.sin(camHeading) * 1.2 + 0.25,
         0,
       );
-      shot.distance = 13 + 2.5 * ease(camS / 2);
+      shot.distance = 14.2 + 1.6 * ease(camS / 2);
       heaven.position.copy(shot.target);
-      const depth = ease((camS - 0.4) / 2.6);
-      night.opacity = depth;
-      starMaterial.opacity = ease((camS - 0.7) / 2.2);
-      dark.visible = stars.visible = depth > 0;
+      // Höhe: Abendgold sinkt weg, die Nacht blendet darüber, das Licht wird kühler.
+      evening.map!.offset.y = 0.15 * ease(camS / 2.2);
+      dark.material.opacity = depth;
+      const shimmer = ease((camS - 0.7) / 2.2);
+      starry.forEach((stars, i) => {
+        stars.material.opacity = shimmer * (moving && i ? 0.72 + 0.28 * Math.sin(t * 2.3) : 1);
+        stars.visible = shimmer > 0;
+      });
+      nebula.material.opacity = ease((camS - 1.2) / 2);
+      nebula.mesh.visible = camS > 1.2;
+      dark.visible = depth > 0;
+      clouds.material.color.copy(white).lerp(violet, depth);
+      clouds.material.opacity = 1 - 0.55 * depth;
+      clouds.mesh.position.x = moving ? Math.sin(t * 0.05) * 0.8 : 0;
+      sun.color.copy(gold).lerp(silver, depth);
+      sun.intensity = 3 - 0.5 * depth;
+      air.intensity = 1.7 - 0.7 * depth;
+      mist.copy(dusk).lerp(deep, depth);
       return {
         shot,
         hall: false,
         shake: boom && since < 650 ? 0.3 * (1 - since / 650) : ignition ? 0.05 * ignition : undefined,
         follow: beat?.name === "flight",
-        sky: { color: "#c9785a", near: 60, far: 118 },
+        sky: { color: mist, haze: 0.0135 * (1 - 0.5 * depth) },
       };
     },
   };
