@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import {
   answerMs,
   cutMs,
+  graceMs,
   introMs,
   lateMs,
   minPlayers,
@@ -52,6 +53,7 @@ export class Eyes {
   private readonly played: EyesTask[] = []; // Aufgaben der bisherigen Runden
   private bag: EyesSet[] = []; // gemischte Kulissen, die noch nicht dran waren
   private set?: EyesSet; // zuletzt gespielte Kulisse, auch über eine Revanche hinweg
+  private readonly away = new Map<number, number>(); // Offline-Dauer je Platz in Spielzeit
   private halted?: "tv" | "players";
   private timer?: NodeJS.Timeout;
   private readonly notify: () => void;
@@ -136,8 +138,19 @@ export class Eyes {
 
   private startRound() {
     this.round++;
+    this.deal(this.nextSet());
+  }
+
+  // Nach einer Pause in intro oder watch: dieselbe Runde und Kulisse, aber eine neue Szene samt neuer Aufgabe. Eine halb
+  // gesehene Szene wäre unfair, und nach dem Neuladen liefe sie weiter, bevor der Fernseher sie wieder aufgebaut hat.
+  private restartRound() {
+    this.played.pop();
+    this.deal(this.set!);
+  }
+
+  private deal(set: EyesSet) {
     const task = nextTask(this.rng, this.rounds, this.played);
-    const round = makeRound(this.rng, this.nextSet(), stageOf(this.round, this.rounds), task);
+    const round = makeRound(this.rng, set, stageOf(this.round, this.rounds), task);
     this.played.push(round.ask.task);
     this.#secret = { round, locks: new Map() };
     this.ready = this.settled = false;
@@ -165,9 +178,10 @@ export class Eyes {
     if (cut < cutMs + sight.b) return { beat: "b", elapsed: cut - cutMs };
   }
 
-  // Beendet die Runde, sobald alle Verbundenen eingeloggt sind.
+  // Beendet die Runde, sobald alle Verbundenen eingeloggt sind. Auf Getrennte wartet sie höchstens `graceMs`.
   private closeAnswer() {
-    if (this.players.some((p) => this.online(p.seat) && !this.#secret!.locks.has(p.seat))) return false;
+    const { locks } = this.#secret!;
+    if (this.players.some(({ seat }) => !locks.has(seat) && (this.online(seat) || (this.away.get(seat) ?? 0) < graceMs))) return false;
     this.enter("reveal");
     return true;
   }
@@ -181,10 +195,15 @@ export class Eyes {
   private tick() {
     const { paused } = this;
     if (paused !== this.halted) {
+      const fresh = !this.halted;
       this.halted = paused;
-      this.notify();
+      if (fresh && (this.phase === "intro" || this.phase === "watch")) this.restartRound();
+      else this.notify();
     }
     if (paused) return;
+    for (const { seat } of this.players)
+      if (this.online(seat)) this.away.delete(seat);
+      else this.away.set(seat, (this.away.get(seat) ?? 0) + tickMs);
     this.elapsed += tickMs;
     const { elapsed, phase } = this;
     if (phase === "intro") {

@@ -8,6 +8,7 @@ export const introMs = 2_000;
 export const readyMs = 8_000; // so lange wartet intro höchstens, bis die Szene am Fernseher steht
 export const answerMs = 12_000;
 export const lateMs = 300; // Nachlauf nach Anzeige 0
+export const graceMs = 3_000; // so lange hält ein getrenntes Handy die anderen in answer höchstens auf
 export const revealMs = 6_000;
 export const settleMs = 2_500; // ab hier gelten die Punkte, und die Handys erfahren ihr Ergebnis
 export const rushMs = 5_000; // Restzeit, ab der es drängt

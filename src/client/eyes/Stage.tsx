@@ -1,11 +1,12 @@
 // Augen auf!: Bühne mit Vorhang. Der Vorhang liegt als DOM über dem Bild und bleibt zu, bis die Szene dahinter steht.
 import { useEffect, useRef, useState } from "react";
-import type { EyesAction, EyesView } from "../../shared/eyes.ts";
+import type { EyesAction, EyesPhase, EyesView } from "../../shared/eyes.ts";
 import { useScene } from "../three/useScene.ts";
 import { createClock } from "./clock.ts";
 import { Plan2d } from "./Plan2d.tsx";
 import type { Read, Show } from "./show.ts";
 
+const course: readonly EyesPhase[] = ["intro", "watch", "answer", "reveal"]; // je ein Schritt weiter
 const closing = 500; // so lange ist beim Zuziehen noch etwas zu sehen
 
 export default function Stage({
@@ -29,7 +30,8 @@ export default function Stage({
   // In answer schickt der Server keinen Plan: Das letzte Bild bleibt hinter dem Vorhang stehen. Im Vergleich entsteht
   // Szene B, sobald der Vorhang zu ist, und für die Auflösung stehen beide Szenen bereit.
   const scene = reveal?.scene;
-  const round = game.id + "/" + game.round;
+  // Nach einer Pause beginnt dieselbe Runde mit neuer Szene: Der Schlüssel zählt deshalb ab dem Schritt ihres intro.
+  const round = game.id + "/" + (game.step - Math.max(0, course.indexOf(phase)));
   if (stage) shown.current = { key: round + (stage.beat === "a" ? "" : "/b"), plan: stage.plan };
   else if (scene)
     shown.current = {
@@ -70,8 +72,9 @@ export default function Stage({
   else if (closedAt.current === Infinity) closedAt.current = performance.now();
 
   useEffect(() => {
-    if (phase === "intro" && ready && online) send({ type: "ready" });
-  }, [phase, game.step, ready, online]);
+    // In der Pause verwirft der Server die Meldung, sie kommt danach noch einmal.
+    if (phase === "intro" && ready && online && !paused) send({ type: "ready" });
+  }, [phase, game.step, ready, online, paused]);
 
   return (
     <div className="ey-frame" data-small={phase === "reveal" || undefined} data-open={open || undefined} data-scene={mode}>

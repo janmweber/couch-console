@@ -1,13 +1,14 @@
 # Spec: „Augen auf!“ – hinschauen, merken, richtig tippen
 
-Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 bis M3 umgesetzt (Branch `feat/eyes-open`) · intern `kind: "eyes"`, Raumfeld `room.eyes`, Wurzelklasse `.eyes`, CSS-Präfix `ey-`
+Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 bis M4 umgesetzt (Branch `feat/eyes-open`) · intern `kind: "eyes"`, Raumfeld `room.eyes`, Wurzelklasse `.eyes`, CSS-Präfix `ey-`
 
 Am TV läuft wenige Sekunden eine lebendige 3D-Szene. Dann fällt der Vorhang, und erst jetzt kommt die Frage, verdeckt am Handy mit vier Antworten.
 Zur Auflösung öffnet sich der Vorhang wieder und die Szene zeigt die Lösung. 2–8 Personen, 3, 5 oder 7 Runden.
 
 **Umsetzungsstand:** M1 steht. M2 steht im Code: drei Kulissen, `missing` und `diff` samt Auflösung, Stufen und Aufgabenfolge, Bots, Ton und Musik. Danach kamen Schattenkarte, gemalte Oberflächen und ein neues Jonglieren dazu. Geprüft sind `npm run typecheck` und Standbilder aller drei Kulissen im Browser. 
 M3 steht im Code: Zählnummern mit Zählton, Kamerafahrt, Lichtkegel und beschrifteter Vorher/Nachher-Vergleich, 2D-Ersatz ohne WebGL, `prefers-reduced-motion`, Handy im Hoch- und Querformat und Zuschauer-Ansicht. Geprüft ist dafür nur `npm run typecheck`, angesehen wurde noch nichts davon.
-Offen sind der Durchlauf im ganzen Spiel samt Ton am Fernseher und am Handy, ein Blick auf den 2D-Ersatz (Bild und Tempo), die ergänzten Fälle in `bots.test.ts` und `music.test.ts` (noch nicht ausgeführt) sowie M4.
+M4 steht: Pausen samt Neustart der Runde, Schonfrist, Wiederverbinden und `tests/eyes.test.ts`. `npm run typecheck`, `npm run build` und die fünf Testdateien aus Kapitel 6 sind bestanden (64 Tests).
+Offen ist der Durchlauf im ganzen Spiel samt Ton am Fernseher und am Handy, auch mit neu geladenem Fernseher, und ein Blick auf den 2D-Ersatz (Bild und Tempo).
 
 Technische Vorlage ist Augenmaß (`src/server/scale.ts`: 100-ms-Takt, `#secret`, Schonfrist). Eigene Festlegungen sind mit **[Annahme]** markiert, die entschiedenen Design-Fragen stehen in Kapitel 7.
 
@@ -93,7 +94,7 @@ Requisiten, Tiere und Ballons sind alle `items`. Vor der Ausgabe werden sie gemi
 
 ### 2.2 Regeln für jeden Plan
 
-1. **Feste Stellplätze:** `src/shared/eyesSets.ts` hält je Kulisse Kamera, Fahrspur und Plätze mit Position, Größe und Art (Boden, Tisch, Wand, Wasser, Luft, Figur). Nichts überlappt oder verdeckt sich. Ein Test rechnet die Projektion nach.
+1. **Feste Stellplätze:** `src/shared/eyesSets.ts` hält je Kulisse Kamera, Fahrspur und Plätze mit Position, Größe und Art (Boden, Tisch, Wand, Wasser, Luft, Figur). Nichts überlappt oder verdeckt sich. Wer Plätze verschiebt, rechnet das mit `screen` nach, einen Test dafür gibt es nicht.
 2. **Alles Zählbare ist die ganze Zeit im Bild.** Tiere bewegen sich nur um ihren Platz.
 3. **Ruhe am Vorhang:** Ereignisse und Durchfahrten liegen nie in den ersten 0,8 s oder letzten 0,6 s. Durchfahrten sind mindestens 1,4 s sichtbar.
 4. **Eindeutig:** Jede Ereignisart, jede Fahrzeugart und jede nach Farbe oder Verbleib gefragte Requisite kommt höchstens einmal vor.
@@ -230,9 +231,9 @@ Ein 100-ms-Takt mit `.unref()` zählt alle Fristen. `notify()` läuft nur bei Ph
 |---|---|
 | TV offline | `paused: "tv"`, alle Fristen stehen |
 | Kein Teilnehmer online | `paused: "players"`, ebenso |
-| Pause in `intro` oder `watch` | Vorhang zu. Danach beginnt dieselbe Runde mit **neuem Plan** und `intro`. Eine halb gesehene oder eingefrorene Szene wäre unfair. **[Annahme]** |
+| Pause in `intro` oder `watch` | Vorhang zu. Danach beginnt dieselbe Runde in derselben Kulisse mit **neuem Plan**, neuer Aufgabe und `intro`. Eine halb gesehene oder eingefrorene Szene wäre unfair. Der neue Plan entsteht schon beim nächsten Takt der Pause, der TV baut ihn nach der Rückkehr auf und meldet erst dann `ready`. **[Annahme]** |
 | Pause in `answer` oder `reveal` | läuft an derselben Stelle weiter |
-| Handy in `answer` offline | hält die Runde höchstens 3 s auf (`graceMs`), bis Ablauf der Uhr kann es zurückkehren und noch antworten |
+| Handy in `answer` offline | hält die Runde höchstens 3 s auf (`graceMs`, gezählt ab der Trennung, auch wenn sie vor `answer` lag), bis Ablauf der Uhr kann es zurückkehren und noch antworten |
 | Reconnect | normale Ansicht; eingeloggt bleibt eingeloggt, der TV baut in `reveal` die Szene neu auf |
 | `leave`, neue Partie, Endstand | `dispose()` stoppt den Takt |
 
@@ -342,16 +343,15 @@ node --test tests/eyes.test.ts tests/catalog.test.ts tests/leave.test.ts tests/m
 
 Kein Browser-Skript, keine Massensimulation, kein Vitest. Ob Szenen gut lesbar sind, zeigt nur das Ansehen am Fernseher, das ersetzt kein Test.
 
-**`tests/eyes.test.ts`** (`node:test`, `t.mock.timers`):
+**`tests/eyes.test.ts`** (`node:test`, `t.mock.timers`), bewusst schlank:
 
-1. Gleicher Seed ergibt denselben Plan und dieselbe Frage.
-2. Für alle fünf Typen, drei Kulissen und erlaubten Stufen mit je fünf Seeds: vier verschiedene Antworten, genau eine nach `holds` richtig, `target` zeigt auf die Lösung.
-3. Regeln aus 2.2 an denselben Plänen. Bei Vergleichen genau eine Abweichung und eine ruhige Szene B.
-4. Stellplätze jeder Kulisse überlappen sich im Bild nicht und liegen außerhalb der HUD-Zonen.
-5. Punkte bei voller, halber und abgelaufener Zeit, Verdopplung im Finale, Aufgabenfolge und Stufen für 3, 5 und 7 Runden.
-6. Zero-Leak: Nichtinterferenz aus 3.4 für TV, Spieler und Zuschauer, Plan B erst ab `cut`, Handys nie mit Plan.
-7. Ablauf: ungültige und doppelte Aktionen, vorzeitiges Ende, Zeitablauf, `ready` und 8-s-Grenze, Schonfrist, neuer Plan nach Pause in `watch`, Fortsetzung in `answer`.
-8. Nach `dispose()` und im Endstand läuft kein Takt mehr.
+1. Für alle fünf Typen, drei Kulissen und erlaubten Stufen mit je vier Seeds: gleicher Seed, gleiche Runde, vier verschiedene Antworten, genau eine nach `holds` richtig, `target` zeigt auf die Lösung.
+   Dazu die Ruhe am Vorhang und bei Vergleichen genau eine Abweichung und eine ruhige Szene B. Aufgabenfolge und Stufen für 3, 5 und 7 Runden.
+2. Punkte bei voller, halber und abgelaufener Zeit, bei falscher und fehlender Antwort, Verdopplung im Finale.
+3. Zero-Leak: Feldlisten jeder Ansicht für TV, Spieler und Zuschauer, Plan B erst ab `cut`, Handys nie mit Plan. Wer was tippt, ändert vor `reveal` keine Ansicht.
+4. Ablauf: ungültige und doppelte Aktionen, vorzeitiges Ende, Zeitablauf, `ready` und 8-s-Grenze, Schonfrist, neuer Plan nach Pause in `intro` und `watch`, Fortsetzung in `answer` und `reveal`, Revanche.
+5. Nach `dispose()` und im Endstand läuft kein Takt mehr.
+6. Über echte Verbindungen: Wiederverbinden, verspätete Trennung, TV-Pause, „Nochmal“ und `leave` in jeder Phase.
 
 ## 7. Entschiedene Fragen (24.12.2026)
 

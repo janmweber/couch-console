@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Super Mario Bros., Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Super Mario Bros., Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Super Mario Bros., Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Super Mario Bros., Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf! sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizstudio mit zwei Kandidaten und Eule am Pult](docs/studio2.png)
 
@@ -236,6 +236,23 @@ Rammen, schlittern, nicht baden gehen: Zwei bis acht Personen stehen gleichzeiti
 - **Ausfälle:** Ein getrenntes Handy hält nichts auf, die Figur rutscht aus und kann gerammt werden. Wer zurückkommt, steuert sofort weiter oder ist ab der nächsten Runde wieder dabei. Ist der Fernseher getrennt, steht die Runde still und geht nach seiner Rückkehr mit einem kurzen 3-2-1 weiter. Sind am Rundenende weniger als zwei Handys verbunden, wartet das Spiel; der Gastgeber kann stattdessen **Partie werten** wählen.
 - Ohne WebGL zeigt der Fernseher die Scholle als 2D-Aufsicht.
 
+## Augen auf!
+
+Hinschauen, merken, richtig tippen für zwei bis acht Personen. Spec: [docs/eyes-open-spec.md](docs/eyes-open-spec.md).
+
+1. Am Laptop **Augen auf!** wählen, bei Bedarf die Rundenzahl ändern (3, 5 oder 7, Standard 5), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Der Fernseher zeigt wenige Sekunden eine belebte 3D-Szene: Party-Wohnzimmer, Marktplatz oder Stadtpark. Dann fällt der Vorhang, und erst jetzt kommt die Frage.
+3. Am Handy tippt jeder verdeckt eine von vier Antworten, dafür sind 12 Sekunden Zeit. Die erste Antwort ist endgültig.
+4. Zur Auflösung öffnet sich der Vorhang wieder und die Szene zeigt die Lösung. Die Handys erfahren ihr Ergebnis kurz danach.
+
+- **Aufgaben:** zählen, ein Detail, ein Ereignis („Wer hat den Kuchen stibitzt?“) und ab Stufe 2 der Vergleich zweier Szenen: Was ist verschwunden, was hat sich verändert?
+- **Steigerung:** Von Stufe zu Stufe steht mehr im Bild, und es bleibt weniger Zeit zum Hinschauen.
+- **Wertung:** 600 Punkte für die richtige Antwort und bis zu 400 für Tempo, sonst 0. Die letzte Runde zählt doppelt. Bei Gleichstand teilt ihr euch den Sieg.
+- **Nochmal** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+- **Ausfälle:** Auf ein getrenntes Handy wartet die Frage höchstens 3 Sekunden. Wer rechtzeitig zurückkommt, kann noch tippen, eine abgegebene Antwort bleibt gültig. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie mit Restzeit. Lief gerade die Szene, beginnt die Runde danach mit einer neuen.
+- **Geheimhaltung:** Handys bekommen die Szene nie, der Fernseher bekommt die Frage erst mit dem Vorhang und die Lösung erst zur Auflösung.
+- Ohne WebGL zeichnet der Fernseher dieselben Szenen in 2D.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -357,6 +374,15 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Augen auf! (Meilenstein 4, 24.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/eyes.test.ts`, `tests/catalog.test.ts`, `tests/leave.test.ts`, `tests/music.test.ts` und `tests/bots.test.ts`: 64 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/eyes.test.ts` (11 Tests) prüft Szenen und Fragen aller fünf Aufgabentypen, Aufgabenfolge, Wertung, Geheimhaltung je Phase, den Ablauf bis zur Revanche, Pausen, Schonfrist und `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Wiederverbinden, eine verspätete Trennung, den getrennten Fernseher und `leave` in jeder Phase ab.
+- Nicht geprüft: Bild und Ton in einer laufenden Partie, der 2D-Ersatz und echte Handys.
 
 ### Neue Titel, schlanke Setups, eine Runde als Standard (24.12.2026)
 

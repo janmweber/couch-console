@@ -32,7 +32,7 @@ export function EyesScreen(props: Props) {
       )}
       {phase === "setup" && <Setup {...props} />}
       {phase === "intro" && (
-        <section key={game.round} className="ey-intro" role="status">
+        <section key={game.step} className="ey-intro" role="status">
           <h1>{game.finale ? "Finale" : `Runde ${game.round} von ${game.rounds}`}</h1>
           <p>{game.finale ? "Doppelte Punkte. Augen auf!" : "Augen auf!"}</p>
         </section>

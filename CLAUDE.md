@@ -24,7 +24,7 @@ Commit-Messages auf Deutsch.
   `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
 - Anzeigetitel stehen in `src/shared/gameCatalog.ts` und in den Spielansichten. Sie weichen von den internen Namen ab, die unverändert bleiben (`kind`, Dateien, Events,
   Musik-Keys, CSS-Präfixe, Spec-Dateinamen): `hunt` = Mario Chase, `ghost-mansion`/`mansion` = Luigi's Ghost Mansion, `bomb` = Keep Talking and Nobody Explodes,
-  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `ice` = Bumper Balls, `platformer` = Super Mario Bros.
+  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `ice` = Bumper Balls, `eyes` = „Augen auf!“, `platformer` = Super Mario Bros.
 - Standard ist eine kurze Partie: Bumper Balls, Augenmaß und Reaktionsduell (`duelRounds`, nicht `rounds`) mit einer Runde direkt in den Endstand, Mario Chase, Luigi's Ghost Mansion
   und Museums-Einbruch mit `rotation: false`. Die Setups am TV zeigen nur ein bis zwei Kernoptionen. Übrige Optionen (Rotation, Dauer, Zugzeit, echtes Deck, Demokratie, Modifikatoren …)
   gibt es weiter am Server mit festen Standardwerten und in den Tests, aber ohne Knopf; nicht als toten Code entfernen.
@@ -73,6 +73,10 @@ Commit-Messages auf Deutsch.
   `src/server/ice/ice.ts` (50-ms-Takt; `advance()` rechnet genau einen Tick, `view(seat)` ist die einzige Stelle für Ansichten). `paused` und `waiting` werden aus den Verbindungen abgeleitet; in Pause und Vorlauf (`thaw`) steht `tick`, also auch jede Frist.
   Bei einer Runde entfällt `roundEnd`, `falls` steht dann auch im Endstand, und `start` nach so einer Partie beginnt in `lobby.ts` sofort die nächste („Nochmal“).
   Client: 3D-Bühne und `Plan.tsx` (2D ohne WebGL) lesen beide aus `motion.ts`, das 75 ms in der Vergangenheit zeichnet. Von der eigenen Pause erfährt der TV nichts, er erkennt sie nur an der Lücke. Ton nur am TV: `src/client/ice/sound.ts`. Nur `scene/` importiert `three`.
+- Augen auf! (`kind: "eyes"`, Spec `docs/eyes-open-spec.md`): `src/shared/eyes.ts` (Typen, alle Spielwerte, `pointsFor`), `src/shared/eyesSets.ts` (Kulissen mit Kamera, Stellplätzen und Namen für Server und Client),
+  `src/server/eyes/scene.ts` (`makeRound`, rein aus dem `Rng`), `ask.ts` (Fragen; `holds` prüft als einzige Stelle, was stimmt), `eyes.ts` (100-ms-Takt, Plan und Lösung nur in `#secret`), `view.ts` (einzige Projektionen). Den Plan bekommt nur der TV, Szene B erst hinter dem Vorhang.
+  Eine Pause in `intro` oder `watch` beginnt dieselbe Runde mit neuer Szene, in `answer` und `reveal` geht es an derselben Stelle weiter. Inhalte der Bühne hängen deshalb am Schritt ihres `intro`, nicht an der Rundennummer (`Stage.tsx`).
+  Client: `timeline.ts` und `reveal.ts` sind reine Funktionen der Szenenzeit, 3D (`scene/scene.ts`) und 2D-Ersatz (`scene/flat.ts`) lesen beide daraus. Ton nur am TV: `src/client/eyes/sound.ts`, in `watch` bewusst ohne Klänge zu Ereignissen.
 - Lobby-Bots (Spec `docs/bots-spec.md`): `src/server/bots/` mit `manager.ts` (ein `BotManager` je Raum, `sync()` am Ende von `update(room)`; plant nur, gehandelt wird allein aus Timern), `registry.ts` (Feld → Adapter)
   und `games/<feld>.ts`. Bots sind normale `members` mit `bot: true` ohne Verbindung und Token; „online“ heißt in `lobby.ts` deshalb immer `present(member)`, nie `!!connection`. Ohne laufendes Spiel sitzen sie hinter den Menschen (`arrange`).
   Adapter sehen nur fertige Ansichten (`view(seat)`, in den Spielen aus `tvFields` auch `view(0)`), nie eine Spielinstanz, und handeln über `dispatch` wie ein Handy. Zug-Spiele: `cue`/`act`; Echtzeitspiele: `every`/`act` mit einem Intervall je Raum,
