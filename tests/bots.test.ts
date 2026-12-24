@@ -17,6 +17,7 @@ import { Hunt } from "../src/server/hunt.ts";
 import { Ice } from "../src/server/ice/ice.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
 import { Mansion } from "../src/server/mansion.ts";
+import { Pinpoint } from "../src/server/pinpoint/pinpoint.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
 import { Scribble } from "../src/server/scribble/scribble.ts";
@@ -380,6 +381,19 @@ const cases: Case[] = [
     },
     check: (game, tab) => assert.equal(tab.actions.length, 3 * game.rounds, "Jeder Bot antwortet je Runde genau einmal"),
   },
+  {
+    name: "Punktlandung",
+    field: "pinpoint",
+    count: 4,
+    minutes: 4,
+    make: (tab, n) => new Pinpoint(() => people(n), tab.notify, tab.online, tab.notify, { rounds: 5 }, { rng: seeded(9) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game, tab) => {
+      // Zweimal Tippen, dreimal Drücken und Loslassen.
+      assert.equal(tab.actions.length, 4 * (2 + 3 * 2));
+      assert(game.view(0).seats.every((s: { points: number }) => s.points > 0));
+    },
+  },
 ];
 
 test("Jedes Spiel läuft nur mit Bots bis zum Endstand", async (t) => {
@@ -442,7 +456,7 @@ test("Revanche, Pause des Fernsehers und vorzeitiges Ende lassen keinen Timer zu
   assert.equal(ice.actions.length, 0);
 });
 
-test("Jeder Adapter sieht nur seinen Platz, das Fernsehbild gibt es in vier Spielen", (t) => {
+test("Jeder Adapter sieht nur seinen Platz, das Fernsehbild gibt es in fünf Spielen", (t) => {
   freeze(t);
   const withScreen: GameField[] = [];
   for (const field of Object.keys(adapters) as GameField[]) {
@@ -468,7 +482,7 @@ test("Jeder Adapter sieht nur seinen Platz, das Fernsehbild gibt es in vier Spie
     tab.manager.dispose();
     assert.equal(tab.manager.timers, 0);
   }
-  assert.deepEqual(withScreen.sort(), ["bomb", "hunt", "ice", "mansion"]);
+  assert.deepEqual(withScreen.sort(), ["bomb", "hunt", "ice", "mansion", "pinpoint"]);
 });
 
 test("Unbekanntes Spiel und fehlerhafter Adapter bringen den Server nicht zu Fall", (t) => {

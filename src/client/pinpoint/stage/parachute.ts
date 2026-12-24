@@ -26,7 +26,6 @@ import { demoPlan } from "./timing.ts";
 const ground = 640;
 const scale = 4; // px je Meter, im Probelauf wie im Sprung
 const zoomed = 26; // px je Meter im Foto-Finish
-const highest = 250; // so weit oben bleibt im Foto-Finish Platz für den Schirm
 const blendMs = 120;
 
 function sky(f: Frame, floor?: number) {
@@ -156,6 +155,7 @@ export function parachute(): Painter {
     const n = game.seats.length;
     const { width, at } = columns(n);
     const size = clamp(width / 150, 0.85, 1.15);
+    const highest = 156 + 176 * size; // darüber stünden im Foto-Finish Weite und Punkte hinter der Kopfleiste
     const start = ground - target * scale;
     if (!finish) {
       c.setLineDash([12, 12]);
@@ -214,11 +214,11 @@ export function parachute(): Painter {
       }
       const k = progress(s.seat);
       if (!k || !result) return;
-      const wide = width - 8;
+      const wide = width - 16;
       const color = result.bust ? alarm : result.bullseye ? sun : paper;
       if (!result.bust) gauge(c, [x + width * 0.36, y], [x + width * 0.36, ground], k);
       const text = result.bust ? ground - 100 : y - 176 * size;
-      write(c, valueText("parachute", result), x, text, { size: 36, color, max: wide });
+      write(c, valueText("parachute", result), x, text, { size: result.bust ? 28 : 36, color, max: wide });
       if (!game.settled) return;
       write(c, `+${result.points}`, x, text - 38, { size: 30, color: result.winner ? sun : paper, max: wide });
       if (result.bullseye) stamp(c, x, text - 78, party, calm, { max: wide });

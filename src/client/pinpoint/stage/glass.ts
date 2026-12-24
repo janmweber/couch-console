@@ -137,8 +137,8 @@ export function glass(): Painter {
       const color = seatColor(s.seat);
       const result = resultOf(game, s.seat);
       nozzle(c, x);
-      f.plate(s.seat, x - column / 2 + 6, base + 42, column - 12);
-      f.head(s.seat, { x: x - column / 2 + 28, y: base + 42, size: 44 });
+      f.plate(s.seat, x - column / 2 + 6, base + 64, column - 12);
+      f.head(s.seat, { x: x - column / 2 + 43, y: base + 77, size: 44 });
       if (!finish) {
         vessel(c, { x, w, height, ml: 0, jet: 0, flow, color });
         // Milchglas: Was dahinter passiert, erfährt auch der Fernseher erst mit der Auflösung.
@@ -169,13 +169,13 @@ export function glass(): Painter {
       }
       const k = progress(s.seat);
       if (!k || !result) return;
-      const wide = column - 10;
+      const wide = column - 18;
       if (result.value !== undefined && !result.bust) {
         const level = base - 5 - Math.min(target, poured.ml) * scale;
         gauge(c, [x + w / 2 + 16, level], [x + w / 2 + 16, rim], k);
       }
       const color2 = result.bust ? alarm : result.bullseye ? sun : paper;
-      write(c, valueText("glass", result), x, rim - 26, { size: 34, color: color2, max: wide });
+      write(c, valueText("glass", result), x, rim - 26, { size: result.bust || result.value === undefined ? 28 : 34, color: color2, max: wide });
       if (!game.settled) return;
       write(c, `+${result.points}`, x, rim - 64, { size: 30, color: result.winner ? sun : paper, max: wide });
       if (result.bullseye) stamp(c, x, base - 40, party, f.calm, { max: wide });
@@ -183,7 +183,7 @@ export function glass(): Painter {
       if (result.winner) {
         c.strokeStyle = sun;
         c.lineWidth = 6;
-        c.strokeRect(x - column / 2 + 4, rim - 88, column - 8, base + 70 - rim + 88);
+        c.strokeRect(x - column / 2 + 4, rim - 88, column - 8, base + 116 - rim + 88);
       }
     });
   };

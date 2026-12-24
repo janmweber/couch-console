@@ -141,7 +141,7 @@ export function catapult(): Painter {
       const x = column(i);
       const color = seatColor(s.seat);
       const result = resultOf(game, s.seat);
-      f.plate(s.seat, x - width / 2 + 6, 680, width - 12);
+      f.plate(s.seat, x - width / 2 + 6, 686, width - 12);
       if (!finish) {
         f.head(s.seat, { x, y: 594, size: 48 });
         write(c, statusOf(s), x, 632, { size: 26, color: s.done ? mint : paper, max: width - 10 });
@@ -194,14 +194,21 @@ export function catapult(): Painter {
       } else f.head(s.seat, { x: startX, y: floor - 60, size: 34 });
       if (!k || !result) return;
       const tone = result.bullseye ? sun : result.value === undefined ? alarm : paper;
-      write(c, valueText("catapult", result), x, 630, { size: 28, color: tone, max: width - 8 });
+      // Schmale Spalten: „78 cm“ und „zu weit“ untereinander, sonst stoßen die Werte der Nachbarn aneinander.
+      const text = valueText("catapult", result);
+      const narrow = width < 200;
+      if (narrow) {
+        const [first, second = ""] = text.split(/ (?=zu )|(?<=^\p{L}+) /u);
+        write(c, first, x, 617, { size: 27, color: tone, max: width - 16 });
+        write(c, second, x, 642, { size: 22, color: tone, max: width - 16 });
+      } else write(c, text, x, 632, { size: 28, color: tone, max: width - 16 });
       if (!game.settled) return;
-      write(c, `+${result.points}`, x, 596, { size: 30, color: result.winner ? sun : paper, max: width - 8 });
+      write(c, `+${result.points}`, x, narrow ? 590 : 596, { size: 30, color: result.winner ? sun : paper, max: width - 8 });
       if (result.winner && !f.calm) confetti(c, x, 580, party, s.seat);
       if (result.winner) {
         c.strokeStyle = sun;
         c.lineWidth = 6;
-        c.strokeRect(x - width / 2 + 3, 572, width - 6, 140);
+        c.strokeRect(x - width / 2 + 3, 564, width - 6, 152);
       }
     });
     if (game.results?.some((r) => r.bullseye)) stamp(c, goal, 252, party, f.calm, { size: 34 });

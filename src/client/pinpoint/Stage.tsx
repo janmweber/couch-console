@@ -1,5 +1,5 @@
 // Punktlandung: Canvas über die ganze Fläche, Avatare und Namensschilder liegen als DOM darüber und bleiben so scharf.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import type { PinDiscipline, PinTvView } from "../../shared/pinpoint.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
@@ -13,6 +13,14 @@ import { glass } from "./stage/glass.ts";
 import { parachute } from "./stage/parachute.ts";
 
 const painters: Record<PinDiscipline, () => Painter> = { cliff, glass, parachute, bowling, catapult };
+
+// Breite eines Namens in em. Daraus wählt das Schild die Schriftgröße, damit auch bei acht Personen kein Name abbricht.
+const ruler = document.createElement("canvas").getContext("2d");
+function widthOf(name: string) {
+  if (!ruler) return name.length * 0.6;
+  ruler.font = "800 100px system-ui, sans-serif";
+  return ruler.measureText(name).width / 100;
+}
 
 export function Stage({ game, clock, online }: { game: PinTvView; clock: Clock; online: boolean }) {
   const root = useRef<HTMLDivElement>(null);
@@ -91,7 +99,9 @@ export function Stage({ game, clock, online }: { game: PinTvView; clock: Clock; 
       <canvas ref={canvas} aria-hidden="true" />
       {game.seats.map((s) => (
         <div key={s.seat} className="pp-plate" data-seat={s.seat} data-off={!s.online || undefined} style={hue(s.seat)} hidden>
-          <span className="show-name">{s.name}</span>
+          <span className="show-name" style={{ "--em": widthOf(s.name).toFixed(2) } as CSSProperties}>
+            {s.name}
+          </span>
           <span className="pp-sum">
             <strong>{s.points.toLocaleString("de-DE")}</strong>
             <BotTag seat={s.seat} />

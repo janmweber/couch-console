@@ -148,13 +148,15 @@ export function bowling(): Painter {
       const text = valueText("bowling", result) + (game.settled ? `  +${result.points}` : "");
       const size = Math.min(34, h * 0.48);
       const far = Math.max(x + r, goal + scale) + 18;
-      // Rechts vom Geschehen, wenn dort Platz ist, sonst links davon.
+      const near = Math.min(x - r, goal - scale) - 18;
+      // Rechts vom Geschehen, wenn dort Platz ist, sonst links davon. Liegt die Kugel zu weit vorn, zwischen Kugel und Marke.
       // Der Stempel sitzt auf der anderen Seite der Marke.
       if (result.bullseye)
         stamp(c, far < 860 ? goal - 190 : goal + 150, middle, party, f.calm, { size: Math.min(30, h * 0.42), max: 220 });
       if (result.winner && !f.calm) confetti(c, x, middle, party, s.seat);
       if (far < 860) write(c, text, far, middle, { size, color, align: "left" });
-      else write(c, text, Math.min(x - r, goal - scale) - 18, middle, { size, color, align: "right" });
+      else if (near > startX + 420) write(c, text, near, middle, { size, color, align: "right" });
+      else write(c, text, x + r + 18, middle - (result.value === undefined ? 0 : h * 0.16), { size, color, align: "left" });
     });
   };
 }

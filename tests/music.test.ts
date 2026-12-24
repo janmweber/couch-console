@@ -209,6 +209,19 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(eyes("finished"), { track: "eyes", intensity: "calm", active: true });
   assert.deepEqual(eyes("answer", 4_000, "tv"), { track: "eyes", intensity: "calm", active: false });
 
+  // Punktlandung: drängt beim Tippen und schweigt beim Halten, sonst wäre der Takt eine Stoppuhr
+  const pinpoint = (phase: string, discipline?: string, paused?: string) =>
+    resolveMusic(hostView({ pinpoint: { phase, discipline, paused } as unknown as View["pinpoint"] }));
+  assert.deepEqual(pinpoint("setup"), { track: "pinpoint", intensity: "calm", active: true });
+  assert.deepEqual(pinpoint("intro", "glass"), { track: "pinpoint", intensity: "normal", active: true });
+  for (const d of ["cliff", "parachute"])
+    assert.deepEqual(pinpoint("play", d), { track: "pinpoint", intensity: "rush", active: true });
+  for (const d of ["glass", "bowling", "catapult"])
+    assert.deepEqual(pinpoint("play", d), { track: "pinpoint", intensity: "calm", active: false });
+  assert.deepEqual(pinpoint("reveal", "glass"), { track: "pinpoint", intensity: "calm", active: true });
+  assert.deepEqual(pinpoint("finished"), { track: "pinpoint", intensity: "calm", active: true });
+  assert.deepEqual(pinpoint("reveal", "cliff", "tv"), { track: "pinpoint", intensity: "calm", active: false });
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -277,6 +290,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "scribble",
     "ice",
     "eyes",
+    "pinpoint",
     "casino",
     "quiz",
     "estimate",

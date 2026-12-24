@@ -1,6 +1,6 @@
 # Spec: „Punktlandung“ – fünf Disziplinen, ein Finger
 
-Stand: 24.12.2026 · Status: freigegeben, M1 bis M3 umgesetzt, im Browser noch nicht geprüft · Titel „Punktlandung“ (engl. „Pinpoint“) · intern `kind: "pinpoint"`, Raumfeld `room.pinpoint`, Wurzelklasse `.pinpoint`, CSS-Präfix `pp-`
+Stand: 24.12.2026 · Status: umgesetzt (M1 bis M4), im Browser durchgespielt, Ton und echte Handys noch nicht geprüft · Titel „Punktlandung“ (engl. „Pinpoint“) · intern `kind: "pinpoint"`, Raumfeld `room.pinpoint`, Wurzelklasse `.pinpoint`, CSS-Präfix `pp-`
 
 Drei oder fünf kurze Geschicklichkeits-Disziplinen, bei denen nur Gefühl und Timing zählen. Alle spielen gleichzeitig, jeder mit einem Finger am Handy. 2–8 Personen, reines 2D.
 Technische Vorlagen sind Augenmaß (`src/server/scale.ts`: Takt, `#secret`, Schonfrist), Bumper Balls (Rollen `tv` und `pad`) und skribbl.io (`push(seat)`). Eigene Festlegungen sind mit **[Annahme]** markiert.

@@ -113,7 +113,7 @@ function Touch({
         onKeyUp={key}
       >
         <span>{label}</span>
-        {game.phase === "intro" && <small>Gleich geht’s los. Schau auf den Fernseher!</small>}
+        {game.phase === "intro" && !game.paused && <small>Gleich geht’s los. Schau auf den Fernseher!</small>}
       </button>
       <p className="show-status pp-hint" role="status">
         {hint}

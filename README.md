@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -267,6 +267,29 @@ Hinschauen, merken, richtig tippen für zwei bis acht Personen. Spec: [docs/eyes
 - **Geheimhaltung:** Handys bekommen die Szene nie, der Fernseher bekommt die Frage erst mit dem Vorhang und die Lösung erst zur Auflösung.
 - Ohne WebGL zeichnet der Fernseher dieselben Szenen in 2D.
 
+## Punktlandung
+
+Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Personen. Spec: [docs/pinpoint-spec.md](docs/pinpoint-spec.md).
+
+1. Am Laptop **Punktlandung** wählen, bei Bedarf die Zahl der Disziplinen ändern (3 oder 5, Standard 5), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Vor jeder Disziplin zeigt der Fernseher einen Probelauf: wie lang der Bremsweg ist, wie kräftig der Strahl oder wie weit eine Kugel rollt. Die Werte sind jedes Mal neu.
+3. Danach spielen alle gleichzeitig. Je nach Disziplin tippt ihr genau einmal oder haltet gedrückt und lasst los.
+4. Im Foto-Finish misst der Fernseher nach, die Punkte fliegen in den Gesamtstand, und am Ende steht das Treppchen.
+
+| Disziplin | Bedienung | Ziel | Null Punkte bei |
+| --- | --- | --- | --- |
+| **Klippen-Bremse** | tippen | so knapp wie möglich vor der Kante halten, auf nasser Straße rutscht es länger | Absturz |
+| **Spätzünder** | tippen | den Fallschirm so spät wie möglich öffnen und noch sanft landen | Bruchlandung |
+| **Randvoll** | halten | das Glas bis zum Strich füllen, es läuft kurz nach | Überlaufen |
+| **Ziel-Bowling** | halten | die Kugel genau auf der Marke ausrollen lassen | weit daneben |
+| **Katapult-Treffer** | halten | ins Schwarze treffen, der Wind schiebt mit | weit daneben |
+
+- **Wertung:** 1000 Punkte für eine perfekte Landung, mit jedem Abstand weniger. Wer weiter weg ist als das Vierfache der Entfernung für 500 Punkte, bekommt nichts. Bei Gleichstand teilt ihr euch den Sieg.
+- **Fairness im WLAN:** Beim Tippen zählt der Moment der Berührung, beim Halten die Dauer am Handy. Der Server gleicht höchstens 150 ms Verzögerung aus.
+- **Geheimhaltung:** Beim Halten zeigt der Fernseher bis zum Foto-Finish nur, wer fertig ist. Handys erfahren weder Probelauf noch Ziel, und solange gehalten wird, gibt es weder Countdown noch Musik zum Mitzählen.
+- **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade ein Probelauf oder ein Versuch, beginnt die Disziplin danach mit neuen Werten von vorn. Auf ein einzelnes getrenntes Handy wartet eine Halte-Disziplin höchstens 3 Sekunden.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Zahl an Disziplinen.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -355,7 +378,7 @@ In der Lobby fügt der Gastgeber mit **+ Bot** Mitspieler hinzu, die der Server 
 
 - Bots heißen „Robo-…“, tragen ein **BOT**-Zeichen und belegen einen der acht Plätze. Menschen sitzen immer vor den Bots; ein voller Raum verdrängt keinen Bot, dann muss der Gastgeber einen entfernen.
 - Hinzufügen und entfernen geht nur ohne laufendes Spiel. **Tempo Schnell** verkürzt die Denkzeit der Bots, nicht die Fristen und Animationen der Spiele.
-- Bots spielen einfach und machen Fehler. Sie sehen nur, was auch ein Mensch auf ihrem Platz sieht, dazu bei Bombe, Eisscholle, Mario Chase und Luigi's Ghost Mansion das Bild am Fernseher.
+- Bots spielen einfach und machen Fehler. Sie sehen nur, was auch ein Mensch auf ihrem Platz sieht, dazu bei Bombe, Eisscholle, Mario Chase, Luigi's Ghost Mansion und Punktlandung das Bild am Fernseher.
 - Knöpfe am Fernseher („Los geht’s“, nächste Runde, Tischwahl im Casino) drückt weiterhin der Gastgeber.
 - `BOTS=off` vor dem Start schaltet die Funktion ab.
 
@@ -387,6 +410,17 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Punktlandung (Meilenstein 4, 24.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/pinpoint.test.ts` (16 Tests), `tests/bots.test.ts` (31 Tests) sowie `tests/catalog.test.ts`, `tests/leave.test.ts` und `tests/music.test.ts` (zusammen 24 Tests): alle bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/pinpoint.test.ts` prüft Physik, Wertung und Grenzen aller fünf Disziplinen, die Folge ohne Wiederholung, die Begrenzung von Tippzeit und Haltedauer, die Geheimhaltung in jeder Phase, eine ganze Partie, Ausfälle von Fernseher und Handys sowie `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Uhrabgleich, Wiederverbinden, den getrennten Fernseher und `leave` ab.
+- Im eingebauten Browser der Claude-App von Hand durchgespielt (TV 1280 × 720, Handy 375 × 812 und 812 × 375): alle fünf Disziplinen mit acht Personen (Bots), dazu Partien mit zwei und drei. Angesehen wurden Probelauf, Foto-Finish, Gesamtstand, Treppchen und Zuschaueransicht, außerdem getrennte Handys und ein getrennter Fernseher. Tippen lief mit echtem Klick, Halten nur mit simulierten Zeigerereignissen.
+- Dabei behoben: abgeschnittene Namen bei acht Personen, aneinanderstoßende Werte beim Katapult, Weiten hinter der Kopfleiste beim Spätzünder und verdeckte Ergebnisse beim Bowling.
+- Nicht geprüft: Ton, andere Auflösungen am Fernseher und echte Handys im WLAN.
 
 ### Augen auf! (Meilenstein 4, 24.12.2026)
 
