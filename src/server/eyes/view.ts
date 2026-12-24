@@ -3,6 +3,7 @@
 import {
   answerMs,
   minPlayers,
+  type EyesBeat,
   type EyesItem,
   type EyesOption,
   type EyesPlan,
@@ -41,17 +42,17 @@ export function projectPublic(game: Eyes, locked: ReadonlySet<number>): EyesView
 }
 
 const copyItem = ({ id, kind, at, color, sign }: EyesItem): EyesItem => ({ id, kind, at, color, sign });
-const copyPlan = ({ set, ms, items, actors, acts, passes }: EyesPlan): EyesPlan => ({
+const copyPlan = ({ set, items, actors, acts, passes }: EyesPlan): EyesPlan => ({
   set,
-  ms,
   items: items.map(copyItem),
   actors: actors.map(({ who, at, wears }) => ({ who, at, wears })),
   acts: acts.map(({ kind, who, item, t, ms }) => ({ kind, who, item, t, ms })),
   passes: passes.map(({ kind, color, dir, t, ms }) => ({ kind, color, dir, t, ms })),
 });
 
-export const projectStage = (plan: EyesPlan, elapsed: number): NonNullable<EyesView["stage"]> => ({
-  beat: "a",
+// Immer nur der Plan, der gerade zu sehen ist. Ob ein zweiter folgt und wie lange dieser steht, verrät die Ansicht nicht.
+export const projectStage = (beat: EyesBeat, elapsed: number, plan: EyesPlan): NonNullable<EyesView["stage"]> => ({
+  beat,
   elapsed,
   plan: copyPlan(plan),
 });
@@ -72,8 +73,14 @@ export const projectReveal = (
   answers: players.map(({ seat }) => ({ seat, choice: locks.get(seat)?.choice, points: locks.get(seat)?.points ?? 0 })),
 });
 
-export const projectScene = (plan: EyesPlan, target: EyesTarget, elapsed: number): NonNullable<EyesReveal["scene"]> => ({
-  a: copyPlan(plan),
+export const projectScene = (
+  a: EyesPlan,
+  b: EyesPlan | undefined,
+  target: EyesTarget,
+  elapsed: number,
+): NonNullable<EyesReveal["scene"]> => ({
+  a: copyPlan(a),
+  b: b && copyPlan(b),
   target,
   elapsed,
 });

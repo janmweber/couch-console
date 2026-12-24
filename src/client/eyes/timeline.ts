@@ -1,7 +1,8 @@
 // Augen auf!: Bewegungen als reine Funktion von Bauplan und Szenenzeit (Spec 4.2). Dadurch kann die Auflösung jede
 // Stelle wiederholen, und nach dem Neuladen stimmt das Bild sofort.
-import type { EyesAct, EyesActor, EyesItem, EyesPass, EyesPlan, EyesTarget } from "../../shared/eyes.ts";
+import { swapMs, type EyesAct, type EyesActor, type EyesItem, type EyesPass, type EyesPlan, type EyesTarget } from "../../shared/eyes.ts";
 import { sets } from "../../shared/eyesSets.ts";
+import { juggle, type Juggling } from "./juggle.ts";
 
 type Spot = { x: number; z: number };
 export type Pose = Spot & {
@@ -11,6 +12,7 @@ export type Pose = Spot & {
   lean: number; // Neigung nach vorn
   arms: [left: Turn, right: Turn];
   act?: { kind: EyesAct["kind"]; k: number }; // k: 0..1 im Ereignis, danach 1
+  juggling?: Juggling;
 };
 type Turn = [x: number, z: number]; // x < 0 hebt den Arm nach vorn, z spreizt ihn ab
 
@@ -34,9 +36,9 @@ function along(points: Spot[], k: number) {
 function route(plan: EyesPlan, home: Spot, item?: number): Spot[] {
   const { slots, walk } = sets[plan.set];
   const goal = slots[plan.items.find((i) => i.id === item)?.at ?? 0];
-  const corner = home.z < walk - 0.6 ? [{ x: Math.sign(home.x) * 3.3, z: walk }] : [];
+  const corner = { x: Math.sign(home.x) * 3.3, z: walk };
   // Seitlich davor, sonst verdeckte die Figur genau das, was sie anstellt.
-  return [home, ...corner, { x: goal.x + (home.x < goal.x ? -0.55 : 0.55), z: walk }];
+  return [home, corner, { x: goal.x + (home.x < goal.x ? -0.55 : 0.55), z: walk }];
 }
 
 const rest: [Turn, Turn] = [[0, -0.2], [0, 0.2]];
@@ -61,7 +63,31 @@ export function poseOf(plan: EyesPlan, actor: EyesActor, t: number): Pose {
   }
   if (k <= 0) return pose;
   if (act.kind === "juggle") {
-    if (k < 1) pose.arms = [[-1.15 + 0.35 * Math.sin(k * 40), 0.15], [-1.15 - 0.35 * Math.sin(k * 40), -0.15]];
+    if (k >= 1) return pose;
+    pose.juggling = juggle(k * act.ms, act.ms);
+    // Arme heben und senken sich mit den Bällen, die dabei aus der Hand wachsen und wieder darin verschwinden.
+    const { arms, size } = pose.juggling;
+    pose.arms = arms.map(([ax, az], i) => [ax * size, rest[i][1] + (az - rest[i][1]) * size]) as [Turn, Turn];
+    return pose;
+  }
+  if (act.kind === "hop") {
+    // Sechs hohe Sprünge auf der Stelle, die Arme bleiben unten: Das unterscheidet sie vom Tanzen.
+    if (k < 1) {
+      const up = Math.abs(Math.sin(k * Math.PI * 6));
+      pose.hop = 0.6 * up;
+      pose.arms = [[-0.2, -0.35 - 0.35 * up], [-0.2, 0.35 + 0.35 * up]];
+    }
+    return pose;
+  }
+  if (act.kind === "release") {
+    // Ballon aufpusten, einmal nicht aufgepasst, dann hinterherspringen.
+    if (k < 0.34) {
+      pose.arms = [[-1.75, 0.3], [-1.75, -0.3]];
+      pose.lean = -0.08 * Math.sin(k * 60);
+    } else if (k < 0.95) {
+      pose.arms = overhead;
+      pose.hop = 0.3 * Math.abs(Math.sin(part(k, 0.38, 0.85) * Math.PI * 3));
+    }
     return pose;
   }
   if (act.kind === "dance") {
@@ -110,7 +136,7 @@ export function itemOf(plan: EyesPlan, item: EyesItem, t: number): ItemState {
   if (!act) return { tilt: 0 };
   const k = clamp01((t - act.t) / act.ms);
   if (act.kind === "steal") return k >= 0.42 ? { holder: act.who, tilt: 0 } : { tilt: 0 };
-  // Die Vase kippt, wippt einmal nach und bleibt liegen.
+  // Die Requisite kippt, wippt einmal nach und bleibt liegen.
   const fall = part(k, 0.44, 0.58);
   return { tilt: 1.45 * fall * fall + 0.12 * Math.sin(Math.PI * part(k, 0.58, 0.68)) };
 }
@@ -119,8 +145,17 @@ export function itemOf(plan: EyesPlan, item: EyesItem, t: number): ItemState {
 export function passOf(plan: EyesPlan, pass: EyesPass, t: number) {
   const k = (t - pass.t) / pass.ms;
   if (k <= 0 || k >= 1) return;
-  const { half } = sets[plan.set].lane;
-  return { x: pass.dir * half * (2 * k - 1), rolled: 2 * half * k };
+  const { half, z } = sets[plan.set].lane;
+  // Rechtsverkehr: Wer sich begegnet, fährt auf getrennten Spuren aneinander vorbei.
+  return { x: pass.dir * half * (2 * k - 1), z: z + pass.dir * 0.68, rolled: 2 * half * k };
+}
+
+export const restTime = 1e7; // alles vorbei: Szenenzeit des letzten Bildes
+
+// Auflösung eines Vergleichs: Vorher und Nachher wechseln sich ab, ohne Bewegung (`moving`) nur ein einziges Mal.
+export function showsAfter(elapsed: number, moving: boolean) {
+  const n = Math.floor(Math.max(0, elapsed - 700) / swapMs);
+  return moving ? n % 2 === 1 : n >= 2;
 }
 
 // Szenenzeit der Auflösung: Ereignis und Durchfahrt laufen noch einmal, alles andere zeigt das letzte Bild.
@@ -135,5 +170,5 @@ export function replayTime(plan: EyesPlan, target: EyesTarget, elapsed: number) 
     const pass = plan.passes[target.index];
     return pass.t + Math.min(pass.ms / 2, Math.max(0, elapsed - lead) * 0.7);
   }
-  return plan.ms;
+  return restTime;
 }

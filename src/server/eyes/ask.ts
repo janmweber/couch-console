@@ -14,7 +14,7 @@ import {
   type EyesVehicle,
   type EyesWear,
 } from "../../shared/eyes.ts";
-import { colorNames, kindNames, sets, signNames, vehicleNames, wearNames } from "../../shared/eyesSets.ts";
+import { antics, colorNames, kindNames, sets, signNames, vehicleNames, wearNames, whoNames } from "../../shared/eyesSets.ts";
 import { shuffle, type Rng } from "../tavern/rng.ts";
 
 export type Claim =
@@ -24,12 +24,39 @@ export type Claim =
   | { is: "passed"; kind: EyesVehicle }
   | { is: "passColor"; kind: EyesVehicle; color: EyesColor }
   | { is: "color"; kind: EyesKind; color: EyesColor }
-  | { is: "sign"; sign: EyesSign };
+  | { is: "sign"; sign: EyesSign }
+  // Vergleich von A und B
+  | { is: "gone"; kind: EyesKind }
+  | { is: "recolored"; kind: EyesKind }
+  | { is: "swapped"; kind: EyesKind }
+  | { is: "moved"; who: number };
 
 export type Ask = { task: EyesTask; text: string; options: EyesOption[]; claims: Claim[]; correct: number; target: EyesTarget };
 
-export function holds(claim: Claim, plan: EyesPlan): boolean {
+// Was in B am Platz einer Requisite aus A steht.
+function compare(kind: EyesKind, a: EyesPlan, b?: EyesPlan) {
+  const before = a.items.find((i) => i.kind === kind);
+  return before && b ? { before, after: b.items.find((i) => i.at === before.at) } : undefined;
+}
+
+export function holds(claim: Claim, plan: EyesPlan, b?: EyesPlan): boolean {
   switch (claim.is) {
+    case "gone": {
+      const pair = compare(claim.kind, plan, b);
+      return !!pair && !pair.after;
+    }
+    case "recolored": {
+      const pair = compare(claim.kind, plan, b);
+      return pair?.after?.kind === claim.kind && pair.after.color !== pair.before.color;
+    }
+    case "swapped": {
+      const after = compare(claim.kind, plan, b)?.after;
+      return !!after && after.kind !== claim.kind;
+    }
+    case "moved": {
+      const at = (p?: EyesPlan) => p?.actors.find((x) => x.who === claim.who)?.at;
+      return !!b && at(plan) !== at(b);
+    }
     case "count":
       return plan.items.filter((i) => i.kind === claim.kind && (!claim.color || i.color === claim.color)).length === claim.n;
     case "act":
@@ -47,15 +74,7 @@ export function holds(claim: Claim, plan: EyesPlan): boolean {
   }
 }
 
-const actTexts: Record<EyesActKind, string> = {
-  steal: "Wer hat den Kuchen stibitzt?",
-  topple: "Wer hat die Vase umgestoßen?",
-  drop: "Wer hat den Teller fallen lassen?",
-  juggle: "Wer hat jongliert?",
-  dance: "Wer hat getanzt?",
-};
-
-const pick = <T>(rng: Rng, list: readonly T[]): T => list[rng.int(list.length)];
+export const pick = <T>(rng: Rng, list: readonly T[]): T => list[rng.int(list.length)];
 
 // Erst die Gruppe, dann die Farbe: So ist jede Farbe unter den vier Antworten gleich wahrscheinlich richtig.
 export const drawColor = (rng: Rng): EyesColor => pick<EyesColor>(rng, pick(rng, colorGroups));
@@ -78,6 +97,13 @@ function whoOptions(rng: Rng, plan: EyesPlan, right: number, claim: (who: number
   const others = shuffle(rng, plan.actors.map((a) => a.who).filter((who) => who !== right));
   others.sort((a, b) => Number(busy.has(b)) - Number(busy.has(a)));
   return [right, ...others.slice(0, 3)].map((who) => ({ claim: claim(who), option: { text: characters[who], character: who } }));
+}
+
+// Die drei Fahrzeuge der Kulisse und ein fremdes.
+function vehicleOptions(rng: Rng, plan: EyesPlan): Draft["options"] {
+  const local = sets[plan.set].vehicles;
+  const others = (Object.keys(vehicleNames) as EyesVehicle[]).filter((kind) => !local.includes(kind));
+  return [...local, pick(rng, others)].map((kind) => ({ claim: { is: "passed", kind }, option: { text: vehicleNames[kind].text } }));
 }
 
 function count(rng: Rng, plan: EyesPlan): Draft[] {
@@ -103,7 +129,7 @@ function count(rng: Rng, plan: EyesPlan): Draft[] {
 
 const event = (rng: Rng, plan: EyesPlan): Draft[] =>
   plan.acts.map((act, index) => ({
-    text: actTexts[act.kind],
+    text: ({ ...antics, ...sets[plan.set].tricks } as Partial<Record<EyesActKind, { ask: string }>>)[act.kind]!.ask,
     options: whoOptions(rng, plan, act.who, (who) => ({ is: "act", act: act.kind, who })),
     target: { type: "act", index },
   }));
@@ -119,11 +145,8 @@ function detail(rng: Rng, plan: EyesPlan): Draft[][] {
     plan.passes.length === 1
       ? [
           {
-            text: "Was fuhr draußen vorbei?",
-            options: (Object.keys(vehicleNames) as EyesVehicle[]).map((kind) => ({
-              claim: { is: "passed", kind },
-              option: { text: vehicleNames[kind].text },
-            })),
+            text: "Was fuhr vorbei?",
+            options: vehicleOptions(rng, plan),
             target: { type: "pass", index: 0 },
           },
         ]
@@ -164,14 +187,75 @@ function detail(rng: Rng, plan: EyesPlan): Draft[][] {
   return [passColors, passed, wears, signs, colors].filter((list) => list.length);
 }
 
-// Eine Frage der gewünschten Art oder nichts, wenn der Plan keine eindeutige hergibt.
-export function makeAsk(rng: Rng, plan: EyesPlan, task: EyesTask): Ask | undefined {
-  const drafts = task === "count" ? count(rng, plan) : task === "event" ? event(rng, plan) : pick(rng, detail(rng, plan));
+export const isProp = (plan: EyesPlan, kind: EyesKind) => kind in sets[plan.set].props;
+const upper = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+// Was fehlt in B? Zur Auswahl stehen daneben drei Requisiten, die in beiden Szenen stehen.
+function missing(rng: Rng, a: EyesPlan, b: EyesPlan): Draft[] {
+  const props = a.items.filter((i) => isProp(a, i.kind));
+  const gone = props.find((i) => !b.items.some((o) => o.at === i.at));
+  if (!gone) return [];
+  const others = shuffle(rng, props.filter((i) => i !== gone)).slice(0, 3);
+  return [
+    {
+      text: "Welcher Gegenstand ist verschwunden?",
+      options: [gone, ...others].map(({ kind }) => ({ claim: { is: "gone", kind }, option: { text: upper(kindNames[kind].the) } })),
+      target: { type: "change", a: gone.id },
+    },
+  ];
+}
+
+// Was ist in B anders? Jede Aussage betrifft ein anderes Objekt aus A und nennt nur die Art der Änderung.
+type Change = Extract<Claim, { is: "recolored" | "swapped" | "moved" }>;
+const changes = ["recolored", "swapped", "moved"] as const satisfies readonly Change["is"][];
+function diff(rng: Rng, a: EyesPlan, b: EyesPlan): Draft[] {
+  const props = a.items.filter((i) => isProp(a, i.kind));
+  const pool: Record<Change["is"], Change[]> = {
+    recolored: props.filter((i) => i.color).map(({ kind }) => ({ is: "recolored", kind })),
+    swapped: props.map(({ kind }) => ({ is: "swapped", kind })),
+    moved: a.actors.map(({ who }) => ({ is: "moved", who })),
+  };
+  const right = Object.values(pool).flat().find((claim) => holds(claim, a, b));
+  if (!right) return [];
+  const about = (claim: Change) => (claim.is === "moved" ? claim.who : claim.kind);
+  // Jede Art kommt vor, eine doppelt. In der Hälfte der Fälle ist das nicht die Art der Lösung, sonst verriete die
+  // doppelte Art, wo man suchen muss.
+  const rest = changes.filter((is) => is !== right.is);
+  const kinds = [...rest, rng.int(2) ? right.is : pick(rng, rest)];
+  const claims: Change[] = [right];
+  for (const is of kinds) {
+    const free = pool[is].filter((claim) => !claims.some((c) => about(c) === about(claim)));
+    if (!free.length) return [];
+    claims.push(pick(rng, free));
+  }
+  const say = (claim: Change): EyesOption =>
+    claim.is === "moved"
+      ? { text: whoNames[claim.who] + " steht woanders", character: claim.who }
+      : { text: upper(kindNames[claim.kind].the) + (claim.is === "swapped" ? " wurde ausgetauscht" : " hat eine andere Farbe") };
+  const id = right.is === "moved" ? undefined : props.find((i) => i.kind === right.kind)!.id;
+  return [
+    {
+      text: "Was hat sich verändert?",
+      options: claims.map((claim) => ({ claim, option: say(claim) })),
+      target: right.is === "moved" ? { type: "change", who: right.who } : { type: "change", a: id, b: id },
+    },
+  ];
+}
+
+function draftsFor(rng: Rng, task: EyesTask, a: EyesPlan, b?: EyesPlan): Draft[] {
+  if (task === "missing" || task === "diff") return b ? (task === "missing" ? missing : diff)(rng, a, b) : [];
+  if (task === "count") return count(rng, a);
+  return task === "event" ? event(rng, a) : pick(rng, detail(rng, a));
+}
+
+// Eine Frage der gewünschten Art oder nichts, wenn der Plan keine eindeutige hergibt. `b` nur im Vergleich.
+export function makeAsk(rng: Rng, plan: EyesPlan, task: EyesTask, b?: EyesPlan): Ask | undefined {
+  const drafts = draftsFor(rng, task, plan, b);
   if (!drafts.length) return;
   const { text, options, target, sorted } = pick(rng, drafts);
   const mixed = sorted ? options : shuffle(rng, options);
   const claims = mixed.map((o) => o.claim);
-  const right = claims.flatMap((claim, i) => (holds(claim, plan) ? [i] : []));
+  const right = claims.flatMap((claim, i) => (holds(claim, plan, b) ? [i] : []));
   if (claims.length !== 4 || right.length !== 1 || new Set(mixed.map((o) => o.option.text)).size !== 4) return;
   return { task, text, options: mixed.map((o) => o.option), claims, correct: right[0], target };
 }

@@ -11,6 +11,9 @@ export const seatStyle = (seat: number) => ({ "--seat": colors[(seat - 1) % colo
 export const tileOf = (index: number, options: readonly EyesOption[]) =>
   options.some((o) => o.color) ? "plain" : "abcd"[index];
 
+// Ganze Sätze („Der Sonnenschirm hat eine andere Farbe“) brauchen kleinere Schrift.
+export const isLong = (option: EyesOption) => option.text.length > 20 || undefined;
+
 export function OptionFace({ option, index }: { option: EyesOption; index: number }) {
   return (
     <>

@@ -11,6 +11,7 @@ import { Cah } from "../src/server/cah/cah.ts";
 import { Casino } from "../src/server/casino/casino.ts";
 import { Draw } from "../src/server/draw/draw.ts";
 import { Duel } from "../src/server/duel.ts";
+import { Eyes } from "../src/server/eyes/eyes.ts";
 import { Heist } from "../src/server/heist.ts";
 import { Hunt } from "../src/server/hunt.ts";
 import { Ice } from "../src/server/ice/ice.ts";
@@ -352,6 +353,19 @@ const cases: Case[] = [
     minutes: 8,
     make: (tab, n) => new Ice(() => people(n), tab.notify, tab.online, { rounds: 3, mods: ["bumper", "wind", "kristall"] }, { rng: seeded(9) }),
     host: (game) => game.phase === "setup" && cmd(game, { type: "begin" }),
+  },
+  {
+    name: "Augen auf!",
+    field: "eyes",
+    count: 3,
+    minutes: 5,
+    make: (tab, n) => new Eyes(() => people(n), tab.notify, tab.online, { rounds: 5 }, seeded(9)),
+    // `ready` meldet sonst der Fernseher, sobald seine Szene steht.
+    host(game) {
+      if (game.phase === "setup") step({ type: "begin" })(game);
+      else if (game.phase === "intro") step({ type: "ready" })(game);
+    },
+    check: (game, tab) => assert.equal(tab.actions.length, 3 * game.rounds, "Jeder Bot antwortet je Runde genau einmal"),
   },
   {
     name: "Sprungwerk",

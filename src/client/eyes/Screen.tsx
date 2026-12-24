@@ -4,7 +4,8 @@ import { roundOptions, rushMs } from "../../shared/eyes.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { useLeft } from "./clock.ts";
-import { OptionFace, ranking, seatStyle, tileOf } from "./parts.tsx";
+import { isLong, OptionFace, ranking, seatStyle, tileOf } from "./parts.tsx";
+import { useEyesSound } from "./sound.ts";
 import Stage from "./Stage.tsx";
 
 type Props = {
@@ -21,6 +22,7 @@ const listed = new Intl.ListFormat("de");
 export function EyesScreen(props: Props) {
   const { game, online, send } = props;
   const { phase } = game;
+  useEyesSound(game, online);
   return (
     <>
       {/* Die Bühne hängt schon im Setup, damit die 3D-Szene rechtzeitig geladen ist. */}
@@ -30,6 +32,12 @@ export function EyesScreen(props: Props) {
         <section key={game.round} className="ey-intro" role="status">
           <h1>{game.finale ? "Finale" : `Runde ${game.round} von ${game.rounds}`}</h1>
           <p>{game.finale ? "Doppelte Punkte. Augen auf!" : "Augen auf!"}</p>
+        </section>
+      )}
+      {phase === "watch" && game.stage?.beat === "cut" && (
+        <section className="ey-intro" role="status">
+          <h1>Und jetzt?</h1>
+          <p>Schau noch einmal genau hin!</p>
         </section>
       )}
       {phase === "answer" && <Question game={game} online={online} />}
@@ -96,7 +104,7 @@ function Question({ game, online }: Pick<Props, "game" | "online">) {
       </div>
       <ol className="ey-tiles">
         {ask.options.map((option, i) => (
-          <li key={i} data-tile={tileOf(i, ask.options)}>
+          <li key={i} data-tile={tileOf(i, ask.options)} data-long={isLong(option)}>
             <OptionFace option={option} index={i} />
           </li>
         ))}
@@ -127,7 +135,7 @@ function Reveal({ game }: Pick<Props, "game">) {
       <h2>{ask.text}</h2>
       <ol className="ey-tiles">
         {ask.options.map((option, i) => (
-          <li key={i} data-tile={tileOf(i, ask.options)} data-right={(settled && i === reveal.correct) || undefined}>
+          <li key={i} data-tile={tileOf(i, ask.options)} data-long={isLong(option)} data-right={(settled && i === reveal.correct) || undefined}>
             <OptionFace option={option} index={i} />
           </li>
         ))}

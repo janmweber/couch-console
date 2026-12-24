@@ -1,15 +1,16 @@
 // Augen auf!: Figuren aus Cast.ts mit Beinen, Hut und dem, was sie in den Händen halten.
 import * as T from "three";
-import type { EyesActor } from "../../../shared/eyes.ts";
+import type { EyesActKind, EyesActor, EyesSet } from "../../../shared/eyes.ts";
 import type { Kit } from "../../hunt/models.ts";
 import { candidate } from "../../studio/Cast.ts";
-import type { Pose } from "../timeline.ts";
-import { buildWear, plate, shard } from "./Props.ts";
+import { ease, type Pose } from "../timeline.ts";
+import { breakable, buildWear, runaway } from "./Props.ts";
 
 export const scale = 0.62;
 const ink = "#1d1a2c";
 
-export function buildActor(k: Kit, actor: EyesActor, drops: boolean) {
+// `act`: was diese Figur in der Szene anstellt, davon hängt ab, was sie in den Händen hält.
+export function buildActor(k: Kit, set: EyesSet, actor: EyesActor, act?: EyesActKind) {
   const fig = candidate(k, actor.who, 0, true);
   const { body, head, arms, gaze } = fig.parts;
   const legs = [-1, 1].map((side) => {
@@ -26,18 +27,19 @@ export function buildActor(k: Kit, actor: EyesActor, drops: boolean) {
   const root = new T.Group();
   root.add(fig.root);
 
-  const balls = [0, 1, 2].map((i) => {
+  const balls = (act === "juggle" ? [0, 1, 2] : []).map((i) => {
     const g = new T.Group();
-    k.ball(g, ["#ff8a3c", "#19b3a6", "#ff7fb0"][i], 0, 0, 0, 0.15);
+    k.ball(g, ["#ff8a3c", "#19b3a6", "#ff7fb0"][i], 0, 0, 0, 0.155);
     k.batch(g);
     g.visible = false;
     fig.root.add(g);
     return g;
   });
-  const dish = drops ? plate(k) : undefined;
-  const shards = drops ? Array.from({ length: 7 }, (_, i) => shard(k, i)) : [];
+  const { whole: dish, pieces: shards } = act === "drop" ? breakable(k, set) : { whole: undefined, pieces: [] };
   if (dish) fig.root.add(dish);
   for (const s of shards) root.add(s);
+  const balloon = act === "release" ? runaway(k) : undefined;
+  if (balloon) root.add(balloon);
 
   return {
     root,
@@ -51,7 +53,8 @@ export function buildActor(k: Kit, actor: EyesActor, drops: boolean) {
       fig.root.rotation.set(pose.lean, pose.yaw, 0);
       body.position.y = 0.014 * wobble;
       head.position.y = 2.112 + 0.016 * wobble;
-      head.rotation.set(0, moving ? 0.12 * Math.sin(own * 0.9) : 0, moving ? 0.03 * Math.sin(own) : 0);
+      // Beim Jonglieren geht der Blick nach oben zu den Bällen.
+      head.rotation.set(-0.16 * (pose.juggling?.size ?? 0), moving ? 0.12 * Math.sin(own * 0.9) : 0, moving ? 0.03 * Math.sin(own) : 0);
       gaze.scale.y = moving && own % 4.3 > 4.16 ? 0.12 : 1;
       const step = Math.sin(pose.stride * 5.2);
       legs.forEach((leg, i) => (leg.rotation.x = pose.stride ? (i ? -1 : 1) * 0.75 * step : 0));
@@ -59,11 +62,27 @@ export function buildActor(k: Kit, actor: EyesActor, drops: boolean) {
 
       const { act } = pose;
       balls.forEach((ball, i) => {
-        ball.visible = act?.kind === "juggle" && act.k > 0 && act.k < 1;
+        const { juggling } = pose;
+        ball.visible = !!juggling && juggling.size > 0.02;
         if (!ball.visible) return;
-        const phase = (act!.k * 5 + i / 3) % 1;
-        ball.position.set(0.42 * Math.cos(phase * 2 * Math.PI), 1.75 + 1.75 * Math.sin(phase * Math.PI), 0.75);
+        ball.position.set(...juggling!.balls[i]);
+        ball.scale.setScalar(juggling!.size);
       });
+      if (balloon) {
+        const t = act?.k ?? 0;
+        balloon.visible = t > 0.04 && t < 1;
+        // Erst wächst er vor dem Mund, dann schwebt er kurz über dem Kopf und ist auf und davon.
+        const size = 0.12 + 0.88 * ease((t - 0.04) / 0.28);
+        const lift = ease((t - 0.32) / 0.08);
+        const flight = Math.max(0, (t - 0.42) / 0.58);
+        balloon.scale.setScalar(size * scale);
+        balloon.position.set(
+          0.25 * Math.sin(flight * 9) * flight,
+          (1.98 + 0.12 * size) * scale + 0.75 * lift + 6.5 * flight ** 1.6,
+          (1 - lift) * (0.6 + 0.42 * size) * scale,
+        );
+        balloon.rotation.z = 0.14 * Math.sin(flight * 14);
+      }
       if (!dish || act?.kind !== "drop") return;
       const held = act.k < 0.3;
       const fall = Math.min(1, Math.max(0, (act.k - 0.3) / 0.16));

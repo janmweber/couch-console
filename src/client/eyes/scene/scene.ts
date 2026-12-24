@@ -1,13 +1,14 @@
 // Augen auf!: 3D-Bühne am TV (Spec 4.2 und 4.3). Wird per import() geladen, nie auf Handys. Renderer und Baukasten leben
-// für die ganze Partie, je Runde wechselt nur der Inhalt. Hält keinen Spielzustand.
+// für die ganze Partie. Inhalt und Kulisse wechseln nur hinter dem geschlossenen Vorhang und werden dabei freigegeben.
+// Hält keinen Spielzustand.
 import * as T from "three";
-import type { EyesPlan, EyesTarget } from "../../../shared/eyes.ts";
+import type { EyesPlan, EyesSet, EyesTarget } from "../../../shared/eyes.ts";
 import { sets } from "../../../shared/eyesSets.ts";
 import { kit, texture } from "../../hunt/models.ts";
 import { place, project } from "../../three/anchors.ts";
 import { release, track } from "../../three/dispose.ts";
 import { startLoop, type Frame } from "../../three/loop.ts";
-import { itemOf, passOf, poseOf, replayTime } from "../timeline.ts";
+import { itemOf, passOf, poseOf, replayTime, showsAfter } from "../timeline.ts";
 import { buildActor, scale } from "./Actors.ts";
 import { buildItem, buildVehicle } from "./Props.ts";
 import { applyLook, sceneries } from "./Sets.ts";
@@ -15,12 +16,16 @@ import { applyLook, sceneries } from "./Sets.ts";
 export type Show = {
   key: string; // gleicher Schlüssel, gleicher Inhalt
   plan: EyesPlan;
+  after?: EyesPlan; // Szene B, nur in der Auflösung eines Vergleichs
   target?: EyesTarget; // nur in der Auflösung
   elapsed(): number;
   hidden(): boolean; // Vorhang ganz zu
 };
 
 const ringLead = 500; // Vorhang auf, dann der Hinweis
+
+// Blickrichtung eines Tiers, fest je Platz: So schauen nicht alle geradeaus, und Vorher und Nachher stimmen überein.
+const facing = (at: number) => (((at * 37) % 11) / 10 - 0.5) * 1.7;
 
 export function mount(
   canvas: HTMLCanvasElement,
@@ -30,15 +35,42 @@ export function mount(
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap; // im Gegensatz zu PCFSoft mit einstellbarer Weichheit
   const report = track("eyes");
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(36, 16 / 9, 0.5, 60);
   const k = kit(true);
-  applyLook(renderer, scene, sceneries.party.look);
-  const scenery = sceneries.party.build(k);
-  scene.add(...scenery);
 
-  // Weicher Schatten als Decal, für alle Objekte dieselbe Textur.
+  // Kulisse samt Licht. Bleibt stehen, solange die nächste Szene am selben Ort spielt.
+  let stage: { set: EyesSet; parts: T.Object3D[]; lights: T.Light[] } | undefined;
+  function strike() {
+    if (!stage) return;
+    for (const part of stage.parts) drop(part);
+    for (const light of stage.lights) {
+      scene.remove(light);
+      light.dispose();
+    }
+    stage = undefined;
+  }
+  function setStage(set: EyesSet) {
+    if (stage?.set === set) return;
+    strike();
+    const { look, build } = sceneries[set];
+    stage = { set, parts: build(k), lights: applyLook(renderer, scene, look) };
+    for (const part of stage.parts) light(part, part.userData.casts === true);
+    scene.add(...stage.parts);
+  }
+  // Alles empfängt Schatten, Wände und Hintergrund werfen aber keinen, sonst läge die Straße dahinter im Dunkeln.
+  function light(root: T.Object3D, casts: boolean) {
+    root.traverse((o) => {
+      if (!(o instanceof T.Mesh) || o.geometry === shadeShape) return;
+      o.receiveShadow = true;
+      o.castShadow = casts;
+    });
+  }
+
+  // Dunkler Hauch an der Standfläche. Den eigentlichen Schatten wirft die Sonne.
   const shade = texture(128, (c) => {
     const g = c.createRadialGradient(64, 64, 6, 64, 64, 62);
     g.addColorStop(0, "#3a1d12");
@@ -46,7 +78,7 @@ export function mount(
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
   });
-  const shadeMaterial = new T.MeshBasicMaterial({ map: shade, transparent: true, opacity: 0.5, depthWrite: false });
+  const shadeMaterial = new T.MeshBasicMaterial({ map: shade, transparent: true, opacity: 0.34, depthWrite: false });
   const shadeShape = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const shadow = (w: number) => {
     const mesh = new T.Mesh(shadeShape, shadeMaterial);
@@ -55,7 +87,7 @@ export function mount(
   };
 
   type Content = ReturnType<typeof build>;
-  let content: Content | undefined;
+  let contents: Content[] = []; // eine Szene, in der Auflösung eines Vergleichs Vorher und Nachher
 
   function build(plan: EyesPlan) {
     const set = sets[plan.set];
@@ -66,7 +98,7 @@ export function mount(
       const g = new T.Group();
       g.position.set(slot.x, slot.y, slot.z);
       g.add(body);
-      const ground = slot.on === "wall" || slot.on === "air" ? undefined : shadow(slot.w * 1.25);
+      const ground = slot.on === "wall" || slot.on === "air" || slot.on === "water" ? undefined : shadow(slot.w * 1.05);
       if (ground) {
         ground.position.y = slot.y ? 0.012 : 0.045;
         g.add(ground);
@@ -75,8 +107,8 @@ export function mount(
       return { item, slot, body, g, ground };
     });
     const actors = plan.actors.map((actor) => {
-      const figure = buildActor(k, actor, plan.acts.some((a) => a.kind === "drop" && a.who === actor.who));
-      const ground = shadow(1.5);
+      const figure = buildActor(k, plan.set, actor, plan.acts.find((a) => a.who === actor.who)?.kind);
+      const ground = shadow(1.15);
       root.add(figure.root, ground);
       return { actor, figure, ground };
     });
@@ -85,19 +117,37 @@ export function mount(
       root.add(vehicle.root);
       return { pass, vehicle };
     });
-    return { root, items, actors, passes };
+    light(root, true);
+    // Fahrzeuge werfen Schatten, empfangen aber keine: Sonst lägen Ballonschatten quer über dem Bus. Im Freien werfen
+    // Ballons deshalb gar keinen.
+    for (const { vehicle } of passes) vehicle.root.traverse((o) => (o.receiveShadow = false));
+    for (const { slot, g } of items) if (slot.on === "air" && plan.set !== "party") g.traverse((o) => (o.castShadow = false));
+    return { plan, root, items, actors, passes };
   }
 
   // Nur eigene Geometrien: Der Baukasten teilt sich Formen und Materialien über alle Runden.
-  function clear() {
-    if (!content) return;
-    scene.remove(content.root);
-    content.root.traverse((o) => {
+  function drop(root: T.Object3D) {
+    scene.remove(root);
+    root.traverse((o) => {
       if (!(o instanceof T.Mesh) || o.geometry === shadeShape) return;
       o.geometry.dispose();
-      if (o.material instanceof T.MeshLambertMaterial && !o.material.vertexColors) o.material.dispose();
+      if (o.material.vertexColors) return;
+      o.material.map?.dispose();
+      o.material.dispose();
     });
-    content = undefined;
+  }
+  function clear() {
+    for (const { root } of contents) drop(root);
+    contents = [];
+  }
+
+  // „Vorher“ und „Nachher“ in der Auflösung eines Vergleichs
+  const caption = document.createElement("strong");
+  caption.className = "ey-beat";
+  function label(text: string) {
+    if (caption.textContent !== text) caption.textContent = text;
+    if (text && !caption.isConnected) layer.append(caption);
+    else if (!text) caption.remove();
   }
 
   const rings: HTMLElement[] = [];
@@ -119,27 +169,42 @@ export function mount(
       const { vehicle } = c.passes[target.index];
       return vehicle.root.visible ? [vehicle.root.localToWorld(at.clone().set(0, 0.8, 0))] : [];
     }
-    const who = target.type === "actor" ? target.who : read()?.plan.acts[target.index].who;
+    // Bei einer Änderung zeigt der Ring in beiden Bildern auf denselben Platz, bei einer Figur auf deren jeweiligen Ort.
+    if (target.type === "change" && target.who === undefined) {
+      const changed = contents.flatMap((x) => x.items).find(({ item }) => item.id === target.a);
+      return changed ? [at.set(changed.slot.x, changed.slot.y + changed.slot.h * 0.5, changed.slot.z)] : [];
+    }
+    const who = target.type === "act" ? c.plan.acts[target.index].who : target.who;
     const found = c.actors.find((a) => a.actor.who === who);
     return found ? [found.figure.root.localToWorld(at.clone().set(0, 1.05, 0))] : [];
   }
 
-  let key = "";
+  let current: Show | undefined;
+  let last = 0; // zuletzt gezeigte Zeit
   let idle = 0;
   function draw({ dt, width, height, moving }: Frame) {
-    const show = read();
-    if (!show) return;
-    const fresh = show.key !== key;
-    if (fresh) {
+    const next = read();
+    if (!next) return;
+    let fresh = next.key !== current?.key;
+    // Solange sich der Vorhang noch schließt, bleibt das alte Bild stehen. Sonst sähe man die neue Szene schon jetzt.
+    const closing = fresh && !!current && !next.hidden();
+    if (closing) fresh = false;
+    else if (fresh) {
       clear();
-      key = show.key;
-      content = build(show.plan);
-      scene.add(content.root);
+      setStage(next.plan.set);
+      contents = [next.plan, ...(next.after ? [next.after] : [])].map(build);
+      for (const { root } of contents) scene.add(root);
     }
-    if (!content || (!fresh && show.hidden())) return;
+    if (!closing) current = next;
+    if (!current || (!fresh && !closing && current.hidden())) return;
     idle += dt;
-    const { plan, target } = show;
-    const elapsed = show.elapsed();
+    const { target } = current;
+    const elapsed = closing ? last : current.elapsed();
+    last = elapsed;
+    const after = contents.length > 1 && showsAfter(elapsed, moving);
+    contents.forEach(({ root }, i) => (root.visible = i === Number(after)));
+    const content = contents[Number(after)];
+    const { plan } = content;
     const t = target ? replayTime(plan, target, elapsed) : elapsed;
     const { shot, lane } = sets[plan.set];
 
@@ -159,19 +224,22 @@ export function mount(
         g.position.set(x, 3.35 * scale + pose.hop, z + 0.1);
       } else g.position.set(slot.x, slot.y, slot.z);
       body.rotation.z = -state.tilt;
-      body.position.y = state.tilt ? 0.16 * Math.sin(Math.min(state.tilt, Math.PI / 2)) : 0;
+      body.position.y = state.tilt ? (item.kind === "picknickkorb" ? 0.34 : 0.2) * Math.sin(Math.min(state.tilt, Math.PI / 2)) : 0;
       if (moving && slot.on === "air") {
         body.position.y = 0.05 * Math.sin(idle * 1.3 + item.at);
         body.rotation.z = 0.05 * Math.sin(idle + item.at * 2);
       } else if (moving && slot.on === "pet") {
-        body.rotation.y = 0.35 * Math.sin(idle * 0.8 + item.at * 1.9);
+        body.rotation.y = facing(item.at) + 0.3 * Math.sin(idle * 0.8 + item.at * 1.9);
         body.position.y = 0.05 * Math.max(0, Math.sin(idle * 3.1 + item.at * 2.3) - 0.4);
-      }
+      } else if (moving && slot.on === "water") {
+        body.position.y = 0.03 * Math.sin(idle * 1.6 + item.at);
+        body.rotation.z = 0.035 * Math.sin(idle * 1.2 + item.at);
+      } else if (slot.on === "pet") body.rotation.y = facing(item.at);
     }
     for (const { pass, vehicle } of content.passes) {
       const at = passOf(plan, pass, t);
       vehicle.root.visible = !!at;
-      if (at) vehicle.move(at.x, lane.y, lane.z, pass.dir, at.rolled);
+      if (at) vehicle.move(at.x, lane.y, at.z, pass.dir, at.rolled);
     }
 
     // Ist das Bild schmaler als 16:9, wächst der Bildwinkel, damit am Rand nichts fehlt.
@@ -186,15 +254,19 @@ export function mount(
     renderer.render(scene, camera);
 
     const points = target && elapsed > ringLead ? spots(target, content) : [];
+    label(contents.length > 1 ? (after ? "Nachher" : "Vorher") : "");
     mark(points.length);
     points.forEach((p, i) => place(rings[i], project(p, camera, width, height)));
-    if (fresh) built(key);
+    if (fresh) built(current.key);
   }
 
   const stop = startLoop(renderer, draw, { maxFps: 60, minQuality: 0.6 });
   return () => {
     stop();
     mark(0);
+    label("");
+    clear();
+    strike();
     release(renderer, scene, [k, shade, shadeMaterial, shadeShape], report);
   };
 }

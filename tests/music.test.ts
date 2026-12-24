@@ -206,6 +206,22 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(ice("finished", 1.4), { track: "ice", intensity: "calm", active: true });
   assert.deepEqual(ice("play", 6, true), { track: "ice", intensity: "calm", active: false });
 
+  // Augen auf!: beim Hinschauen und Antworten lebhaft, ab fünf Sekunden Rest drängend
+  const eyes = (phase: string, left?: number, paused?: string) =>
+    resolveMusic(
+      hostView({
+        eyes: { phase, paused, clock: left !== undefined ? { left, total: 12_000 } : undefined } as unknown as View["eyes"],
+      }),
+    );
+  assert.deepEqual(eyes("setup"), { track: "eyes", intensity: "calm", active: true });
+  assert.deepEqual(eyes("intro"), { track: "eyes", intensity: "calm", active: true });
+  assert.deepEqual(eyes("watch"), { track: "eyes", intensity: "normal", active: true });
+  assert.deepEqual(eyes("answer", 9_000), { track: "eyes", intensity: "normal", active: true });
+  assert.deepEqual(eyes("answer", 5_000), { track: "eyes", intensity: "rush", active: true });
+  assert.deepEqual(eyes("reveal"), { track: "eyes", intensity: "calm", active: true });
+  assert.deepEqual(eyes("finished"), { track: "eyes", intensity: "calm", active: true });
+  assert.deepEqual(eyes("answer", 4_000, "tv"), { track: "eyes", intensity: "calm", active: false });
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -273,6 +289,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "cah",
     "draw",
     "ice",
+    "eyes",
     "casino",
     "quiz",
     "estimate",

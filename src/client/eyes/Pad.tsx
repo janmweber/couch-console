@@ -4,7 +4,7 @@ import { rushMs, type EyesAction, type EyesView } from "../../shared/eyes.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { useLeft } from "./clock.ts";
-import { OptionFace, ranking, seatStyle, tileOf } from "./parts.tsx";
+import { isLong, OptionFace, ranking, seatStyle, tileOf } from "./parts.tsx";
 
 const guardMs = 250; // so lange nach dem Erscheinen zählt kein Tipp
 
@@ -82,6 +82,7 @@ function Answer({ game, online, send }: Props) {
             key={i}
             type="button"
             data-tile={tileOf(i, options)}
+            data-long={isLong(option)}
             disabled={!online}
             onPointerDown={(e) => e.button === 0 && choose(i)}
             onClick={(e) => e.detail === 0 && choose(i)}

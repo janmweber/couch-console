@@ -3,6 +3,7 @@ import { cah } from "./games/cah.ts";
 import { casino } from "./games/casino.ts";
 import { draw } from "./games/draw.ts";
 import { duel } from "./games/duel.ts";
+import { eyes } from "./games/eyes.ts";
 import { heist } from "./games/heist.ts";
 import { hunt } from "./games/hunt.ts";
 import { ice } from "./games/ice.ts";
@@ -24,6 +25,7 @@ export const adapters: BotAdapters = {
   casino,
   draw,
   duel,
+  eyes,
   heist,
   hunt,
   ice,

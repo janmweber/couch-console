@@ -1,8 +1,10 @@
 // Augen auf!: Requisiten, Tiere, Hüte und Fahrzeuge aus dem Baukasten. Ursprung ist die Mitte der Standfläche, bei
 // Wandstücken die Unterkante an der Wand. Maße bleiben im Platzbedarf aus eyesSets.ts.
 import * as T from "three";
-import type { EyesColor, EyesItem, EyesKind, EyesPass, EyesSign, EyesWear } from "../../../shared/eyes.ts";
+import type { EyesColor, EyesItem, EyesKind, EyesPass, EyesSet, EyesSign, EyesWear } from "../../../shared/eyes.ts";
 import type { Kit } from "../../hunt/models.ts";
+import { goods, type Build } from "./Goods.ts";
+import { pets } from "./Pets.ts";
 
 const ink = "#2b2036",
   gold = "#ffb52e",
@@ -20,9 +22,9 @@ export const paint: Record<EyesColor, string> = {
   weiss: "#ffffff",
 };
 
-type Build = (k: Kit, g: T.Group, tint: string) => void;
-
-const props: Record<Exclude<EyesKind, "ballon" | "schild">, Build> = {
+const props: Partial<Record<EyesKind, Build>> = {
+  ...goods,
+  ...pets,
   kuchen(k, g) {
     k.tube(g, "#e9f0f6", 0, 0.03, 0, 0.47, 0.05, 0.47, 28);
     k.tube(g, "#8a4a2b", 0, 0.17, 0, 0.4, 0.24, 0.4, 28);
@@ -233,7 +235,7 @@ export function buildItem(k: Kit, item: EyesItem): T.Group {
   if (item.kind === "ballon") return balloon(k, tint);
   if (item.kind === "schild") return signboard(k, item.sign ?? "stern");
   const g = new T.Group();
-  props[item.kind](k, g, tint);
+  props[item.kind]?.(k, g, tint);
   return k.batch(g);
 }
 
@@ -262,14 +264,43 @@ export function buildWear(k: Kit, wear: EyesWear) {
   return k.batch(g);
 }
 
-export function plate(k: Kit) {
+// Was jemand fallen lässt: auf dem Markt ein Eis, sonst ein Teller. Dazu die Scherben bzw. Kleckse.
+export function breakable(k: Kit, set: EyesSet) {
+  const ice = set === "markt";
+  return { whole: ice ? cone(k) : plate(k), pieces: Array.from({ length: 7 }, (_, i) => (ice ? blob(k, i) : shard(k, i))) };
+}
+function cone(k: Kit) {
+  const g = new T.Group();
+  k.tube(g, "#d9964a", 0, -0.12, 0, 0.03, 0.5, 0.17, 14);
+  k.ball(g, "#ff7fb0", 0, 0.22, 0, 0.23);
+  k.ball(g, cream, 0.03, 0.5, 0, 0.19);
+  k.ball(g, "#d5182c", 0.03, 0.71, 0, 0.06);
+  return k.batch(g);
+}
+function blob(k: Kit, i: number) {
+  const g = new T.Group();
+  if (i) k.ball(g, i % 2 ? "#ff7fb0" : cream, 0, 0, 0, 0.12 + (i % 3) * 0.03, 0.035, 0.1);
+  else k.tube(g, "#d9964a", 0, 0.05, 0, 0.03, 0.42, 0.14, 14).rotation.z = 1.4;
+  return k.batch(g);
+}
+// Der Ballon, der wegfliegt. Türkis und mit Schleife, damit ihn niemand mitzählt.
+export function runaway(k: Kit) {
+  const g = new T.Group();
+  k.ball(g, "#17c3c9", 0, 0.5, 0, 0.46, 0.52, 0.46);
+  k.tube(g, "#17c3c9", 0, -0.03, 0, 0.09, 0.09, 0.02);
+  for (const s of [-1, 1]) k.ball(g, cream, s * 0.13, -0.1, 0.02, 0.14, 0.08, 0.05).rotation.z = s * 0.4;
+  k.ball(g, "#ffffff", -0.18, 0.7, 0.36, 0.06, 0.1, 0.04);
+  k.tube(g, cream, 0, -0.42, 0, 0.014, 0.6);
+  return k.batch(g);
+}
+function plate(k: Kit) {
   const g = new T.Group();
   k.tube(g, "#f4f8ff", 0, 0, 0, 0.3, 0.06, 0.42, 28);
   k.tube(g, "#ff8a3c", 0, 0.034, 0, 0.37, 0.012, 0.37, 28);
   k.tube(g, "#f4f8ff", 0, 0.04, 0, 0.3, 0.012, 0.3, 28);
   return k.batch(g);
 }
-export function shard(k: Kit, i: number) {
+function shard(k: Kit, i: number) {
   const g = new T.Group();
   k.box(g, i % 2 ? "#ff8a3c" : "#f4f8ff", 0, 0, 0, 0.2, 0.05, 0.13 + (i % 3) * 0.04);
   return k.batch(g);
@@ -303,6 +334,34 @@ export function buildVehicle(k: Kit, { kind, color }: EyesPass) {
     for (const x of [-0.95, -0.15]) k.box(body, ink, x, 1.45, 0.4, 0.07, 0.95, 0.07);
     k.tube(body, ink, 0.85, 1.45, 0, 0.06, 0.6);
     wheels.push({ x: -0.6, r: 0.62 }, { x: 0.85, r: 0.36 });
+  } else if (kind === "roller") {
+    // Motorroller: Heck, Trittbrett und Schild in der Farbe, die gemerkt werden soll.
+    k.box(body, c, -0.62, 0.72, 0, 1.05, 0.5, 0.6, true);
+    k.ball(body, c, -0.98, 0.68, 0, 0.32, 0.28, 0.3);
+    k.box(body, c, 0.15, 0.42, 0, 1, 0.16, 0.56, true);
+    k.box(body, c, 0.7, 0.86, 0, 0.18, 1, 0.66, true).rotation.z = 0.28;
+    k.ball(body, c, 0.88, 0.52, 0, 0.34, 0.2, 0.24);
+    k.box(body, ink, -0.6, 1.04, 0, 1, 0.16, 0.5, true);
+    k.box(body, "#8d97a6", 0.55, 1.42, 0, 0.09, 0.24, 0.09);
+    k.box(body, ink, 0.52, 1.52, 0, 0.1, 0.1, 0.8);
+    k.ball(body, "#fff3b0", 0.68, 1.38, 0.05, 0.15);
+    k.box(body, wood, -1.12, 1.25, 0, 0.5, 0.38, 0.5, true);
+    wheels.push({ x: -0.75, r: 0.33 }, { x: 0.95, r: 0.33 });
+  } else if (kind === "eiswagen") {
+    k.box(body, c, -0.35, 1.15, 0, 2.2, 1.5, 1.3, true);
+    k.box(body, c, 1.1, 0.8, 0, 0.95, 0.8, 1.2, true);
+    k.box(body, glass, 1.12, 1.24, 0, 0.6, 0.5, 1.1, true);
+    // Verkaufsluke mit Markise
+    k.box(body, cream, -0.4, 1.28, 0.64, 1.3, 0.58, 0.05);
+    k.box(body, ink, -0.4, 1.3, 0.66, 1.16, 0.44, 0.04);
+    for (let i = 0; i < 6; i++) k.box(body, i % 2 ? "#ff7fb0" : "#ffffff", -0.94 + i * 0.216, 1.66, 0.76, 0.216, 0.06, 0.34).rotation.x = 0.45;
+    k.box(body, "#5b6472", 0, 0.36, 0, 3, 0.14, 1.28);
+    k.ball(body, "#fff3b0", 1.56, 0.72, 0.4, 0.1);
+    // Riesenwaffel auf dem Dach
+    k.tube(body, "#d9964a", -0.5, 2.12, 0, 0.05, 0.56, 0.28, 18);
+    k.ball(body, "#ff9ec2", -0.5, 2.5, 0, 0.33, 0.28, 0.33);
+    k.ball(body, cream, -0.45, 2.78, 0, 0.23, 0.2, 0.23);
+    wheels.push({ x: -0.9, r: 0.35 }, { x: 0.95, r: 0.35 });
   } else {
     // Fahrrad mit dickem Rahmen, Korb und wehendem Wimpel, damit seine Farbe auch von Weitem lesbar ist.
     const bar = (x: number, y: number, length: number, turn: number) =>

@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import {
   answerMs,
+  cutMs,
   introMs,
   lateMs,
   minPlayers,
@@ -11,13 +12,17 @@ import {
   roundOptions,
   rushMs,
   settleMs,
+  stageOf,
+  type EyesBeat,
   type EyesPhase,
   type EyesRounds,
+  type EyesSet,
   type EyesTask,
   type EyesView,
 } from "../../shared/eyes.ts";
-import { cryptoRng, type Rng } from "../tavern/rng.ts";
-import { makeRound, type Round } from "./scene.ts";
+import { sets } from "../../shared/eyesSets.ts";
+import { cryptoRng, shuffle, type Rng } from "../tavern/rng.ts";
+import { makeRound, nextTask, type Round } from "./scene.ts";
 import { projectAsk, projectPublic, projectReveal, projectScene, projectStage } from "./view.ts";
 
 export type Person = { seat: number; name: string; character: number };
@@ -25,10 +30,9 @@ export type Player = Person & { points: number };
 export type Lock = { choice: number; points: number };
 
 // Was eine Revanche übernimmt.
-export type EyesCarry = { rounds: EyesRounds };
+export type EyesCarry = { rounds: EyesRounds; set?: EyesSet };
 
 const tickMs = 100;
-const tasks: readonly EyesTask[] = ["count", "detail", "event"];
 
 export class Eyes {
   readonly id = randomUUID();
@@ -44,7 +48,10 @@ export class Eyes {
   // Bauplan, Frage, Lösung und Antworten. Nur view() gibt daraus etwas weiter, jeweils erst ab der passenden Phase.
   #secret?: { round: Round; locks: Map<number, Lock> };
   private ready = false; // die Szene steht am Fernseher hinter dem Vorhang
-  private task?: EyesTask;
+  private beat: EyesBeat = "a"; // in watch: Vorher, Vorhang oder Nachher
+  private readonly played: EyesTask[] = []; // Aufgaben der bisherigen Runden
+  private bag: EyesSet[] = []; // gemischte Kulissen, die noch nicht dran waren
+  private set?: EyesSet; // zuletzt gespielte Kulisse, auch über eine Revanche hinweg
   private halted?: "tv" | "players";
   private timer?: NodeJS.Timeout;
   private readonly notify: () => void;
@@ -61,11 +68,12 @@ export class Eyes {
     this.notify = notify;
     this.online = online;
     this.rounds = previous?.rounds ?? 5;
+    this.set = previous?.set;
     this.rng = rng;
   }
 
   carry(): EyesCarry {
-    return { rounds: this.rounds };
+    return { rounds: this.rounds, set: this.set };
   }
 
   dispose() {
@@ -128,12 +136,33 @@ export class Eyes {
 
   private startRound() {
     this.round++;
-    const fresh = tasks.filter((t) => t !== this.task);
-    this.task = fresh[this.rng.int(fresh.length)];
-    // Meilenstein 1: eine Kulisse, immer Stufe 1.
-    this.#secret = { round: makeRound(this.rng, "party", 1, this.task), locks: new Map() };
+    const task = nextTask(this.rng, this.rounds, this.played);
+    const round = makeRound(this.rng, this.nextSet(), stageOf(this.round, this.rounds), task);
+    this.played.push(round.ask.task);
+    this.#secret = { round, locks: new Map() };
     this.ready = this.settled = false;
+    this.beat = "a";
     this.enter("intro");
+  }
+
+  // Jede Kulisse kommt einmal dran, bevor sich eine wiederholt, und nie dieselbe zweimal hintereinander.
+  private nextSet(): EyesSet {
+    if (!this.bag.length) {
+      this.bag = shuffle(this.rng, Object.keys(sets) as EyesSet[]);
+      if (this.bag.at(-1) === this.set) this.bag.reverse();
+    }
+    return (this.set = this.bag.pop()!);
+  }
+
+  // Vorher, Vorhang, Nachher: Zeit seit Beginn des Abschnitts und der Abschnitt, der nach `elapsed` ms läuft.
+  private watching(): { beat: EyesBeat; elapsed: number } | undefined {
+    const { b, sight } = this.#secret!.round;
+    const { elapsed } = this;
+    if (elapsed < sight.a) return { beat: "a", elapsed };
+    if (!b) return;
+    const cut = elapsed - sight.a;
+    if (cut < cutMs) return { beat: "cut", elapsed: cut };
+    if (cut < cutMs + sight.b) return { beat: "b", elapsed: cut - cutMs };
   }
 
   // Beendet die Runde, sobald alle Verbundenen eingeloggt sind.
@@ -161,7 +190,12 @@ export class Eyes {
     if (phase === "intro") {
       if (elapsed >= (this.ready ? introMs : readyMs)) this.enter("watch");
     } else if (phase === "watch") {
-      if (elapsed >= this.#secret!.round.a.ms) this.enter("answer");
+      const now = this.watching();
+      if (!now) this.enter("answer");
+      else if (now.beat !== this.beat) {
+        this.beat = now.beat;
+        this.notify();
+      }
     } else if (phase === "answer") {
       if (this.closeAnswer()) return;
       if (elapsed >= answerMs + lateMs) this.enter("reveal");
@@ -182,13 +216,17 @@ export class Eyes {
     const view = projectPublic(this, new Set(secret?.locks.keys()));
     if (seat && phase !== "setup" && this.players.some((p) => p.seat === seat)) view.me = { locked: !!secret?.locks.has(seat) };
     if (!secret) return view;
-    const { a, ask } = secret.round;
-    if (seat === 0 && (phase === "intro" || phase === "watch"))
-      view.stage = projectStage(a, phase === "watch" ? this.elapsed : 0);
+    const { a, b, ask } = secret.round;
+    if (seat === 0 && phase === "intro") view.stage = projectStage("a", 0, a);
+    if (seat === 0 && phase === "watch") {
+      const now = this.watching() ?? { beat: "a", elapsed: this.elapsed };
+      // Szene B verlässt den Server erst, wenn der Vorhang zu ist.
+      view.stage = projectStage(now.beat, now.elapsed, now.beat === "a" ? a : b!);
+    }
     if (phase === "answer" || phase === "reveal") view.ask = projectAsk(ask.text, ask.options);
     if (phase === "reveal" && (seat === 0 || this.settled)) {
       view.reveal = projectReveal(ask.correct, this.settled, this.players, secret.locks);
-      if (seat === 0) view.reveal.scene = projectScene(a, ask.target, this.elapsed);
+      if (seat === 0) view.reveal.scene = projectScene(a, b, ask.target, this.elapsed);
     }
     return view;
   }

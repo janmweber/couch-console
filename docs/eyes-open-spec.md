@@ -1,9 +1,12 @@
 # Spec: „Augen auf!“ – hinschauen, merken, richtig tippen
 
-Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 umgesetzt (Branch `feat/eyes-open`) · intern `kind: "eyes"`, Raumfeld `room.eyes`, Wurzelklasse `.eyes`, CSS-Präfix `ey-`
+Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 und M2 umgesetzt (Branch `feat/eyes-open`) · intern `kind: "eyes"`, Raumfeld `room.eyes`, Wurzelklasse `.eyes`, CSS-Präfix `ey-`
 
 Am TV läuft wenige Sekunden eine lebendige 3D-Szene. Dann fällt der Vorhang, und erst jetzt kommt die Frage, verdeckt am Handy mit vier Antworten.
 Zur Auflösung öffnet sich der Vorhang wieder und die Szene zeigt die Lösung. 2–8 Personen, 3, 5 oder 7 Runden.
+
+**Umsetzungsstand:** M1 steht. M2 steht im Code: drei Kulissen, `missing` und `diff` samt Auflösung, Stufen und Aufgabenfolge, Bots, Ton und Musik. Danach kamen Schattenkarte, gemalte Oberflächen und ein neues Jonglieren dazu. Geprüft sind `npm run typecheck` und Standbilder aller drei Kulissen im Browser. Offen sind der Durchlauf im ganzen Spiel samt Ton am Fernseher, die ergänzten Fälle in `bots.test.ts` und `music.test.ts` (noch nicht ausgeführt) sowie M3 und M4.
+
 Technische Vorlage ist Augenmaß (`src/server/scale.ts`: 100-ms-Takt, `#secret`, Schonfrist). Eigene Festlegungen sind mit **[Annahme]** markiert, die entschiedenen Design-Fragen stehen in Kapitel 7.
 
 **Nicht enthalten:** weitere Optionen am TV, Antwort ändern, Reaktionen, End-Awards, Serien- oder Tempowertung zwischen Spielern.
@@ -46,9 +49,12 @@ Eine Partie dauert höchstens rund 1:25 (3 Runden), 2:20 (5) oder 3:15 (7), dazu
 | Figuren / Requisiten | 4 / 8 | 5 / 11 | 6 / 14 |
 | Tiere (Arten) / Ballons | 3–5 (1) / 3–4 | 5–8 (2) / 4–6 | 7–10 (3) / 5–8 |
 | Ereignisse / Durchfahrten | 1 / 1 | 2 / 2 | 3 / 3 |
+| Dauer einer Durchfahrt | 2,8 s | 2,8 s | 2,2 s |
+| Anteil `missing` + `diff` im Topf | – | 2 von 5 | 4 von 7 |
 
 - Die letzte Runde ist immer das Finale: Stufe 3 und doppelte Punkte.
 - **Aufgabenfolge:** zufällig aus dem Topf der Stufe, nie zweimal derselbe Typ hintereinander. Jede Partie enthält mindestens ein `event` und einen Vergleich (`missing` oder `diff`).
+- Wird es für das Pflicht-Ereignis oder den Pflicht-Vergleich knapp, zieht `nextTask` nur noch aus dem, was fehlt.
 - **Kulissen:** gemischter Beutel, nie zweimal dieselbe hintereinander, auch nicht über eine Revanche hinweg.
 - Alle Zahlen sind Startwerte und stehen gesammelt in `src/shared/eyes.ts`.
 
@@ -72,6 +78,7 @@ rng ─▶ makeRound(rng, set, stufe, typ) ─▶ Plan A, ggf. Plan B ─▶ Fra
   Danach folgt eine `count`-Aufgabe, die sich immer bauen lässt. Der Generator wirft nie, denn eine Ausnahme im Timer beendete den Server.
 
 ```ts
+// `EyesPlan` nennt bewusst keine Sichtzeit: Sie verriete einen Vergleich. Der Server hält sie in `Round.sight`.
 export type EyesColor = "rot" | "gruen" | "blau" | "lila" | "gelb" | "weiss";
 export type EyesItem = { id: number; kind: EyesKind; at: number; color?: EyesColor; sign?: EyesSign }; // at = Stellplatz
 export type EyesActor = { who: number; at: number; wears?: EyesWear };                                  // who = Figur 0..7, je höchstens einmal
@@ -93,6 +100,10 @@ Requisiten, Tiere und Ballons sind alle `items`. Vor der Ausgabe werden sie gemi
 
 **Farben:** sechs klar benennbare Töne. Rot/Grün und Blau/Lila bilden je ein Paar, und in den vier Antworten steht aus jedem Paar genau eine Farbe, dazu Gelb und Weiß. So bleiben die Antworten auch bei Rot-Grün-Schwäche unterscheidbar.
 Gezogen wird erst die Gruppe (Rot/Grün, Blau/Lila, Gelb, Weiß), dann die Farbe, sonst wären die Paarfarben häufiger richtig. Für `diff` wechselt nie eine Farbe zu ihrem Partner.
+**Ballons** tragen nur Rot, Grün, Blau, Lila oder Gelb, nie Weiß, und je Szene höchstens eine Farbe aus jedem Paar.
+
+**Plätze:** Figuren stehen in eigenen Spalten neben dem Tisch und nie davor, die Mitte vorn gehört den Tieren. Diese haben unterschiedliche Tiefen und je Platz eine feste Blickrichtung. Zum Tisch gehen nur Figuren aus der hinteren Reihe. Entgegenkommende Fahrzeuge fahren auf getrennten Spuren, Fahrzeuge folgen einander mit mindestens 0,9 s Abstand.
+Dieb und Tollpatsch kommen nie in derselben Szene vor (sie stünden sich im Weg), Tanzen und Hüpfen auch nicht (zu ähnlich).
 
 ### 2.3 Die fünf Aufgabentypen
 
@@ -106,7 +117,9 @@ Gezogen wird erst die Gruppe (Rot/Grün, Blau/Lila, Gelb, Weiß), dann die Farbe
 
 - Antworten bei `diff` nennen nur Objekt und Art: „Der Sonnenschirm hat eine andere Farbe“, „Die Vase wurde ausgetauscht“, „Der Panda steht woanders“. Mit „ist jetzt grün“ ließe sich allein aus Szene B ausschließen.
 - **Vergleichsrunden:** Szene A enthält nur Ereignisse ohne bleibende Wirkung (jonglieren, tanzen, hüpfen), höchstens eins, und höchstens eine Durchfahrt. In B stehen alle wieder an ihrem Platz, `acts` und `passes` sind leer.
+  Beides dauert hier 2 s, damit es in die kurze Szene A passt.
   A und B unterscheiden sich bei `items` und `actors` in genau einem Eintrag. Umgesetzte Figuren rücken mindestens 2 m weit.
+- Bei `diff` kommt jede Art der Änderung in den Antworten vor und eine doppelt. Die doppelte ist nur in der Hälfte der Fälle die richtige Art, so verrät die Verteilung nichts.
 - Bei allen Typen außer `count` wird die Reihenfolge der Antworten gemischt.
 
 ### 2.4 Kulissen
@@ -115,7 +128,7 @@ Gezogen wird erst die Gruppe (Rot/Grün, Blau/Lila, Gelb, Weiß), dann die Farbe
 |---|---|---|---|---|---|
 | **Party-Wohnzimmer** (`party`) | Tafel mit Kuchen, Sofa, breites Fenster zur Straße | Geschenk, Stehlampe, Gitarre, Globus, Teekanne, Vase, Radio, Wanduhr, Kaktus | Hund, Schildkröte, Papagei | Auto, Bus, Fahrrad hinter dem Fenster | Kuchen stibitzen, Vase umstoßen, Teller fallen lassen |
 | **Marktplatz** (`markt`) | Café, zwei Stände, Straße hinten | Kürbis, Brezel, Käserad, Waage, Sonnenschirm, Gießkanne, Schubkarre, Drehorgel, Fass | Taube, Hund, Huhn | Auto, Traktor, Roller | Brezel stibitzen, Blumentopf umstoßen, Eis fallen lassen |
-| **Stadtpark** (`park`) | Teich, Bänke, Picknickdecke, Weg hinten | Picknickkorb, Melone, Fußball, Regenschirm, Radio, Vogelhaus, Laterne, Angel, Schlauchboot | Ente, Igel, Eichhörnchen | Fahrrad, Auto, Eiswagen | Melone stibitzen, Korb umstoßen, Ballon fliegen lassen* |
+| **Stadtpark** (`park`) | Teich, Picknicktisch mit kariertem Tuch, Parkmauer, Weg hinten | Picknickkorb, Melone, Fußball, Regenschirm, Radio, Vogelhaus, Laterne, Angel, Schlauchboot | Ente, Igel, Eichhörnchen | Fahrrad, Auto, Eiswagen | Melone stibitzen, Korb umstoßen, Ballon fliegen lassen* |
 
 Ballons gibt es überall. *Der wegfliegende Ballon ist türkis, trägt eine Schleife und zählt nie mit, gefragt wird nur nach Farben aus 2.2.
 Wer etwas stibitzt, läuft zum Tisch, greift zu, hält die Beute hoch und läuft an seinen Platz zurück. Das ist auch aus 3 m eindeutig.
@@ -135,7 +148,7 @@ src/server/eyes/view.ts        einzige Stelle für Ansichten
 src/server/bots/games/eyes.ts  Bot-Adapter
 src/client/eyes/EyesGame.tsx   Weiche TV/Handy
 src/client/eyes/{Screen,Stage,Plan2d,Pad}.tsx, clock.ts, sound.ts, eyes.css
-src/client/eyes/scene/{scene,Sets,Props,Pets,Actors,Reveal}.ts, timeline.ts
+src/client/eyes/scene/{scene,Sets,Props,Goods,Pets,Actors}.ts, timeline.ts
 tests/eyes.test.ts
 ```
 
@@ -146,7 +159,7 @@ tests/eyes.test.ts
 | `src/shared/protocol.ts` | `View.eyes`, `"eyes"` in `start`, Event `eyes(id, step, action)` |
 | `src/shared/gameCatalog.ts` | Eintrag „Augen auf!“ in `show`: 2–8, „1–3 Min.“, Tags `3D`, `Beobachten`, `Tempo`; dazu `allGameKinds` |
 | `src/server/lobby.ts` | `Room`, `gameFields`, beide Zweige von `view()`, Fall in `dispatch`, `kind`-Prüfung, Startzweig (nach einer Vorgängerpartie direkt `begin`), Aufräumen in `lobby`, `platformer`, allgemeinem Teil und `leave` |
-| `src/server/bots/types.ts`, `registry.ts` | `GameField`, `gameEvents`; Adapter ab M2 |
+| `src/server/bots/types.ts`, `registry.ts` | `GameField`, `gameEvents`; Adapter |
 | `src/client/main.tsx` | Routing und `gameId`-Kette |
 | `src/client/music.ts` | Track `eyes` und Zweig in `resolveMusic` (M2) |
 | `tests/leave.test.ts`, `bots.test.ts`, `music.test.ts` | je die Einträge für das neue Spiel; `catalog.test.ts` leitet alles aus dem Katalog ab |
@@ -245,7 +258,8 @@ watch                                              answer
 - **Zeit:** `timeline.ts` ist eine reine Funktion von Plan und Szenenzeit und liefert alle Posen und Orte. So kann die Auflösung jede Stelle wiederholen, und 3D und 2D zeigen dasselbe. `clock.ts` läuft lokal weiter und setzt nur bei neuer Phase, neuem `beat` oder ab 400 ms Abweichung neu an.
 - **Figuren:** `candidate(k, id, turn, true)` mit eigenen Beinen und Posen über `parts`, Muster `ice/scene/Figures.ts`. Hüte, Schals und Beute hängen als eigene Gruppen an `head` bzw. `arms`.
 - **Look:** heller Diorama-Stil mit abgesetztem Sockel und weichem Hintergrund. ACES, Himmelslicht plus drei gerichtete Lichter: warme Sonne, kühle Aufhellung, Randlicht. Werte je Kulisse in `Sets.ts` nach dem Vorbild von `looks.ts`.
-  Schatten sind Decals unter jedem Objekt, wie in den übrigen Szenen ohne Schattenkarte. ACES entsättigt, die sechs Fragefarben werden deshalb am fertigen Bild abgestimmt.
+  Die Sonne wirft echte weiche Schatten (eine Schattenkarte, 2048²). Nur Gruppen mit `userData.casts` und der Szeneninhalt werfen, Wände und Hintergrund empfangen nur. Fahrzeuge empfangen keine, Ballons werfen nur im Wohnzimmer welche. Unter jedem Objekt liegt zusätzlich ein zarter Kontaktschatten.
+  Oberflächen (Dielen, Tapete, Pflaster, Wiese, Teich, Laub, Himmel) malt `scene/craft.ts` beim Aufbau auf Canvas-Texturen mit festem Zufall. Deko bleibt blasser als alles, wonach gefragt wird. ACES entsättigt, die sechs Fragefarben werden deshalb am fertigen Bild abgestimmt.
 - **Kamera:** steht in `watch` still, damit nichts aus dem Bild rutscht. Bei anderem Seitenverhältnis bleibt die Breite vollständig sichtbar.
 - **Budget:** höchstens 150 Draw-Calls und 200 000 Dreiecke. Starre Gruppen laufen über `batch`.
 - **Aufräumen:** je Runde Geometrien des Inhalts, am Ende `release(renderer, scene, [k, …], report)` mit `track("eyes")`. `window.__couch3d` zeigt, ob etwas liegen bleibt.
@@ -271,6 +285,7 @@ Die richtige Antwort leuchtet nach 2,5 s auf, darunter stehen die Figuren derer,
 `sound.ts` nach dem Muster von `ice/sound.ts`: Web Audio über `output(ctx)`, ausgelöst durch Übergänge der Host-Ansicht, stumm beim ersten Stand und kurz nach dem Wiederverbinden, `dispose()` beim Verlassen.
 
 - Vorhang-Swoosh auf und zu, Einlogg-Plopp je Spieler, Tick-Tack in den letzten 5 s, Zählton je Nummer, Fanfare, wenn jemand richtig lag, sonst ein absteigendes „Wah-wah“.
+- Der Zählton folgt mit den Nummern aus 4.3 in M3.
 - In `watch` gibt es keine Klänge zu Ereignissen. Sie würden verraten, wo man hinschauen soll.
 - **Musik:** Track `eyes`, schleichender Detektiv-Loop in Moll mit gezupftem Bass (112 / Rush 132 / ruhig 100 BPM). `watch` und `answer` `normal`, ab 5 s Rest `rush`, sonst `calm`, in der Pause inaktiv.
 

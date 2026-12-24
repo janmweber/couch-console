@@ -3,6 +3,7 @@
 // die Lobby- und Modusmusik nicht unterbrechen. Alle Zustände werden rein aus der öffentlichen Host-View abgeleitet.
 import { useEffect, useRef } from "react";
 import { rushMs } from "../shared/draw.ts";
+import { rushMs as eyesRushMs } from "../shared/eyes.ts";
 import { core as iceCore } from "../shared/ice.ts";
 import type { View } from "../shared/protocol.ts";
 import {
@@ -24,6 +25,7 @@ export type MusicTrackId =
   | "cah"
   | "draw"
   | "ice"
+  | "eyes"
   | "casino"
   | "quiz"
   | "estimate"
@@ -150,6 +152,15 @@ export function resolveMusic(view?: View): MusicState | null {
     if (phase === "play")
       return { track: "ice", intensity: floe && floe.safe <= iceCore ? "rush" : "normal", active: true };
     return { track: "ice", intensity: phase === "roundIntro" ? "normal" : "calm", active: true };
+  }
+
+  if (view.eyes) {
+    // „Augen auf!“: schleicht beim Hinschauen und Antworten mit, drängt in den letzten fünf Sekunden.
+    const { phase, clock, paused } = view.eyes;
+    if (paused) return { track: "eyes", intensity: "calm", active: false };
+    if (phase === "answer" && clock && clock.left <= eyesRushMs) return { track: "eyes", intensity: "rush", active: true };
+    const lively = phase === "watch" || phase === "answer";
+    return { track: "eyes", intensity: lively ? "normal" : "calm", active: true };
   }
 
   if (view.kniffel) {
@@ -584,6 +595,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [2, 3, 6, 7],
+  },
+
+  // Quirliger Detektiv-Loop für Augen auf!: a-Moll auf Zehenspitzen, gezupfter Bass, neugierige Halbtonschritte
+  eyes: {
+    bpm: 112,
+    rushBpm: 132,
+    calmBpm: 100,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 1700,
+    leadGain: 0.08,
+    bassGain: 0.15,
+    chordGain: 0.018,
+    hatGain: 0.016,
+    kickGain: 0.07,
+    lead: [
+      69, 0, 72, 0, 0, 71, 72, 0,
+      76, 0, 75, 76, 0, 0, 72, 0,
+      74, 0, 77, 0, 0, 76, 74, 0,
+      71, 72, 71, 0, 68, 0, 0, 0,
+    ],
+    bass: [
+      45, 0, 52, 0, 45, 0, 51, 52,
+      45, 0, 52, 0, 48, 0, 47, 0,
+      38, 0, 45, 0, 41, 0, 45, 0,
+      40, 0, 47, 0, 44, 0, 40, 43,
+    ],
+    chords: [
+      [57, 60, 64],
+      [57, 60, 66],
+      [57, 62, 65],
+      [56, 59, 62],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 5, 6],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

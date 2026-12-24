@@ -23,15 +23,18 @@ export default function Stage({
   const shown = useRef<Omit<Show, "elapsed" | "hidden">>(undefined);
   const { phase, stage, reveal, paused } = game;
 
-  // In answer schickt der Server keinen Plan: Das letzte Bild bleibt hinter dem Vorhang stehen.
-  const plan = stage?.plan ?? reveal?.scene?.a;
-  if (plan) shown.current = { key: game.id + "/" + game.round, plan, target: reveal?.scene?.target };
+  // In answer schickt der Server keinen Plan: Das letzte Bild bleibt hinter dem Vorhang stehen. Im Vergleich entsteht
+  // Szene B, sobald der Vorhang zu ist, und für die Auflösung stehen beide Szenen bereit.
+  const scene = reveal?.scene;
+  const round = game.id + "/" + game.round;
+  if (stage) shown.current = { key: round + (stage.beat === "a" ? "" : "/b"), plan: stage.plan };
+  else if (scene) shown.current = { key: round + (scene.b ? "/ab" : ""), plan: scene.a, after: scene.b, target: scene.target };
   const seen = useRef<EyesView>(undefined);
   if (seen.current !== game || !online) {
     seen.current = game;
     const elapsed = stage?.elapsed ?? reveal?.scene?.elapsed;
     const still = phase !== "watch" && phase !== "reveal";
-    if (elapsed !== undefined) clock.set(String(game.step), online ? elapsed : clock.now(), still || !!paused || !online);
+    if (elapsed !== undefined) clock.set(game.step + (stage?.beat ?? ""), online ? elapsed : clock.now(), still || !!paused || !online);
   }
 
   const mode = useScene(
@@ -46,7 +49,7 @@ export default function Stage({
               () =>
                 shown.current && {
                   ...shown.current,
-                  elapsed: () => Math.min(clock.now(), shown.current!.target ? Infinity : shown.current!.plan.ms),
+                  elapsed: clock.now,
                   hidden: () => performance.now() - closedAt.current > closing,
                 },
               setBuilt,
@@ -55,7 +58,7 @@ export default function Stage({
     "Augen auf!",
   );
   const ready = mode === "fallback" || (!!shown.current && built === shown.current.key);
-  const open = ready && ((phase === "watch" && !paused) || phase === "reveal");
+  const open = ready && ((phase === "watch" && !paused && stage?.beat !== "cut") || phase === "reveal");
   const closedAt = useRef(Infinity);
   if (open) closedAt.current = Infinity;
   else if (closedAt.current === Infinity) closedAt.current = performance.now();

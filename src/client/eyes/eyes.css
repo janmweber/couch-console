@@ -121,6 +121,21 @@
     scale: 1.06;
   }
 }
+/* Auflösung eines Vergleichs: welches der beiden Bilder gerade zu sehen ist */
+.eyes .ey-beat {
+  position: absolute;
+  left: 50%;
+  top: 4%;
+  translate: -50% 0;
+  padding: 0.2em 0.8em;
+  border: 5px solid var(--night);
+  border-radius: 999px;
+  background: #ffca53;
+  color: var(--night);
+  font-size: clamp(34px, 3.8vw, 72px);
+  font-weight: 950;
+  line-height: 1.1;
+}
 .eyes .ey-nogl {
   position: absolute;
   inset: 0;
@@ -276,6 +291,10 @@
   font-size: clamp(26px, 3vw, 56px);
   text-align: left;
 }
+.eyes .ey-tiles > [data-long] {
+  font-size: clamp(21px, 2.2vw, 42px);
+  line-height: 1.12;
+}
 .eyes [data-tile="a"] {
   background: #ffb199;
 }
@@ -343,6 +362,9 @@
   gap: 10px;
   font-size: clamp(17px, 1.6vw, 32px);
   transition: opacity 0.3s;
+}
+.eyes .ey-reveal .ey-tiles > [data-long] {
+  font-size: clamp(14px, 1.22vw, 24px);
 }
 .ey-reveal[data-settled] .ey-tiles > :not([data-right]) {
   opacity: 0.35;
@@ -472,6 +494,9 @@
   min-height: 0;
   font-size: 26px;
   touch-action: none;
+}
+.eyes.ey-pad .ey-tiles button[data-long] {
+  font-size: 21px;
 }
 @media (orientation: landscape) {
   .ey-pad .ey-tiles {
