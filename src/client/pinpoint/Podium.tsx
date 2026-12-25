@@ -20,7 +20,9 @@ export function Podium({ seats }: { seats: PinSeat[] }) {
               <ul>
                 {on.map((s) => (
                   <li key={s.seat} style={hue(s.seat)}>
-                    <Avatar id={s.character} />
+                    <span className="pp-hero">
+                      <Avatar id={s.character} />
+                    </span>
                     <span className="pp-who">
                       <span className="show-name">{s.name}</span>
                       <BotTag seat={s.seat} />

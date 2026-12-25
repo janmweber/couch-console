@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   factsText,
+  inputOf,
+  pinDisciplines,
   pinTexts,
   roundOptions,
   valueText,
@@ -8,8 +10,9 @@ import {
   type PinTvView,
 } from "../../shared/pinpoint.ts";
 import type { Player } from "../../shared/protocol.ts";
-import { Encore, Setup, verdict } from "../show/parts.tsx";
+import { Encore, hue, Setup, verdict } from "../show/parts.tsx";
 import type { Clock } from "./clock.ts";
+import { Icon } from "./Icon.tsx";
 import { Podium } from "./Podium.tsx";
 import { Stage } from "./Stage.tsx";
 import { Table } from "./Table.tsx";
@@ -28,6 +31,28 @@ function news(game: PinTvView): string {
   if (!winners.length) return "Niemand hat gepunktet.";
   const names = winners.map((r) => game.seats.find((s) => s.seat === r.seat)?.name ?? "");
   return `${listed.format(names)}: ${valueText(discipline, winners[0])}${winners[0].bullseye ? " · Punktlandung!" : ""}`;
+}
+
+// Schnipsel über dem Treppchen. Bei weniger Bewegung bleiben sie weg (CSS).
+function Confetti() {
+  return (
+    <div className="pp-confetti" aria-hidden="true">
+      {Array.from({ length: 42 }, (_, i) => (
+        <span
+          key={i}
+          style={
+            {
+              ...hue(1 + (i % 8)),
+              left: `${(i * 61.8) % 100}%`,
+              "--late": `${-((i * 1.37) % 7)}s`,
+              "--long": `${5 + ((i * 0.77) % 4)}s`,
+              "--sway": `${((i * 29) % 13) - 6}vh`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
 }
 
 export function PinpointScreen({
@@ -88,12 +113,21 @@ export function PinpointScreen({
             </button>
           ))}
         </div>
+        <ul className="pp-line-up" aria-label="Diese Disziplinen gibt es">
+          {pinDisciplines.map((d) => (
+            <li key={d} data-kind={d}>
+              <Icon kind={d} />
+              <span>{pinTexts[d].title}</span>
+            </li>
+          ))}
+        </ul>
       </Setup>
     );
 
   if (phase === "finished")
     return (
       <div className="pp-final">
+        <Confetti />
         <h1>{verdict(game.seats)}</h1>
         <Podium seats={game.seats} />
         <Encore label="Revanche" players={players} online={online} again={again} lobby={lobby} />
@@ -109,7 +143,10 @@ export function PinpointScreen({
             <span className="pp-lap">
               {game.round}/{game.rounds}
             </span>
-            <h1 data-quiet={game.settled}>{pinTexts[discipline].title}</h1>
+            <h1 data-quiet={game.settled}>
+              <Icon kind={discipline} />
+              {pinTexts[discipline].title}
+            </h1>
             {/* Mit den Punkten übernimmt der Gesamtstand die Leiste, vorgelesen wird der Satz weiterhin. */}
             <p role="status" data-rush={game.rush} data-quiet={game.settled}>
               {news(game)}
@@ -119,8 +156,12 @@ export function PinpointScreen({
           {phase === "reveal" && !game.settled && <div className="pp-finder" aria-hidden="true" />}
           {phase === "intro" && (
             <div className="pp-card">
-              <h2>{pinTexts[discipline].title}</h2>
+              <h2>
+                <Icon kind={discipline} />
+                {pinTexts[discipline].title}
+              </h2>
               <p>{pinTexts[discipline].rule}</p>
+              <span className="pp-input">{inputOf[discipline] === "tap" ? "Einmal tippen" : "Halten und loslassen"}</span>
             </div>
           )}
           {go && <div className="pp-go">LOS!</div>}

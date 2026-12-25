@@ -3,24 +3,31 @@ import { demoAt, valueText } from "../../../shared/pinpoint.ts";
 import { seatColor } from "../../draw/util.ts";
 import {
   alarm,
+  backdrop,
+  box,
   clamp,
   gauge,
+  glow,
   grey,
   ink,
+  laurel,
   measuring,
   mint,
   paper,
   resultOf,
+  shade,
+  shadow,
   statusOf,
   stroke,
   sun,
   thumb,
+  tone,
   write,
   type C,
   type Frame,
   type Painter,
 } from "./craft.ts";
-import { confetti, sinceSettled, spray, stamp } from "./fx.ts";
+import { chaos, confetti, sinceSettled, spray, stamp } from "./fx.ts";
 import { demoPlan, replays } from "./timing.ts";
 
 const startX = 222;
@@ -30,74 +37,179 @@ const top = 104;
 const bottom = 640;
 const nameW = 150;
 
+const laneEnd = startX + lane * scale;
+const neon = ["#ff4fa3", "#3fe0e8", "#ffd23f", "#9d6bff"] as const;
+
+// Halle bei Schwarzlicht: Teppich mit Neonmuster und Leuchtröhren an der Wand.
 function hall({ c, left, right }: Frame) {
-  const g = c.createLinearGradient(0, 0, 0, 720);
-  g.addColorStop(0, "#3b2a6b");
-  g.addColorStop(1, "#7a3b86");
-  c.fillStyle = g;
-  c.fillRect(left, -400, right - left, 1600);
+  const width = right - left;
+  c.fillStyle = shade(c, 0, 720, ["#1b1147", "#3a1a6e", "#5c2480", "#2b1358"]);
+  c.fillRect(left, 0, width, 720);
+  c.fillStyle = "#1b1147";
+  c.fillRect(left, -400, width, 401);
+  c.fillStyle = "#2b1358";
+  c.fillRect(left, 719, width, 600);
+  glow(c, 240, 160, 420, neon[0], 0.3);
+  glow(c, 1080, 150, 460, neon[1], 0.24);
+  glow(c, 660, 720, 620, neon[3], 0.34, 0.5);
+  c.lineCap = "round";
+  c.lineJoin = "round";
+  for (let k = 0; k < 120; k++) {
+    const x = left + chaos(k + 3) * width;
+    const y = 96 + chaos(k + 203) * 620;
+    const r = 7 + 9 * chaos(k + 403);
+    c.save();
+    c.translate(x, y);
+    c.rotate(chaos(k + 603) * 6.3);
+    c.globalAlpha = 0.42;
+    c.strokeStyle = neon[k % 4];
+    c.fillStyle = neon[k % 4];
+    c.lineWidth = 3;
+    c.beginPath();
+    if (k % 5 === 0) c.arc(0, 0, r * 0.7, 0, 7);
+    else if (k % 5 === 1) {
+      c.moveTo(-r, r * 0.7);
+      c.lineTo(0, -r);
+      c.lineTo(r, r * 0.7);
+      c.closePath();
+    } else if (k % 5 === 2) for (let i = 0; i <= 4; i++) c.lineTo(-r * 1.6 + i * r * 0.8, i % 2 ? -r * 0.5 : r * 0.5);
+    else if (k % 5 === 3) {
+      c.moveTo(-r, 0);
+      c.quadraticCurveTo(-r * 0.4, -r * 1.4, 0, 0);
+      c.quadraticCurveTo(r * 0.4, r * 1.4, r, 0);
+    } else c.arc(0, 0, 3, 0, 7);
+    if (k % 5 === 4) c.fill();
+    else c.stroke();
+    c.restore();
+  }
 }
 
-function boards(c: C, y: number, h: number, odd: boolean) {
-  const end = startX + lane * scale;
-  c.fillStyle = "#2a1c4f";
-  c.fillRect(startX - 40, y + 2, end - startX + 40, h - 4);
-  c.fillStyle = odd ? "#e2ae6c" : "#ebbd7f";
-  c.fillRect(startX - 40, y + 8, end - startX + 40, h - 16);
-  c.fillStyle = "#b67f4238";
-  for (let k = 1; k < 4; k++) c.fillRect(startX - 40, y + 8 + ((h - 16) * k) / 4, end - startX + 40, 2);
-  // Pfeile als Anhaltspunkt für die Geschwindigkeit, ohne Zahlen
-  for (let m = 5; m < lane; m += 5) stroke(c, [[startX + m * scale - 6, y + h / 2 - 6], [startX + m * scale, y + h / 2], [startX + m * scale - 6, y + h / 2 + 6]], "#8c5a2a70", 3);
+// Parkett mit Politur zwischen zwei Rinnen, an den Rändern ein Leuchtstreifen in der Platzfarbe.
+function boards(c: C, y: number, h: number, light: string, seed: number) {
+  const from = startX - 40;
+  const wide = laneEnd - from;
+  c.save();
+  c.shadowColor = light;
+  c.shadowBlur = 20;
+  box(c, from, y + 2, wide, h - 4, 9, "#150c33");
+  c.restore();
+  box(c, from, y + 2, wide, h - 4, 9, shade(c, y, y + h, ["#4b3a78", "#1a1040", "#1a1040", "#33255e"]));
+  for (const edge of [y + 5, y + h - 5]) stroke(c, [[from + 8, edge], [laneEnd - 8, edge]], tone(light, 0.25), 2.5);
+  const inner = h - 20;
+  const rows = 5;
+  for (let row = 0; row < rows; row++) {
+    const top = y + 10 + (inner * row) / rows;
+    let x = from + 3;
+    for (let k = 0; x < laneEnd - 3; k++) {
+      const long = Math.min(laneEnd - 3 - x, 120 + 190 * chaos(seed * 13 + row * 7 + k));
+      c.fillStyle = ["#e9b97a", "#e2ad6b", "#efc68b", "#dba25f"][Math.floor(chaos(seed * 5 + row * 11 + k * 3) * 4)];
+      c.fillRect(x, top, long, inner / rows + 0.6);
+      c.fillStyle = "#8c5a2a55";
+      c.fillRect(x, top, long, 1.2);
+      c.fillRect(x + long - 1, top, 1.4, inner / rows);
+      x += long;
+    }
+  }
+  // Glanz der Politur
+  c.fillStyle = shade(c, y + 10, y + h - 10, ["#ffffff6b", "#ffffff14", "#ffffff00", "#5a2f1a4d"]);
+  c.fillRect(from + 3, y + 10, wide - 6, inner);
+  // Abwurflinie, dann Pfeile als Anhaltspunkt für die Geschwindigkeit, ohne Zahlen
+  c.fillStyle = "#3b2467";
+  c.fillRect(startX + 38, y + 10, 4, inner);
+  for (let m = 5; m < lane; m += 5) {
+    const x = startX + m * scale;
+    const s = Math.min(8, inner * 0.14);
+    c.beginPath();
+    c.moveTo(x - s, y + h / 2 - s);
+    c.lineTo(x + s, y + h / 2);
+    c.lineTo(x - s, y + h / 2 + s);
+    c.closePath();
+    c.fillStyle = "#8c4a2a8c";
+    c.fill();
+  }
+  // Prallwand am Ende
+  box(c, laneEnd - 6, y + 4, 12, h - 8, 5, shade(c, laneEnd - 6, laneEnd + 6, ["#6b4fae", "#241549"], true));
 }
 
+// Zielmarke quer über die Bahn: außen Rot, innen Weiß, die Linie in der Mitte zählt.
 function mark(c: C, x: number, y: number, h: number) {
-  c.fillStyle = "#ff5a4f60";
-  c.fillRect(x - scale * 0.9, y + 8, scale * 1.8, h - 16);
-  c.fillStyle = "#ffffffa0";
-  c.fillRect(x - scale * 0.3, y + 8, scale * 0.6, h - 16);
-  stroke(c, [[x, y + 6], [x, y + h - 6]], alarm, 4);
+  glow(c, x, y + h / 2, scale * 2.6, alarm, 0.55);
+  const zone = (half: number, stops: string[]) => {
+    c.fillStyle = shade(c, x - half, x + half, stops, true);
+    c.fillRect(x - half, y + 10, half * 2, h - 20);
+  };
+  zone(scale * 0.95, ["#ff5a4f66", "#ff5a4fd9", "#ff5a4f66"]);
+  zone(scale * 0.55, ["#fffaf0e6", "#ffffff", "#fffaf0e6"]);
+  zone(scale * 0.24, ["#ff5a4f", "#ff7a6a", "#ff5a4f"]);
+  stroke(c, [[x, y + 5], [x, y + h - 5]], ink, 6);
+  stroke(c, [[x, y + 5], [x, y + h - 5]], sun, 2.5);
 }
 
 function ball(c: C, x: number, y: number, r: number, color: string, turn: number) {
-  c.fillStyle = "#00000040";
-  c.beginPath();
-  c.ellipse(x + 3, y + r * 0.85, r, r * 0.3, 0, 0, 7);
-  c.fill();
+  shadow(c, x + 4, y + r * 0.86, r * 1.05, r * 0.28, 0.42);
+  c.save();
   c.beginPath();
   c.arc(x, y, r, 0, 7);
-  c.fillStyle = color;
+  const skin = c.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.1, x, y, r * 1.05);
+  skin.addColorStop(0, tone(color, 0.6));
+  skin.addColorStop(0.45, color);
+  skin.addColorStop(1, tone(color, -0.5));
+  c.fillStyle = skin;
   c.fill();
-  c.lineWidth = 4;
-  c.strokeStyle = ink;
-  c.stroke();
-  c.fillStyle = ink;
-  for (const a of [0, 0.7, 1.4]) {
+  c.clip();
+  // Marmorierung und Löcher drehen sich mit, der Glanz bleibt oben.
+  c.translate(x, y);
+  c.rotate(turn);
+  c.lineCap = "round";
+  for (const [a, k] of [[0.3, 0.8], [2.2, 0.62], [4.1, 0.86]] as const) {
     c.beginPath();
-    c.arc(x + Math.cos(turn + a) * r * 0.72, y + Math.sin(turn + a) * r * 0.72, r * 0.11, 0, 7);
+    c.arc(Math.cos(a) * r * 0.4, Math.sin(a) * r * 0.4, r * k, a, a + 1.7);
+    c.strokeStyle = "#ffffff4a";
+    c.lineWidth = r * 0.12;
+    c.stroke();
+  }
+  for (const a of [0, 0.5, 1]) {
+    c.beginPath();
+    c.arc(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8, r * 0.1, 0, 7);
+    c.fillStyle = ink;
     c.fill();
   }
+  c.restore();
+  c.beginPath();
+  c.arc(x, y, r, 0, 7);
+  c.lineWidth = 3.5;
+  c.strokeStyle = ink;
+  c.stroke();
+  c.beginPath();
+  c.ellipse(x - r * 0.4, y - r * 0.62, r * 0.3, r * 0.15, -0.6, 0, 7);
+  c.fillStyle = "#ffffffb8";
+  c.fill();
 }
 
 // Rollspuren: lang bei hohem Tempo, weg bei Stillstand.
 function trail(c: C, x: number, y: number, r: number, rolled: number, pace: number) {
   for (const [dy, k] of [[-0.55, 0.7], [0, 1], [0.55, 0.8]] as const) {
     const length = Math.min(rolled, 150 * pace * k);
-    if (length > 6) stroke(c, [[x - r - 6, y + dy * r], [x - r - 6 - length, y + dy * r]], "#ffffff80", 4);
+    if (length > 6)
+      stroke(c, [[x - r - 6, y + dy * r], [x - r - 6 - length, y + dy * r]], shade(c, x - r - 6 - length, x - r - 6, ["#ffffff00", "#ffffffc0"], true), 4);
   }
 }
 
 export function bowling(): Painter {
+  const scene = backdrop();
   return (f) => {
     const { c, game, elapsed } = f;
     if (game.demo?.kind !== "bowling") return;
-    hall(f);
     const { target } = game;
     if (target === undefined) {
       const { holdMs, reach } = game.demo;
       const t = elapsed - demoAt;
       const u = clamp((t - holdMs) / demoPlan(game.demo).move);
       const way = reach * (2 * u - u * u) * scale;
-      boards(c, 430, 110, false);
+      scene(f, "demo", (g) => {
+        hall(g);
+        boards(g.c, 430, 110, "#3fe0e8", 1);
+      });
       if (u > 0 && !f.calm) trail(c, startX + way, 485, 34, way, 1 - u);
       ball(c, startX + way, 485, 34, grey, way / 34);
       thumb(c, 900, 260, t, holdMs);
@@ -113,17 +225,18 @@ export function bowling(): Painter {
     const shots = finish ? replays(game) : undefined;
     const progress = measuring(game, elapsed);
     const party = sinceSettled(game, elapsed);
+    scene(f, `${n}`, (g) => {
+      hall(g);
+      game.seats.forEach((s, i) => {
+        boards(g.c, first + i * h, h, seatColor(s.seat), i);
+        mark(g.c, goal, first + i * h, h);
+      });
+    });
     game.seats.forEach((s, i) => {
       const y = first + i * h;
       const middle = y + h / 2;
       const result = resultOf(game, s.seat);
-      boards(c, y, h, i % 2 === 1);
-      mark(c, goal, y, h);
-      if (game.settled && result?.winner) {
-        c.strokeStyle = sun;
-        c.lineWidth = 5;
-        c.strokeRect(6, y + 3, startX + lane * scale - 4, h - 6);
-      }
+      if (game.settled && result?.winner) laurel(c, 6, y + 2, laneEnd - 2, h - 4);
       f.plate(s.seat, 16, middle, nameW);
       const shot = shots?.get(s.seat);
       const u = shot ? clamp(elapsed / shot.ms) : 0;

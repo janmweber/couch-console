@@ -438,6 +438,16 @@ Lokal unter Windows ausgeführt:
 - Vor dem Zusammenführen mit `main` liefen in zwei Teilen alle Testdateien: 568 Tests, 566 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - Nicht geprüft: Ton, Bildrate und echte Handys.
 
+### Punktlandung, neues Aussehen (25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`, `npm run build` und `node --test tests/pinpoint.test.ts` (16 Tests) bestanden. Die übrigen Tests liefen nicht, geändert wurde nur der Client von Punktlandung.
+- Jede Disziplin in Probelauf, Versuch und Foto-Finish als Standbild angesehen (1280 × 720), Stichproben mit 1920 × 1200 und 1720 × 720, dazu das Handy mit 390 × 844 und 812 × 375.
+- Im eingebauten Browser eine ganze Partie mit acht Bots durchgespielt, ohne Fehler in der Konsole. Danach drei Disziplinen mit einem Handy, Tippen und Halten mit simulierten Zeigerereignissen.
+- Ein Bild der Bühne zu berechnen dauerte mit acht Personen im Median 1 bis 2,2 ms.
+- Nicht geprüft: echte Fernseher und Handys.
+
 ### Punktlandung (Meilenstein 4, 24.12.2026)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
