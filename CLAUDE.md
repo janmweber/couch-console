@@ -55,7 +55,8 @@ Commit-Messages auf Deutsch.
   `src/shared/hunt.ts` (Typen, Konstanten, Zonen, `sees` als einzige Sichtregel), `src/server/hunt.ts` (fester
   50-ms-Takt, Läufer nur in `#secret`), `src/server/huntView.ts` (einzige Stelle für Projektionen). Der Läufer löst nie
   `notify()` aus. Am TV schneidet `Cover.ts` ihn zusätzlich pixelgenau an Wänden ab, immer aus Sicht der Fängerfigur,
-  nie der Kamera. `tests/hunt-maps.test.ts` prüft jede Arena, `tests/hunt-leak.test.ts` die Projektionen.
+  nie der Kamera. Fängersteuerung in `src/server/huntSteer.ts` (Stickkurve, Lenkhilfe `guide`, Zielhilfe `aim`): Die Hilfen dürfen nur Grundriss und `seen` lesen,
+  nie `#secret`. Bots lenken über `toward`, das die Kurve herausrechnet; nach Änderungen daran `tests/hunt-sim.test.ts` messen. `tests/hunt-maps.test.ts` prüft jede Arena, `tests/hunt-leak.test.ts` die Projektionen.
   Ton und Effekte (nur TV): `src/client/hunt/cues.ts` leitet alle Klänge rein aus der Host-Ansicht ab, `sound.ts` spielt sie.
   Teilchen am Läufer nur über `trail()` in `Fx.ts`, also als Mesh unter seiner Figur, sonst greift `Cover.ts` nicht.
   Aussehen: `looks.ts` hält Licht und Farben je Arena, `Walls.ts`, `portals.ts` und `Backdrop.ts` bauen daraus die Welt aus dem
@@ -65,7 +66,7 @@ Commit-Messages auf Deutsch.
   `opaque` für Sicht, Kamera, Boden und Verdeckung; Rutschen sind einsehbar), Aussehen je Arena in `looks.ts`, Boden-Overlays, Nebel und Rutsch-Torbögen in
   `tiles.ts`. Eine neue Arena braucht: Raster in `huntMaps.ts` (Test `hunt-maps.test.ts`), Look in `looks.ts`, Wahrzeichen in `Landmarks.ts`,
   `arenaTempo` und eine Messreihe mit `tests/hunt-sim.test.ts`. Rotation und Serien: `Hunt.rounds/preview()` über `planRound` aus `heistRotation.ts`;
-  Befehle `rotation`, `next`, `end`. Browserprüfung: `node scripts/hunt-browser.mjs` (Prüfhaken `window.__probeEnabled` in `scene.ts`).
+  Befehle `rotation`, `next`, `end`. Browserprüfung: `node scripts/hunt-browser.mjs [Ordner] [1|2]` (beide Teile gleichzeitig möglich, mit Grafikkarte `ANGLE=d3d11`; Prüfhaken `window.__probeEnabled` in `scene.ts`).
   Ausfälle (Spec 2.9): `Hunt.halt()` leitet die Pause jeden Takt aus dem Verbindungsstatus ab (Host > Läufer > Team), `command`/`stick` prüfen dagegen; getrennte Fänger laufen durch `drop()`. Beweise: `tests/hunt-m4.test.ts`, `tests/hunt-leak.test.ts` mit `tests/hunt-proof.ts` (`audit` prüft jede Ansicht, auch im Browserlauf).
 - Kniffel (Modi Klau-Kniffel und Klassik, `kind: "kniffel"`, Spec `docs/kniffel-tavern-spec.md`): `src/shared/kniffel.ts` (Typen und reine Regeln: `options` ist die einzige Wertung im Klau-Modus, `classicOptions`/`classicTotals` in Klassik), `src/server/kniffel.ts` (100-ms-Takt mit eigener Spielzeit, Autopilot nach Zeitablauf oder 10 s Offline, Reaktionen mit Pause je Platz). Klassik hat eigene Blöcke in `sheets`, `sheet` bleibt dann leer. Ton nur am TV: `src/client/kniffel/sound.ts` (`useKniffelSound` leitet Klänge aus Übergängen der Host-Ansicht ab, bleibt nach dem Wiederverbinden kurz stumm). CSS-Klassen für Effekte nie `kniffel` nennen, das ist die Wurzelklasse.
 - Casino (`kind: "casino"`, Spec `docs/casino-spec.md`): `src/server/casino/casino.ts` (Zustandsautomat, ein 100-ms-Takt für alle Fristen), `ledger.ts` (einzige Stelle, die Konten ändert; Einsätze werden
