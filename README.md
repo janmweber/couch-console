@@ -438,6 +438,14 @@ Lokal unter Windows ausgeführt:
 - Vor dem Zusammenführen mit `main` liefen in zwei Teilen alle Testdateien: 568 Tests, 566 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - Nicht geprüft: Ton, Bildrate und echte Handys.
 
+Neue Optik (25.12.2026):
+
+- `npm run typecheck` und `npm run build` bestanden, dazu in zwei Teilen alle Testdateien: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- Im eingebauten Browser mit Bots angesehen: Vorbereitung, alle vier Hitzestufen, Explosion und Endkarte am TV (1280 × 720 und 1024 × 576), 2D-Ersatz und reduzierte Bewegung, am Handy alle sechs Aufgaben, Zielwahl, „FANG!“, „BUMM!“ und „Gerettet!“ (390 × 844, zwei Aufgaben und „FANG!“ auch 844 × 390).
+- Rechenzeit je Bild mit acht Figuren bei 1600 × 900 auf einer eingebauten AMD-Grafik: im Mittel 13 bis 20 ms, vorher 10 bis 16 ms. Die Werte schwanken stark, die sichtbare Bildrate wurde nicht gemessen.
+- Danach kam das Drumherum im Garten dazu (`Garden.ts`): im Browser in den Stufen Warm und Heiß sowie bei der Explosion angesehen, 8 ms je Bild bei 1424 × 801. Die komplette Suite lief damit noch einmal: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- Nicht geprüft: Ton und echte Handys.
+
 ### Punktlandung (Meilenstein 4, 24.12.2026)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
@@ -926,6 +934,13 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `node --test` für `tests/ice.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts` und `tests/music.test.ts`: 41 Tests bestanden. Vor dem Merge lief einmal die komplette Suite `npm test`: 509 Tests, 507 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/ice.test.ts` (19 Tests) prüft Stick, Drift, Rammstoß mit Sperre, Kollisionen, Zeitplan der Scholle, Kantenfrist, KO-Zuordnung, Wertung, Modifikatoren, Reaktionen, getrennte Handys, Fernseher-Pause mit Vorlauf, `dispose()` und die Bildglättung nach einem Ausfall. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mitten in der Runde.
 - Nicht geprüft: 3D-Bild, 2D-Aufsicht, Bildrate, Ton und Bedienung im Browser sowie echte Handys.
+
+### Bumper Balls: neue Optik (25.12.2026)
+
+- `npm run typecheck` und `npm run build` bestanden, dazu in zwei Teilen alle Testdateien: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- Im eingebauten Browser mit Bots angesehen: Vorbereitung, Kamerafahrt, Kampf, Bruchwarnung und Bruch, Rundenende, Ansage des Polarwinds, Endstand mit und ohne Auszeichnungen am TV (1280 × 720), 2D-Ersatz und reduzierte Bewegung, am Handy alle Ansichten bei 390 × 844, dazu 844 × 390 und 320 × 568.
+- Rechenzeit je Bild mit acht Figuren auf einer eingebauten AMD-Grafik: im Mittel 8,6 ms bei 1600 × 900. Der alte Stand brauchte rund 6 ms, dort hatte die Leistungsstufe aber schon auf 1024 × 576 gesenkt; die Werte sind deshalb nicht direkt vergleichbar.
+- Nicht geprüft: Ton, echte Handys, die übrigen Überraschungsrunden mit der neuen Optik.
 
 ### Quizduell: änderbare Antwort, Kneipe: Karten per Knopf
 
