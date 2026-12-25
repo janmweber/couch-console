@@ -52,8 +52,8 @@ export function crate(b: Builder, x: number, y: number, z: number, s: number, tu
   });
 }
 
-// Marktbude: rot-weiße Markise mit Bogenkante, Auslage, Obstkisten
-export function buildShop(b: Builder, x: number, z: number, turn: number) {
+// Marktbude: gestreifte Markise mit Bogenkante, Auslage, Obstkisten
+export function buildShop(b: Builder, x: number, z: number, turn: number, stripe = "#e4473d") {
   b.group([x, b.ground(x, z) - 0.02, z], turn, 0.86, () => {
     b.box(wood.mid, [1.36, 0.5, 0.42], { at: [0, 0.27, 0.16] });
     for (let i = 0; i < 6; i++) b.box(i % 2 ? wood.light : "#c98d4f", [0.2, 0.44, 0.03], { at: [-0.56 + i * 0.224, 0.27, 0.38] });
@@ -64,7 +64,7 @@ export function buildShop(b: Builder, x: number, z: number, turn: number) {
       w = 1.62 / stripes;
     for (let i = 0; i < stripes; i++) {
       const sx = -0.81 + (i + 0.5) * w,
-        tone = i % 2 ? "#fff8ea" : "#e4473d";
+        tone = i % 2 ? "#fff8ea" : stripe;
       b.box(tone, [w * 1.01, 0.05, 1.08], { at: [sx, 1.35, 0.08], turn: [0.34, 0, 0] });
       // halbrunde Zipfel an der Vorderkante
       b.tube(tone, w / 2, w / 2, 0.035, { at: [sx, 1.155, 0.6], turn: [Math.PI / 2, 0, 0], scale: [1, 1, 1.15] }, 16);

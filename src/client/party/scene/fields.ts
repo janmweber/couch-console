@@ -12,24 +12,25 @@ export type Floor = { y: number; tilt: number; tone: string };
 export type Pebble = { x: number; y: number; z: number; s: number };
 
 // Pfeile zwischen den Feldern zeigen die Laufrichtung, auf langen Strecken mehrere hintereinander.
-export const marksOf = (fields: ReadonlyMap<string, PartyField>): Mark[] =>
+export const marksOf = (fields: ReadonlyMap<string, PartyField>, radius = 0.9): Mark[] =>
   [...fields.values()].flatMap((a) =>
     a.next.flatMap((to) => {
       const b = fields.get(to)!;
       const long = Math.hypot(b.x - a.x, b.z - a.z),
-        free = long - 1.8,
+        free = long - 2 * radius,
         count = free > 1.1 ? 2 : 1;
       const dx = (b.x - a.x) / long,
         dz = (b.z - a.z) / long;
       return Array.from({ length: count }, (_, i) => {
-        const s = 0.9 + (free * (i + 0.5)) / count;
+        const s = radius + (free * (i + 0.5)) / count;
         return { a, b, s, x: a.x + dx * s, z: a.z + dz * s, dx, dz };
       });
     }),
   );
 
-function face(kind: FieldKind, sharp: number) {
-  const { color, text, path } = fieldLooks[kind];
+function face(kind: FieldKind, sharp: number, tone?: string) {
+  const { color: usual, text, path } = fieldLooks[kind];
+  const color = tone ?? usual;
   const map = texture(512, (c) => {
     c.fillStyle = color;
     c.fillRect(0, 0, 512, 512);
@@ -74,7 +75,12 @@ function face(kind: FieldKind, sharp: number) {
   return map;
 }
 
+// size: Maßstab der Platten, rim: Breite des hellen Rands, turn: Drehung der Zeichen zur Kamera, arrow: Maßstab der Pfeile
+export type Plates = { size: number; rim: number; turn: number; arrow: number; tones?: Partial<Record<FieldKind, string>> };
+const usual: Plates = { size: 1, rim: 0.184, turn: 0, arrow: 0.92 };
+
 type Options = {
+  plates?: Plates;
   fields: readonly PartyField[];
   marks: readonly Mark[];
   floor: (mark: Mark) => Floor;
@@ -84,7 +90,7 @@ type Options = {
   sharp: number;
 };
 
-export function createFields({ fields, marks, floor, rim, pebbles, toy, sharp }: Options) {
+export function createFields({ plates = usual, fields, marks, floor, rim, pebbles, toy, sharp }: Options) {
   const root = new T.Group();
   const instanced: T.InstancedMesh[] = [];
   const matrix = new T.Matrix4(),
@@ -104,22 +110,23 @@ export function createFields({ fields, marks, floor, rim, pebbles, toy, sharp }:
   }
 
   // Ring: außen hoch, runde Kante, innen in die Vertiefung. Oberkante = Standhöhe der Figuren.
+  const slim = plates.rim / usual.rim;
   const ring = new T.LatheGeometry(
-    [[0.9, -0.2], [0.892, -0.075], [0.876, -0.036], [0.846, -0.01], [0.81, 0], [0.758, 0], [0.732, -0.01], [0.716, -0.05]].map(([r, y]) => new T.Vector2(r, y)),
+    [[0.9, -0.2], [0.892, -0.075], [0.876, -0.036], [0.846, -0.01], [0.81, 0], [0.758, 0], [0.732, -0.01], [0.716, -0.05]].map(([r, y]) => new T.Vector2(0.9 - (0.9 - r) * slim, y)),
     56,
   );
   const rims = many(ring, new T.MeshStandardMaterial({ roughness: 0.62 }), fields.length, true);
-  size.setScalar(1);
+  size.setScalar(plates.size);
   fields.forEach((f, i) => {
     rims.setMatrixAt(i, matrix.compose(at.set(f.x, f.y, f.z), spin, size));
     rims.setColorAt(i, tint.set(rim(f)));
   });
 
-  const disc = new T.CircleGeometry(0.735, 48).rotateX(-Math.PI / 2);
+  const disc = new T.CircleGeometry(0.9 - 0.165 * slim, 48).rotateX(-Math.PI / 2).rotateY(plates.turn);
   for (const kind of Object.keys(fieldLooks) as FieldKind[]) {
     const own = fields.filter((f) => f.kind === kind);
     if (!own.length) continue;
-    const mesh = many(disc, new T.MeshStandardMaterial({ map: face(kind, sharp), roughness: 0.46 }), own.length, false);
+    const mesh = many(disc, new T.MeshStandardMaterial({ map: face(kind, sharp, plates.tones?.[kind]), roughness: 0.46 }), own.length, false);
     own.forEach((f, i) => mesh.setMatrixAt(i, matrix.compose(at.set(f.x, f.y - 0.032, f.z), spin, size)));
   }
 
@@ -132,7 +139,7 @@ export function createFields({ fields, marks, floor, rim, pebbles, toy, sharp }:
   marks.forEach((m, i) => {
     const { y, tilt, tone } = floor(m);
     spin.setFromAxisAngle(up, Math.atan2(-m.dx, -m.dz)).multiply(lean.setFromAxisAngle(right, tilt));
-    arrows.setMatrixAt(i, matrix.compose(at.set(m.x, y + 0.008, m.z), spin, size.setScalar(0.92)));
+    arrows.setMatrixAt(i, matrix.compose(at.set(m.x, y + 0.008, m.z), spin, size.setScalar(plates.arrow)));
     arrows.setColorAt(i, tint.set(tone));
   });
   if (!pebbles.length) return { root, dispose: () => instanced.forEach((m) => m.dispose()) };

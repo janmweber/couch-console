@@ -5,6 +5,7 @@ import { island, pearlSpots } from "../../../../shared/partyBoards/island.ts";
 import { clamp, pearlAt, waterLevel } from "../../motion.ts";
 import { builder, hash, meshOf } from "../craft.ts";
 import { createFields, marksOf, type Mark, type Pebble } from "../fields.ts";
+import { buildJetty } from "../jetty.ts";
 import { afternoon, createLight } from "../light.ts";
 import { bush, coral, createPalms, flower, rock, rocks, starfish, tuft, type Palm } from "../nature.ts";
 import type { CreateStage, Eye } from "../stage.ts";
@@ -79,9 +80,9 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   build.buildBridge(b);
   build.buildLighthouse(b);
   const caps = build.buildHill(b);
-  build.buildJetty(b, -7.6, 5.15, 0, 2.7, 1.25, 0.05); // Steg am Start
-  build.buildJetty(b, -8.75, 1.75, 2.75, 1.35, 0.6, 0.2); // Stege in der Lagune
-  build.buildJetty(b, -6.1, -1.75, -0.35, 1.2, 0.55, 0.22);
+  buildJetty(b, -7.6, 5.15, 0, 2.7, 1.25, 0.05); // Steg am Start
+  buildJetty(b, -8.75, 1.75, 2.75, 1.35, 0.6, 0.2); // Stege in der Lagune
+  buildJetty(b, -6.1, -1.75, -0.35, 1.2, 0.55, 0.22);
   const forest = createPalms(b, palms);
 
   reefs.forEach(([x, z, s], i) => rocks(b, x, z, s * 1.25, i * 3 + 2, -0.3));

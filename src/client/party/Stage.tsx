@@ -3,13 +3,14 @@ import { useRef } from "react";
 import type { BoardId, PartyView } from "../../shared/party.ts";
 import { useScene } from "../three/useScene.ts";
 import { BoardMap } from "./BoardMap.tsx";
-import { seatStyle } from "./parts.tsx";
+import { seatStyle, TowerSign } from "./parts.tsx";
 import type { CreateStage } from "./scene/stage.ts";
 
 // Jedes Brett bringt seine eigene Kulisse mit. Geladen wird nur die gewählte.
 const sceneries: Record<BoardId, () => Promise<{ createStage: CreateStage }>> = {
   island: () => import("./scene/island/World.ts"),
   volcano: () => import("./scene/volcano/World.ts"),
+  harbor: () => import("./scene/harbor/World.ts"),
 };
 export const loadScene = (board: BoardId) => Promise.all([import("./scene/scene.ts"), sceneries[board]()]);
 
@@ -32,6 +33,7 @@ export function Stage({ game }: { game: PartyView }) {
     <div className="mp-stage" data-scene={mode}>
       <canvas ref={canvas} aria-hidden="true" />
       <div ref={layer} className="mp-tags" aria-hidden="true" hidden={game.phase === "finished"}>
+        {game.board.id === "harbor" && game.board.towers.map((t) => <TowerSign key={t.id} tower={t} />)}
         {game.seats.map((s) => (
           <div key={s.seat} className="mp-tag" data-seat={s.seat} data-active={s.seat === game.active || undefined} style={seatStyle(s.seat)}>
             {s.name}

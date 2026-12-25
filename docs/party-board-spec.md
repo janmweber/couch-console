@@ -1,9 +1,9 @@
-# Spec: „Ebbe & Flut“ – 3D-Party-Brettspiel auf Sonnen-Insel und Vulkan-Gipfel
+# Spec: „Ebbe & Flut“ – 3D-Party-Brettspiel auf Sonnen-Insel, Vulkan-Gipfel und Schatz-Hafen
 
-Stand: 25.12.2026 · Status: Design-Fragen entschieden, M1 mit beiden Brettern geschrieben und typgeprüft, Vulkan-Gipfel noch nicht gespielt · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: Design-Fragen entschieden, M1 mit drei Brettern geschrieben und typgeprüft, Schatz-Hafen noch nicht gespielt · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
 
 2–4 Personen ziehen mit ihren Tierfiguren über ein Brett, sammeln Münzen und tauschen sie gegen Leuchtperlen. Nach jeder Brett-Runde spielen alle gleichzeitig ein kurzes Minispiel am Handy.
-Zwei Bretter stehen zur Wahl: Auf der **Sonnen-Insel** wechselt alle drei Runden das Meer zwischen Ebbe und Flut und verändert die Wege (1.1 bis 1.7). Der **Vulkan-Gipfel** ist ein Aufstieg mit fester Perle am Ziel, schwankendem Preis und einem Berg, der alle drei Runden bebt (1.10).
+Drei Bretter stehen zur Wahl: Auf der **Sonnen-Insel** wechselt alle drei Runden das Meer zwischen Ebbe und Flut und verändert die Wege (1.1 bis 1.7). Der **Vulkan-Gipfel** ist ein Aufstieg mit fester Perle am Ziel, schwankendem Preis und einem Berg, der alle drei Runden bebt (1.10). Im **Schatz-Hafen** gibt es keine Leuchtperle, dort bringen vier Türme Perlen, in die alle Münzen einzahlen (1.11).
 3D am TV, reines 2D am Handy.
 
 Technische Vorlagen: Heiße Kartoffel (100-ms-Takt, `step`, geheimer Zustand in `#`-Feldern, Figuren mit Beinen), Punktlandung (Uhrenabgleich, `push(seat)`) und Kniffel (`useAutoSeats`). Eigene Festlegungen sind mit **[Annahme]** markiert, Schätzwerte mit **[Schätzung]**.
@@ -22,7 +22,7 @@ Das Spiel ist ein Original und keine Nachbildung eines bestehenden Brettspiels. 
 
 Interne Namen (`kind`, Dateien, Präfix) bleiben wie im Auftrag. Die Ansagen in den Minispielen macht eine eigene Figur, **Käpt’n Möwe**.
 
-**Nicht enthalten:** Bretter über die beiden hinaus, Team-Modus, Schalter für Zugzeit, Bonus-Perlen, Items oder Gezeiten, Reaktionen für Zuschauer, gespeicherte Partien.
+**Nicht enthalten:** Bretter über die drei hinaus, Team-Modus, Schalter für Zugzeit, Bonus-Perlen, Items oder Gezeiten, Reaktionen für Zuschauer, gespeicherte Partien.
 
 ## 1. Brett und Regeln
 
@@ -134,7 +134,7 @@ Höchstens drei je Person, einer je Zug, immer vor dem Wurf. Ihr Bestand ist öf
 
 ### 1.9 Runden, Endspurt, Siegerehrung
 
-- **Setup:** genau zwei Optionen, Brett (Sonnen-Insel als Standard, Vulkan-Gipfel) und Rundenzahl: 5 (Kurz), 10 (Standard), 15 (Lang).
+- **Setup:** genau zwei Optionen, Brett (Sonnen-Insel als Standard, Vulkan-Gipfel, Schatz-Hafen) und Rundenzahl: 5 (Kurz), 10 (Standard), 15 (Lang).
 - Die Zugfolge wird beim Start ausgelost und bleibt gleich.
 - **Endspurt:** In den letzten drei Runden zählen Blau und Rot doppelt (±6). Die Muschelbank bleibt bei +5.
 - **Drei Bonus-Perlen** nach der letzten Runde: meiste Minispiel-Siege, meiste gelaufene Felder, meiste benutzte Gegenstände. Bei Gleichstand bekommen alle Führenden eine, bei Höchstwert 0 niemand.
@@ -200,6 +200,55 @@ Höchstens drei je Person, einer je Zug, immer vor dem Wurf. Ihr Bestand ist öf
 Shop, Klau-Stand und `VS` zählen bis M2 wie auf der Insel als Blau (+3).
 
 **Offen für M2:** Der Strudel aus 1.8 setzt auf das Feld vor der Perle. Hier wäre das `v16`, er spränge also über den ganzen Aufstieg. Er braucht auf diesem Brett ein eigenes Ziel oder einen höheren Preis.
+
+### 1.11 Schatz-Hafen
+
+```text
+       [A]                                [B]
+q19 ◀─ q18 ◀─ q17 ◀─ q16 ◀── q15 ◀─ q14 ◀─ q13 ◀─ q12
+ │                    ▲       │                    ▲
+q20                  u3      d1                   q11
+q21                   │       │                   q10
+q22 🛒    Becken     u2      d2     Becken        q9
+q23                   │       │                   q8 🛒
+q24                   │       │                   q7
+q25                  u1      d3           [D]     q6
+ ▼     [C]            │       ▼                    ▲
+q26 ─▶ q27 ─▶ q0  ─▶ q1  ──▶ q2  ─▶ q3  ─▶ q4  ─▶ q5
+             Start
+```
+
+- **34 Felder:** ein Rundkurs aus 28 Feldern auf dem Kai (`q0`–`q27`, vorn nach Osten, hinten nach Westen) und zwei schlanke Holzstege über das Becken mit je 3 Feldern. C steht links außen neben dem Weg zwischen `q25` und `q26`, D innen am Becken.
+- **Zwei Abzweigungen:** An `q1` führt `u1 u2 u3` nach Norden auf `q16`, an `q15` führt `d1 d2 d3` nach Süden auf `q2`. Die Stege kosten nichts. Geradeaus kommt von `q1` nach 3 Feldern Turm D, über den Steg nach 6 Feldern Turm A. An `q15` sind es 3 Felder bis A und 6 bis D.
+- Ein ganzer Umlauf führt an allen vier Türmen vorbei. Über die Stege pendelt man nach 17 Feldern im Kreis: Osthälfte mit D und B, Westhälfte mit A und C.
+
+| Typ | Anzahl | Felder |
+|---|---|---|
+| Blau | 15 | `q0 q1 q2 q5 q9 q14 q15 q16 q19 q23 q26 u1 u3 d1 d3` |
+| Rot | 5 | `q3 q7 q12 q17 q21` |
+| Turm | 4 | `q18` (A) `q13` (B) `q27` (C) `q4` (D) |
+| Ereignis `?` | 4 | `q10 q25 u2 d2` |
+| Shop | 2 | `q8 q22` |
+| Klau-Stand `K` | 2 | `q11 q24` |
+| Duell `VS` | 2 | `q6 q20` |
+
+**Türme**
+
+- Wer ein Turm-Feld erreicht oder überquert, hält kurz an und darf einzahlen: **5, 10, 15 oder 20 Münzen**, höchstens so viel, wie da ist. Überspringen kostet nichts. Der Halt verbraucht keinen Schritt. Mit weniger als 5 Münzen läuft man ohne Halt vorbei.
+- Einsätze bleiben für die ganze Partie im Turm und sind öffentlich. Der Turm gehört, wer **am meisten** eingezahlt hat. Bei **Gleichstand** behält ihn, wer ihn schon hatte.
+- Es zählt nur der Einsatz der Person, der der Turm gehört:
+
+| Ihr Einsatz | unter 10 | ab 10 | ab 30 | ab 50 |
+|---|---|---|---|---|
+| Stufe | 0, noch frei | 1 | 2 | 3 |
+| Perlen | 0 | 1 | 2 | 3 |
+
+- Bei einer Übernahme wechseln Turm, Fahne und Perlen sofort. Türme bringen Perlen nur, solange sie einem gehören.
+- **Zwei Arten Perlen:** `directPearls` gehören der Person fest (gekauft, ab M2 auch Bonus). `towerPearls` rechnet der Server aus dem Besitz aus, sie werden nie gutgeschrieben. Für die Rangfolge zählt `pearls = directPearls + towerPearls`. Ein Klau (M2) darf nur `directPearls` treffen. **[Annahme]**
+- Wer auf einem Turm-Feld landet, bekommt danach +3 wie auf Blau. **[Annahme]** Shop, `?`, `K` und `VS` zählen bis M2 ebenso.
+- Besitz und Stufe rechnet nur `investIn` in `partyBoards/harbor.ts`. Server, Bots und die Vorschau am Handy nutzen dieselbe Funktion.
+
+**Offen für M2:** eigene Ereignisse für `?` und ein Ziel für den Strudel, denn eine Leuchtperle gibt es hier nicht.
 
 ## 2. Minispiele
 
@@ -292,15 +341,15 @@ type PartyMinigame = {
 
 | Datei | Inhalt |
 |---|---|
-| `src/shared/party.ts` | Typen, gemeinsame Spielwerte, Zugriff auf beide Bretter (`fieldOf`, `nextOf(state, id)`, `distance(state, from, to)`) |
-| `src/shared/partyBoards/` | je Brett ein Graph mit Positionen und seinen eigenen Werten: `island.ts`, `volcano.ts` |
+| `src/shared/party.ts` | Typen, gemeinsame Spielwerte, Zugriff auf alle Bretter (`fieldOf`, `nextOf(state, id)`, `distance(state, from, to)`) |
+| `src/shared/partyBoards/` | je Brett ein Graph mit Positionen und seinen eigenen Werten: `island.ts`, `volcano.ts`, `harbor.ts` (dazu die Rechnung für die Türme) |
 | `src/server/party/party.ts` | Zustandsautomat mit 50-ms-Takt, einziger Besitzer von Münzen und Positionen; `view(seat)` ist die einzige Stelle für Ansichten. Kennt kein einzelnes Brett |
-| `src/server/party/boards/` | `rules.ts` mit der Schnittstelle `BoardRules` (Perlen-Platz, Preis, Zoll, Ereignis, Rundenende, Wechsel), dazu `island.ts` und `volcano.ts` |
+| `src/server/party/boards/` | `rules.ts` mit der Schnittstelle `BoardRules` (Perlen-Platz, Preis, Türme, Zoll, Ereignis, Rundenende, Wechsel), dazu `island.ts`, `volcano.ts` und `harbor.ts`. Leuchtperle, Türme und Wechsel sind je Brett optional |
 | `src/server/party/auto.ts` | `suggest(view, rng)`: Entscheidung auf dem Brett, genutzt von Autopilot **und** Bot |
 | `src/server/party/games/*.ts` | sechs Minispiele, dazu `index.ts` |
 | `src/server/bots/games/party.ts` | Bot-Adapter |
 | `src/client/party/` | `PartyGame.tsx`, `Screen.tsx`, `Pad.tsx`, `BoardMap.tsx` (2D-Karte) mit `grounds.tsx` (Untergrund je Brett), `parts.tsx`, `motion.ts`, `cues.ts`, `sound.ts`, `clock.ts`, `games/`, `party.css` |
-| `src/client/party/scene/` | gemeinsam: `scene.ts` (Figuren, Fass, Perle, Kamera), `stage.ts` (Schnittstelle `BoardStage`), Felder, Licht, Wasser, Gelände, Natur, Stände. Je Brett eine Kulisse mit `createStage` in `island/` und `volcano/` |
+| `src/client/party/scene/` | gemeinsam: `scene.ts` (Figuren, Fass, Perle, Kamera), `stage.ts` (Schnittstelle `BoardStage`), Felder, Licht, Wasser, Gelände, Natur, Stände, Stege (`jetty.ts`). Je Brett eine Kulisse mit `createStage` in `island/`, `volcano/` und `harbor/` |
 
 **Neues Brett:** Eintrag in `boardIds` und `boards`, Graph in `partyBoards/`, Regeln in `boards/`, Kulisse in `scene/<brett>/` samt Zeile in `Stage.tsx`, Untergrund in `grounds.tsx`. Ablauf, Bots und Minispiele bleiben, wie sie sind.
 
@@ -317,7 +366,7 @@ type PartyMinigame = {
 ### 3.3 Zustandsautomat
 
 ```text
-setup ─begin─▶ round ─▶ turn ─Wurf─▶ roll ─▶ move ─┬─ Abzweigung / Muschel / Shop ─▶ ask ─▶ move
+setup ─begin─▶ round ─▶ turn ─Wurf─▶ roll ─▶ move ─┬─ Abzweigung / Muschel / Turm / Shop ─▶ ask ─▶ move
                  ▲        ▲                        └─ Schritte verbraucht ─▶ field ─┬─▶ ask / duel ─▶ field
                  │        └──────────── nächster Platz ◀──────────────────────────────┘
                  │                                   │ alle waren dran
@@ -333,9 +382,11 @@ setup ─begin─▶ round ─▶ turn ─Wurf─▶ roll ─▶ move ─┬─ 
 | `roll` | 1,3 s, Doppelfass 1,9 s | weiter |
 | `move` | 300 ms je Feld | weiter |
 | `ask` (Weg, Perle, Shop, Ziel, Zoll) | 8 s | `suggest` entscheidet |
+| `ask` am Turm (Hafen) | 10 s | `suggest` entscheidet |
 | `duel` | 6 s Wahl, 2 s Auflösung | zufällige Wahl |
 | `field` | 1,2 s, Klau und Ereignis 2 s | weiter |
 | `pearl` | 2,6 s | weiter |
+| `tower` (Hafen: eingezahlt) | 1,9 s | weiter |
 | `fly` (Vulkan: vom Gipfel zum Start) | 2,4 s | nächster Platz |
 | `shift` (Gezeiten oder Grollen) | 2,6 s | weiter |
 | `awards` | 3 × 2,5 s | `finished` |
@@ -354,12 +405,13 @@ party: (id: string, step: number, action: PartyAction) => void;
 partySync: (id: string, reply: (now: number) => void) => void; // Spielzeit in ms
 
 type PartyAction =
-  | { type: "setup"; board?: "island" | "volcano"; rounds?: 5 | 10 | 15; seats?: number[] } // nur Host
+  | { type: "setup"; board?: "island" | "volcano" | "harbor"; rounds?: 5 | 10 | 15; seats?: number[] } // nur Host
   | { type: "begin" }                                            // nur Host
   | { type: "roll" }
   | { type: "item"; item: PartyItem; target?: number; value?: number }
   | { type: "path"; to: PartyNode }
   | { type: "pearl"; buy: boolean }
+  | { type: "invest"; amount: 0 | 5 | 10 | 15 | 20 }               // 0: weiter
   | { type: "shop"; item?: PartyItem }                           // ohne item: weiter
   | { type: "steal"; target: number; loot: "coins" | "pearl" }
   | { type: "rival"; target: number }
@@ -376,10 +428,10 @@ type PartyInput =
   | { type: "cut"; x1: number; y1: number; x2: number; y2: number };
 ```
 
-`PartyView` enthält für alle: `id`, `step`, `phase`, `role` (`tv`, `pad`, `watch`), `rounds`, `round`, `rush` (Endspurt), `board` (`{ id: "island", tide, tideLeft, toll }` oder `{ id: "volcano", rumbleLeft }`), `pearl` (Feld), `price`, `seats[]` (Platz, Name, Figur, Feld, Münzen, Perlen, Gegenstände, Schild, Fluch, online, Autopilot), `order`, `active`, `ask` (Art, ohne Auswahl), `roll`, `walk`, `effect` (letztes Ergebnis für Banner und Ton), `mg`, `awards`, `clock`, `elapsed`, `paused`.
+`PartyView` enthält für alle: `id`, `step`, `phase`, `role` (`tv`, `pad`, `watch`), `rounds`, `round`, `rush` (Endspurt), `board` (`{ id: "island", tide, tideLeft, toll }` `{ id: "volcano", rumbleLeft }` oder `{ id: "harbor", towers }` mit `stakes`, `owner` und `level` je Turm), `pearl` (Feld, fehlt am Hafen), `price`, `seats[]` (Platz, Name, Figur, Feld, Münzen, Perlen gesamt, `directPearls`, `towerPearls`, Gegenstände, Schild, Fluch, online, Autopilot), `order`, `active`, `ask` (Art, ohne Auswahl), `roll`, `walk`, `effect` (letztes Ergebnis für Banner und Ton), `mg`, `awards`, `clock`, `elapsed`, `paused`.
 
 - Nur `me` ist persönlich: erlaubte Auswahl, eigene verdeckte Wahl, eigener Stand im Minispiel. Nur der Host bekommt im `setup` die `candidates`.
-- Ein Weg in der Auswahl nennt `distance` zur Perle, dazu `toll` oder `risk` (Zahl der Risiko-Felder), falls es sie gibt.
+- Ein Weg in der Auswahl nennt `distance` zur Perle, am Hafen zum nächsten Turm samt `tower`, dazu `toll` oder `risk` (Zahl der Risiko-Felder), falls es sie gibt.
 - `seat` kommt immer aus der Sitzung. `act` prüft `step`, Phase, Teilnahme, Besitz, Preis, Ziel und Wertebereich und ignoriert alles andere stillschweigend.
 - `notify()` läuft nur bei sichtbaren Änderungen, nie im Takt.
 
@@ -411,6 +463,8 @@ type PartyInput =
 
 - **Weg:** kürzere `distance` zur Muschel. Die Brücke zählt drei Felder extra, wenn danach zu wenig für die Perle übrig wäre.
 - **Risiko-Pfad (Vulkan):** ja, solange der Berg nach dieser Runde ruhig bleibt. Steht das Grollen bevor, nur mit genug Münzen für die Perle und genug Schritten, um noch in diesem Zug drüben anzukommen. Sonst zählt der Pfad sechs Felder extra, die Serpentine gewinnt.
+- **Türme (Hafen):** Jeder mögliche Betrag wird mit `investIn` durchgerechnet. Eine gewonnene Perle zählt 24 Münzen, eine dem Gegner entrissene die Hälfte, ein Vorsprung im eigenen Turm bis 15 Münzen etwas. Es gewinnt der kleinste Betrag mit dem besten Ergebnis, also knapp überbieten oder genau die nächste Stufe. Lohnt sich nichts, geht es weiter. Kostet die Übernahme mehr als 20, zahlt der Bot nur an, wenn er den Rest schon hat und noch mindestens drei Runden folgen.
+- **Weg am Hafen:** zum lohnendsten Turm nach derselben Rechnung, je Feld Abstand 7 % weniger wert.
 - **Perle:** immer kaufen. Ab 30 Münzen am Klau-Stand eine Perle vom Führenden, sonst Münzen vom Reichsten ohne Schild.
 - **Gegenstände:** Strudel ab 20 Münzen und Abstand über 6. Wunschfass, wenn die Muschel 1–6 Felder entfernt ist. Tausch, wenn ein Gegner mindestens 6 Felder näher steht. Fluch auf den Führenden. Schild, sobald keines aktiv ist. Sonst Doppelfass bei Abstand über 8.
 - **Shop:** Strudel, wenn danach 20 Münzen bleiben, sonst Schild oder Doppelfass, solange 20 Münzen bleiben oder die Muschel weit weg ist.
@@ -441,13 +495,13 @@ Alle Zahlen sind Startwerte. Bei `pace: "fast"` halbieren sich nur Denkzeiten, n
 ### 4.1 Szene
 
 - `scene/scene.ts`, geladen über `useScene` zusammen mit der Kulisse des gewählten Bretts, Schleife aus `three/loop.ts`, Schilder über `anchors.ts`. Alles prozedural, keine externen Dateien.
-- **Licht:** `ACESFilmicToneMapping`, eine Sonne als `DirectionalLight` mit weicher Schattenkarte (`PCFSoftShadowMap`, 2048 px), Aufhell- und Gegenlicht, Himmelslicht, ein kleiner gerechneter Himmel für Spiegelungen. Die Insel hat Nachmittagslicht, der Vulkan warme Dämmerung mit schräger, oranger Sonne.
+- **Licht:** `ACESFilmicToneMapping`, eine Sonne als `DirectionalLight` mit weicher Schattenkarte (`PCFSoftShadowMap`, 2048 px), Aufhell- und Gegenlicht, Himmelslicht, ein kleiner gerechneter Himmel für Spiegelungen. Die Insel hat Nachmittagslicht, der Vulkan warme Dämmerung mit schräger, oranger Sonne, der Hafen warmes Licht am späten Nachmittag, dessen Schatten schräg über Pflaster und Wasser fallen.
 - **Gelände:** ein Höhenfeld je Brett. `heightAt` sagt als einzige Stelle, wie hoch der Boden liegt, die Farben entstehen im Shader (`relief.ts`). Alles Stehende bekommt zusätzlich einen weichen Kontaktschatten.
-- **Wasser:** Shader mit Tiefenfarben, Schaum am Ufer und um Steine, Glitzern. Die Tiefe liest er aus der Karte des Geländes. Am Vulkan ruhig und dunkel: weiche Lichtbahnen statt Glitzern, Schaum nur am Strand (`calm`).
-- **Felder:** Platten wie Münzen, runder Rand und vertieftes Symbol, 0,9 m Radius. Dazwischen Pfeile und Randsteine.
+- **Wasser:** Shader mit Tiefenfarben, Schaum am Ufer und um Steine, Glitzern. Die Tiefe liest er aus der Karte des Geländes. Am Vulkan ruhig und dunkel: weiche Lichtbahnen statt Glitzern, Schaum nur am Strand (`calm`). Am Hafen zusätzlich feine, wandernde Wellen mit Sonnenglitzern und eine Haut, die Schatten auffängt (`Swell`).
+- **Felder:** Platten wie Münzen, runder Rand und vertieftes Symbol, 0,9 m Radius. Dazwischen Pfeile und Randsteine. Am Hafen sind sie über `Plates` etwas kleiner (0,8 m), der Rand schmaler und die Farben gedeckter, die Zeichen drehen sich zur Kamera.
 - **Figuren:** `candidate(k, character, 0, true)` aus `Cast.ts`, Beine wie in `potato/scene/Figures.ts`, Größe 0,5, Ring in Platzfarbe. Stehen mehrere auf einem Feld, rücken sie auf vier feste Ecken.
 - **Zahlenfass:** zehnseitiges Holzfass mit Messingreifen und den Zahlen 1–10. Es liegt neben der Figur, sie stößt es an, es dreht aus und die Zahl liegt oben. Dazu steht sie groß im HUD. Danach zählt eine Marke über dem Kopf die restlichen Schritte.
-- **Leuchtperle:** auf beiden Brettern gleich. Zwei runde Steinstufen mit Goldrand, dahinter eine goldene Jakobsmuschel, davor schwebt und dreht sich die Perle mit goldenem Schein und Funken. **Kein Lichtstrahl.** Beim Kauf erlischt sie. Auf der Insel versinkt das Podest und taucht am neuen Platz auf, im Tempel leuchtet sie an derselben Stelle neu auf.
+- **Leuchtperle:** auf Insel und Vulkan gleich, am Hafen gibt es keine. Zwei runde Steinstufen mit Goldrand, dahinter eine goldene Jakobsmuschel, davor schwebt und dreht sich die Perle mit goldenem Schein und Funken. **Kein Lichtstrahl.** Beim Kauf erlischt sie. Auf der Insel versinkt das Podest und taucht am neuen Platz auf, im Tempel leuchtet sie an derselben Stelle neu auf.
 
 **Sonnen-Insel** (`scene/island/`)
 
@@ -465,16 +519,27 @@ Alle Zahlen sind Startwerte. Bei `pace: "fast"` halbieren sich nur Denkzeiten, n
 - **Lesbarkeit:** Der Risiko-Pfad ist rostrot mit glimmenden Fugen und glutroten Plattenrändern, an seinen Anfängen stehen dreieckige Warnschilder. Die Sammelpunkte tragen grüne Ränder und Wimpel.
 - **Rückflug:** Die Figur segelt unter einem gestreiften Schirm im Bogen zum Camp.
 
+**Schatz-Hafen** (`scene/harbor/`)
+
+- **Maße** (`layout.ts`): Kai, Becken, Stege, Meeresgrund und Blickrichtung stehen nur hier. Das Pflaster liegt auf 0, das Wasser auf −1,1 m.
+- **Kai** (`quay.ts`, `stone.ts`): ein kantiger Umriss mit schweren Natursteinmauern, hellen Randsteinen und Eckblöcken, am Wasser dunkel und nass. Farbe und Relief der Steine, das graubraune Pflaster, der Putz und die Dachziegel sind gezeichnete `CanvasTexture`s. Eine durchsichtige Lage darüber trägt Laufweg, Verwitterung und Kontaktschatten. Vorn führt eine breite Steintreppe ins Wasser, eine kleine ins Becken. An der Kante stehen Kettenpfosten, Poller, Fässer und Kisten, alles höchstens kniehoch.
+- **Stege** (`buildings.ts`, `jetty.ts`): zwei schlanke Holzstege über das Becken, flache Bögen aus einzelnen Bohlen auf Pfählen, an den Seiten nur durchhängende Seile. Außen drei rustikale Anleger, einer am Start im Süden und zwei im Osten. Fünf Holzboote, zwei davon mit Segel, schaukeln an ihren Leinen.
+- **Türme** (`towers.ts`): je Stufe ein eigener Bau mit quadratischem Grundriss, alle vier Türme teilen sich die Geometrien. Stufe 0 ist schon ein fertiger, einstöckiger Steinturm mit Zinnen und leerem Mast, 1 bekommt ein verputztes Geschoss mit Läden und spitzem Ziegeldach, 2 ein drittes mit Holz-Galerie, Fachwerk und warmem Fensterlicht, 3 Zinnenkranz, Erker und eine goldene Dachkrone mit leuchtender Perle. Fahne, Behang und Reif am Sockel tragen die Platzfarbe. A und B stehen hinter dem Weg, C links daneben, D innen am Becken. Vor dem Kai würden sie Figuren verdecken.
+- **Einzahlen:** Münzen fliegen zum Turm. Wächst eine Stufe, schießt er mit einem Satz und Glitzer nach oben, bei einer Übernahme wechselt die Fahne.
+- **Schilder:** an jedem Turm `A · 25 · 1★` in der Farbe der Person, der er gehört, bei C und D über der Fahne, bei A und B daneben vor den Fassaden. Kein Schild liegt im Grundbild vor einem Feld. Die Szene setzt sie über `signs` in `BoardStage`. Gerät eines in der Nahaufnahme unter das obere Banner, bleibt es weg.
+- **Kulisse** (`houses.ts`, `facade.ts`): zwei gestaffelte Häuserzeilen am West- und am Nordrand, zwei bis drei Geschosse in Terrakotta, Creme, Ocker und Koralle, mit Ziegeldächern, Fensterläden, Balkonen und Markisen. Dazu wenige Palmen und Zypressen. Die Buden und Klau-Stände stehen direkt am Beckenrand. Südlich und östlich der Felder steht nichts, was höher als ein Poller ist.
+- **Meer:** tiefes Petrol und Blau, nur an Mauern und Stufen ein schmaler heller Schimmer mit feinem Schaum, ebenso um die Boote.
+
 ### 4.2 Kamera
 
-| Anlass | Sonnen-Insel | Vulkan-Gipfel |
-|---|---|---|
-| Grundbild | ganze Insel, 47° Neigung, 35° Bildwinkel | ganzer Berg, 51° Neigung, 30° Bildwinkel, oben Platz für zwei Namensschilder übereinander |
-| Abzweigung | Grundbild | Ausschnitt mit beiden Wegen bis zum Wiedersehen |
-| Zug | sanft zur aktiven Figur, etwa halber Abstand, folgt den Hüpfern | ebenso, steigt mit der Figur |
-| Perlenkauf | nah an die Perle, dann mit zum neuen Platz | nah an den Tempel |
-| Wechsel | Schwenk auf Sandbank und Leuchtturm | erst der Krater, dann die Figuren, die abrutschen |
-| Rückflug | – | weiter Ausschnitt, der Figur und Camp zeigt |
+| Anlass | Sonnen-Insel | Vulkan-Gipfel | Schatz-Hafen |
+|---|---|---|---|
+| Grundbild | ganze Insel, 47° Neigung, 35° Bildwinkel | ganzer Berg, 51° Neigung, 30° Bildwinkel, oben Platz für zwei Namensschilder übereinander | ganzer Hafen schräg von Südosten: 39° Neigung, um 34° gedreht (`azimuth`), 30° Bildwinkel, die Türme bleiben unter dem Banner |
+| Abzweigung | Grundbild | Ausschnitt mit beiden Wegen bis zum Wiedersehen | Grundbild |
+| Zug | sanft zur aktiven Figur, etwa halber Abstand, folgt den Hüpfern | ebenso, steigt mit der Figur | wie Insel |
+| Perlenkauf, Turm | nah an die Perle, dann mit zum neuen Platz | nah an den Tempel | Turm und Figur zusammen, schon während der Auswahl |
+| Wechsel | Schwenk auf Sandbank und Leuchtturm | erst der Krater, dann die Figuren, die abrutschen | – |
+| Rückflug | – | weiter Ausschnitt, der Figur und Camp zeigt | – |
 
 Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in den Ecken frei, der Tempel bleibt unter dem oberen Banner.
 
@@ -496,6 +561,7 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 - Karten mit `Avatar`, Name, `<BotTag seat />`, Perlen, Münzen und drei Plätzen für Gegenstände, Rahmen in der Farbe aus `duel/Booths.tsx`. Die aktive Karte ist größer.
 - **Unten links bleiben 72 × 72 px für `GameMenu` frei.** Beide unteren Karten sitzen deshalb 80 px über dem Rand, so bleibt das Bild symmetrisch.
 - Auf dem Vulkan steht oben `VULKAN-GIPFEL · RUNDE 4/10`, darunter `PREIS: 10 / 20 / 30 MÜNZEN` mit hervorgehobenem aktuellem Wert und die Runden bis zum nächsten Grollen.
+- Am Hafen steht oben `SCHATZ-HAFEN · RUNDE 4/10`, darunter die vier Türme als kleine Marken mit Buchstabe, Einsatz und Stufe in der Farbe der Person, der sie gehören.
 - Banner unten in der Mitte: wer dran ist, was passiert ist („Ben klaut Ada 6 Münzen“). Schrift mindestens 28 px bei 1280 × 720.
 - Im Minispiel tritt die Insel zurück, das Minispiel liegt als 2D-Ebene darüber. Die Szene bleibt geladen, zeichnet dann aber nicht. **[Annahme]**
 - **Siegerehrung:** drei Bonus-Perlen nacheinander, dann Podest, dann erst „Nochmal“ und „Zur Spielauswahl“.
@@ -503,8 +569,8 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 ### 4.4 Lebenszyklus und Ersatz
 
 - `release()` gibt Geometrien, Materialien, Texturen und Kontext frei, `track("party")` meldet an `window.__couch3d`. Nach dem Verlassen müssen dort 0 Geometrien und 0 Texturen stehen. Was nicht als Geometrie, Material oder `map` im Szenenbaum hängt (Schattenkarte, Spiegelhimmel, Tiefenkarte des Meeres, Puffer der Instanzen), gibt `BoardStage.dispose()` frei. Jede Partie baut ihre eigene Szene auf, ein Brettwechsel räumt die alte also immer ab.
-- **Ohne WebGL oder bei `webglcontextlost`:** `BoardMap.tsx` zeigt dasselbe Brett als 2D-Karte mit `Avatar`-Köpfen. Auf dem Vulkan rückt die Höhe jedes Feld nach oben, der Risiko-Pfad ist gestrichelt und trägt Warndreiecke, der Preis steht am Tempel. 3D und 2D lesen dieselben reinen Funktionen aus `motion.ts`.
-- **`prefers-reduced-motion`:** keine Kamerafahrten, ruhiges Wasser, ruhende Lava ohne Steinschlag, Figuren gleiten statt zu hüpfen, höchstens ein Viertel der Teilchen. Ballon und Fahnen laufen weiter, sonst wären sie nicht spielbar.
+- **Ohne WebGL oder bei `webglcontextlost`:** `BoardMap.tsx` zeigt dasselbe Brett als 2D-Karte mit `Avatar`-Köpfen. Auf dem Vulkan rückt die Höhe jedes Feld nach oben, der Risiko-Pfad ist gestrichelt und trägt Warndreiecke, der Preis steht am Tempel. Am Hafen zeigt die Karte Kai, Becken, Stege und Häuser sowie die vier Türme mit Farbe, Einsatz und Stufe. 3D und 2D lesen dieselben reinen Funktionen aus `motion.ts`.
+- **`prefers-reduced-motion`:** keine Kamerafahrten, ruhiges Wasser, ruhende Lava ohne Steinschlag, stille Boote und Fahnen am Hafen, Türme wechseln ohne Sprung, Figuren gleiten statt zu hüpfen, höchstens ein Viertel der Teilchen. Ballon und Fahnen laufen weiter, sonst wären sie nicht spielbar.
 - Teilchen (Konfetti, Spritzer, Münzen) liegen in einem festen Vorrat, höchstens 200.
 
 ### 4.5 Ton (nur TV, ab M2)
@@ -531,6 +597,7 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 | Gegenstand mit Ziel oder Zahl | Auswahl als große Kacheln, „Zurück“ |
 | Abzweigung | zwei Flächen in Bildrichtung, mit Zoll oder Risiko und Abstand zur Perle |
 | Perle, Shop, Klau, Zoll | Kacheln mit Preis; zu teure sind gesperrt und sagen warum |
+| Turm (Hafen) | eigener Einsatz, wer führt und was zur Übernahme fehlt; vier Beträge, jeder sagt, was er bewirkt, dazu „Überspringen“ |
 | Wartend | eigener Bestand und kleine Karte des Bretts aus `BoardMap.tsx` |
 | Minispiel | nur die Eingabefläche, dazu ein Satz Regel im Intro |
 | Zuschauer | öffentlicher Spielstand, Karte, „Du schaust zu“ |
@@ -543,10 +610,10 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 ## 5. Meilensteine und Prüfung
 
 **M1 – spielbares Brett**
-- Zwei Bretter mit gemeinsamem Ablauf. Sonnen-Insel: Graph, Gezeiten samt Wegspülen, Brücke mit Zoll. Vulkan-Gipfel: Graph, Gipfel mit Rückflug, schwankender Preis, Grollen samt Abrutschen.
-- Zustandsautomat ohne Minispiele, Fass, Blau/Rot/Muschelbank, Perlenkauf und Wanderung. `K`, `VS` und Shop zählen vorerst wie Blau, ebenso `?` auf der Insel. Auf dem Vulkan wirken die `?` schon (1.10).
+- Drei Bretter mit gemeinsamem Ablauf. Sonnen-Insel: Graph, Gezeiten samt Wegspülen, Brücke mit Zoll. Vulkan-Gipfel: Graph, Gipfel mit Rückflug, schwankender Preis, Grollen samt Abrutschen. Schatz-Hafen: Graph, vier Türme mit Einzahlen, Übernahme und getrennten Perlen.
+- Zustandsautomat ohne Minispiele, Fass, Blau/Rot/Muschelbank, Perlenkauf und Wanderung. `K`, `VS` und Shop zählen vorerst wie Blau, ebenso `?` auf der Insel und am Hafen. Auf dem Vulkan wirken die `?` schon (1.10).
 - Bot-Adapter fürs Brett mit Registry, vollständige Registrierung (3.2 ohne Musik).
-- Beide Kulissen in 3D nach 4.1, mit Figuren, Fass und vier Karten, Handy im Hochformat. TV-Pause und `dispose()`.
+- Alle drei Kulissen in 3D nach 4.1, mit Figuren, Fass und vier Karten, Handy im Hochformat. TV-Pause und `dispose()`.
 - Prüfung: ausschließlich `npm run typecheck` (vorher einmal `npm ci` im neuen Worktree).
 
 **M2 – vollständiger Inhalt**
@@ -582,7 +649,7 @@ node --test tests/party.test.ts tests/leave.test.ts tests/catalog.test.ts tests/
 
 ### 5.2 Inhalt von `tests/party.test.ts`
 
-1. **Graph und Gezeiten:** 34 Felder, Verteilung aus 1.2, jedes Feld auf den Inseln von jedem anderen erreichbar. `w8 → e7` sind 6 Felder bei Ebbe und 15 bei Flut. Wegspülen, Zoll mit genug und zu wenig Münzen. Vulkan-Gipfel: 32 Felder nach 1.10, Halt am Gipfel mit Restschritten, Rückflug mit und ohne Kauf, neuer Preis nach dem Kauf, Abrutschen von allen vier Risiko-Feldern.
+1. **Graph und Gezeiten:** 34 Felder, Verteilung aus 1.2, jedes Feld auf den Inseln von jedem anderen erreichbar. `w8 → e7` sind 6 Felder bei Ebbe und 15 bei Flut. Wegspülen, Zoll mit genug und zu wenig Münzen. Vulkan-Gipfel: 32 Felder nach 1.10, Halt am Gipfel mit Restschritten, Rückflug mit und ohne Kauf, neuer Preis nach dem Kauf, Abrutschen von allen vier Risiko-Feldern. Schatz-Hafen: 34 Felder nach 1.11, Halt am Turm mit und ohne Geld, nur erlaubte Beträge, Stufen bei 10, 30 und 50, Gleichstand, Übernahme samt Perlen, `pearls = directPearls + towerPearls`.
 2. **Perlen und Gegenstände:** Kauf beim Überqueren und Landen, Wanderung nie auf denselben Platz, Wirkung aller sechs Gegenstände, Schild gegen Klau und Fluch, Grenze von drei Plätzen.
 3. **Minispiele:** je Spiel eine Auswertung mit Gleichstand oder Nullrunde, Prämien, Flächenteilung einer bekannten Form.
 4. **Zero-Leak:** direkte Prüfung der Ansichten von TV, eigenem Platz, Gegnern und Zuschauern vor und nach der Auflösung, für jede Zeile aus 3.6.

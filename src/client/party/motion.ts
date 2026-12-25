@@ -32,7 +32,7 @@ export function createTimeline() {
 
 /* Höhen */
 
-export const waterLevel = { ebb: -0.55, flood: -0.08, volcano: -0.3 } as const;
+export const waterLevel = { ebb: -0.55, flood: -0.08, volcano: -0.3, harbor: -1.1 } as const;
 // Standhöhe der Figuren: Oberkante der Platte, auf Terrassen, Bohlen und Tempel gleichermaßen
 export const groundOf = (board: BoardId, id: PartyNode) => fieldOf(board, id).y;
 

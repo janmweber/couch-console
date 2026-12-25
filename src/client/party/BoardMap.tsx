@@ -34,7 +34,7 @@ export function BoardMap({ game }: { game: PartyView }) {
   const reachable = (id: PartyNode) => fieldOf(board.id, id).zone !== "sand" || board.id !== "island" || board.tide === "ebb";
   const figures = game.seats.map((s) => ({ ...s, on: spot(s) }));
   const ways = game.asking === "path" ? nextOf(board, figures.find((f) => f.seat === game.active)!.on) : [];
-  const pearl = flatten({ ...pearlAt(board.id, game.pearl), y: groundOf(board.id, game.pearl) });
+  const pearl = game.pearl && flatten({ ...pearlAt(board.id, game.pearl), y: groundOf(board.id, game.pearl) });
   return (
     <svg className="mp-map" data-board={board.id} viewBox={box} role="img" aria-label={label(game)}>
       <Ground game={game} />
@@ -86,10 +86,12 @@ export function BoardMap({ game }: { game: PartyView }) {
           </g>
         );
       })}
-      <g transform={`translate(${pearl.x} ${pearl.y})`}>
-        <circle r="0.95" fill="#ff9fb8" stroke="#b34468" strokeWidth="0.14" />
-        <circle r="0.55" fill="#f2fffd" stroke="#4fbfb8" strokeWidth="0.12" />
-      </g>
+      {pearl && (
+        <g transform={`translate(${pearl.x} ${pearl.y})`}>
+          <circle r="0.95" fill="#ff9fb8" stroke="#b34468" strokeWidth="0.14" />
+          <circle r="0.55" fill="#f2fffd" stroke="#4fbfb8" strokeWidth="0.12" />
+        </g>
+      )}
       {Top && <Top game={game} />}
       {figures.map((f) => {
         const at = flatOf(board.id, f.on);

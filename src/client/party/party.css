@@ -40,6 +40,9 @@
 .mp-map[data-board="volcano"] {
   background: radial-gradient(#3f8fb8, #1c4c80);
 }
+.mp-map[data-board="harbor"] {
+  background: radial-gradient(#2b86ad, #124a72);
+}
 .mp-token {
   transition: transform 0.24s ease-out;
 }
@@ -64,6 +67,11 @@
   position: absolute;
   inset: 0;
   border-radius: 0;
+}
+/* Der Hafen ist höher als breit gebaut: Banner und Meldung brauchen eigenen Platz. */
+.mp-stage .mp-map[data-board="harbor"] {
+  box-sizing: border-box;
+  padding: 15vh 0 13vh;
 }
 .mp-tags {
   overflow: hidden;
@@ -167,6 +175,42 @@
 }
 .show .mp-prices small[data-soon] {
   color: #ffb06a;
+}
+/* Türme am Schatz-Hafen: Schilder in der Szene und Übersicht im Banner, beide in der Farbe des Besitzers */
+.show :is(.mp-tower, .mp-chip) {
+  --hue: #cfe3e6;
+  border: 2px solid var(--hue);
+  border-radius: 999px;
+  background: var(--plate);
+  color: #fff;
+  white-space: nowrap;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.show :is(.mp-tower, .mp-chip)[data-owned] {
+  background: var(--hue);
+  color: var(--night);
+}
+.show .mp-tower {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 0.6em;
+  transform: translate(var(--x, -400px), calc(var(--y, -400px) - 50%)); /* beginnt rechts vom Ankerpunkt */
+  font-size: clamp(14px, 1.25vw, 24px);
+  line-height: 1.45;
+}
+.show .mp-chips {
+  display: flex;
+  gap: 8px;
+  padding-top: 2px;
+}
+.show .mp-chip {
+  min-width: 5em;
+  padding: 0 0.6em;
+  text-align: center;
+  font-size: clamp(16px, 1.3vw, 25px);
+  line-height: 1.4;
 }
 /* Unten bleibt links Platz für das Zahnrad, beide unteren Karten sitzen deshalb gleich hoch. */
 .show .mp-card {
@@ -419,6 +463,57 @@
 .mp-risk .mp-arrow {
   color: #e2521f;
 }
+/* Einzahlen am Turm: vier Beträge und „Überspringen“ */
+.show .mp-facts {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1.3fr;
+  gap: 8px;
+  margin: 0;
+}
+.mp-facts > div {
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: #08304d80;
+}
+.mp-facts > [data-goal] {
+  background: var(--night);
+  color: var(--sun);
+}
+.mp-facts dt {
+  font-size: 14px;
+  font-weight: 700;
+}
+.mp-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.mp-stakes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr minmax(64px, 0.55fr);
+  gap: 12px;
+}
+.show .mp-stakes .mp-way {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.show .mp-stakes strong {
+  font-size: clamp(28px, 9vw, 44px);
+}
+.show .mp-stakes .mp-skip {
+  grid-column: 1 / -1;
+}
+.show .mp-skip strong {
+  font-size: 22px;
+}
 .show .mp-buy .mp-icon {
   width: 72px;
   height: 72px;
@@ -435,6 +530,16 @@
 @media (orientation: landscape) and (max-height: 600px) {
   .mp-ways {
     flex-direction: row;
+  }
+  .mp-stakes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+  }
+  .show .mp-stakes .mp-skip {
+    grid-column: auto;
+  }
+  .show .mp-skip strong {
+    font-size: 17px;
   }
   .mp-watch h1,
   .mp-ask h1 {

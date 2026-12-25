@@ -36,6 +36,18 @@ export const dusk: LightLook = {
   mirror: 0.36,
 };
 
+// Warme Küstensonne am Schatz-Hafen: schräg von links vorn, damit Türme, Häuser und Mauern lange weiche Schatten werfen. Im Bild
+// liegen die linken Fassaden im Licht, die rechten im kühlen Widerschein des Meeres.
+export const riviera: LightLook = {
+  background: "#2f7da6",
+  sky: { top: "#5a9fd0", low: "#fff0d6", ground: "#b8a88c", sun: "#ffedc4" },
+  sun: { color: "#ffe3b6", power: 4.3, at: [-13, 19, 15], target: [-1, 0, -1.5], box: { x: 17, y: 15.5, far: 56 } },
+  fill: { color: "#a9cdf0", power: 0.95, at: [16, 9, 6] },
+  rim: { color: "#ffdcb0", power: 0.6, at: [3, 8, -15] },
+  dome: { sky: "#cfe3f5", ground: "#d8c19a", power: 0.95 },
+  mirror: 0.32,
+};
+
 // Kleiner Himmel nur für Spiegelungen auf Feldern, Gold und Perle
 function reflections(renderer: T.WebGLRenderer, sky: LightLook["sky"]) {
   const room = new T.Scene();

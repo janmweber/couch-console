@@ -30,6 +30,8 @@ uniform vec4 area;
 uniform vec2 texel;
 uniform float time;
 uniform float pond; // 1: Teich, 0: Meer
+uniform float waves; // 0: glatte Dünung, 1: feine, ständig wandernde Wellen
+uniform vec2 away; // Richtung zum Horizont
 uniform float calm; // 1: weicher Glanz und Schaum nur am Ufer, 0: glitzernde Brandung
 uniform vec3 edge, shoal, mid, blue, deep, glint, haze;
 varying vec3 vAt;
@@ -40,6 +42,13 @@ float bed(vec2 uv) { vec4 h = texture2D(map, uv); return mix(h.r, h.g, pond); }
 float net(vec2 p) {
   float a = noise2(p + vec2(time * 0.22, time * 0.13)), b = noise2(p * 1.3 - vec2(time * 0.17, -time * 0.2) + 9.0);
   return smoothstep(0.88, 1.0, 1.0 - abs(a - b) * 1.7);
+}
+// Kleine Wellen aus drei gegeneinander laufenden Lagen, 0..1
+float chop(vec2 p) {
+  float a = noise2(vec2(p.x * 1.1 + p.y * 0.5, p.y * 2.3 - p.x * 0.7) + vec2(time * 0.32, -time * 0.4));
+  float b = noise2(vec2(p.x * 2.6 - p.y * 1.4, p.y * 3.9 + p.x * 1.2) - vec2(time * 0.46, time * 0.3));
+  float c = noise2(p * vec2(6.2, 7.4) + vec2(-time * 0.6, time * 0.5));
+  return 0.5 * a + 0.33 * b + 0.17 * c;
 }
 void main() {
   vec2 at = vAt.xz;
@@ -61,6 +70,16 @@ void main() {
   // Dünung: breite helle und dunkle Bahnen statt gemalter Striche
   float swell = noise2(vec2(at.x * 0.35 + at.y * 0.12, at.y * 1.05 - time * 0.24)) - 0.5;
   color *= 1.0 + 0.16 * swell * smoothstep(0.4, 1.6, depth);
+  if (waves > 0.0) {
+    // Zur Sonne geneigte Flanken sind heller, auf den Kämmen spiegelt sich der Himmel, in breiten Bahnen glitzert die Sonne.
+    float crown = chop(at), far = smoothstep(0.15, 0.8, depth) * waves;
+    vec2 lean = vec2(chop(at + vec2(0.08, 0.0)) - crown, chop(at + vec2(0.0, 0.08)) - crown) / 0.08;
+    float flank = dot(lean, vec2(0.54, -0.84));
+    color *= 1.0 + far * clamp(0.42 * flank, -0.26, 0.42);
+    color = mix(color, haze, far * 0.3 * smoothstep(0.5, 0.78, crown));
+    float lane = smoothstep(0.46, 0.72, noise2(vec2(dot(at, vec2(0.83, -0.56)) * 0.16, dot(at, vec2(0.56, 0.83)) * 0.07) + 4.0 + time * 0.012));
+    color += glint * far * (0.05 + 0.95 * lane) * 0.5 * smoothstep(0.8, 1.45, flank) * smoothstep(0.5, 0.7, crown);
+  }
   float light = net(at * 1.15) * smoothstep(0.03, 0.2, depth) * (1.0 - smoothstep(0.7, 1.7, depth)) * (1.0 - 0.75 * calm);
   color += srgb(255.0, 246.0, 200.0) * light * 0.2;
   alpha = min(1.0, alpha + light * 0.12);
@@ -90,7 +109,7 @@ void main() {
   color = mix(color, mix(srgb(255.0, 253.0, 244.0), srgb(255.0, 226.0, 204.0), calm), foam * 0.94);
   alpha = max(alpha, foam * 0.95) * smoothstep(0.0, 0.02, depth);
   // Zum oberen Bildrand hin wird es dunstig heller.
-  color = mix(color, haze, 0.45 * smoothstep(9.0, 40.0, -at.y));
+  color = mix(color, haze, 0.45 * smoothstep(9.0, 40.0, dot(at, away)));
   gl_FragColor = vec4(color, alpha);
   #include <colorspace_fragment>
 }`;
@@ -109,7 +128,10 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function createWater({ map, area }: Depths, look: SeaLook, level: number, calm = 0) {
+// waves: Stärke der feinen Wellen, away: Blickrichtung am Boden, shadow: Farbe der Schatten, die Bauten aufs Wasser werfen
+export type Swell = { waves: number; away: readonly [x: number, z: number]; shadow: string };
+
+export function createWater({ map, area }: Depths, look: SeaLook, level: number, calm = 0, swell?: Swell) {
   const root = new T.Group();
   const time = { value: 0 };
   const tones = Object.fromEntries(Object.entries(look).map(([name, tone]) => [name, { value: new T.Color(tone) }]));
@@ -122,6 +144,8 @@ export function createWater({ map, area }: Depths, look: SeaLook, level: number,
         time,
         pond: { value: pond },
         calm: { value: calm },
+        waves: { value: swell?.waves ?? 0 },
+        away: { value: new T.Vector2(...(swell?.away ?? [0, -1])) },
         ...tones,
       },
       vertexShader: vertex,
@@ -137,6 +161,9 @@ export function createWater({ map, area }: Depths, look: SeaLook, level: number,
     return mesh;
   };
   const sea = sheet(220, 160, surface(0), 0, level, -30, -3);
+  // Der Wassershader kennt keine Lichter, deshalb liegen die Schatten als eigene Haut knapp darüber.
+  const veil = swell && sheet(area.w, area.d, new T.ShadowMaterial({ color: swell.shadow, opacity: 0.5, depthWrite: false }), area.x + area.w / 2, level, area.z + area.d / 2, -2);
+  if (veil) veil.receiveShadow = true;
   let still: T.Material | undefined;
   const fall = new T.ShaderMaterial({
     uniforms: { time },
@@ -168,6 +195,7 @@ export function createWater({ map, area }: Depths, look: SeaLook, level: number,
     update(t: number, height: number, moving: boolean) {
       if (moving) time.value = t % 3600;
       sea.position.y = height + (moving ? 0.018 * Math.sin(t * 1.1) : 0);
+      if (veil) veil.position.y = sea.position.y + 0.012;
       return sea.position.y;
     },
   };

@@ -1,7 +1,8 @@
 // Ebbe & Flut: Untergrund der 2D-Karte je Brett.
 import type { ReactNode } from "react";
 import type { BoardId, PartyView } from "../../shared/party.ts";
-import { coinText, tideName } from "./parts.tsx";
+import { towerSpots, type TowerId } from "../../shared/partyBoards/harbor.ts";
+import { coinText, seatColor, tideName, towerStand } from "./parts.tsx";
 
 type Part = (props: { game: PartyView }) => ReactNode;
 type GroundLook = { box: string; label: (game: PartyView) => string; Ground: Part; Top?: Part };
@@ -84,6 +85,70 @@ function VolcanoTop({ game }: { game: PartyView }) {
   );
 }
 
+// Umrisse wie im 3D-Hafen (scene/harbor/layout.ts), nur hinter den Häusern etwas gekürzt. Handys laden die 3D-Dateien nicht.
+const quay = "M9.6 7.3L8.4 8.5H4.57V7.72H2.67V8.5H-11.9L-13.1 7.3V-6.4L-8.3-11.2H12.4V-7.9H9.6z";
+const basin = "M6.2-.65H4.4V2.8L3.75 3.45V5.3H-5.2L-6.2 4.3V3.75H-4.2V-1.45H-6.2V-4.3L-5.2-5.3H4.2V-2.75H6.2z";
+const houses = [
+  [-9.2, -8.6, "#e7b690"], [-10.5, -6.4, "#e8cf9e"], [-10.5, -4.25, "#cd7850"], [-10.5, -2.1, "#d98a76"], [-10.5, 0.05, "#f0e1c2"], [-10.5, 2.2, "#deab5c"],
+  [-3, -9.6, "#d98a76"], [-0.9, -9.6, "#f0e1c2"], [1.2, -9.6, "#deab5c"], [3.3, -9.6, "#cd7850"], [8.6, -9.6, "#e8cf9e"], [10.8, -9.6, "#d98a76"],
+] as const;
+const stands = [[5.3, 0.42, "#e0a53a"], [-5.1, -0.5, "#3d7690"], [5.3, -3.6, "#6d4299"], [-5.3, 2.68, "#6d4299"]] as const;
+function HarborGround() {
+  return (
+    <>
+      <path d={quay} transform="translate(0 .55)" fill="#6f6351" />
+      <path d={quay} fill="#c9bda8" stroke="#efe6d6" strokeWidth="0.26" strokeLinejoin="round" />
+      {/* Treppe und Bootssteg am Start */}
+      <rect x="2.67" y="7.72" width="1.9" height="1.6" fill="#a4977f" />
+      <path d="M2.67 8.1h1.9M2.67 8.5h1.9M2.67 8.9h1.9" stroke="#6f6351" strokeWidth="0.09" />
+      <rect x="-4.2" y="8.3" width="1.2" height="1.4" fill="#96693e" />
+      {houses.map(([x, z, wall]) => (
+        <g key={x + " " + z} transform={`translate(${x} ${z})`}>
+          <rect x="-0.92" y="-0.35" width="1.84" height="1.2" fill={wall} />
+          <path d="M-.55-.05h.36v.42h-.36zM.19-.05h.36v.42H.19z" fill="#41719a" />
+          <path d="M-1.06-.3L-.72-1.1H.72L1.06-.3z" fill="#c4562f" />
+        </g>
+      ))}
+      <path d={basin} fill="#1f6a92" stroke="#85785f" strokeWidth="0.34" strokeLinejoin="round" />
+      {[-1.65, 1.65].map((x) => (
+        <g key={x}>
+          <path d={`M${x}-5.62V5.62`} stroke="#6b4a2b" strokeWidth="2.08" />
+          <path d={`M${x}-5.62V5.62`} stroke="#a87a4c" strokeWidth="1.88" strokeDasharray=".62 .08" />
+        </g>
+      ))}
+      {stands.map(([x, z, tone]) => (
+        <g key={x + " " + z} transform={`translate(${x} ${z})`}>
+          <rect x="-0.75" y="-0.5" width="1.5" height="1" rx="0.12" fill="#fff6e6" />
+          <path d="M-.56-.5v1M0-.5v1M.56-.5v1" stroke={tone} strokeWidth="0.3" />
+        </g>
+      ))}
+    </>
+  );
+}
+// Türme mit Buchstabe in Besitzerfarbe, darüber Einsatz und Stufe. Bei C und D rückt das Schild nach links, rechts liegen Felder.
+const aside: Partial<Record<TowerId, number>> = { C: -0.4, D: -0.65 };
+function HarborTop({ game: { board } }: { game: PartyView }) {
+  if (board.id !== "harbor") return null;
+  return board.towers.map((tower) => {
+    const { x, z } = towerSpots[tower.id];
+    const color = tower.owner === undefined ? "#fff6e0" : seatColor(tower.owner);
+    return (
+      <g key={tower.id} transform={`translate(${x} ${z})`}>
+        <circle r="1.1" fill={tower.level ? color : "#fff6e0"} stroke={tower.level ? "#08304d" : "#8a6f48"} strokeWidth="0.18" />
+        <text y="0.5" textAnchor="middle" fontSize="1.4" fontWeight="900" fill="#08304d">
+          {tower.id}
+        </text>
+        <g transform={`translate(${aside[tower.id] ?? 0} -1.75)`}>
+          <rect x="-1.9" y="-0.68" width="3.8" height="1.36" rx="0.68" fill="#08304d" stroke={color} strokeWidth="0.16" />
+          <text y="0.4" textAnchor="middle" fontSize="1.1" fontWeight="800" fill="#fff">
+            {towerStand(tower)}
+          </text>
+        </g>
+      </g>
+    );
+  });
+}
+
 export const grounds: Record<BoardId, GroundLook> = {
   island: {
     box: "-14.6 -8.4 29.2 15",
@@ -95,5 +160,15 @@ export const grounds: Record<BoardId, GroundLook> = {
     label: ({ price }) => `Vulkan-Gipfel, die Perle kostet ${coinText(price)}`,
     Ground: VolcanoGround,
     Top: VolcanoTop,
+  },
+  harbor: {
+    box: "-13.6 -11.9 26.6 21.3",
+    label: ({ board, seats }) =>
+      "Schatz-Hafen" +
+      (board.id === "harbor"
+        ? board.towers.map((t) => `, Turm ${t.id} ${seats.find((s) => s.seat === t.owner)?.name ?? ""} ${towerStand(t)}`).join("")
+        : ""),
+    Ground: HarborGround,
+    Top: HarborTop,
   },
 };

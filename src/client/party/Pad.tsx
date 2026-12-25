@@ -7,6 +7,16 @@ import {
   type PartyPath,
   type PartyView,
 } from "../../shared/party.ts";
+import {
+  investIn,
+  nextLevelCost,
+  stakeMost,
+  stakeOf,
+  stakeSteps,
+  takeoverCost,
+  topStake,
+  type HarborTower,
+} from "../../shared/partyBoards/harbor.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { PadHead, Wait } from "../show/parts.tsx";
 import { BoardMap } from "./BoardMap.tsx";
@@ -102,7 +112,13 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
         />
       )}
       <h1 role="status">
-        {ask.kind === "roll" ? "Du bist dran!" : ask.kind === "path" ? "Wohin?" : "Eine Leuchtperle!"}
+        {ask.kind === "roll"
+          ? "Du bist dran!"
+          : ask.kind === "path"
+            ? "Wohin?"
+            : ask.kind === "tower"
+              ? `Turm ${ask.tower}: einzahlen?`
+              : "Eine Leuchtperle!"}
       </h1>
       {ask.kind === "roll" ? (
         <Press className="mp-go" usable={usable} act={() => send({ type: "roll" })}>
@@ -114,12 +130,19 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
             <Press key={way.to} className={way.risk ? "mp-way mp-risk" : "mp-way"} usable={usable} act={() => send({ type: "path", to: way.to })}>
               <Arrow board={game.board.id} from={at} to={way.to} />
               <strong>{wayName(game.board.id, way.to)}</strong>
-              <span>
-                {note(game, way)} · {way.distance} bis zur Perle
-              </span>
+              <span>{way.tower ? towerNote(game, way) : `${note(game, way)} · ${way.distance} bis zur Perle`}</span>
             </Press>
           ))}
         </div>
+      ) : ask.kind === "tower" ? (
+        <Invest
+          game={game}
+          tower={towerIn(game, ask.tower)!}
+          seat={player.seat}
+          options={ask.options}
+          usable={usable}
+          pay={(amount) => send({ type: "invest", amount })}
+        />
       ) : (
         <div className="mp-ways">
           <Press className="mp-way mp-buy" usable={usable} act={() => send({ type: "pearl", buy: true })}>
@@ -137,8 +160,90 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
   );
 }
 
+const towerIn = ({ board }: PartyView, id?: string) => (board.id === "harbor" ? board.towers.find((t) => t.id === id) : undefined);
+
+// Einzahlen am Turm: oben der Stand, darunter die Beträge, jeder mit dem, was er bewirkt.
+function Invest({
+  game,
+  tower,
+  seat,
+  options,
+  usable,
+  pay,
+}: {
+  game: PartyView;
+  tower: HarborTower;
+  seat: number;
+  options: number[];
+  usable: boolean;
+  pay: (amount: number) => void;
+}) {
+  const mine = tower.owner === seat;
+  const missing = takeoverCost(tower, seat),
+    next = nextLevelCost(tower, seat);
+  const goal =
+    tower.owner === undefined || (mine && next)
+      ? { name: `Für Stufe ${tower.level + 1}`, value: coinText(next!) }
+      : mine
+        ? { name: "Ausbau", value: "fertig" }
+        : { name: "Übernehmen ab", value: coinText(missing) };
+  return (
+    <>
+      <dl className="mp-facts">
+        <div>
+          <dt>Dein Einsatz</dt>
+          <dd>{stakeOf(tower, seat)}</dd>
+        </div>
+        <div>
+          <dt>{tower.owner === undefined ? "Besitz" : mine ? "Du führst" : "Es führt"}</dt>
+          <dd>{tower.owner === undefined ? "noch frei" : `${mine ? "" : seatOf(game, tower.owner)?.name + " "}${topStake(tower)} · ${tower.level}★`}</dd>
+        </div>
+        <div data-goal>
+          <dt>{goal.name}</dt>
+          <dd>{goal.value}</dd>
+        </div>
+      </dl>
+      <div className="mp-stakes">
+        {stakeSteps.map((amount) => {
+          const after = investIn(tower, seat, amount);
+          const gets = after.owner === seat && (!mine || after.level > tower.level) && after.level > 0;
+          return (
+            <Press
+              key={amount}
+              className={gets ? "mp-way mp-buy" : "mp-way"}
+              usable={usable && options.includes(amount)}
+              act={() => pay(amount)}
+            >
+              <strong>+{amount}</strong>
+              <span>{options.includes(amount) ? outcome(tower, after, seat) : "zu wenig Münzen"}</span>
+            </Press>
+          );
+        })}
+        <Press className="mp-way mp-skip" usable={usable} act={() => pay(0)}>
+          <strong>Überspringen</strong>
+          <span>höchstens {stakeMost} je Besuch</span>
+        </Press>
+      </div>
+    </>
+  );
+}
+// Was ein Betrag bewirkt, in wenigen Worten
+function outcome(before: HarborTower, after: HarborTower, seat: number) {
+  if (after.owner !== seat) return `dann fehlen ${takeoverCost(after, seat)}`;
+  const next = nextLevelCost(after, seat);
+  if (before.owner !== undefined && before.owner !== seat) return `Übernehmen · ${after.level}★`;
+  if (after.level > before.level) return `Stufe ${after.level} · ${after.level}★`;
+  return next ? `dann fehlen ${next} bis ${after.level + 1}★` : "mehr Vorsprung";
+}
+
+function towerNote(game: PartyView, { tower: id, distance }: PartyPath) {
+  const tower = towerIn(game, id)!;
+  const owner = seatOf(game, tower.owner)?.name;
+  return `${distance} ${distance === 1 ? "Feld" : "Felder"} bis Turm ${id} · ${owner ? `${owner} ${topStake(tower)} · ${tower.level}★` : "noch frei"}`;
+}
+
 function note({ board }: PartyView, { toll, risk }: PartyPath) {
-  if (board.id === "island") return toll ? coinText(toll) : "kostenlos";
+  if (board.id !== "volcano") return toll ? coinText(toll) : "kostenlos";
   if (!risk) return "sicher beim Grollen";
   return board.rumbleLeft === 1 ? "Grollen nach dieser Runde!" : `Grollen in ${board.rumbleLeft} Runden`;
 }

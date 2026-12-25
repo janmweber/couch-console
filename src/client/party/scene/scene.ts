@@ -18,7 +18,8 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const report = track("party");
   const scene = new T.Scene();
   const stage = createStage(renderer, scene, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
-  const elevation = (stage.lens.elevation * Math.PI) / 180;
+  const elevation = (stage.lens.elevation * Math.PI) / 180,
+    azimuth = ((stage.lens.azimuth ?? 0) * Math.PI) / 180;
   const camera = new T.PerspectiveCamera(stage.lens.fov, 16 / 9, 0.5, 160);
 
   const k = kit(true);
@@ -30,11 +31,13 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     c.fillRect(0, 0, 128, 128);
   });
   const barrel = createBarrel();
-  const shrine = createShrine(stage.pedestal);
+  barrel.root.rotation.y = azimuth; // Die Zahl zeigt immer zur Kamera.
+  const shrine = stage.shrine && createShrine(stage.pedestal);
   const ringLook = new T.MeshBasicMaterial({ color: "#ffd23f", toneMapped: false });
   const ringShape = new T.RingGeometry(0.84, 1.04, 44).rotateX(-Math.PI / 2);
   const choices = [0, 1].map(() => new T.Mesh(ringShape, ringLook)); // mögliche Wege an einer Abzweigung
-  scene.add(stage.root, barrel.root, shrine.root, ...choices);
+  scene.add(stage.root, barrel.root, ...choices);
+  if (shrine) scene.add(shrine.root);
 
   // Die Mitspieler stehen ab „Los geht’s“ fest, erst danach wird die Szene gemountet.
   const cast = read().seats.map(({ seat, character }) => {
@@ -43,6 +46,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     return { seat, figure, at: new T.Vector3(), tag: layer.querySelector<HTMLElement>(`[data-seat="${seat}"]`) };
   });
   const steps = layer.querySelector<HTMLElement>(".mp-steps");
+  const signs = (stage.signs ?? []).map(({ key, at }) => ({ at, el: layer.querySelector<HTMLElement>(`[data-sign="${key}"]`) }));
 
   const clock = createTimeline();
   const goal = new T.Vector3(),
@@ -89,11 +93,11 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
         moving: live,
         at: c.at,
         lift: walker && moving ? walker.lift : (drift?.lift ?? 0),
-        turn: walker?.turn ?? drift?.turn ?? (rolls ? stage.barrel(who.at).turn : 0),
+        turn: walker?.turn ?? drift?.turn ?? (rolls ? stage.barrel(who.at).turn : azimuth),
         hop: walker && moving ? walker.hop : 0,
         push,
         flying: drift?.flying ?? false,
-        cheer: active && phase === "pearl",
+        cheer: active && (phase === "pearl" || (phase === "tower" && effect?.kind === "tower" && (effect.taken || effect.level > effect.was))),
         sad:
           (active && phase === "field" && effect?.kind === "coins" && effect.amount < 0) ||
           (!!drift && effect?.kind === "rumble"),
@@ -113,12 +117,14 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
 
     // Beim Kauf erlischt die Perle. Hat sie einen neuen Platz, versinkt das Podest und taucht dort wieder auf, sonst
     // leuchtet sie an derselben Stelle neu auf.
-    const sale = phase === "pearl" && effect?.kind === "pearl" && moving ? effect : undefined;
-    const gone = !!sale && since < 1_250;
-    const { x, y, z } = stage.shrine(gone ? sale.from : game.pearl);
-    const open = !sale ? 1 : gone ? 1 - smooth((since - 300) / 400) : smooth((since - 1_750) / 450);
-    const up = !sale || sale.from === sale.to ? 1 : gone ? 1 - smooth((since - 750) / 450) : smooth((since - 1_300) / 450);
-    shrine.update(x, y, z, open, up, t, live);
+    if (shrine && stage.shrine && game.pearl) {
+      const sale = phase === "pearl" && effect?.kind === "pearl" && moving ? effect : undefined;
+      const gone = !!sale && since < 1_250;
+      const { x, y, z } = stage.shrine(gone ? sale.from : game.pearl);
+      const open = !sale ? 1 : gone ? 1 - smooth((since - 300) / 400) : smooth((since - 1_750) / 450);
+      const up = !sale || sale.from === sale.to ? 1 : gone ? 1 - smooth((since - 750) / 450) : smooth((since - 1_300) / 450);
+      shrine.update(x, y, z, open, up, t, live);
+    }
 
     const ways = game.asking === "path" && active ? nextOf(game.board, game.seats.find((s) => s.seat === game.active)!.at) : [];
     choices.forEach((ring, i) => {
@@ -140,7 +146,8 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     const shake = live ? stage.shake(game, since) : 0;
     const sway = shake * Math.sin(now * 0.071),
       bob = shake * Math.sin(now * 0.093 + 1);
-    camera.position.set(eye.x + sway, eye.y + bob + Math.sin(elevation) * d, eye.z + Math.cos(elevation) * d);
+    const away = Math.cos(elevation) * d;
+    camera.position.set(eye.x + sway + Math.sin(azimuth) * away, eye.y + bob + Math.sin(elevation) * d, eye.z + Math.cos(azimuth) * away);
     camera.lookAt(eye.x + sway, eye.y + bob, eye.z);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
@@ -154,6 +161,13 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
       if (game.walk?.seat !== seat)
         point.y -= 0.045 * height * game.seats.filter((s) => s.at === who.at && s.seat < seat && s.seat !== game.walk?.seat).length;
       place(tag, point);
+    }
+    for (const { at, el } of signs) {
+      if (!el) continue;
+      const point = project(v.copy(at), camera, width, height);
+      // In der Nahaufnahme kann ein Schild unter das Banner und die oberen Karten geraten, dann bleibt es weg.
+      if (point.y < 0.185 * height) point.visible = false;
+      place(el, point);
     }
     if (steps) {
       const text = walking && walking.left > 0 ? String(walking.left) : "";
