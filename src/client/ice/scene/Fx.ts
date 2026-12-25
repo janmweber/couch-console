@@ -1,13 +1,18 @@
 // Eisschollen-Arena: Splitter, Wasserspritzer, Schneestaub und Kamerawackeln (Spec 2.4, 3.2). Alle Teilchen liegen in festen
 // Pools: Im Spiel entsteht keine neue Geometrie, ein Rundenwechsel leert die Pools nur. Freigegeben wird beim Verlassen.
 import * as T from "three";
+import { texture } from "../../hunt/models.ts";
+import { ink, spikes } from "../../potato/face.ts";
 import { seaY } from "./Sea.ts";
 
 const gravity = 14,
   maxShards = 90,
   maxDrops = 220,
+  maxPaper = 90,
   maxCrowns = 8,
+  popS = 0.7,
   crownS = 0.75,
+  loud = 7, // und ab dieser steht „BONK!“ da
   hard = 4, // ab dieser Annäherung in m/s fliegen Splitter
   fewer = 0.3; // Anteil der Teilchen bei reduzierter Bewegung
 
@@ -30,10 +35,44 @@ const tints = (...list: string[]) => list.map((c) => new T.Color(c));
 // Blautöne, weil Weiß auf dem hellen Eis untergeht
 const icy = tints("#ffffff", "#a5dcf5", "#4aa6d2"),
   foam = tints("#ffffff", "#d4f2ff", "#9bd9f2"),
-  powder = tints("#ffffff", "#b9e2f3");
+  powder = tints("#ffffff", "#b9e2f3"),
+  paper = tints("#ff5d6c", "#ffd23f", "#4a8dff", "#4fd39a", "#c07bff", "#ffffff");
+
+// Comic-Stern mit Ausruf
+function shout(word: string, outer: string, inner: string) {
+  return texture(512, (c) => {
+    c.translate(256, 256);
+    c.lineJoin = "round";
+    const star = new Path2D(spikes);
+    for (const [size, fill] of [[3.3, outer], [2.4, inner]] as const) {
+      c.save();
+      c.rotate(size);
+      c.scale(size, size);
+      c.translate(-60, -46);
+      c.fillStyle = fill;
+      c.fill(star);
+      if (size > 3) {
+        c.lineWidth = 4;
+        c.strokeStyle = ink;
+        c.stroke(star);
+      }
+      c.restore();
+    }
+    c.rotate(-0.12);
+    c.font = "900 112px system-ui, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.lineWidth = 26;
+    c.strokeStyle = ink;
+    c.strokeText(word, 0, 6, 440);
+    c.fillStyle = "#fff";
+    c.fillText(word, 0, 6, 440);
+  });
+}
 
 // Fester Vorrat an Teilchen; ist er voll, ersetzt das neueste das älteste.
-function pool(geometry: T.BufferGeometry, material: T.Material, max: number, bouncy: boolean) {
+// `pull`: Schwerkraft, `slowest`: Konfetti sinkt höchstens so schnell.
+function pool(geometry: T.BufferGeometry, material: T.Material, max: number, bouncy: boolean, pull = gravity, slowest = Infinity) {
   const mesh = new T.InstancedMesh(geometry, material, max);
   mesh.frustumCulled = false;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -65,7 +104,7 @@ function pool(geometry: T.BufferGeometry, material: T.Material, max: number, bou
       for (const b of bits) {
         if (b.age >= b.life) continue;
         b.age += dt;
-        b.vy -= gravity * dt;
+        b.vy = Math.max(-slowest, b.vy - pull * dt);
         b.x += b.vx * dt;
         b.y += b.vy * dt;
         b.z += b.vz * dt;
@@ -115,6 +154,28 @@ export function createFx() {
   );
   const drops = pool(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ toneMapped: false }), maxDrops, false);
 
+  const confetti = pool(new T.PlaneGeometry(2, 1.3), new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }), maxPaper, true, 5, 1.5);
+
+  // Drei Sterne reichen, der älteste macht Platz.
+  const words = { bonk: shout("BONK!", "#ff5a1f", "#ffc93c"), platsch: shout("PLATSCH!", "#1f8fe0", "#8fe6f5") };
+  const stars = Array.from({ length: 3 }, () => {
+    const sprite = new T.Sprite(new T.SpriteMaterial({ map: words.bonk, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    sprite.renderOrder = 9;
+    sprite.visible = false;
+    root.add(sprite);
+    return { sprite, age: popS, big: 1 };
+  });
+  let nextStar = 0,
+    quiet = 0; // Sekunden bis zum nächsten erlaubten BONK
+  function pop(map: T.Texture, x: number, y: number, z: number, big: number) {
+    const star = stars[nextStar];
+    nextStar = (nextStar + 1) % stars.length;
+    star.sprite.material.map = map;
+    star.sprite.position.set(x, y, z);
+    star.age = 0;
+    star.big = big;
+  }
+
   const crowns = new T.InstancedMesh(
     crownShape(),
     new T.MeshBasicMaterial({
@@ -132,7 +193,7 @@ export function createFx() {
   crowns.renderOrder = 6;
   const rising = Array.from({ length: maxCrowns }, () => ({ x: 0, z: 0, age: crownS }));
   let nextCrown = 0;
-  root.add(shards.mesh, drops.mesh, crowns);
+  root.add(shards.mesh, drops.mesh, confetti.mesh, crowns);
 
   const matrix = new T.Matrix4(),
     at = new T.Vector3(),
@@ -164,6 +225,10 @@ export function createFx() {
     hit(x: number, z: number, power: number, moving: boolean) {
       if (power < hard) return;
       const k = Math.min(1, power / 13);
+      if (power >= loud && quiet <= 0) {
+        pop(words.bonk, x, 1.9, z, 1.5 + 0.7 * k);
+        quiet = 0.55;
+      }
       for (let n = amount(4 + 16 * k, moving); n > 0; n--)
         shards.add(spray(x + spread(0.15), 0.35 + Math.random() * 0.5, z + spread(0.15), 1.5 + 4 * k, 2 + 3 * k, pick(icy), 0.09));
       for (let n = amount(10 * k, moving); n > 0; n--) drops.add(spray(x, 0.3, z, 2 + 2 * k, 2.2, pick(powder), 0.05));
@@ -193,9 +258,16 @@ export function createFx() {
     },
     splash(x: number, z: number, moving: boolean) {
       for (let n = amount(30, moving); n > 0; n--) drops.add(spray(x, seaY + 0.05, z, 2.6, 6.6, pick(foam), 0.09));
+      pop(words.platsch, x, 1.1, z, 2.3);
       if (!moving) return;
       Object.assign(rising[nextCrown], { x, z, age: 0 });
       nextCrown = (nextCrown + 1) % maxCrowns;
+    },
+    // Konfetti über einer jubelnden Figur
+    party(x: number, z: number, dt: number, moving: boolean) {
+      if (Math.random() > dt * (moving ? 26 : 26 * fewer)) return;
+      const bit = spray(x + spread(0.4), 2.1, z + spread(0.4), 1.6, 5, pick(paper), 0.055);
+      confetti.add({ ...bit, life: 2.2 });
     },
     // Stärke 0..1. Mehrere Stöße zugleich addieren sich nicht.
     jolt(k: number) {
@@ -213,6 +285,8 @@ export function createFx() {
     clear() {
       shards.clear();
       drops.clear();
+      confetti.clear();
+      for (const s of stars) s.age = popS;
       for (const c of rising) c.age = crownS;
       crowns.count = 0;
       trauma = 0;
@@ -220,6 +294,15 @@ export function createFx() {
     update(dt: number, safe: number) {
       shards.update(dt, safe);
       drops.update(dt, safe);
+      confetti.update(dt, safe);
+      quiet -= dt;
+      for (const s of stars) {
+        s.age += dt;
+        s.sprite.visible = s.age < popS;
+        const k = Math.min(1, s.age / 0.14);
+        s.sprite.scale.setScalar(s.big * k * (1 + 0.8 * Math.sin(Math.PI * k) * (1 - k)));
+        s.sprite.material.opacity = Math.min(1, (popS - s.age) * 5);
+      }
       let n = 0;
       for (const c of rising) {
         if (c.age >= crownS) continue;
@@ -233,7 +316,8 @@ export function createFx() {
       if (n) crowns.instanceMatrix.needsUpdate = true;
     },
     dispose() {
-      for (const mesh of [shards.mesh, drops.mesh, crowns]) mesh.dispose(); // Instanzpuffer kennt disposeTree nicht
+      for (const mesh of [shards.mesh, drops.mesh, confetti.mesh, crowns]) mesh.dispose(); // Instanzpuffer kennt disposeTree nicht
+      for (const map of Object.values(words)) map.dispose();
     },
   };
 }
