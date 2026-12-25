@@ -1,0 +1,211 @@
+/* Handy mit den Host-Rechten. Im Spiel liegt oben eine Leiste, der Controller bekommt den Platz darunter:
+   `contain` macht den Rahmen zum Bezug für `position: fixed`, und die Spiele ziehen `--remote` von ihrer Höhe ab. */
+.frame {
+  display: contents;
+}
+.remote-frame {
+  --remote: 52px;
+  position: fixed;
+  inset: var(--remote) 0 0;
+  contain: layout;
+}
+.remote-bar {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 70;
+  display: flex;
+  gap: 8px;
+  height: 52px;
+  padding: 4px 8px;
+  background: #221c34;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.remote-bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  width: auto;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 12px;
+  border: 2px solid #ffffff40;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: none;
+  color: #fffaf0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.remote-bar .remote-step {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.remote-bar .remote-main {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  border-color: var(--mint);
+  background: var(--mint);
+  color: var(--ink);
+}
+.remote-bar button:hover,
+.remote-bar button:active,
+.remote-sheet button:hover {
+  transform: none;
+}
+.remote-sheet {
+  width: min(100vw, 560px);
+  max-width: none;
+  max-height: 88dvh;
+  margin: auto auto 0;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  background: var(--cream);
+  color: var(--ink);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.remote-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+.remote-sheet::backdrop {
+  background: #16112ba6;
+}
+.remote-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 8px 18px;
+}
+.remote-head h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.remote-sheet .remote-close {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 30px;
+}
+.remote-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 18px;
+  padding: 4px 18px 20px;
+}
+.remote-group h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.remote-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.remote-tiles {
+  display: grid;
+  gap: 10px;
+}
+.remote-sheet .remote-body button,
+.remote-sound button {
+  min-height: 48px;
+  padding: 8px 14px;
+  background: white;
+  font-size: 16px;
+}
+.remote-sheet .remote-chips button {
+  width: auto;
+  min-width: 56px;
+}
+.remote-sheet .remote-tiles button {
+  display: block;
+  text-align: left;
+}
+.remote-tiles small {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.remote-sheet .remote-body button[aria-pressed="true"],
+.remote-sound button[aria-pressed="true"] {
+  background: #c9b8ff;
+}
+.remote-more {
+  display: grid;
+  gap: 10px;
+}
+.remote-sheet .remote-body .remote-danger {
+  background: #ffac98;
+}
+.remote-ask {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.remote-ask p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.remote-level {
+  display: grid;
+  grid-template-columns: 1fr 52px 58px 52px;
+  align-items: center;
+  gap: 8px;
+}
+.remote-level + .remote-level {
+  margin-top: 10px;
+}
+.remote-level span {
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.remote-foot {
+  flex: none;
+  padding: 12px 18px max(16px, env(safe-area-inset-bottom));
+  border-top: 2px dashed #cfc7bc;
+}
+.remote-foot p {
+  margin: 0 0 10px;
+  text-align: center;
+  font-size: 15px;
+}
+.remote-foot button {
+  min-height: 56px;
+}
+.remote-note {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 2px solid;
+  border-radius: 12px;
+  background: #ffac98;
+}
+.remote-lobby {
+  max-width: 620px;
+  margin: 0 auto 28px;
+}
+.remote-lobby .remote-sound {
+  margin-top: 26px;
+  text-align: left;
+}

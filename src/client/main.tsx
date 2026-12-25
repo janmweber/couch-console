@@ -1,12 +1,3 @@
-import {
-  canStartGame,
-  filterGames,
-  gameCategories,
-  pickRandomPlayable,
-  playerFit,
-  type GameCategoryId,
-  type GameMeta,
-} from "../shared/gameCatalog.ts";
 import { HuntGame } from "./Hunt.tsx";
 import { Avatar, Picker } from "./Character.tsx";
 import { QuizGame } from "./quiz/QuizGame.tsx";
@@ -27,8 +18,11 @@ import { PotatoGame } from "./potato/PotatoGame.tsx";
 import { PinpointGame } from "./pinpoint/PinpointGame.tsx";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
-import { BotSeats, BotTag } from "./BotTag.tsx";
-import { useEffect, useState, type CSSProperties } from "react";
+import { BotSeats } from "./BotTag.tsx";
+import { GamePicker, Roster, type Order } from "./HostPanel.tsx";
+import { RemoteBar, RemoteLobby } from "./Remote.tsx";
+import { useTvSound } from "./tvSound.ts";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
 import { QRCodeSVG } from "qrcode.react";
@@ -43,6 +37,9 @@ import "./style.css";
 const socket: Socket<ServerEvents, ClientEvents> = io({ autoConnect: false });
 const [, route, initial = ""] = location.pathname.split("/");
 const key = (path: string) => "couch:" + path;
+// Befehle des Hosts: vom Fernseher direkt, vom Handy mit den Host-Rechten über `remote`.
+const order: Order = (...args) => void (socket.emit as (...all: unknown[]) => unknown).apply(socket, args);
+const remoteOrder: Order = (...args) => void socket.emit("remote", args);
 
 function Sofa() {
   return (
@@ -80,10 +77,6 @@ function Host({
   available: boolean;
   view: Extract<View, { role: "host" }>;
 }) {
-  const onlineCount = view.players.filter((p) => p.online).length;
-  const botCount = view.bots?.length ?? 0;
-  const [category, setCategory] = useState<GameCategoryId | "all">("all");
-  const [onlyPlayable, setOnlyPlayable] = useState(false);
   const [copy, setCopy] = useState("Link kopieren");
   const [picked, pick] = useState("");
   const links = [view.link, ...(view.alternatives ?? [])];
@@ -99,24 +92,6 @@ function Host({
     }
     setTimeout(() => setCopy("Link kopieren"), 2000);
   }
-
-  function launchGame(game: GameMeta) {
-    unlockMusic();
-    socket.emit("start", null, game.kind);
-  }
-
-  const playableCount = filterGames({ onlyPlayable: true, onlineCount }).length;
-  const visibleGames = filterGames({ category, onlyPlayable, onlineCount });
-  const grouped = (
-    category === "all"
-      ? gameCategories
-      : gameCategories.filter((c) => c.id === category)
-  )
-    .map((group) => ({
-      ...group,
-      games: visibleGames.filter((g) => g.category === group.id),
-    }))
-    .filter((group) => group.games.length > 0);
 
   return (
     <div className="lobby">
@@ -168,172 +143,15 @@ function Host({
             </p>
           </div>
         )}
-        <ol aria-live="polite">
-          {view.players.map((p) => (
-            <li key={p.seat}>
-              <Avatar id={p.character} />
-              <strong>{p.name}</strong>
-              {p.bot ? (
-                <>
-                  <BotTag seat={p.seat} />
-                  <button
-                    type="button"
-                    className="bot-remove"
-                    aria-label={p.name + " entfernen"}
-                    disabled={!available}
-                    onClick={() => socket.emit("bot", { type: "remove", name: p.name })}
-                  >
-                    ×
-                  </button>
-                </>
-              ) : (
-                <em className={p.online ? "on" : ""}>
-                  {p.online ? "Online" : "Offline"}
-                </em>
-              )}
-            </li>
-          ))}
-        </ol>
-        {view.botPace && (
-          <div className="bot-bar">
-            <button
-              type="button"
-              disabled={!available || !botCount}
-              onClick={() => socket.emit("bot", { type: "remove" })}
-            >
-              − Bot
-            </button>
-            <button
-              type="button"
-              disabled={!available || view.players.length >= 8}
-              onClick={() => socket.emit("bot", { type: "add" })}
-            >
-              + Bot
-            </button>
-            {botCount > 0 && (
-              <div className="bot-pace" role="group" aria-label="Tempo der Bots">
-                Tempo
-                {(["normal", "fast"] as const).map((pace) => (
-                  <button
-                    key={pace}
-                    type="button"
-                    aria-pressed={view.botPace === pace}
-                    disabled={!available}
-                    onClick={() => socket.emit("bot", { type: "pace", pace })}
-                  >
-                    {pace === "fast" ? "Schnell" : "Normal"}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-        <div className="game-header">
-          <p className="game-heading">Spiel wählen</p>
-          <button
-            type="button"
-            className="game-random"
-            disabled={!available || playableCount === 0}
-            onClick={() => {
-              const randomGame = pickRandomPlayable(onlineCount);
-              if (randomGame) launchGame(randomGame);
-            }}
-          >
-            Zufallsspiel
-          </button>
-        </div>
-
-        <div
-          className="game-filters"
-          role="toolbar"
-          aria-label="Spiele filtern"
-        >
-          <button
-            type="button"
-            className="game-chip"
-            aria-pressed={category === "all"}
-            onClick={() => setCategory("all")}
-          >
-            Alle
-          </button>
-          {gameCategories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              className="game-chip"
-              aria-pressed={category === cat.id}
-              onClick={() => setCategory(cat.id)}
-            >
-              {cat.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="game-chip game-chip-fit"
-            aria-pressed={onlyPlayable}
-            onClick={() => setOnlyPlayable((value) => !value)}
-          >
-            Startbar ({playableCount})
-          </button>
-        </div>
-
-        {grouped.length === 0 ? (
-          <p className="game-empty">
-            Kein Spiel in dieser Auswahl passt gerade zu {onlineCount}{" "}
-            {onlineCount === 1 ? "Person" : "Personen"}.
-          </p>
-        ) : (
-          <div className="game-groups">
-            {grouped.map((group) => (
-              <div className="game-group" key={group.id}>
-                <div className="game-group-head">
-                  <h3>{group.label}</h3>
-                  <span>{group.description}</span>
-                </div>
-                <div className="games">
-                  {group.games.map((game) => {
-                    const playable = canStartGame(game, onlineCount);
-                    const fit = playerFit(game, onlineCount);
-                    return (
-                      <button
-                        key={game.kind}
-                        type="button"
-                        className={`game-card game-fit-${fit}`}
-                        style={{ "--card-accent": game.accent } as CSSProperties}
-                        disabled={!available || !playable}
-                        onClick={() => launchGame(game)}
-                      >
-                        <span className="game-card-top">
-                          <span className="game-card-title">
-                            {game.title} starten
-                          </span>
-                          <span className="game-badge">
-                            {fit === "spectators"
-                              ? `${game.maxPlayers} aktiv + Zuschauer`
-                              : game.playersLabel}
-                          </span>
-                        </span>
-                        <span className="game-card-summary">{game.summary}</span>
-                        <span className="game-tags">
-                          <span>{game.duration}</span>
-                          {game.tags.map((tag) => (
-                            <span key={tag}>{tag}</span>
-                          ))}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        {onlineCount < 2 && (
-          <p className="game-hint">
-            Augenmaß und Casino gehen ab einer Person, Cards Against Humanity
-            und Drawful ab drei, alle anderen Spiele ab zwei.
-          </p>
-        )}
+        <Roster players={view.players} botPace={view.botPace} available={available} order={order} />
+        <GamePicker
+          players={view.players}
+          available={available}
+          launch={(game) => {
+            unlockMusic();
+            order("start", null, game.kind);
+          }}
+        />
       </section>
     </div>
   );
@@ -345,7 +163,11 @@ function Root() {
   const [view, setView] = useState<View>();
   return (
     <BotSeats.Provider value={view?.bots ?? noBots}>
-      <App view={view} setView={setView} />
+      {/* Mit Host-Rechten sitzt im Spiel oben die Steuerleiste. Der Rahmen rückt das Spiel darunter und bleibt immer
+          stehen, damit es beim Wechsel der Rechte nicht neu lädt. */}
+      <div className={view?.role === "player" && view.remote?.desk ? "remote-frame" : "frame"}>
+        <App view={view} setView={setView} />
+      </div>
     </BotSeats.Provider>
   );
 }
@@ -358,6 +180,8 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
   const [character, choose] = useState<number>();
   const [name, setName] = useState("");
   useHostMusic(view);
+  const available = online && !busy;
+  useTvSound(socket, available && view?.role === "host");
 
   function enter(action: Action, storagePath = location.pathname) {
     setBusy(true);
@@ -382,6 +206,11 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
   }
   useEffect(() => {
     socket.on("view", setView);
+    socket.on("kicked", () => {
+      localStorage.removeItem(key(location.pathname));
+      setView(undefined);
+      setError("Du wurdest aus der Runde entfernt.");
+    });
     socket.on("connect", () => {
       setOnline(true);
       const token = localStorage.getItem(key(location.pathname));
@@ -401,7 +230,6 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
       socket.disconnect();
     };
   }, []);
-  const available = online && !busy;
   // Einstellungsmenü (Ton, Musik, Spiel beenden): am TV immer erreichbar (auch in der Spielauswahl).
   const gameId =
     view?.tavern?.id ??
@@ -424,6 +252,15 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
   const menu =
     view?.role === "host" ? (
       <GameMenu gameId={gameId} socket={socket} available={available} />
+    ) : view?.remote?.desk ? (
+      // Eigener Schlüssel: Das Spiel daneben trägt schon seine ID, bei gleichen Schlüsseln bliebe es nach dem Ende stehen.
+      <RemoteBar
+        key={"remote-" + gameId}
+        remote={view.remote}
+        desk={view.remote.desk}
+        available={available}
+        order={remoteOrder}
+      />
     ) : null;
   if (view?.tavern)
     return (
@@ -654,24 +491,29 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         {view?.role === "host" ? (
           <Host view={view} available={available} />
         ) : view ? (
-          <section className="card">
-            <small>
-              Raum {view.code} · Platz {view.player.seat}
-            </small>
-            <div className="portrait">
-              <Avatar id={view.player.character} />
-            </div>
-            <h1>Hi, {view.player.name}!</h1>
-            <p>{available ? "Du bist dabei!" : "Verbindung unterbrochen"}</p>
-            <p>{view.count} von 8 Plätzen belegt</p>
-            <Picker
-              id={view.player.character}
-              choose={(id) => {
-                if (available) socket.emit("character", id);
-              }}
-            />
-            <a href="/">Zur Startseite</a>
-          </section>
+          <>
+            {view.remote && (
+              <RemoteLobby remote={view.remote} seat={view.player.seat} available={available} order={remoteOrder} />
+            )}
+            <section className="card">
+              <small>
+                Raum {view.code} · Platz {view.player.seat}
+              </small>
+              <div className="portrait">
+                <Avatar id={view.player.character} />
+              </div>
+              <h1>Hi, {view.player.name}!</h1>
+              <p>{available ? "Du bist dabei!" : "Verbindung unterbrochen"}</p>
+              <p>{view.count} von 8 Plätzen belegt</p>
+              <Picker
+                id={view.player.character}
+                choose={(id) => {
+                  if (available) socket.emit("character", id);
+                }}
+              />
+              <a href="/">Zur Startseite</a>
+            </section>
+          </>
         ) : (
           <section className="card">
             {route !== "join" && (

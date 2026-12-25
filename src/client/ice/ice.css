@@ -685,8 +685,8 @@
 .ic-hand {
   position: absolute;
   inset: 0;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - var(--remote, 0px));
+  height: calc(100dvh - var(--remote, 0px));
   display: grid;
   grid: "head head" auto "stick ram" minmax(0, 1fr) / minmax(0, 1.1fr) minmax(140px, 1fr);
   gap: 10px;

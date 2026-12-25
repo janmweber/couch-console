@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { doubleMs, moonMs } from "../../shared/casino/crash.ts";
 import { dropMs, spinMs } from "../../shared/casino/roulette.ts";
 import type { CasinoView } from "../../shared/casino/types.ts";
-import { output } from "../settings.ts";
+import { gestured, output } from "../settings.ts";
 import { viewOf } from "./util.ts";
 
 // Sofa-Casino: alle Klänge per Web Audio, nur am Fernseher (Spec 4.7). Der Ausgang läuft über output(ctx), damit
@@ -360,5 +360,8 @@ export function useCasinoSound(game: CasinoView, online: boolean) {
     return () => timers.forEach(clearTimeout);
   }, [countKey]);
 
-  useEffect(() => dispose, []);
+  useEffect(() => {
+    if (gestured()) unlock();
+    return dispose;
+  }, []);
 }
