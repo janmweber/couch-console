@@ -15,6 +15,7 @@ import { ScribbleGame } from "./scribble/ScribbleGame.tsx";
 import { IceGame } from "./ice/IceGame.tsx";
 import { EyesGame } from "./eyes/EyesGame.tsx";
 import { PotatoGame } from "./potato/PotatoGame.tsx";
+import { BlastGame } from "./blast/BlastGame.tsx";
 import { PinpointGame } from "./pinpoint/PinpointGame.tsx";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
@@ -243,6 +244,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.eyes?.id ??
     view?.potato?.id ??
     view?.pinpoint?.id ??
+    view?.blast?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -398,6 +400,19 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         <PinpointGame
           key={view.pinpoint.id}
           game={view.pinpoint}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.blast)
+    return (
+      <>
+        <BlastGame
+          key={view.blast.id}
+          game={view.blast}
           view={view}
           socket={socket}
           online={available}

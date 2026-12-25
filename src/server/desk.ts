@@ -1,6 +1,7 @@
 // Steuerung für das Handy mit den Host-Rechten: je Spiel dieselben Einstellungen und Knöpfe wie am Fernseher.
 // Liest nur die fertige Host-Ansicht und gibt ausschließlich Knöpfe weiter, nie Spieldaten: Der Fernseher bekommt in
 // einigen Spielen mehr zu sehen, als ein Mitspieler wissen darf.
+import { roundOptions as blastRounds } from "../shared/blast.ts";
 import { targets } from "../shared/cah.ts";
 import { credits, type TableKind } from "../shared/casino/types.ts";
 import { roundOptions as eyesRounds } from "../shared/eyes.ts";
@@ -176,6 +177,27 @@ export function deskOf(view: HostView): Desk | undefined {
       ],
       problem: crowd,
       main: { label: "Los geht’s", off: !!crowd, order: ["pinpoint", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.blast) {
+    const { id, step, phase, rounds } = view.blast;
+    if (phase === "finished") return desk(id, "blast", { over: true, main: again(id, "blast", "Revanche") });
+    if (phase !== "setup") return desk(id, "blast", {});
+    return desk(id, "blast", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: blastRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["blast", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["blast", id, step, { type: "begin" }] },
     });
   }
 
