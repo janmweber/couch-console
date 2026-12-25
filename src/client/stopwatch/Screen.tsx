@@ -111,12 +111,14 @@ export function StopwatchScreen({
       ) : (
         <>
           <Stage game={game} clock={clock} online={online} />
-          {phase !== "reveal" && (
-            <p className="sw-news" role="status">
-              {news(game)}
-            </p>
-          )}
-          <Cards game={game} />
+          <div className="sw-foot">
+            {phase !== "reveal" && (
+              <p className="sw-news" role="status">
+                {news(game)}
+              </p>
+            )}
+            <Cards game={game} />
+          </div>
         </>
       )}
     </>

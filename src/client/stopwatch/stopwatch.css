@@ -58,9 +58,13 @@
   font-size: calc(var(--u) * 48);
   line-height: 1;
 }
-.show .sw-news {
+/* Hinweis über den Karten, gemeinsam am unteren Rand. Links unten bleibt Platz für das Zahnrad. */
+.sw-foot {
   position: absolute;
-  inset: auto 0 calc(var(--u) * 146);
+  inset: auto 0 calc(var(--u) * 16);
+}
+.show .sw-news {
+  margin: 0 0 calc(var(--u) * 6);
   text-align: center;
   font-size: calc(var(--u) * 28);
   line-height: 1.2;
@@ -149,10 +153,8 @@
   -webkit-text-stroke: 0.16em var(--night);
   paint-order: stroke fill;
 }
-/* Links unten bleibt Platz für das Zahnrad. */
 .sw-cards {
-  position: absolute;
-  inset: auto calc(var(--u) * 24) calc(var(--u) * 16) max(calc(var(--u) * 88), 76px);
+  margin: 0 calc(var(--u) * 24) 0 max(calc(var(--u) * 88), 76px);
   display: flex;
   justify-content: center;
   gap: calc(var(--u) * 8);
@@ -163,11 +165,12 @@
   min-width: 0;
   flex-direction: column;
   align-items: center;
-  padding: calc(var(--u) * 6) calc(var(--u) * 8) calc(var(--u) * 5);
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 6) calc(var(--u) * 6) calc(var(--u) * 5);
   border-radius: calc(var(--u) * 14);
   border-bottom: calc(var(--u) * 6) solid var(--hue);
   background: var(--plate);
-  font-size: calc(var(--u) * 24);
+  font-size: calc(var(--u) * 22);
   line-height: 1.15;
   font-weight: 800;
 }

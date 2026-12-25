@@ -64,6 +64,10 @@ function write(c: C, text: string, x: number, y: number, color: string, align: C
   c.font = "800 24px system-ui, sans-serif";
   c.textAlign = align;
   c.textBaseline = "middle";
+  c.lineJoin = "round";
+  c.lineWidth = 6;
+  c.strokeStyle = ink;
+  c.strokeText(text, x, y);
   c.fillStyle = color;
   c.fillText(text, x, y);
 }
@@ -93,11 +97,7 @@ export function paintBeam(c: C, { left, right, scale, marks }: Beam, since: numb
     if (Math.abs(x - mid) > reach + 1) continue;
     c.fillStyle = off ? paper : sun;
     c.fillRect(x - (off ? 2 : 4), beamY - (off ? 13 : 24), off ? 4 : 8, off ? 26 : 38);
-    if (off) write(c, offText({ offMs: off }).replace(/(,\d)\d.*$/, "$1"), x, beamY + 28, "#d9cdf5");
-    else write(c, "ZIEL", x, beamY + 30, sun);
   }
-  write(c, "zu früh", left, beamY - 27, "#d9cdf5", "left");
-  write(c, "zu spät", right, beamY - 27, "#d9cdf5", "right");
 
   for (const mark of marks) {
     if (mark.point === undefined || landed(mark, since) < 1) continue;
@@ -136,6 +136,15 @@ export function paintBeam(c: C, { left, right, scale, marks }: Beam, since: numb
     c.stroke();
     c.restore();
   }
+  // Die Beschriftung kommt zuletzt, sonst streichen die Stiele sie durch.
+  for (let off = -scale; off <= scale; off += 500) {
+    const x = mid + (half * off) / scale;
+    if (Math.abs(x - mid) > reach + 1) continue;
+    if (off) write(c, offText({ offMs: off }).replace(/(,\d)\d.*$/, "$1"), x, beamY + 28, "#d9cdf5");
+    else write(c, "ZIEL", x, beamY + 30, sun);
+  }
+  write(c, "zu früh", left, beamY - 27, "#d9cdf5", "left");
+  write(c, "zu spät", right, beamY - 27, "#d9cdf5", "right");
   if (!marks.some((m) => m.point !== undefined)) write(c, "Niemand hat gestoppt.", mid, beamY - 70, grey);
   c.restore();
 }

@@ -1,6 +1,6 @@
 # Spec: „Blinde Stoppuhr“ – im Kopf weiterzählen, wenn die Uhr verschwindet
 
-Stand: 25.12.2026 · Status: M1 bis M4 umgesetzt, Sichtprüfung und Probespiel offen · Titel „Blinde Stoppuhr“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "stopwatch"`, Raumfeld `room.stopwatch`, Wurzelklasse `.stopwatch`, CSS-Präfix `sw-`
+Stand: 25.12.2026 · Status: M1 bis M4 umgesetzt und im Browser angesehen, Probespiel auf echten Geräten offen · Titel „Blinde Stoppuhr“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "stopwatch"`, Raumfeld `room.stopwatch`, Wurzelklasse `.stopwatch`, CSS-Präfix `sw-`
 
 Der Fernseher nennt eine Zielzeit und startet eine Stoppuhr. Nach 2,00 s klappt eine Blende darüber, ab dann zählen alle im Kopf, während der TV stört. Ein Tipp auf „STOPP!“, wer am nächsten liegt, gewinnt. 2–8 Personen, reines 2D.
 Technische Vorlage ist Punktlandung (`src/server/pinpoint/pinpoint.ts`: Takt, `#secret`, Uhrenabgleich, Neustart nach Ausfall). Eigene Festlegungen sind mit **[Annahme]** markiert.
@@ -310,7 +310,7 @@ Hochformat 390 × 844                 Querformat 844 × 390
 
 **M3 – Feinschliff**
 - Chronometer und Blende, gestaffelte Enthüllung auf dem Zeitstrahl, `prefers-reduced-motion`, Hoch- und Querformat, acht Spieler am TV, Zuschauer-Ansicht.
-- **Stand 25.12.2026:** umgesetzt, geprüft nur mit `npm run typecheck`. Aussehen, Acht-Spieler-Layout und Handy-Formate sind noch nicht am Bildschirm angesehen.
+- **Stand 25.12.2026:** umgesetzt, geprüft nur mit `npm run typecheck`. Aussehen, Acht-Spieler-Layout und Handy-Formate wurden erst nach M4 am Bildschirm angesehen.
 - „Nicht gestoppt“ steht in einer eigenen Spalte rechts, der Strahl ist dann kürzer. Die Zeile unter der Uhr rückt in der Auflösung in die Kopfzeile und nennt die Rundensieger erst bei `settled`.
 - Die Scheinwerfer schwenken nur in Countdown und Auflösung. In `run` stehen sie still, ein gleichmäßiges Pendeln wäre ein Taktgeber.
 - Zuschauer sehen je Person, ob sie schon gestoppt hat. Bei einer Einzelrunde entfällt ihr Punktestand, er wäre gleich dem Ergebnis.
@@ -318,6 +318,7 @@ Hochformat 390 × 844                 Querformat 844 × 390
 **M4 – Robustheit**
 - Kapitel 3.7 vollständig samt Anzeige an TV und Handy, `tests/stopwatch.test.ts`, Einträge in den zentralen Tests, README und `CLAUDE.md`.
 - **Stand 25.12.2026:** umgesetzt. Typprüfung, Build und die vier Testdateien aus Kapitel 8 bestanden.
+- Durchlauf im Browser am selben Tag: Hinweiszeile und Karten teilen sich den unteren Rand (`.sw-foot`), die Beschriftung des Zeitstrahls liegt über den Stielen, und alle Klänge einer Runde rechnen mit einer einmal gelesenen Zeit. Vorher konnte der erste Countdown-Ton knacken.
 - Bei der Pause nennt der TV den Grund groß über der Bühne, auch im Zwischenstand. Das Handy zeigt ihn am Buzzer oder über dem Ergebnis, dazu, ob die Runde neu beginnt. Auf der Karte eines getrennten Mitspielers steht „offline“.
 
 ## 8. Prüfung

@@ -48,9 +48,9 @@ function outlet() {
 
 type Shape = { at: number; length: number; from: number; to?: number; volume: number; attack?: number };
 
-function envelope({ at, length, volume, attack = 0.004 }: Shape) {
-  const t = ctx!.currentTime + at;
+function envelope({ at: t, length, volume, attack = 0.004 }: Shape) {
   const gain = ctx!.createGain();
+  gain.gain.value = 0; // sonst wäre bis zum ersten Zeitpunkt alles mit voller Lautstärke offen
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(volume, t + Math.min(attack, length / 2));
   gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
@@ -66,8 +66,7 @@ function hiss(shape: Shape & { q?: number }) {
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
-  const { at, length, from, to, q = 1 } = shape;
-  const t = audio.currentTime + at;
+  const { at: t, length, from, to, q = 1 } = shape;
   const src = audio.createBufferSource();
   src.buffer = noise;
   src.loop = true;
@@ -84,8 +83,7 @@ function hiss(shape: Shape & { q?: number }) {
 // Ton mit Hüllkurve; `to` gleitet die Frequenz bis zum Ende.
 function tone(shape: Shape & { type?: OscillatorType; cutoff?: number }) {
   const audio = ctx!;
-  const { at, length, from, to, type = "sine", cutoff = 5_000 } = shape;
-  const t = audio.currentTime + at;
+  const { at: t, length, from, to, type = "sine", cutoff = 5_000 } = shape;
   const osc = audio.createOscillator();
   osc.type = type;
   osc.frequency.setValueAtTime(from, t);
@@ -109,7 +107,7 @@ function brass(at: number, from: number, length: number, volume: number) {
   tone({ at, length, from: from * 1.004, volume: volume * 0.6, type: "triangle", attack: 0.02 });
 }
 
-// `at` und `length` in Sekunden
+// `at` in der Zeit des AudioContext, `length` in Sekunden
 const sounds: Record<SwSound, (at: number, length: number) => void> = {
   beat(at) {
     tone({ at, length: 0.3, from: 523, volume: 0.2, type: "triangle" });
@@ -159,7 +157,9 @@ function play(cues: readonly SwCue[]) {
     () => {
       const late = performance.now() - asked; // Das Aufwachen kostet Zeit, die Ticks müssen trotzdem sitzen.
       if (ctx !== audio || planned !== wanted || late > 300) return;
-      for (const { sound, at, length = 0 } of cues) sounds[sound](Math.max(0, at - late) / 1000, length / 1000);
+      // Einmal ablesen: Die Uhr des Context läuft beim Planen weiter, Ton und Hüllkurve lägen sonst auseinander.
+      const start = audio.currentTime;
+      for (const { sound, at, length = 0 } of cues) sounds[sound](start + Math.max(5, at - late) / 1000, length / 1000);
     },
     () => undefined,
   );

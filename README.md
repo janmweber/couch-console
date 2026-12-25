@@ -456,8 +456,10 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 
 - `npm run typecheck` und `npm run build` bestanden.
 - `node --test` für `tests/stopwatch.test.ts` (13 Tests), `tests/bots.test.ts` (34 Tests), `tests/leave.test.ts` (20 Tests) und `tests/music.test.ts` (3 Tests): alle bestanden.
+- `npm test` komplett: 625 Tests, 623 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/stopwatch.test.ts` prüft Wertung, Eingaben und Zeitgrenzen, den Ablauf mit einer und fünf Runden, die Geheimhaltung bei verschiedenen Stoppzeiten, die Regeln des Störplans in 400 gelosten Runden, die Ableitung der Klänge, die Plätze von acht Markern auf dem Zeitstrahl, Ausfälle von Fernseher und Handys sowie `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Uhrabgleich, Wiederverbinden, den getrennten Fernseher und `leave` ab.
-- Nicht geprüft: Aussehen im Browser an TV und Handy, hörbarer Klang, Störwirkung, echte Handys und die komplette Testsuite.
+- Im Browser gegen einen laufenden Server gespielt, TV mit 1280 × 720, Handy mit 390 × 844 und 844 × 390: drei Runden mit einem Handy und sieben Bots, dazu Partien mit zwei Handys ohne Bots. Angesehen wurden alle Phasen, „Nicht gestoppt“, Neuladen, ein getrenntes Handy, beide Handys getrennt in Lauf und Auflösung und der getrennte Fernseher. Der Tonpegel am TV wurde gemessen: Musik schweigt in Countdown und Lauf, in der Pause ist alles still.
+- Nicht geprüft: Klang nach Gehör, Störwirkung und echte Handys im WLAN.
 
 ### Host-Rechte am Handy und Kicken (25.12.2026)
 
