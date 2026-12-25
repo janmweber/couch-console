@@ -22,6 +22,10 @@ import { Ice } from "./ice/ice.ts";
 import { Eyes } from "./eyes/eyes.ts";
 import { Potato } from "./potato/potato.ts";
 import { Pinpoint } from "./pinpoint/pinpoint.ts";
+import { Stopwatch } from "./stopwatch/stopwatch.ts";
+import { Blast } from "./blast/blast.ts";
+import { Slice } from "./slice/slice.ts";
+import { Flags } from "./flags/flags.ts";
 import { LookAway } from "./lookaway.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
@@ -68,6 +72,10 @@ type Room = {
   eyes?: Eyes;
   potato?: Potato;
   pinpoint?: Pinpoint;
+  stopwatch?: Stopwatch;
+  blast?: Blast;
+  slice?: Slice;
+  flags?: Flags;
   lookaway?: LookAway;
   hunt?: Hunt;
   quiz?: Quiz;
@@ -97,6 +105,10 @@ const gameFields = [
   "eyes",
   "potato",
   "pinpoint",
+  "stopwatch",
+  "blast",
+  "slice",
+  "flags",
   "lookaway",
 ] as const satisfies readonly GameField[];
 
@@ -262,6 +274,10 @@ export function attachLobby(
           eyes: room.eyes?.view(seat),
           potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
+          stopwatch: room.stopwatch?.view(seat),
+          blast: room.blast?.view(seat),
+          slice: room.slice?.view(seat),
+          flags: room.flags?.view(seat),
           lookaway: room.lookaway?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -289,6 +305,10 @@ export function attachLobby(
           eyes: room.eyes?.view(seat),
           potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
+          stopwatch: room.stopwatch?.view(seat),
+          blast: room.blast?.view(seat),
+          slice: room.slice?.view(seat),
+          flags: room.flags?.view(seat),
           lookaway: room.lookaway?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -475,6 +495,26 @@ export function attachLobby(
         if (room.pinpoint?.id === id) room.pinpoint.act(seat, step, move);
         return;
       }
+      case "stopwatch": {
+        const [, id, step, move] = action;
+        if (room.stopwatch?.id === id) room.stopwatch.act(seat, step, move);
+        return;
+      }
+      case "blast": {
+        const [, id, step, move] = action;
+        if (room.blast?.id === id) room.blast.act(seat, step, move);
+        return;
+      }
+      case "slice": {
+        const [, id, step, move] = action;
+        if (room.slice?.id === id) room.slice.act(seat, step, move);
+        return;
+      }
+      case "flags": {
+        const [, id, step, move] = action;
+        if (room.flags?.id === id) room.flags.act(seat, step, move);
+        return;
+      }
       case "lookaway": {
         const [, id, step, move] = action;
         if (room.lookaway?.id === id) room.lookaway.act(seat, step, move);
@@ -510,12 +550,20 @@ export function attachLobby(
     )
       return;
     if (kind === "lobby") {
+      room.blast?.dispose();
+      delete room.blast;
       room.lookaway?.dispose();
       delete room.lookaway;
       room.potato?.dispose();
       delete room.potato;
       room.pinpoint?.dispose();
       delete room.pinpoint;
+      room.stopwatch?.dispose();
+      delete room.stopwatch;
+      room.slice?.dispose();
+      delete room.slice;
+      room.flags?.dispose();
+      delete room.flags;
       room.eyes?.dispose();
       delete room.eyes;
       room.ice?.dispose();
@@ -565,6 +613,10 @@ export function attachLobby(
       kind !== "eyes" &&
       kind !== "potato" &&
       kind !== "pinpoint" &&
+      kind !== "stopwatch" &&
+      kind !== "blast" &&
+      kind !== "slice" &&
+      kind !== "flags" &&
       kind !== "lookaway"
     )
       return;
@@ -610,6 +662,76 @@ export function attachLobby(
     const previousPinpoint = room.pinpoint;
     previousPinpoint?.dispose();
     delete room.pinpoint;
+    const previousStopwatch = room.stopwatch;
+    previousStopwatch?.dispose();
+    delete room.stopwatch;
+    const previousBlast = room.blast;
+    previousBlast?.dispose();
+    delete room.blast;
+    const previousSlice = room.slice;
+    previousSlice?.dispose();
+    delete room.slice;
+    if (kind === "blast") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.blast = new Blast(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousBlast?.rounds,
+      );
+      // Die Revanche geht ohne Umweg über das Setup weiter.
+      if (previousBlast) room.blast.act(0, room.blast.step, { type: "begin" });
+      update(room);
+      return;
+    }
+    if (kind === "slice") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.slice = new Slice(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousSlice?.carry(),
+      );
+      // Die Revanche geht ohne Umweg über das Setup weiter.
+      if (previousSlice) room.slice.act(0, room.slice.step, { type: "begin" });
+      update(room);
+      return;
+    }
+    const previousFlags = room.flags;
+    previousFlags?.dispose();
+    delete room.flags;
+    if (kind === "flags") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.flags = new Flags(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        (seat) => push(room, seat),
+        previousFlags?.carry(),
+      );
+      // Die Revanche geht ohne Umweg über das Setup weiter.
+      if (previousFlags) room.flags.act(0, room.flags.step, { type: "begin" });
+      update(room);
+      return;
+    }
     const previousLook = room.lookaway;
     previousLook?.dispose();
     delete room.lookaway;
@@ -668,6 +790,25 @@ export function attachLobby(
       );
       // Die Revanche geht ohne Umweg über das Setup weiter.
       if (previousPinpoint) room.pinpoint.act(0, room.pinpoint.step, { type: "begin" });
+      update(room);
+      return;
+    }
+    if (kind === "stopwatch") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.stopwatch = new Stopwatch(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousStopwatch?.carry(),
+      );
+      // Die Revanche geht ohne Umweg über das Setup weiter.
+      if (previousStopwatch) room.stopwatch.act(0, room.stopwatch.step, { type: "begin" });
       update(room);
       return;
     }
@@ -952,10 +1093,18 @@ export function attachLobby(
     room.draw?.dispose();
     room.scribble?.dispose();
     room.ice?.dispose();
+    room.blast?.dispose();
+    delete room.blast;
     room.lookaway?.dispose();
     delete room.lookaway;
     room.pinpoint?.dispose();
     delete room.pinpoint;
+    room.stopwatch?.dispose();
+    delete room.stopwatch;
+    room.slice?.dispose();
+    delete room.slice;
+    room.flags?.dispose();
+    delete room.flags;
     room.eyes?.dispose();
     delete room.eyes;
     room.potato?.dispose();
@@ -1115,6 +1264,11 @@ export function attachLobby(
     socket.on("pinpointSync", (id, reply) => {
       if (active?.connection !== socket || typeof reply !== "function") return;
       const game = active.room.pinpoint;
+      if (game?.id === id) reply(game.now());
+    });
+    socket.on("stopwatchSync", (id, reply) => {
+      if (active?.connection !== socket || typeof reply !== "function") return;
+      const game = active.room.stopwatch;
       if (game?.id === id) reply(game.now());
     });
     // Die Nutzdaten sind ungeprüft, die Spiele weisen alles Unpassende selbst ab.

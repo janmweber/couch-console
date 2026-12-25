@@ -25,7 +25,8 @@ import {
   type HuntHostView,
   type HuntRunnerView,
 } from "../src/shared/hunt.ts";
-import { closest, drive, Hunt, type HuntOptions } from "../src/server/hunt.ts";
+import { aim, drive, guide, toward } from "../src/server/huntSteer.ts";
+import { closest, Hunt, type HuntOptions } from "../src/server/hunt.ts";
 import type { Secret } from "../src/server/huntView.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
 
@@ -165,23 +166,41 @@ test("Setup: Zufall lost genau einen Läufer aus, Besetzung bei mehr als fünf, 
   assert.equal(small.members.length, 3);
 });
 
-test("Fängerstick: Tempo und Drehrate nach Stickrichtung, Kehrtwende mit fester Drehseite", () => {
+test("Fängerstick: Tempo und Drehrate nach Stickrichtung, volles Tempo ab halber Auslenkung", () => {
   const at = (a: number, m = 1) => drive(Math.sin(deg(a)) * m, -Math.cos(deg(a)) * m);
   const near = (a: number, b: number) => assert(Math.abs(a - b) < 1e-9, a + " ≠ " + b);
   near(at(0).speed, 1);
-  near(at(0).turn, 0);
-  near(at(45).speed, 1);
-  near(at(30).turn, chaserRules.turn / 2);
-  near(at(60).turn, chaserRules.turn);
-  near(at(72.5).speed, 1 - 0.65 / 2);
-  near(at(100).speed, 0.35);
-  near(at(120).speed, 0.35);
-  near(at(120).turn, chaserRules.turn);
-  near(at(-170).turn, chaserRules.uturn);
-  assert.equal(at(141).uturn, true);
+  near(at(5).turn, 0); // Daumenwackeln lenkt nicht
+  assert(at(20).turn > 0 && at(20).turn < at(40).turn);
+  near(at(65).turn, chaserRules.turn);
+  near(at(60).speed, 1);
+  near(at(85).speed, 1 - 0.55 / 2);
+  near(at(110).speed, 0.45);
+  assert.equal(at(140).uturn, false);
+  assert.equal(at(150).uturn, true);
+  assert.equal(at(180, 0.2).uturn, false, "ein leichter Rutscher nach hinten dreht nicht um");
   assert.equal(at(0, 0.1).speed, 0);
-  near(at(0, 0.85).speed, 1);
-  near(at(0, 0.485).speed, 0.5);
+  near(at(0, 0.5).speed, 1);
+  near(at(0, 0.31).speed, 0.5);
+  // Bots rechnen die Kurve heraus: dieselbe Drehrate wie bei gerader Kennlinie.
+  for (const a of [12, -30, 60]) {
+    const s = toward(deg(a));
+    near(drive(s.x, s.y).turn, (chaserRules.turn * Math.abs(a)) / 60);
+    assert.equal(Math.sign(drive(s.x, s.y).theta), Math.sign(a));
+  }
+  const s = setup(2);
+  s.toChase();
+  const h = s.chaser(2);
+  // Hochlaufen: volles Fängertempo (f = 1) in Blickrichtung.
+  Object.assign(h, { x: 12.5, z: 10.5, yaw: 0 });
+  s.stick(2, 0, -1);
+  s.game.step();
+  near(h.x - 12.5, scale(1).chaser / 20);
+  near(h.speed, scale(1).chaser);
+});
+
+test("Umdrehen: genau 180° mit fester Drehseite, danach geradeaus; kurz ziehen genügt", () => {
+  const near = (a: number, b: number) => assert(Math.abs(a - b) < 1e-9, a + " ≠ " + b);
   const s = setup(2);
   s.toChase();
   const h = s.chaser(2);
@@ -195,12 +214,88 @@ test("Fängerstick: Tempo und Drehrate nach Stickrichtung, Kehrtwende mit fester
     total += ((h.yaw - before + 3 * Math.PI) % (2 * Math.PI)) - Math.PI;
   }
   near(total, Math.PI);
-  // Hochlaufen: volles Fängertempo (f = 1) in Blickrichtung.
-  Object.assign(h, { x: 12.5, z: 10.5, yaw: 0 });
+  // Wer weiter zieht, dreht nicht im Kreis, sondern läuft in die neue Richtung.
+  const x = h.x;
+  for (let i = 0; i < 5; i++) {
+    s.stick(2, 0, 1);
+    s.game.step();
+    near(Math.abs(h.yaw), Math.PI);
+  }
+  near(x - h.x, (5 * scale(1).chaser) / 20);
+  // Loslassen und kurz ziehen: Die Drehung läuft allein zu Ende.
+  s.stick(2, 0, 0);
+  s.game.step();
+  s.stick(2, 0, 1);
+  s.game.step();
+  s.stick(2, 0, 0);
+  s.run(11);
+  assert(Math.abs(h.yaw) < 1e-9, "wieder nach vorn: " + h.yaw);
+  const at = { x: h.x, z: h.z };
+  s.run(5);
+  assert.deepEqual({ x: h.x, z: h.z }, at, "danach steht die Figur");
+  // Wer mitten in der Drehung nach vorn drückt, bricht sie ab.
+  s.stick(2, 0, 1);
+  s.game.step();
   s.stick(2, 0, -1);
   s.game.step();
-  near(h.x - 12.5, scale(1).chaser / 20);
-  near(h.speed, scale(1).chaser);
+  const yaw = h.yaw;
+  s.run(3);
+  near(h.yaw, yaw);
+});
+
+test("Lenkhilfe: um die Ecke, Neigung hat Vorrang, Gabelung entscheidet der Mensch, nie in eine Rutsche", () => {
+  // Gang nach Osten, 2 breit, der nach Süden abknickt.
+  const map = (...rows: string[]) => (col: number, row: number) => (rows[row]?.[col] ?? "#") === "#";
+  const bend = map("########", "#......#", "#......#", "#####..#", "#####..#", "########");
+  assert.equal(guide(2, 2, 0, 0, bend, bend), 0, "freie Bahn: keine Hilfe");
+  const off = guide(6, 2, 0, 0, bend, bend);
+  assert(off > deg(45) && off <= deg(100), "Knick nach rechts: " + off);
+  const fork = map("#######", "####..#", "####..#", "#.....#", "#.....#", "####..#", "####..#", "#######");
+  assert.equal(guide(5, 4, 0, 0, fork, fork), 0, "Gabelung ohne Neigung");
+  assert(guide(5, 4, 0, 1, fork, fork) > deg(45));
+  assert(guide(5, 4, 0, -1, fork, fork) < -deg(45));
+  // Neigung zur geschlossenen Wand: an ihr entlang statt hinein.
+  const hug = guide(3, 2.6, deg(20), 1, bend, bend);
+  assert(hug < 0 && hug >= -deg(25), "zurück in den Gang: " + hug);
+  // Rutsche: für die Sicht frei, für Füße gesperrt. Geradeaus hinein geht, von selbst abbiegen nicht.
+  const closed = map("########", "#......#", "#......#", "########", "########", "########");
+  assert.equal(guide(6, 2, deg(90), 0, closed, bend), 0);
+  assert.equal(guide(6, 2, 0, 1, closed, bend), 0);
+  // Im Spiel: Nur hochdrücken führt aus der Ecke des Gartens heraus, ohne hängen zu bleiben.
+  const s = setup(2);
+  s.toChase();
+  const h = s.chaser(2);
+  Object.assign(h, { x: 6.5, z: 1.5, yaw: 0 });
+  for (let i = 0; i < 40; i++) {
+    s.stick(2, 0, -1);
+    s.game.step();
+    assert(h.speed > 1, "läuft weiter in Takt " + i);
+  }
+});
+
+test("Zielhilfe: Sprung geht mit Vorhalt auf den sichtbaren Läufer, sonst geradeaus", () => {
+  const free = () => false;
+  const me = { x: 5, z: 5, yaw: 0 };
+  const still = { x: 7, z: 5.8, yaw: 0, speed: 0 };
+  assert(Math.abs(aim(me, still, free) - Math.atan2(0.8, 2)) < 1e-9);
+  assert(aim(me, { ...still, yaw: deg(90), speed: 4 }, free) > aim(me, still, free), "Vorhalt");
+  assert.equal(aim(me, { ...still, x: 8 }, free), 0, "zu weit");
+  assert.equal(aim(me, { ...still, x: 5.5, z: 6.5 }, free), 0, "zu weit seitlich");
+  assert.equal(aim(me, still, (col) => col === 6), 0, "Mauer dazwischen");
+  // Im Spiel zählt nur, was der Fernseher diesem Fänger gezeigt hat.
+  for (const [by, held] of [[[2], false], [[3], false], [[2], true]] as const) {
+    const s = setup(3);
+    s.toChase();
+    const h = s.chaser(2);
+    Object.assign(h, { x: 11.5, z: 8.5, yaw: 0 });
+    Object.assign(s.game, { seen: { x: 13.5, z: 9.3, yaw: 0, speed: 0, pose: "run", by: [...by] } });
+    if (held) s.game.star = { state: "held", left: 50 };
+    s.jump(2);
+    s.game.step();
+    assert.equal(h.pose, "leap");
+    assert.equal(h.dir !== 0, by[0] === 2 && !held);
+    s.game.dispose();
+  }
 });
 
 test("Läufer: absoluter Stick, Tempo nach Auslenkung, Stillstand bei veralteter Eingabe, ungültige Werte verworfen", () => {
@@ -436,10 +531,10 @@ test("Fang im letzten Takt zählt vor dem Zeitablauf", () => {
 
 test("Skalierung, Kachelwinkel, Meter, Stufen und Zonen", () => {
   assert.deepEqual([1, 2, 3, 4].map((f) => [scale(f).runner, scale(f).chaser, scale(f).leap]), [
-    [4.3, 4.6, 1.15],
-    [4.5, 4.6, 1.25],
-    [4.6, 4.7, 1.1],
-    [4.5, 4.5, 0.9],
+    [4.3, 4.6, 1],
+    [4.5, 4.6, 1.1],
+    [4.6, 4.7, 0.95],
+    [4.5, 4.5, 0.8],
   ]);
   const h = (f: number) => Math.round((layout(f).hfov * 1800) / Math.PI) / 10;
   assert.deepEqual([1, 2, 3, 4].map(h), [85.6, 65.7, 85.6, 85.6]);

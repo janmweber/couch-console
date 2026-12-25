@@ -1,9 +1,11 @@
 // Steuerung für das Handy mit den Host-Rechten: je Spiel dieselben Einstellungen und Knöpfe wie am Fernseher.
 // Liest nur die fertige Host-Ansicht und gibt ausschließlich Knöpfe weiter, nie Spieldaten: Der Fernseher bekommt in
 // einigen Spielen mehr zu sehen, als ein Mitspieler wissen darf.
+import { roundOptions as blastRounds } from "../shared/blast.ts";
 import { targets } from "../shared/cah.ts";
 import { credits, type TableKind } from "../shared/casino/types.ts";
 import { roundOptions as eyesRounds } from "../shared/eyes.ts";
+import { roundOptions as flagsRounds } from "../shared/flags.ts";
 import { gameCatalog, type GameKind } from "../shared/gameCatalog.ts";
 import { mapKeys as heistMaps, mapNames as heistNames } from "../shared/heistMaps.ts";
 import { maxPlayers as heistMax } from "../shared/heist.ts";
@@ -25,6 +27,8 @@ import { roundOptions as pinRounds } from "../shared/pinpoint.ts";
 import { modes as potatoModes } from "../shared/potato.ts";
 import { categories, minPlayers, type Desk, type DeskButton, type View } from "../shared/protocol.ts";
 import { roundOptions as scaleRounds } from "../shared/scale.ts";
+import { roundOptions as stopwatchRounds } from "../shared/stopwatch.ts";
+import { roundOptions as sliceRounds } from "../shared/slice.ts";
 import { modes as tavernModes } from "../shared/tavern/text.ts";
 import { isPlayable, tableLimit, type TavernSetup } from "../shared/tavern/types.ts";
 
@@ -159,6 +163,27 @@ export function deskOf(view: HostView): Desk | undefined {
     });
   }
 
+  if (view.flags) {
+    const { id, step, phase, rounds } = view.flags;
+    if (phase === "finished") return desk(id, "flags", { over: true, main: again(id, "flags", "Revanche") });
+    if (phase !== "setup") return desk(id, "flags", {});
+    return desk(id, "flags", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: flagsRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["flags", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["flags", id, step, { type: "begin" }] },
+    });
+  }
+
   if (view.pinpoint) {
     const { id, step, phase, rounds } = view.pinpoint;
     if (phase === "finished") return desk(id, "pinpoint", { over: true, main: again(id, "pinpoint", "Revanche") });
@@ -177,6 +202,69 @@ export function deskOf(view: HostView): Desk | undefined {
       ],
       problem: crowd,
       main: { label: "Los geht’s", off: !!crowd, order: ["pinpoint", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.stopwatch) {
+    const { id, step, phase, rounds } = view.stopwatch;
+    if (phase === "finished") return desk(id, "stopwatch", { over: true, main: again(id, "stopwatch", "Revanche") });
+    if (phase !== "setup") return desk(id, "stopwatch", {});
+    return desk(id, "stopwatch", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: stopwatchRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["stopwatch", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["stopwatch", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.blast) {
+    const { id, step, phase, rounds } = view.blast;
+    if (phase === "finished") return desk(id, "blast", { over: true, main: again(id, "blast", "Revanche") });
+    if (phase !== "setup") return desk(id, "blast", {});
+    return desk(id, "blast", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: blastRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["blast", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["blast", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.slice) {
+    const { id, step, phase, rounds, problem } = view.slice;
+    if (phase === "finished") return desk(id, "slice", { over: true, main: again(id, "slice", "Revanche") });
+    if (phase !== "setup") return desk(id, "slice", {});
+    return desk(id, "slice", {
+      open: true,
+      groups: [
+        {
+          title: "Länge",
+          options: sliceRounds.map((n) => ({
+            label: n === 1 ? "1 Runde" : n + " Runden",
+            on: rounds === n,
+            order: ["slice", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem,
+      main: { label: "Los geht’s", off: !!problem, order: ["slice", id, step, { type: "begin" }] },
     });
   }
 

@@ -1,0 +1,504 @@
+/* Shy Guy Says. Gemeinsame Bausteine stehen in show/show.css, alles Eigene trägt das Präfix fl-. */
+.flags {
+  --from: #2f8f83;
+  --desk: #1c5f66;
+  --to: #122f45;
+  --night: #0f2836;
+  --plate: #0f2836d9;
+  --line: #7fc4b8;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fl-art {
+  flex: none;
+  width: 1.5em;
+  height: 1.5em;
+  overflow: visible;
+}
+
+/* ---------- Fernseher ---------- */
+.fl-stage,
+.fl-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.fl-stage {
+  overflow: hidden;
+}
+/* Dieselben Maße wie im Canvas: 1280 × 720, skaliert über --place aus der Bildschleife */
+.fl-crew {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1280px;
+  height: 720px;
+  transform: var(--place);
+  transform-origin: 0 0;
+}
+.fl-seat {
+  position: absolute;
+  top: 470px;
+  height: 190px;
+  transform: translateX(-50%);
+  text-align: center;
+}
+.fl-head {
+  position: absolute;
+  inset: 8px 0 auto;
+}
+/* Lage, Deckkraft und Farbe der Köpfe setzt die Bildschleife, passend zu Armen und Plattform im Canvas */
+.show .fl-head .avatar {
+  display: block;
+  width: 92px;
+  height: 92px;
+  margin: auto;
+}
+.fl-seat[data-off] .avatar {
+  opacity: 0.45;
+}
+.fl-out {
+  position: absolute;
+  inset: auto 1px 98px;
+  /* 24 px, bei acht Personen passt „Am langsamsten!“ nur mit 20 px in den Platz */
+  font-size: clamp(20px, calc(var(--wide) * 0.136px), 24px);
+  line-height: 1.1;
+  font-weight: 800;
+  text-shadow: 0 0 6px #0b2733, 0 0 6px #0b2733, 0 2px 4px #0b2733;
+  animation: fl-in 0.3s 0.2s both;
+}
+.fl-out strong {
+  display: block;
+  font-size: 40px;
+  line-height: 1;
+}
+.fl-seat[data-out] .fl-plate {
+  opacity: 0.72;
+}
+@keyframes fl-in {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+@keyframes fl-pop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+.fl-plate {
+  position: absolute;
+  inset: 128px 6px auto;
+  padding: 3px 6px 5px;
+  border-radius: 10px;
+  border-bottom: 4px solid var(--hue);
+  background: var(--plate);
+  font-weight: 800;
+}
+.fl-plate .show-name {
+  display: block;
+  font-size: clamp(20px, calc(var(--wide) * 1.2px / var(--chars)), 24px);
+  line-height: 26px;
+}
+.fl-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 22px;
+  font-size: 20px;
+  line-height: 22px;
+}
+.fl-line strong {
+  font-size: 24px;
+}
+.fl-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: space-between;
+  padding: 16px 28px;
+  font-size: clamp(26px, 3.6vh, 42px);
+  font-weight: 800;
+  text-shadow: 0 2px 6px #0008;
+}
+.fl-tempo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fl-tempo span {
+  width: 13px;
+  height: calc(12px + var(--i) * 3px);
+  align-self: flex-end;
+  border-radius: 4px;
+  background: #ffffff40;
+}
+.fl-tempo span[data-on] {
+  background: var(--sun);
+}
+.show .fl-news {
+  position: absolute;
+  inset: auto 100px 2.2vh;
+  text-align: center;
+  font-size: clamp(26px, 4.4vh, 48px);
+  line-height: 1.1;
+  font-weight: 900;
+  text-shadow: 0 3px 8px #000a;
+}
+.fl-news span {
+  display: inline-block;
+  animation: fl-pop 0.3s both;
+}
+.fl-news[data-hot] {
+  color: var(--sun);
+}
+.fl-count {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  transform: translate(-50%, -50%);
+  color: var(--sun);
+  font-size: 36vh;
+  line-height: 1;
+  font-weight: 950;
+  animation: fl-count 0.95s both;
+  -webkit-text-stroke: 0.05em var(--night);
+  paint-order: stroke fill;
+}
+@keyframes fl-count {
+  from {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0;
+  }
+  18%,
+  75% {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 0.25;
+  }
+}
+/* Maße in vh: Die Karte wächst mit dem Fernseher und bleibt immer über den Köpfen (ab 66 % der Höhe) */
+.fl-card {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.4vh;
+  width: min(133vh, 86vw);
+  padding: 3.6vh 5vh;
+  border-radius: 3vh;
+  border: 2px solid #ffffff2e;
+  background: #0f2836f2;
+  box-shadow: 0 24px 70px #0009;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 3.6vh;
+  font-weight: 700;
+}
+.show .fl-card h2 {
+  color: var(--sun);
+  font-size: 5.8vh;
+  line-height: 1.1;
+}
+.fl-rule {
+  display: flex;
+  gap: 6.6vh;
+}
+.fl-rule > div {
+  display: grid;
+  justify-items: center;
+  gap: 1.1vh;
+}
+.fl-rule > div > span {
+  display: flex;
+  gap: 2vh;
+}
+.fl-rule .fl-art {
+  width: 16vh;
+  height: 16vh;
+}
+.fl-rule strong {
+  font-size: 4.2vh;
+}
+.show .fl-order {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 3.3vh;
+}
+.show .fl-order .avatar {
+  width: 1.8em;
+  height: 1.8em;
+}
+.fl-order small {
+  margin-left: auto;
+}
+.fl-order small + strong {
+  margin-left: 0;
+}
+.fl-final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.6vh;
+  width: min(144vh, calc(100% - 200px));
+  margin: auto;
+}
+.show .fl-final h1 {
+  color: var(--sun);
+  font-size: clamp(36px, 7.4vh, 110px);
+  line-height: 1.1;
+  text-align: center;
+  text-wrap: balance;
+}
+.fl-champions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.fl-champions .fl-art {
+  width: 17vh;
+  height: 17vh;
+  transform-origin: 86% 94%;
+  animation: fl-wave 1.1s ease-in-out infinite alternate;
+}
+.fl-champions .fl-art:last-child {
+  transform-origin: 14% 94%;
+  animation-direction: alternate-reverse;
+}
+@keyframes fl-wave {
+  from {
+    transform: rotate(-11deg);
+  }
+  to {
+    transform: rotate(11deg);
+  }
+}
+/* Erst springt der Sieger herein, danach hüpft er weiter */
+.fl-champions > span {
+  border-bottom: 1vh solid var(--hue);
+  border-radius: 1vh;
+  animation: fl-pop 0.5s calc(var(--i) * 0.12s) both;
+}
+.fl-champions > span .avatar {
+  animation: fl-hop 0.55s calc(0.5s + var(--i) * 0.12s) ease-out infinite alternate;
+}
+@keyframes fl-hop {
+  to {
+    transform: translateY(-2.2vh);
+  }
+}
+.fl-champions[data-many] {
+  gap: 10px;
+}
+.fl-champions[data-many] .fl-art {
+  width: 12vh;
+  height: 12vh;
+}
+.fl-confetti {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fl-confetti span {
+  position: absolute;
+  top: -4vh;
+  width: 1.3vh;
+  height: 2.1vh;
+  border-radius: 2px;
+  background: var(--hue);
+  animation: fl-rain var(--long) linear var(--late) infinite;
+}
+@keyframes fl-rain {
+  to {
+    transform: translate(var(--sway), 108vh) rotate3d(1, 0.6, 0.3, 1080deg);
+  }
+}
+.show .fl-champions .avatar {
+  display: block;
+  width: 22vh;
+  height: 22vh;
+}
+.show .fl-champions[data-many] .avatar {
+  width: 11vh;
+  height: 11vh;
+}
+.show .fl-final .show-go {
+  padding: 2.8vh 8.3vh;
+  font-size: 4.2vh;
+}
+.show .fl-final .show-quiet {
+  font-size: 2.5vh;
+}
+
+/* ---------- Handy ---------- */
+.flags.show-pad {
+  height: calc(100svh - var(--remote, 0px));
+  height: calc(100dvh - var(--remote, 0px));
+}
+/* Nur mit den Tasten: Listen für Ausgeschiedene und Zuschauer dürfen auf kleinen Handys scrollen */
+.flags.show-pad:has(.fl-keys) {
+  overflow: hidden;
+  touch-action: none;
+}
+.fl-keys {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.flags .fl-key {
+  --deep: #8f1519;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  margin-bottom: 10px;
+  border-radius: 28px;
+  border: 4px solid #ffffff59;
+  background: linear-gradient(#f0565a, #e5383b 45%, #c4262b);
+  box-shadow: 0 10px 0 var(--deep);
+  color: #fff;
+  font-size: clamp(26px, 8.4vmin, 48px);
+  line-height: 1.1;
+  font-weight: 950;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.flags .fl-key[data-side="right"] {
+  --deep: #163f9c;
+  background: linear-gradient(#5b90f7, #2f6fed 45%, #2158cb);
+}
+.fl-key .fl-art {
+  width: min(30vw, 26vh, 170px);
+  height: min(30vw, 26vh, 170px);
+}
+.flags .fl-key small {
+  font-size: 0.62em;
+  font-weight: 800;
+}
+.flags .fl-key[data-sent] {
+  border-color: #fff;
+}
+.flags .fl-key[data-down] {
+  transform: translateY(8px);
+  box-shadow: 0 2px 0 var(--deep);
+  filter: brightness(1.18);
+}
+.flags .fl-key[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+.show .fl-hint {
+  flex: none;
+  font-size: 19px;
+}
+.fl-place {
+  font-size: 76px;
+  line-height: 1;
+  font-weight: 950;
+  color: var(--sun);
+}
+.fl-crowd {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.show .fl-crowd li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 12px 3px 10px;
+  border-radius: 9px;
+  border-left: 5px solid var(--hue);
+  background: var(--plate);
+}
+.fl-crowd li[data-out] {
+  opacity: 0.6;
+}
+.fl-crowd li[data-out] .avatar {
+  filter: grayscale(1);
+}
+.fl-crowd small {
+  flex: none;
+  margin-left: auto;
+  font-size: 16px;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .flags.show-pad .show-status {
+    min-height: 22px;
+    font-size: 17px;
+    line-height: 22px;
+  }
+  /* Quer ist die Höhe knapp: Zeichen neben der Schrift statt darüber */
+  .flags .fl-key {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    justify-content: center;
+    column-gap: 18px;
+    text-align: left;
+  }
+  .fl-key .fl-art {
+    grid-row: 1 / 3;
+    width: min(16vw, 38vh);
+    height: min(16vw, 38vh);
+  }
+  .fl-key > span {
+    align-self: end;
+  }
+  .fl-key > small {
+    align-self: start;
+  }
+  .flags.show-pad .show-wait {
+    gap: 8px;
+  }
+  .flags .show-wait h1 {
+    margin-bottom: 2px;
+  }
+  .fl-place {
+    font-size: 54px;
+  }
+  .fl-crowd {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 680px;
+  }
+}
+/* Die Bühne im Canvas fragt dieselbe Einstellung selbst ab */
+@media (prefers-reduced-motion: reduce) {
+  .fl-confetti {
+    display: none;
+  }
+  .fl-out,
+  .fl-count,
+  .fl-news span,
+  .fl-champions > span,
+  .fl-champions > span .avatar,
+  .fl-champions .fl-art {
+    animation: none;
+  }
+}
