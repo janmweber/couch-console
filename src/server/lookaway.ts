@@ -169,11 +169,13 @@ export class LookAway {
     this.openTakt();
   }
 
-  // Ausgeschiedene fallen aus der Reihe, und wer dran ist, stellt sich wieder hinten an.
+  // Ausgeschiedene fallen aus der Reihe, und wer dran ist, stellt sich wieder hinten an. Wer getrennt ist, wird
+  // übersprungen und kommt nach der Rückkehr zuerst dran. Sind alle Überlebenden getrennt, bleibt es beim Vordersten.
   private nextCatcher() {
-    const [next, ...rest] = this.queue.filter((seat) => this.alive.some((p) => p.seat === seat));
+    const queue = this.queue.filter((seat) => this.alive.some((p) => p.seat === seat));
+    const next = queue.find((seat) => this.online(seat)) ?? queue[0];
     if (next === undefined) return;
-    this.queue = [...rest, next];
+    this.queue = [...queue.filter((seat) => seat !== next), next];
     return next;
   }
 

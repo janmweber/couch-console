@@ -1,6 +1,6 @@
 # Spec: „Look Away“ – schau bloß nicht in dieselbe Richtung
 
-Stand: 25.12.2026 · Status: in Arbeit, M1 bis M3 umgesetzt · Titel „Look Away“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "lookaway"`, Raumfeld `room.lookaway`, Wurzelklasse `.lookaway`, CSS-Präfix `la-`
+Stand: 25.12.2026 · Status: M1 bis M4 umgesetzt, Probespiel am echten TV steht aus · Titel „Look Away“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "lookaway"`, Raumfeld `room.lookaway`, Wurzelklasse `.lookaway`, CSS-Präfix `la-`
 
 In jedem Takt wählen alle geheim eine von vier Blickrichtungen. Bei „1 – 2 – 3!“ drehen sich am Fernseher alle Köpfe gleichzeitig. Wer in dieselbe Richtung schaut wie der Ansager oder der Fänger, ist raus. 2–8 Personen, reines 2D.
 Technische Vorlagen sind Punktlandung (Takt mit ersetzbarer Uhr, Neustart nach Ausfall) und das Reaktionsduell (Bausteine aus `show/`). Eigene Festlegungen sind mit **[Annahme]** markiert, die Entscheidungen vom 25.12.2026 mit **[Entscheidung n]**, siehe Kapitel 8.
@@ -188,7 +188,7 @@ export type LookView = {
 | TV offline in `reveal` oder `roundEnd` | Die Uhr steht und läuft nach der Rückkehr weiter, das Ergebnis bleibt |
 | Alle Mitspieler offline | wie TV offline, `paused: "players"` |
 | Mitspieler offline in `choose` | Der Takt läuft normal weiter. Eine schon abgegebene Wahl zählt, sonst `auto` |
-| Fänger offline vor dem Takt | Er wird übersprungen, der Nächste in der Reihenfolge ist dran. Sind alle Überlebenden offline, bleibt es bei ihm mit `auto` |
+| Fänger offline vor dem Takt | Er wird übersprungen, der Nächste in der Reihenfolge ist dran. Nach der Rückkehr kommt er zuerst an die Reihe. Sind alle Überlebenden offline, bleibt es bei ihm mit `auto` |
 | Fänger offline während `choose` | Kein Wechsel mitten im Takt: abgegebene Wahl oder `auto` |
 | Rückkehr eines Handys | aktuelle Ansicht: Kreuz, „Gewählt“ oder Ergebnis. Wer noch lebt, spielt sofort weiter |
 | Host beendet (`leave`) | `dispose()`, kein Takt bleibt übrig |
@@ -302,8 +302,7 @@ Klänge für eine einzelne Wahl gibt es nicht. **Musik:** eigener Track `lookawa
 
 **M2 – zweiter Modus:** `1 vs. Alle` mit Wechsel je Takt, Modus-Auswahl an TV und `desk.ts`, Eskalation ab Takt 5, Bot-Strategien, Ton und Musik.
 
-> **Stand M2 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. `tests/music.test.ts` ist ergänzt, aber noch nicht gelaufen. Ton, Musik und Aussehen sind an keinem Gerät geprüft.
-> Offen für M4: Ein Fänger, der schon vor dem Takt getrennt ist, wird noch nicht übersprungen (3.4). Er bleibt dran und bekommt `auto`.
+> **Stand M2 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`, `tests/music.test.ts` lief erst in M4. Ton, Musik und Aussehen sind an keinem Gerät geprüft.
 
 **M3 – Feinschliff:** Kapitel 5.4, Klappen und Schwenks, TV mit acht Boxen, Hoch- und Querformat, Anti-Spicken, Ausgeschiedene und Zuschauer.
 
@@ -312,6 +311,9 @@ Klänge für eine einzelne Wahl gibt es nicht. **Musik:** eigener Track `lookawa
 > TV und Handy greifen den Treffern bei 900 ms nicht vor: Bis dahin leuchten immer zwei Scheinwerfer, und das Handy zeigt den alten Punktestand.
 
 **M4 – Robustheit:** Kapitel 3.4 vollständig, `tests/lookaway.test.ts`, README und `CLAUDE.md`.
+
+> **Stand M4 (25.12.2026):** umgesetzt. Typprüfung, Build und die vier Testdateien aus 7.3 bestanden. `tests/bots.test.ts` spielt zusätzlich eine Partie `1 vs. Alle`.
+> Offen bleiben ein Probespiel am echten TV mit Handys und die komplette Suite `npm test` vor dem Merge.
 
 ### 7.3 Prüfung
 

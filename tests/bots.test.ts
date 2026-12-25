@@ -404,6 +404,15 @@ const cases: Case[] = [
     check: (game) => assert(game.view(0).winners.length > 0),
   },
   {
+    name: "Look Away: 1 vs. Alle",
+    field: "lookaway",
+    count: 4,
+    minutes: 8,
+    make: (tab, n) => new LookAway(() => people(n), tab.notify, tab.online, { mode: "catcher", rounds: 3 }, { rng: seeded(4) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game) => assert(game.view(0).winners.length > 0),
+  },
+  {
     name: "Punktlandung",
     field: "pinpoint",
     count: 4,

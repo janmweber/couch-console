@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Look Away, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -313,6 +313,23 @@ Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Pers
 - **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade ein Probelauf oder ein Versuch, beginnt die Disziplin danach mit neuen Werten von vorn. Auf ein einzelnes getrenntes Handy wartet eine Halte-Disziplin höchstens 3 Sekunden.
 - **Revanche** startet im Endstand sofort die nächste Partie mit derselben Zahl an Disziplinen.
 
+## Look Away
+
+Schau bloß nicht in dieselbe Richtung, für zwei bis acht Personen. Spec: [docs/look-away-spec.md](docs/look-away-spec.md).
+
+1. Am Laptop **Look Away** wählen, bei Bedarf Modus und Rundenzahl ändern (1, 3 oder 5, Standard: **Alle vs. Ansager** mit einer Runde), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. In jedem Takt tippt ihr am Handy geheim auf oben, unten, links oder rechts. Dafür habt ihr drei Sekunden, die erste Wahl gilt.
+3. Bei „3!“ drehen sich am Fernseher alle Köpfe gleichzeitig. Wer dahin schaut wie der Ansager oder der Fänger, ist raus.
+4. Wer als Letzter übrig ist, gewinnt die Runde.
+
+- **Alle vs. Ansager:** Die Eule zieht ihre Richtung zufällig. Erwischt sie alle auf einmal, gibt es ein Stechen und niemand scheidet aus.
+- **1 vs. Alle:** Jeden Takt ist jemand anderes der Fänger. Er wählt wie alle anderen am Handy und ist in diesem Takt selbst sicher.
+- **Eskalation:** Ab Takt 5 sind in jedem Takt zwei Richtungen gesperrt. Wer nach Takt 12 noch steht, gewinnt gemeinsam.
+- **Punkte** gibt es bei 3 und 5 Runden: je einen für jede Person, die in einem früheren Takt ausgeschieden ist.
+- **Geheimhaltung:** Bis „3!“ sehen alle nur, wer schon gewählt hat. Auch das eigene Handy zeigt nach dem Tipp nicht mehr, wohin.
+- **Ausfälle:** Wer nicht wählt oder getrennt ist, schaut in eine zufällige Richtung. Ein getrennter Fänger wird übersprungen. Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie, und ein laufender Takt beginnt danach von vorn.
+- **Revanche** startet im Endstand sofort die nächste Partie mit denselben Einstellungen.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -433,6 +450,15 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Look Away (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/lookaway.test.ts` (16 Tests), `tests/leave.test.ts` (20), `tests/bots.test.ts` (35) und `tests/music.test.ts` (3): alle bestanden.
+- `tests/lookaway.test.ts` prüft Wertung, Stechen und Notbremse, den Wechsel der Fänger, die gesperrten Richtungen, Übergänge und Revanche, die Geheimhaltung bis „3!“, ungültige Eingaben, Ausfälle von Fernseher, Handys und Fänger sowie `dispose()`. In `tests/bots.test.ts` spielen Bots je eine Partie in beiden Modi bis zum Endstand.
+- Nicht geprüft: die Oberfläche im Browser, Ton, Bildrate und echte Geräte. Die komplette Suite `npm test` lief nicht.
 
 ### Host-Rechte am Handy und Kicken (25.12.2026)
 
