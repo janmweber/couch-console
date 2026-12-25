@@ -18,6 +18,11 @@ export const smooth = (v: number) => {
   const k = clamp(v);
   return k * k * (3 - 2 * k);
 };
+// Feste Streuung ohne Zufall, 0..1
+export const hash = (n: number) => {
+  const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return v - Math.floor(v);
+};
 
 // ms in der laufenden Phase. Jede Ansicht bringt ihren Stand mit, dazwischen läuft die Uhr hier weiter.
 export function createTimeline() {
@@ -39,7 +44,7 @@ export const waterLevel = { ebb: -0.55, flood: -0.08, volcano: -0.3, harbor: -1.
 export const groundOf = (board: BoardId, id: PartyNode) => fieldOf(board, id).y;
 
 export type Spot = { x: number; y: number; z: number };
-const centerOf = (board: BoardId, id: PartyNode): Spot => {
+export const centerOf = (board: BoardId, id: PartyNode): Spot => {
   const { x, z } = fieldOf(board, id);
   return { x, y: groundOf(board, id), z };
 };
@@ -153,6 +158,8 @@ export function driftAt(game: PartyView, who: PartySeat, t: number): Drift | und
   const rattle = t < slideFrom ? 0.05 * Math.abs(Math.sin(t / 28)) : k < 1 ? 0.08 * Math.abs(Math.sin(u * 9)) : 0;
   return { ...mixSpot(track[i], track[i + 1], u - i), lift: rattle, turn: heading(track[i + 1], track[i]), flying: false };
 }
+
+export const buildAt = 620; // Einzahlen und Sabotage: So lange dauert der Anlauf, dann ändert sich der Turm.
 
 /* Perle */
 

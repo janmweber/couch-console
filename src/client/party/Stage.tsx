@@ -42,7 +42,7 @@ export function Stage({ game }: { game: PartyView }) {
         {/* Restliche Schritte über der laufenden Figur, die Zahl setzt die Szene. */}
         <div className="mp-steps" />
       </div>
-      {mode === "fallback" && <BoardMap game={game} />}
+      {mode === "fallback" && <BoardMap game={game} tv />}
     </div>
   );
 }

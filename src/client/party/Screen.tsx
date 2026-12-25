@@ -51,10 +51,11 @@ export function PartyScreen(props: Props) {
   const covered = ["duel", "clash", "bonus", "payout", "awards"].includes(phase);
   return (
     <>
-      <Stage game={game} />
+      {/* Der Schlüssel erzwingt je Brett eine eigene Szene, die alte wird dabei vollständig abgeräumt. */}
+      <Stage key={board} game={game} />
       {!over && (
         <>
-          <header className="mp-top">
+          <header className="mp-top" data-rush={game.rush || undefined}>
             <BoardStatus game={game} />
           </header>
           {game.seats.map((s, i) => (

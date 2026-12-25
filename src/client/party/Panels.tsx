@@ -23,10 +23,13 @@ export function Panel({ game }: { game: PartyView }) {
 
 function Rush() {
   return (
-    <div className="mp-panel mp-rush">
-      <h2>ENDSPURT!</h2>
-      <p>Die letzten drei Runden: Blau +6, Rot −6</p>
-    </div>
+    <>
+      <div className="mp-sweep" aria-hidden="true" />
+      <div className="mp-panel mp-rush">
+        <h2>ENDSPURT!</h2>
+        <p>Die letzten drei Runden: Blau +6, Rot −6</p>
+      </div>
+    </>
   );
 }
 
@@ -58,11 +61,17 @@ function Duel({ game }: { game: PartyView }) {
           );
         })}
         <p className="mp-pot">
+          <span className="mp-vs" aria-hidden="true">
+            VS
+          </span>
           <Coin /> {bank ? stake : 2 * stake}
           <small>{bank ? "aus der Bank" : "im Topf"}</small>
         </p>
       </div>
-      <p className="mp-verdict">{rolls ? duelText(game) : "Höherer Wurf gewinnt"}</p>
+      {/* Das Ergebnis steht erst da, wenn die Fässer ausgerollt sind. */}
+      <p key={rolls ? "roll" : "wait"} className="mp-verdict" data-late={!!rolls || undefined}>
+        {rolls ? duelText(game) : "Höherer Wurf gewinnt"}
+      </p>
     </div>
   );
 }

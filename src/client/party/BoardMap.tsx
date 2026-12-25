@@ -1,10 +1,11 @@
 // Ebbe & Flut: das Brett als 2D-Karte. Am Handy zur Übersicht, am Fernseher als Ersatz ohne WebGL. Felder, Wege und
 // Figuren sind für alle Bretter gleich, nur der Untergrund kommt aus grounds.tsx.
 import { useEffect, useState } from "react";
-import { boards, fieldOf, hopMs, nextOf, zoneOf, type PartyNode, type PartyView } from "../../shared/party.ts";
+import { boards, cursedMax, fieldOf, hopMs, nextOf, zoneOf, type PartyNode, type PartyView } from "../../shared/party.ts";
 import { Face } from "../Character.tsx";
+import { fxOf } from "./fx.ts";
 import { grounds } from "./grounds.tsx";
-import { flatOf, flatten, groundOf, pearlAt, shift } from "./motion.ts";
+import { centerOf, flatOf, flatten, groundOf, pearlAt, shift } from "./motion.ts";
 import { fieldLooks, seatColor } from "./parts.tsx";
 
 // Feld, auf dem eine Figur gerade zu sehen ist. Laufende Figuren rücken Feld für Feld vor.
@@ -20,13 +21,16 @@ function useSpots(game: PartyView) {
     return () => clearInterval(timer);
   }, [step, paused]);
   const i = seen.step === step ? seen.i : 0;
-  return (seat: { seat: number; at: PartyNode }) =>
-    walk?.seat === seat.seat ? walk.path[Math.min(i, walk.path.length - 1)] : seat.at;
+  return {
+    spot: (seat: { seat: number; at: PartyNode }) => (walk?.seat === seat.seat ? walk.path[Math.min(i, walk.path.length - 1)] : seat.at),
+    left: walk ? (game.left ?? 0) + Math.max(0, walk.path.length - 1 - i) : 0, // Schritte, die noch fehlen
+  };
 }
 
-export function BoardMap({ game }: { game: PartyView }) {
+// tv: groß am Fernseher, dann mit Name und Restschritten an der Figur, die am Zug ist
+export function BoardMap({ game, tv = false }: { game: PartyView; tv?: boolean }) {
   const { board } = game;
-  const spot = useSpots(game);
+  const { spot, left } = useSpots(game);
   const { box, label, Ground, Top } = grounds[board.id];
   // Was weiter vorn liegt, wird später gezeichnet.
   const fields = [...boards[board.id].fields.values()].map((f) => ({ ...f, at: flatOf(board.id, f.id) })).sort((a, b) => a.z - b.z);
@@ -34,7 +38,10 @@ export function BoardMap({ game }: { game: PartyView }) {
   const reachable = (id: PartyNode) => fieldOf(board.id, id).zone !== "sand" || board.id !== "island" || board.tide === "ebb";
   const figures = game.seats.map((s) => ({ ...s, on: spot(s) }));
   const ways = game.asking === "path" ? nextOf(board, figures.find((f) => f.seat === game.active)!.on) : [];
-  const pearl = game.pearl && flatten({ ...pearlAt(board.id, game.pearl), y: groundOf(board.id, game.pearl) });
+  const pearlSpot = (node: PartyNode) => ({ ...pearlAt(board.id, node), y: groundOf(board.id, node) });
+  const pearl = game.pearl && flatten(pearlSpot(game.pearl));
+  // Dieselben Ringe wie in der 3D-Szene, nur ohne Teilchen
+  const { pulses } = fxOf(game, 0, { seat: (seat) => centerOf(board.id, figures.find((f) => f.seat === seat)!.on), pearl: pearlSpot }, true);
   return (
     <svg className="mp-map" data-board={board.id} viewBox={box} role="img" aria-label={label(game)}>
       <Ground game={game} />
@@ -93,6 +100,10 @@ export function BoardMap({ game }: { game: PartyView }) {
         </g>
       )}
       {Top && <Top game={game} />}
+      {pulses.map((p) => {
+        const at = flatten(p);
+        return <circle key={game.step + " " + p.x + " " + p.z} className="mp-pulse" cx={at.x} cy={at.y} r="1.7" fill="none" stroke={p.color} strokeWidth="0.4" />;
+      })}
       {figures.map((f) => {
         const at = flatOf(board.id, f.on);
         const here = figures.filter((o) => o.on === f.on);
@@ -103,6 +114,21 @@ export function BoardMap({ game }: { game: PartyView }) {
             <g transform="translate(-.8 -.84) scale(.016)">
               <Face id={f.character} />
             </g>
+            {f.shield && <circle r="1.32" fill="#7fdcff30" stroke="#a9ebff" strokeWidth="0.16" />}
+            {f.cursed && (
+              <g transform="translate(.86 -.78)">
+                <circle r="0.52" fill="#a65fd6" stroke="#fff" strokeWidth="0.12" />
+                <text y="0.21" textAnchor="middle" fontSize="0.6" fontWeight="900" fill="#fff">
+                  ≤{cursedMax}
+                </text>
+              </g>
+            )}
+            {tv && f.seat === game.active && (
+              <text className="mp-name" y="-1.5" textAnchor="middle" fontSize="0.95" fontWeight="900" fill="#fff">
+                {f.name}
+                {left > 0 && <tspan fill="#ffd23f"> {left}</tspan>}
+              </text>
+            )}
           </g>
         );
       })}

@@ -1,6 +1,6 @@
 # Spec: „Ebbe & Flut“ – 3D-Party-Brettspiel auf Sonnen-Insel, Vulkan-Gipfel und Schatz-Hafen
 
-Stand: 25.12.2026 · Status: M1 und M2 (Brett-Mechaniken und Ton auf allen drei Brettern) geschrieben und typgeprüft, M2 noch nicht gespielt; die sechs Minispiele fehlen und hängen später am Rundenende-Hook (2.1) · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: M1, M2 (Brett-Mechaniken und Ton) und M3 (Effekte, 2D-Ersatz, Handy-Layouts, Zuschauer) auf allen drei Brettern geschrieben und typgeprüft, M2 und M3 noch nicht gespielt; die sechs Minispiele fehlen und hängen später am Rundenende-Hook (2.1) · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
 
 2–4 Personen ziehen mit ihren Tierfiguren über ein Brett, sammeln Münzen und tauschen sie gegen Leuchtperlen. Nach jeder Brett-Runde spielen alle gleichzeitig ein kurzes Minispiel am Handy.
 Drei Bretter stehen zur Wahl: Auf der **Sonnen-Insel** wechselt alle drei Runden das Meer zwischen Ebbe und Flut und verändert die Wege (1.1 bis 1.7). Der **Vulkan-Gipfel** ist ein Aufstieg mit fester Perle am Ziel, schwankendem Preis und einem Berg, der alle drei Runden bebt (1.10). Im **Schatz-Hafen** gibt es keine Leuchtperle, dort bringen vier Türme Perlen, in die alle Münzen einzahlen (1.11).
@@ -357,7 +357,7 @@ type RoundBonusAdapter = (ctx: BonusContext) => RoundBonus;
 | `src/server/party/bonus.ts` | Schnittstelle `RoundBonusAdapter` fürs Rundenende, `rankBonus` und der Schatz-Wurf als Platzhalter für die sechs Minispiele |
 | `src/server/bots/games/party.ts` | Bot-Adapter |
 | `src/client/party/` | `PartyGame.tsx`, `Screen.tsx`, `Pad.tsx`, `Choices.tsx` (Auswahlen am Handy), `Panels.tsx` (Tafeln am TV), `items.tsx` (Gegenstände), `BoardMap.tsx` (2D-Karte) mit `grounds.tsx` (Untergrund je Brett), `parts.tsx`, `motion.ts`, `cues.ts`, `sound.ts`, `party.css` |
-| `src/client/party/scene/` | gemeinsam: `scene.ts` (Figuren, Fass, Perle, Kamera), `Charms.ts` (Schutzblase, Fluch-Schnecke, Strudel), `stage.ts` (Schnittstelle `BoardStage`), Felder, Licht, Wasser, Gelände, Natur, Stände, Stege (`jetty.ts`). Je Brett eine Kulisse mit `createStage` in `island/`, `volcano/` und `harbor/` |
+| `src/client/party/scene/` | gemeinsam: `scene.ts` (Figuren, Fass, Perle, Kamera), `Charms.ts` (Schutzblase, Fluch-Schnecke, Strudel), `Fx.ts` (zeichnet Ringe und Teilchen aus `../fx.ts`), `stage.ts` (Schnittstelle `BoardStage`), Felder, Licht, Wasser, Gelände, Natur, Stände, Stege (`jetty.ts`). Je Brett eine Kulisse mit `createStage` in `island/`, `volcano/` und `harbor/` |
 
 **Neues Brett:** Eintrag in `boardIds` und `boards`, Graph in `partyBoards/`, Regeln in `boards/`, Kulisse in `scene/<brett>/` samt Zeile in `Stage.tsx`, Untergrund in `grounds.tsx`. Ablauf, Bots und Minispiele bleiben, wie sie sind.
 
@@ -589,7 +589,8 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 - `release()` gibt Geometrien, Materialien, Texturen und Kontext frei, `track("party")` meldet an `window.__couch3d`. Nach dem Verlassen müssen dort 0 Geometrien und 0 Texturen stehen. Was nicht als Geometrie, Material oder `map` im Szenenbaum hängt (Schattenkarte, Spiegelhimmel, Tiefenkarte des Meeres, Puffer der Instanzen), gibt `BoardStage.dispose()` frei. Jede Partie baut ihre eigene Szene auf, ein Brettwechsel räumt die alte also immer ab.
 - **Ohne WebGL oder bei `webglcontextlost`:** `BoardMap.tsx` zeigt dasselbe Brett als 2D-Karte mit `Avatar`-Köpfen. Auf dem Vulkan rückt die Höhe jedes Feld nach oben, der Risiko-Pfad ist gestrichelt und trägt Warndreiecke, der Preis steht am Tempel. Am Hafen zeigt die Karte Kai, Becken, Stege und Häuser sowie die vier Türme mit Farbe, Einsatz und Stufe. 3D und 2D lesen dieselben reinen Funktionen aus `motion.ts`.
 - **`prefers-reduced-motion`:** keine Kamerafahrten, ruhiges Wasser, ruhende Lava ohne Steinschlag, stille Boote und Fahnen am Hafen, Türme wechseln ohne Sprung, Figuren gleiten statt zu hüpfen, höchstens ein Viertel der Teilchen. Ballon und Fahnen laufen weiter, sonst wären sie nicht spielbar.
-- Teilchen (Konfetti, Spritzer, Münzen) liegen in einem festen Vorrat, höchstens 200.
+- **Effekte:** `fx.ts` rechnet Ringe und Teilchen rein aus Ansicht und Zeit in der Phase, `joltAt` den kurzen Stoß der Kamera. `scene/Fx.ts` zeichnet sie aus einem festen Vorrat von 200 Teilchen (80 Konfetti, 50 Sterne, 40 Tropfen, 30 Münzen), dazu höchstens sechs Ringe und eine Kuppel. Die Brett-eigenen Teilchen (Lava, Perle, Münzen am Turm) kommen hinzu.
+- Die 2D-Karte zeigt dieselben Ringe ohne Teilchen, bei `prefers-reduced-motion` stehen sie dort und in 3D still. Dann entfallen alle Teilchen aus `fx.ts`.
 
 ### 4.5 Ton (nur TV)
 
@@ -625,7 +626,7 @@ Münzklänge richten sich nach den Kontoständen, nicht nach dem Anlass.
 | Turm (Hafen) | eigener Einsatz, wer führt und was zur Übernahme fehlt; vier Beträge, jeder sagt, was er bewirkt, dazu „Überspringen“ |
 | Wartend | eigener Bestand und kleine Karte des Bretts aus `BoardMap.tsx` |
 | Minispiel | nur die Eingabefläche, dazu ein Satz Regel im Intro |
-| Zuschauer | öffentlicher Spielstand, Karte, „Du schaust zu“ |
+| Zuschauer | „Du schaust zu“, Meldung, Karte, Brettzustand in einer Zeile und Tabelle aller Mitspieler; keine Knöpfe |
 | Pause / offline | Hinweis, Eingaben gesperrt |
 
 - Kein WebGL. `touch-action: none`, `user-select: none`, `svh`/`dvh`, `safe-area-inset`, kein Scrollen und Zoomen. Touchflächen mindestens 64 px hoch.
@@ -650,10 +651,14 @@ Münzklänge richten sich nach den Kontoständen, nicht nach dem Anlass.
 **M2b – Minispiele anhängen**
 - Die sechs Spiele aus den getrennten Worktrees nach dem Merge über Adapter an den Hook hängen, mit Zero-Leak, Bot-Verhalten und `partySync`.
 
-**M3 – Feinschliff**
-- Bewegter Wasserstand, Texturen, weiche Bodenschatten, Kamerafahrten, Konfetti und Spritzer.
-- 2D-Ersatz, `prefers-reduced-motion`, Querformat, Zuschauer-Ansicht.
-- Prüfung: ausschließlich `npm run typecheck`.
+**M3 – Feinschliff (geschrieben)**
+- Wasserstand, Texturen, Bodenschatten und Kamerafahrten kamen schon mit M1. Neu sind die Effekte aus `fx.ts`: Strudel, Schild-Abwehr, Klau, Sabotage, Fluch, Tausch, Münzen, Gezeiten, Abrutschen, Duell, Endspurt-Welle, Konfetti bei Perlen-Kauf, Bonus-Perlen und Endstand. Bei Klau und Fluch zeigt die Kamera beide Beteiligten.
+- Tafeln: Duell mit einfahrenden Seiten und „VS“, Lichtstreifen beim Wechsel in den Endspurt, danach ein oranges Banner.
+- 2D-Ersatz: Ringe, Schild und Fluch an den Köpfen, Name und Restschritte der aktiven Figur. Insel und Vulkan liegen zwischen Banner und unteren Karten.
+- Handy: Querformat mit Bestand links und Aktion rechts, dichtere Kacheln unter 760 px Höhe, Klau-Stand mit Kacheln nebeneinander, Zuschauer-Ansicht, Endstand mit allen Plätzen.
+- `dispose()`: Im Code durchgesehen. Alle Geometrien, Materialien und Texturen aus M2 und M3 hängen im Szenenbaum oder werden von `BoardStage.dispose()` und `Fx.dispose()` frei. Gemessen ist der Wert in `window.__couch3d` noch nicht.
+- Offen: Der Endstand zeigt eine Rangliste, kein gebautes Podest (4.3).
+- Prüfung: ausschließlich `npm run typecheck`. Aussehen, Bildrate, Layouts auf echten Handys und der 2D-Ersatz sind ungeprüft.
 
 **M4 – Ausfälle und Tests**
 - Schonfrist, Autopilot, Rückkehr in jeder Phase, Neustart des Minispiels nach einer TV-Pause.

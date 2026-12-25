@@ -19,12 +19,14 @@ import {
   type HarborTower,
 } from "../../shared/partyBoards/harbor.ts";
 import type { Player } from "../../shared/protocol.ts";
+import { BotTag } from "../BotTag.tsx";
+import { Avatar } from "../Character.tsx";
 import { PadHead, Wait } from "../show/parts.tsx";
 import { BoardMap } from "./BoardMap.tsx";
 import { Grant, Press, Shop, Steal, Toll, Turn, Versus } from "./Choices.tsx";
-import { Pocket } from "./items.tsx";
+import { ItemIcon, itemName, Pocket } from "./items.tsx";
 import { flatOf } from "./motion.ts";
-import { boardTaglines, Coin, coinText, duelText, headline, Pearl, pearlText, rushStarts, seatOf, wayName } from "./parts.tsx";
+import { boardTaglines, Coin, coinText, headline, Pearl, pearlText, rushStarts, seatOf, seatStyle, statusLine, wayName } from "./parts.tsx";
 
 type Props = { game: PartyView; player: Player; online: boolean; send: (action: PartyAction) => void };
 
@@ -62,12 +64,13 @@ export function PartyPad(props: Props) {
               <Pocket seat={mine} />
             </div>
           )}
-          {me?.ask ? (
+          {!me ? (
+            <Crowd game={game} />
+          ) : me.ask ? (
             <Ask key={game.step} {...props} usable={usable} />
           ) : (
             <div className="mp-watch" data-rush={rushStarts(game) || undefined}>
               <h1 role="status">{ownNews(game, player.seat) ?? headline(game)}</h1>
-              {!me && <p>Du schaust zu und bist bei der nächsten Partie dabei.</p>}
               <BoardMap game={game} />
             </div>
           )}
@@ -79,6 +82,71 @@ export function PartyPad(props: Props) {
         </div>
       )}
     </>
+  );
+}
+
+// Zuschauer sehen nur, was auch am Fernseher steht, und haben nichts zu drücken.
+function Crowd({ game }: { game: PartyView }) {
+  return (
+    <>
+      <div className="mp-watch" data-rush={rushStarts(game) || undefined}>
+        <p className="mp-seatless">Du schaust zu</p>
+        <h1 role="status">{headline(game)}</h1>
+        <BoardMap game={game} />
+        <p className="mp-lead">{statusLine(game)}</p>
+      </div>
+      <Standings game={game} />
+    </>
+  );
+}
+
+// Öffentlicher Stand nach Rangfolge. final: im Endstand mit Plätzen statt Taschen
+function Standings({ game, final = false }: { game: PartyView; final?: boolean }) {
+  return (
+    <ol className="mp-table" aria-label={final ? "Endstand" : "Spielstand"}>
+      {ranking(game.seats).map(({ who, place }) => (
+        <li key={who.seat} style={seatStyle(who.seat)} data-active={who.seat === game.active || (final && place === 1) || undefined} data-off={!who.online || undefined}>
+          {final && <strong>{place}.</strong>}
+          <Avatar id={who.character} />
+          <span className="show-name">{who.name}</span>
+          <BotTag seat={who.seat} />
+          {!final && who.items.length > 0 && (
+            <span className="mp-bag" role="img" aria-label={who.items.map(itemName).join(", ")}>
+              {who.items.map((item, i) => (
+                <ItemIcon key={i} item={item} />
+              ))}
+            </span>
+          )}
+          <span className="mp-purse">
+            <span aria-label={pearlText(who.pearls)}>
+              <Pearl /> {who.pearls}
+            </span>
+            <span aria-label={coinText(who.coins)}>
+              <Coin /> {who.coins}
+            </span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Wer im Duell gegen wen antritt
+function Bout({ game }: { game: PartyView }) {
+  const [a, b] = game.duel!.seats.map((seat) => seatOf(game, seat));
+  const side = (s: typeof a) =>
+    s && (
+      <p className="mp-who" style={seatStyle(s.seat)}>
+        <Avatar id={s.character} />
+        <span className="show-name">{s.name}</span>
+      </p>
+    );
+  return (
+    <div className="mp-bout">
+      {side(a)}
+      <strong>VS</strong>
+      {side(b)}
+    </div>
   );
 }
 
@@ -146,7 +214,11 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
         <Turn {...props} ask={ask} />
       ) : ask.kind === "draw" ? (
         <>
-          <p className="mp-lead">{duelText(game)}</p>
+          <Bout game={game} />
+          <p className="mp-lead">
+            {game.duel!.bank ? "Die Bank stiftet " : "Einsatz je "}
+            {coinText(game.duel!.stake)}, der höhere Wurf gewinnt.
+          </p>
           <Press className="mp-go" usable={usable} act={() => send({ type: "draw" })}>
             FASS ANSTOSSEN
           </Press>
@@ -257,7 +329,7 @@ function Invest({
           );
         })}
         <Press className="mp-way mp-skip" usable={usable} act={() => pay(0)}>
-          <strong>Überspringen</strong>
+          <strong>Über{"\u00ad"}springen</strong>
           <span>höchstens {stakeMost} je Besuch</span>
         </Press>
       </div>
@@ -301,11 +373,18 @@ function Result({ game, player }: Props) {
   const ranks = ranking(game.seats);
   const mine = ranks.find((r) => r.who.seat === player.seat);
   const first = ranks[0].who;
-  if (!mine) return <Wait title={first.name + " gewinnt!"} text="Du bist bei der nächsten Partie dabei." />;
+  if (!mine)
+    return (
+      <Wait title={ranks.filter((r) => r.place === 1).length > 1 ? "Geteilter Sieg!" : first.name + " gewinnt!"} text="Du bist bei der nächsten Partie dabei.">
+        <Standings game={game} final />
+      </Wait>
+    );
   return (
     <Wait
       title={mine.place === 1 ? "Gewonnen!" : `Platz ${mine.place} von ${ranks.length}`}
       text={`${pearlText(mine.who.pearls)} und ${coinText(mine.who.coins)}`}
-    />
+    >
+      <Standings game={game} final />
+    </Wait>
   );
 }

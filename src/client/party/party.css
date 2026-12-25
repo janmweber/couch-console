@@ -1086,3 +1086,444 @@
     animation: none;
   }
 }
+
+/* ---------- Rückmeldungen am Fernseher ---------- */
+.show .mp-top[data-rush] {
+  background: #7c1f14e8;
+  outline: 3px solid #ff7a3c;
+}
+.mp-top[data-rush] span {
+  color: #ffe0c8;
+}
+/* Beim Wechsel in den Endspurt läuft einmal ein Lichtstreifen über das Bild. */
+.mp-sweep {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(105deg, #ff7a3c00 25%, #ff7a3c99 44%, #ffd23fd9 50%, #ff7a3c99 56%, #ff7a3c00 75%);
+  pointer-events: none;
+  animation: mp-sweep 0.95s ease-in-out both;
+}
+@keyframes mp-sweep {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100%;
+  }
+}
+.show .mp-rush h2 {
+  animation: mp-slam 0.45s 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes mp-slam {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+/* Duell: Beide Seiten fahren aufeinander zu, dann schlägt das VS ein. */
+.mp-duel .mp-side {
+  animation: mp-clashing 0.4s ease-out backwards;
+  transition:
+    background 0.2s 0.75s,
+    color 0.2s 0.75s,
+    opacity 0.2s 0.75s;
+}
+.mp-duel .mp-side:first-child {
+  --in: -60%;
+}
+@keyframes mp-clashing {
+  from {
+    opacity: 0;
+    translate: var(--in, 60%);
+  }
+}
+.show .mp-vs {
+  grid-column: 1 / -1;
+  color: #fff;
+  font-size: 1.5em;
+  line-height: 1;
+  font-weight: 950;
+  font-style: italic;
+  animation: mp-slam 0.35s 0.35s ease-out both;
+}
+.mp-duel .mp-side[data-won] .mp-who {
+  animation: mp-win 0.55s 0.8s ease-out;
+}
+@keyframes mp-win {
+  40% {
+    scale: 1.2;
+  }
+}
+.mp-duel .mp-verdict[data-late] {
+  animation: mp-fade 0.25s 0.8s both;
+}
+
+/* ---------- 2D-Karte: Ringe, Name und der Platz am Fernseher ---------- */
+.mp-pulse {
+  opacity: 0.85;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mp-pulse 0.75s ease-out 2;
+}
+@keyframes mp-pulse {
+  from {
+    opacity: 1;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.mp-name {
+  stroke: #08304d;
+  stroke-width: 0.26px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* Die breiten Bretter passen genau zwischen Banner und untere Karten, so liegt kein Feld unter dem HUD. */
+.mp-stage[data-scene="fallback"] .mp-map:not([data-board="harbor"]) {
+  box-sizing: border-box;
+  padding: 14vh 0 27vh;
+}
+
+/* ---------- Handy: nichts scrollt, zoomt oder lässt sich markieren ---------- */
+.party.show-pad,
+.party.show-pad * {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.mp-bout {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.show .mp-bout .mp-who {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--hue);
+  color: var(--night);
+  font-size: 18px;
+}
+.mp-bout > strong {
+  color: var(--sun);
+  font-size: 26px;
+  font-weight: 950;
+  font-style: italic;
+}
+/* Klau-Stand: Opfer nebeneinander als hochkante Kacheln, damit beide Beutearten ohne Scrollen passen */
+.mp-loot .mp-grid:not([data-tight]) {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.show .mp-loot .mp-grid .mp-tile {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  max-height: 180px;
+  padding: 5px 6px;
+  border-top: 8px solid var(--hue, #7fd3d8);
+  border-left: 0;
+  text-align: center;
+  font-size: 14px;
+}
+.mp-loot .mp-label {
+  max-width: 100%;
+  text-align: center;
+}
+.show .mp-loot .mp-tile .avatar {
+  width: 36px;
+  height: 36px;
+}
+.mp-label > strong {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Zuschauer und Endstand am Handy ---------- */
+.show .mp-seatless {
+  flex: none;
+  align-self: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--plate);
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 700;
+}
+.mp-table {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-size: 17px;
+  font-weight: 700;
+}
+.show-wait > .mp-table {
+  max-width: 420px;
+}
+.show .mp-table li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 12px 4px 8px;
+  border-left: 7px solid var(--hue);
+  border-radius: 11px;
+  background: var(--plate);
+  text-align: left;
+}
+.show .mp-table li[data-active] {
+  background: var(--hue);
+  color: var(--night);
+}
+.show .mp-table li[data-off] {
+  opacity: 0.6;
+}
+.mp-table .mp-purse {
+  flex: none;
+  margin-left: auto;
+}
+.mp-table .mp-bag {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.mp-table .mp-bag + .mp-purse {
+  margin-left: 4px;
+}
+
+@media (orientation: portrait) {
+  /* Duell-Gegner: links der Name, rechts die Einsätze */
+  .show .mp-fit > .mp-rival {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .mp-rival > .mp-label {
+    flex: 1 1 36%;
+  }
+  .mp-rival > .mp-stakes-row {
+    flex: 1 1 64%;
+    align-self: stretch;
+  }
+}
+/* Kleine Handys und Browser mit eingeblendeter Adressleiste */
+@media (max-height: 760px) {
+  .party.show-pad {
+    gap: 10px;
+  }
+  .party .show-me {
+    min-height: 44px;
+  }
+  .show .mp-own {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px 16px;
+    font-size: 18px;
+  }
+  .mp-ask,
+  .mp-watch {
+    gap: 10px;
+  }
+  /* Ware: links Bild und Preis, rechts Name und Wirkung */
+  .show .mp-goods .mp-item {
+    display: grid;
+    grid-template: auto auto / 46px minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    gap: 2px 8px;
+    padding: 4px 8px;
+    text-align: left;
+  }
+  .show .mp-goods .mp-icon {
+    justify-self: center;
+    width: 30px;
+    height: 30px;
+  }
+  .show .mp-goods .mp-cost {
+    grid-area: 2 / 1;
+    justify-self: center;
+    font-size: 17px;
+  }
+  .show .mp-goods .mp-cost .mp-icon {
+    width: 1em;
+    height: 1em;
+  }
+}
+/* Querformat: links Bestand oder Spielstand, rechts die Aktion über die volle Höhe */
+@media (orientation: landscape) and (max-height: 600px) {
+  .party.show-pad {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(176px, 27%) minmax(0, 1fr);
+    gap: 8px 14px;
+  }
+  .party.show-pad > .show-me {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .party.show-pad > :is(.mp-own, .mp-table) {
+    grid-area: 2 / 1;
+    align-self: start;
+    min-width: 0;
+  }
+  .party.show-pad > :is(.mp-ask, .mp-watch, .show-wait) {
+    grid-area: 1 / 2 / 3 / 3;
+    min-width: 0;
+    min-height: 0;
+  }
+  .show .mp-own {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding-left: 8px;
+  }
+  .show .mp-own .mp-purse {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .show .mp-own .mp-pocket {
+    justify-content: flex-start;
+  }
+  .mp-ask,
+  .mp-watch {
+    gap: 8px;
+  }
+  .show .mp-lead {
+    font-size: 16px;
+  }
+  .party .show-wait {
+    gap: 8px;
+  }
+  .show .mp-turn .mp-go {
+    font-size: clamp(22px, 3.4vw, 30px);
+  }
+  .mp-turn .mp-slots {
+    flex: 1.6;
+  }
+  .show .mp-slots .mp-item {
+    min-height: 0;
+    font-size: 12px;
+  }
+  .show .mp-slots strong {
+    font-size: 13px;
+  }
+  .mp-goods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .show .mp-goods .mp-item {
+    font-size: 12px;
+  }
+  .show .mp-goods strong {
+    font-size: 14px;
+  }
+  .show .mp-facts {
+    line-height: 1.15;
+  }
+  .mp-facts > div {
+    padding: 4px;
+  }
+  .mp-stakes {
+    gap: 8px;
+  }
+  .show .mp-stakes .mp-way {
+    padding: 6px 4px;
+    font-size: 14px;
+  }
+  .show .mp-stakes strong {
+    font-size: 28px;
+  }
+  .show .mp-stakes .mp-skip strong {
+    font-size: 15px;
+  }
+  /* Klau-Stand: beide Beutearten nebeneinander, darunter der Verzicht */
+  .mp-loot {
+    flex-flow: row wrap;
+    gap: 8px;
+  }
+  .show .mp-loot > section {
+    flex: 1 1 40%;
+    height: calc(100% - 72px);
+    min-width: 0;
+  }
+  .show .mp-loot > .mp-pass {
+    flex: 1 0 100%;
+  }
+  .show .mp-loot h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .mp-loot .mp-grid[data-tight] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .show .mp-loot .mp-grid .mp-tile {
+    gap: 1px;
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+  .show .mp-loot .mp-tile .avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .show .mp-table {
+    font-size: 15px;
+  }
+  .show .mp-table li {
+    gap: 6px;
+    padding: 3px 8px 3px 6px;
+  }
+  .mp-table .mp-bag {
+    display: none;
+  }
+}
+
+/* ---------- Weniger Bewegung, Fernseher und Handy ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .mp-sweep {
+    display: none;
+  }
+  .show .mp-rush h2,
+  .mp-duel .mp-side,
+  .show .mp-vs,
+  .mp-duel .mp-side[data-won] .mp-who,
+  .mp-duel .mp-verdict[data-late],
+  .mp-pulse {
+    animation: none;
+  }
+  .mp-duel .mp-side {
+    transition: none;
+  }
+  /* Die Marke „+3“ erscheint ohne Bewegung und geht wieder, statt für immer stehen zu bleiben. */
+  .mp-change {
+    animation: mp-still 2.4s both;
+  }
+  @keyframes mp-still {
+    0%,
+    99% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  /* Die Frist rückt in ruhigen Stufen vor, statt durchzulaufen. */
+  .mp-clock {
+    animation-timing-function: steps(8, end);
+  }
+}

@@ -289,6 +289,16 @@ export function BoardStatus({ game }: { game: PartyView }) {
   );
 }
 
+// Dasselbe in einer Zeile, für Handys ohne eigenen Platz am Brett
+export function statusLine({ board, round, rounds, price, rush }: PartyView) {
+  const left = (n: number) => `noch ${n} ${n === 1 ? "Runde" : "Runden"}`;
+  const parts = [`Runde ${round}/${rounds}`];
+  if (rush) parts.push("Endspurt ×2");
+  if (board.id === "island") parts.push(`${tideName[board.tide]}, ${left(board.tideLeft)}`, `Zoll ${board.toll}`);
+  if (board.id === "volcano") parts.push(`Perle ${coinText(price)}`, `${left(board.rumbleLeft)} bis zum Grollen`);
+  return parts.join(" · ");
+}
+
 export function Coin() {
   return (
     <svg className="mp-icon" viewBox="0 0 24 24" aria-hidden="true">

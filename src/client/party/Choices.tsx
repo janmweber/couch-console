@@ -230,7 +230,7 @@ export function Steal({ game, ask, self, usable, send }: Props<"steal">) {
   const poor = `${ask.fee - self.coins} Münzen zu wenig`;
   const shielded = (seat?: number) => (seatOf(game, seat)?.shield ? " · hat ein Schild!" : "");
   return (
-    <div className="mp-fit">
+    <div className="mp-fit mp-loot">
       {ask.coins.length > 0 && (
         <section>
           <h2>

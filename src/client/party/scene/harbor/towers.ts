@@ -4,7 +4,7 @@ import * as T from "three";
 import type { PartyView } from "../../../../shared/party.ts";
 import { towerIds, towerSpots, type TowerId, type TowerLevel } from "../../../../shared/partyBoards/harbor.ts";
 import { texture } from "../../../hunt/models.ts";
-import { clamp, smooth } from "../../motion.ts";
+import { buildAt, clamp, smooth } from "../../motion.ts";
 import { seatColor } from "../../parts.tsx";
 import { builder, fade, hash, meshOf, wood, type Builder, type P3 } from "../craft.ts";
 import type { StageFrame } from "../stage.ts";
@@ -231,7 +231,6 @@ function createCloth() {
 
 /* Zusammenbau */
 
-const buildAt = 620; // so lange fliegen die Münzen, dann wächst der Turm
 const flakes = 22,
   purse = 8;
 

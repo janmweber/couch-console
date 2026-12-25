@@ -2,7 +2,8 @@
 // mit Farbe je Ecke zu einer einzigen Geometrie verschmilzt.
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { clamp, smooth } from "../motion.ts";
+import { clamp, hash, smooth } from "../motion.ts";
+export { hash };
 
 export type P3 = readonly [x: number, y: number, z: number];
 
@@ -10,7 +11,6 @@ export const wood = { light: "#d59a5c", mid: "#c08345", dark: "#8a5529", deep: "
 
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const fract = (v: number) => v - Math.floor(v);
-export const hash = (n: number) => fract(Math.sin(n * 127.1 + 11.7) * 43758.5453);
 const cell = (x: number, z: number) => fract(Math.sin(x * 127.1 + z * 311.7) * 43758.5453);
 
 // Weiches Rauschen, 0..1

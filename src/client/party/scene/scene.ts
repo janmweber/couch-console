@@ -2,21 +2,24 @@
 // sondern liest die Ansicht und spielt zwischen zwei Schritten nur die Zeit weiter. Figuren, Fass, Perle, Kamera und Schilder
 // sind für alle Bretter gleich, die Kulisse kommt über `CreateStage`.
 import * as T from "three";
-import { fieldOf, nextOf, rollMs, secondMs, type PartyView } from "../../../shared/party.ts";
+import { fieldOf, nextOf, ranking, rollMs, secondMs, type PartyView } from "../../../shared/party.ts";
 import { kit, texture } from "../../hunt/models.ts";
 import { place, project } from "../../three/anchors.ts";
 import { release, track } from "../../three/dispose.ts";
 import { startLoop, type Frame } from "../../three/loop.ts";
-import { clamp, createTimeline, driftAt, groundOf, smooth, standOf, walkerAt, whirlAt } from "../motion.ts";
+import { fxOf, joltAt, type Places } from "../fx.ts";
+import { centerOf, clamp, createTimeline, driftAt, groundOf, smooth, standOf, walkerAt, whirlAt } from "../motion.ts";
 import { seatColor } from "../parts.tsx";
 import { createCharms, createWhirl } from "./Charms.ts";
 import { figureHeight, partyFigure } from "./Figures.ts";
+import { createFx } from "./Fx.ts";
 import { createBarrel, createShrine } from "./Props.ts";
 import type { CreateStage } from "./stage.ts";
 
 // Wer sich gerade freut oder ärgert
-function happy({ phase, effect, active, duel, bonus, awards }: PartyView, seat: number) {
+function happy({ phase, effect, active, duel, bonus, awards, seats }: PartyView, seat: number) {
   const own = seat === active;
+  if (phase === "finished") return ranking(seats).some((r) => r.place === 1 && r.who.seat === seat);
   if (phase === "pearl" || phase === "shop") return own;
   if (phase === "tower") return own && effect?.kind === "tower" && (effect.taken || effect.level > effect.was);
   if (phase === "clash") return duel?.winner === seat;
@@ -58,11 +61,12 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   for (const { root } of barrels) root.rotation.y = azimuth; // Die Zahl zeigt immer zur Kamera.
   const charms = createCharms();
   const whirl = createWhirl();
+  const fx = createFx();
   const shrine = stage.shrine && createShrine(stage.pedestal);
   const ringLook = new T.MeshBasicMaterial({ color: "#ffd23f", toneMapped: false });
   const ringShape = new T.RingGeometry(0.84, 1.04, 44).rotateX(-Math.PI / 2);
   const choices = [0, 1].map(() => new T.Mesh(ringShape, ringLook)); // mögliche Wege an einer Abzweigung
-  scene.add(stage.root, ...barrels.map((b) => b.root), whirl.root, ...choices);
+  scene.add(stage.root, ...barrels.map((b) => b.root), whirl.root, fx.root, ...choices);
   if (shrine) scene.add(shrine.root);
 
   // Die Mitspieler stehen ab „Los geht’s“ fest, erst danach wird die Szene gemountet.
@@ -80,13 +84,26 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     v = new T.Vector3();
   const eye = { ...stage.wide };
   let fresh = true;
+  let feast: number | undefined; // Beginn der Siegerehrung im Endstand. Dort steht die Uhr des Servers.
+  const spotOf = ({ x, y, z }: T.Vector3) => ({ x, y, z });
+  const places: Places = {
+    seat: (seat) => spotOf(cast.find((c) => c.seat === seat)!.at),
+    pearl: (node) => stage.shrine?.(node) ?? centerOf(read().board.id, node),
+  };
 
   // Worauf die Kamera schaut.
   function focus(game: PartyView, since: number) {
     const own = cast.find((c) => c.seat === game.active)?.at;
     const special = stage.shot(game, since, own);
     if (special) return special;
-    if (game.effect?.kind === "swap" && (game.phase === "item" || game.phase === "field")) return stage.wide;
+    const { effect } = game;
+    if (effect && (game.phase === "item" || game.phase === "field")) {
+      if (effect.kind === "swap" || effect.kind === "rain" || effect.kind === "dues") return stage.wide;
+      // Bei Klau und Fluch gehören beide ins Bild.
+      const target = effect.kind === "steal" ? effect.from : effect.kind === "curse" ? effect.target : undefined;
+      const other = cast.find((c) => c.seat === target)?.at;
+      if (own && other) return own.distanceTo(other) > 7 ? stage.wide : stage.follow(v.copy(own).lerp(other, 0.5));
+    }
     if (!own || game.phase === "round" || game.phase === "finished" || game.asking === "path") return stage.wide;
     return stage.follow(own);
   }
@@ -177,7 +194,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     for (const axis of ["x", "y", "z", "d"] as const) eye[axis] += (aim[axis] - eye[axis]) * pull;
     const d = eye.d * Math.max(1, 16 / 9 / aspect);
     camera.aspect = aspect;
-    const shake = live ? stage.shake(game, since) : 0;
+    const shake = live ? Math.max(stage.shake(game, since), joltAt(game, since)) : 0;
     const sway = shake * Math.sin(now * 0.071),
       bob = shake * Math.sin(now * 0.093 + 1);
     const away = Math.cos(elevation) * d;
@@ -185,6 +202,8 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     camera.lookAt(eye.x + sway, eye.y + bob, eye.z);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    if (phase === "finished") feast ??= now;
+    fx.update(fxOf(game, feast === undefined ? since : now - feast, places, !moving), camera);
     renderer.render(scene, camera);
 
     for (const { seat, at, tag } of cast) {
@@ -214,6 +233,6 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const stop = startLoop(renderer, draw, { maxFps: 60 });
   return () => {
     stop();
-    release(renderer, scene, [k, shade, stage], report);
+    release(renderer, scene, [k, shade, stage, fx], report);
   };
 }
