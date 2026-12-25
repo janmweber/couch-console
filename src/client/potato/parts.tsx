@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { heatNames, type PotatoView } from "../../shared/potato.ts";
 import { colors } from "../duel/Booths.tsx";
+import { Flame } from "./PotatoArt.tsx";
 
 export const seatColor = (seat: number) => colors[(seat - 1) % colors.length];
 export const seatStyle = (seat: number) => ({ "--hue": seatColor(seat) }) as CSSProperties;
@@ -10,7 +11,9 @@ export function HeatMeter({ game }: { game: PotatoView }) {
   return (
     <div className="pt-heat" role="img" aria-label={"Hitze: " + heatNames[game.heat]}>
       {heatNames.map((name, level) => (
-        <span key={name} data-on={level <= game.heat || undefined} />
+        <span key={name} data-on={level <= game.heat || undefined}>
+          <Flame />
+        </span>
       ))}
       <strong>{heatNames[game.heat]}</strong>
     </div>

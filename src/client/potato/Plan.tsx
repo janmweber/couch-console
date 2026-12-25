@@ -6,13 +6,13 @@ import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { place } from "../three/anchors.ts";
 import { createBits, sizeOf } from "./bits.ts";
-import { arcPoint, blastS, clamp, cloudAt, clouds, createTimeline, dropAt, fidgets, fireAt, quakeAt, spotOf } from "./motion.ts";
+import { faces, ink, outline, paint, skins, spikes, sprout } from "./face.ts";
+import { arcPoint, blastS, cheerS, clamp, cloudAt, clouds, createTimeline, dropAt, fidgets, fireAt, popAt, quakeAt, spotOf } from "./motion.ts";
 import { seatColor, seatStyle } from "./parts.tsx";
 
 type C = CanvasRenderingContext2D;
 type Point = { x: number; y: number; z: number };
 
-const skins: Record<Heat, string> = { 0: "#c08a4e", 1: "#d98f3f", 2: "#e8702c", 3: "#f0402a" };
 const rise = 0.8; // so stark hebt die Höhe y einen Punkt im Bild
 const flat = (p: Point) => [p.x, p.z - p.y * rise] as const;
 
@@ -30,14 +30,13 @@ function drawPotato(c: C, at: Point, heat: Heat, turn: number) {
   c.save();
   c.translate(x, y);
   c.rotate(turn);
-  c.fillStyle = skins[heat];
-  c.strokeStyle = "#2a1208";
-  c.lineWidth = 0.06;
-  c.beginPath();
-  c.ellipse(0, 0, 0.5, 0.37, 0, 0, 2 * Math.PI);
-  c.fill();
-  c.stroke();
-  for (const [dx, dy] of [[-0.22, -0.08], [0.1, 0.14], [0.24, -0.12]]) disc(c, dx, dy, 0.045, "#6b4220");
+  c.scale(0.0118, 0.0118);
+  c.translate(-60, -50);
+  paint(c, [
+    ...sprout,
+    { d: outline, fill: skins[heat], line: 5 },
+    ...faces[heat],
+  ]);
   c.restore();
 }
 
@@ -97,7 +96,7 @@ export function Plan({ game, read }: { game: PotatoView; read: () => PotatoView 
         if (from) {
           const k = clamp((since * 1000) / flightMs);
           potato = arcPoint(from, goal, k);
-          turn = moving ? k * 3 * Math.PI : 0;
+          turn = moving ? k * 4 * Math.PI : 0;
         } else {
           const { juggle, shake, rate } = fidgets[heat];
           const live = moving && !view.paused;
@@ -112,6 +111,11 @@ export function Plan({ game, read }: { game: PotatoView; read: () => PotatoView 
         boomed = 0;
         center = { ...struck, y: 0.7 };
         bits.burst(center, moving);
+      }
+      if (phase === "finished" && boomed > cheerS && boomed < 7) {
+        const happy = cast.filter((s) => !view.out.includes(s.seat));
+        const { spot } = happy[Math.floor(Math.random() * happy.length)];
+        bits.party({ x: spot.x, y: 1.2, z: spot.z }, pace, moving);
       }
       bits.update(pace);
 
@@ -140,6 +144,24 @@ export function Plan({ game, read }: { game: PotatoView; read: () => PotatoView 
         const fire = fireAt(boomed, moving);
         c!.globalAlpha = fire.opacity;
         disc(c!, ...at(0, 0, 0), fire.size, fire.hot < 0.5 ? "#ffe680" : "#ff8a2e");
+        const pop = popAt(boomed, moving);
+        if (pop.opacity > 0 && pop.size > 0) {
+          c!.save();
+          c!.globalAlpha = pop.opacity;
+          c!.translate(...at(0, 0, 0));
+          c!.scale(0.026 * pop.size, 0.026 * pop.size);
+          c!.translate(-60, -46);
+          paint(c!, [{ d: spikes, fill: "#ffc93c", line: 5, color: ink }]);
+          c!.font = "900 30px system-ui, sans-serif";
+          c!.textAlign = "center";
+          c!.textBaseline = "middle";
+          c!.lineWidth = 8;
+          c!.strokeStyle = ink;
+          c!.strokeText("BUMM!", 60, 47);
+          c!.fillStyle = "#fff";
+          c!.fillText("BUMM!", 60, 47);
+          c!.restore();
+        }
         c!.globalAlpha = 1;
       }
     }
