@@ -1,6 +1,6 @@
 # Spec: „Shy Guy Says“ – Flaggen heben, Finten widerstehen
 
-Stand: 25.12.2026 · Status: M1 und M2 umgesetzt, M3 und M4 offen · Titel „Shy Guy Says“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "flags"`, Raumfeld `room.flags`, Wurzelklasse `.flags`, CSS-Präfix `fl-`
+Stand: 25.12.2026 · Status: M1 bis M3 umgesetzt, M4 offen · Titel „Shy Guy Says“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "flags"`, Raumfeld `room.flags`, Wurzelklasse `.flags`, CSS-Präfix `fl-`
 
 Ein Ansager auf der TV-Bühne hebt im Takt eine rote (links) oder blaue (rechts) Flagge, alle heben am Handy dieselbe. Das Tempo steigt, Finten kommen dazu. Wer falsch drückt, bei einer Finte zuckt oder zu langsam ist, fliegt.
 2–8 Personen, reines 2D. Technische Vorlage ist Punktlandung (`#secret`, `push(seat)`, Rollen `tv` und `pad`), der Rundenablauf kommt von Bumper Balls. Eigene Festlegungen sind mit **[Annahme]** markiert, alle Zeiten und Quoten sind Startwerte bis zum ersten Probespiel.
@@ -340,6 +340,9 @@ Die Musik hat eine eigene Uhr und läuft **nicht** taktgleich mit den Kommandos.
 
 **M3 – Feinschliff**
 - Choreografie, Sturz, Takt-Impulse, Konfetti und Siegerehrung, `prefers-reduced-motion`, Hoch- und Querformat, acht Personen am TV, Zuschauer-Ansicht.
+- **Stand 25.12.2026:** umgesetzt, geprüft nur mit `npm run typecheck`, im Browser noch nicht angesehen. Wippen, Lichter und Holz-Ticks nehmen denselben Abstand aus `tickGap` in `motion.ts`.
+  Zusätzlich verdunkelt sich die Bühne im Stechen. Häkchen und Kreuz folgen jetzt der Antwort, nicht dem Ausscheiden: Vor einem Stechen sehen alle ihr Kreuz.
+  Abweichungen von 3.1: Bei acht Personen steht der Grund des Ausscheidens in 20 statt 24 px, sonst passt „Am langsamsten!“ nicht in den Platz. Lange Namen werden abgeschnitten statt kleiner.
 
 **M4 – Robustheit**
 - 2.7 vollständig, `tests/flags.test.ts`, Einträge in den zentralen Tests, README und `CLAUDE.md`.

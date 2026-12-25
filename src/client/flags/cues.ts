@@ -1,5 +1,6 @@
 // Shy Guy Says: Welche Klänge gehören zu einem Übergang der Host-Ansicht? Reine Funktion ohne Web Audio (Spec Kapitel 5).
-import { countMs, sides, tempos, type FlagsTvView, type Side } from "../../shared/flags.ts";
+import { countMs, sides, type FlagsTvView, type Side } from "../../shared/flags.ts";
+import { tickGap } from "./motion.ts";
 
 export type FlagsSound =
   | "count"
@@ -59,7 +60,7 @@ export function flagsCues(last: FlagsTvView, now: FlagsTvView): FlagsCue[] {
   const cues: FlagsCue[] = judged ? verdictCues(last, now) : [{ sound: "go", at: 0 }];
   if (winners) return cues;
   // Zwei Holz-Ticks holen zum Signal aus, in jeder Ruhe gleich. Ihr Abstand folgt nur der Stufe.
-  const gap = tempos[now.tempo - 1].rest * 0.4;
+  const gap = tickGap(now.tempo);
   const ticks = Math.max(0, clock.left - 2 * gap);
   if (judged && now.sudden && !last.sudden) cues.push({ sound: "roll", at: Math.max(0, ticks - rollLead) });
   else if (judged && now.tempo > last.tempo) cues.push({ sound: "faster", at: Math.max(0, ticks - fasterLead) });

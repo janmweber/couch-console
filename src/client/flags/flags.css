@@ -47,36 +47,50 @@
 .fl-head {
   position: absolute;
   inset: 8px 0 auto;
-  transition: transform 0.6s cubic-bezier(0.5, -0.4, 0.8, 0.6), opacity 0.6s;
 }
+/* Lage, Deckkraft und Farbe der Köpfe setzt die Bildschleife, passend zu Armen und Plattform im Canvas */
 .show .fl-head .avatar {
   display: block;
   width: 92px;
   height: 92px;
   margin: auto;
 }
-.fl-seat[data-off] .fl-head {
+.fl-seat[data-off] .avatar {
   opacity: 0.45;
-}
-.fl-seat[data-out] .fl-head {
-  transform: translateY(150px) rotate(50deg) scale(0.7);
-  opacity: 0;
-}
-.fl-seat[data-won] .fl-head {
-  transform: translateY(-14px) scale(1.12);
 }
 .fl-out {
   position: absolute;
-  inset: auto 4px 100px;
-  font-size: 20px;
-  line-height: 1.15;
+  inset: auto 1px 98px;
+  /* 24 px, bei acht Personen passt „Am langsamsten!“ nur mit 20 px in den Platz */
+  font-size: clamp(20px, calc(var(--wide) * 0.136px), 24px);
+  line-height: 1.1;
   font-weight: 800;
-  text-shadow: 0 2px 4px #0009;
+  text-shadow: 0 0 6px #0b2733, 0 0 6px #0b2733, 0 2px 4px #0b2733;
+  animation: fl-in 0.3s 0.2s both;
 }
 .fl-out strong {
   display: block;
-  font-size: 34px;
-  line-height: 1.1;
+  font-size: 40px;
+  line-height: 1;
+}
+.fl-seat[data-out] .fl-plate {
+  opacity: 0.72;
+}
+@keyframes fl-in {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+@keyframes fl-pop {
+  from {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
 }
 .fl-plate {
   position: absolute;
@@ -89,7 +103,7 @@
 }
 .fl-plate .show-name {
   display: block;
-  font-size: clamp(15px, calc(var(--wide) * 1.45px / var(--chars)), 23px);
+  font-size: clamp(20px, calc(var(--wide) * 1.45px / var(--chars)), 24px);
   line-height: 26px;
 }
 .fl-line {
@@ -97,9 +111,12 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 20px;
-  font-size: 18px;
-  line-height: 20px;
+  min-height: 22px;
+  font-size: 20px;
+  line-height: 22px;
+}
+.fl-line strong {
+  font-size: 24px;
 }
 .fl-bar {
   position: absolute;
@@ -107,7 +124,7 @@
   display: flex;
   justify-content: space-between;
   padding: 16px 28px;
-  font-size: 26px;
+  font-size: clamp(26px, 3.6vh, 42px);
   font-weight: 800;
   text-shadow: 0 2px 6px #0008;
 }
@@ -135,6 +152,10 @@
   font-weight: 900;
   text-shadow: 0 3px 8px #000a;
 }
+.fl-news span {
+  display: inline-block;
+  animation: fl-pop 0.3s both;
+}
 .fl-news[data-hot] {
   color: var(--sun);
 }
@@ -147,8 +168,24 @@
   font-size: 36vh;
   line-height: 1;
   font-weight: 950;
+  animation: fl-count 0.95s both;
   -webkit-text-stroke: 0.05em var(--night);
   paint-order: stroke fill;
+}
+@keyframes fl-count {
+  from {
+    transform: translate(-50%, -50%) scale(1.5);
+    opacity: 0;
+  }
+  18%,
+  75% {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(0.85);
+    opacity: 0.25;
+  }
 }
 .fl-card {
   position: absolute;
@@ -159,7 +196,7 @@
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  width: min(760px, 80vw);
+  width: min(960px, 86vw);
   padding: 28px 36px;
   border-radius: 22px;
   border: 2px solid #ffffff2e;
@@ -196,7 +233,7 @@
 }
 .show .fl-order {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  font-size: 21px;
+  font-size: 24px;
 }
 .fl-order small {
   margin-left: auto;
@@ -227,6 +264,62 @@
 .fl-champions .fl-art {
   width: 17vh;
   height: 17vh;
+  transform-origin: 86% 94%;
+  animation: fl-wave 1.1s ease-in-out infinite alternate;
+}
+.fl-champions .fl-art:last-child {
+  transform-origin: 14% 94%;
+  animation-direction: alternate-reverse;
+}
+@keyframes fl-wave {
+  from {
+    transform: rotate(-11deg);
+  }
+  to {
+    transform: rotate(11deg);
+  }
+}
+/* Erst springt der Sieger herein, danach hüpft er weiter */
+.fl-champions > span {
+  border-bottom: 1vh solid var(--hue);
+  border-radius: 1vh;
+  animation: fl-pop 0.5s calc(var(--i) * 0.12s) both;
+}
+.fl-champions > span .avatar {
+  animation: fl-hop 0.55s calc(0.5s + var(--i) * 0.12s) ease-out infinite alternate;
+}
+@keyframes fl-hop {
+  to {
+    transform: translateY(-2.2vh);
+  }
+}
+.fl-champions[data-many] {
+  gap: 10px;
+}
+.fl-champions[data-many] .fl-art {
+  width: 12vh;
+  height: 12vh;
+}
+.fl-confetti {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fl-confetti span {
+  position: absolute;
+  top: -4vh;
+  width: 1.3vh;
+  height: 2.1vh;
+  border-radius: 2px;
+  background: var(--hue);
+  animation: fl-rain var(--long) linear var(--late) infinite;
+}
+@keyframes fl-rain {
+  to {
+    transform: translate(var(--sway), 108vh) rotate3d(1, 0.6, 0.3, 1080deg);
+  }
 }
 .show .fl-champions .avatar {
   display: block;
@@ -247,7 +340,8 @@
   height: calc(100svh - var(--remote, 0px));
   height: calc(100dvh - var(--remote, 0px));
 }
-.flags.show-pad:is(.on-countdown, .on-play) {
+/* Nur mit den Tasten: Listen für Ausgeschiedene und Zuschauer dürfen auf kleinen Handys scrollen */
+.flags.show-pad:has(.fl-keys) {
   overflow: hidden;
   touch-action: none;
 }
@@ -309,18 +403,92 @@
   flex: none;
   font-size: 19px;
 }
+.fl-place {
+  font-size: 76px;
+  line-height: 1;
+  font-weight: 950;
+  color: var(--sun);
+}
+.fl-crowd {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.show .fl-crowd li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 12px 3px 10px;
+  border-radius: 9px;
+  border-left: 5px solid var(--hue);
+  background: var(--plate);
+}
+.fl-crowd li[data-out] {
+  opacity: 0.6;
+}
+.fl-crowd li[data-out] .avatar {
+  filter: grayscale(1);
+}
+.fl-crowd small {
+  flex: none;
+  margin-left: auto;
+  font-size: 16px;
+}
 @media (orientation: landscape) and (max-height: 600px) {
   .flags.show-pad .show-status {
     min-height: 22px;
     font-size: 17px;
     line-height: 22px;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fl-head {
-    transition: opacity 0.3s;
+  /* Quer ist die Höhe knapp: Zeichen neben der Schrift statt darüber */
+  .flags .fl-key {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-content: center;
+    justify-content: center;
+    column-gap: 18px;
+    text-align: left;
   }
-  .fl-seat[data-out] .fl-head {
-    transform: none;
+  .fl-key .fl-art {
+    grid-row: 1 / 3;
+    width: min(16vw, 38vh);
+    height: min(16vw, 38vh);
+  }
+  .fl-key > span {
+    align-self: end;
+  }
+  .fl-key > small {
+    align-self: start;
+  }
+  .flags.show-pad .show-wait {
+    gap: 8px;
+  }
+  .flags .show-wait h1 {
+    margin-bottom: 2px;
+  }
+  .fl-place {
+    font-size: 54px;
+  }
+  .fl-crowd {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 680px;
+  }
+}
+/* Die Bühne im Canvas fragt dieselbe Einstellung selbst ab */
+@media (prefers-reduced-motion: reduce) {
+  .fl-confetti {
+    display: none;
+  }
+  .fl-out,
+  .fl-count,
+  .fl-news span,
+  .fl-champions > span,
+  .fl-champions > span .avatar,
+  .fl-champions .fl-art {
+    animation: none;
   }
 }

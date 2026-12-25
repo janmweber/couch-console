@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { outTexts, sides, type FlagsAction, type FlagsPadView, type Side } from "../../shared/flags.ts";
 import type { Player } from "../../shared/protocol.ts";
-import { PadHead, Ranks, Wait } from "../show/parts.tsx";
+import { BotTag } from "../BotTag.tsx";
+import { Avatar } from "../Character.tsx";
+import { hue, PadHead, Ranks, Wait } from "../show/parts.tsx";
 import { FlagArt, sideTexts } from "./FlagArt.tsx";
 import { title } from "./Screen.tsx";
 
@@ -52,6 +54,23 @@ function Keys({ game, online, send }: { game: FlagsPadView; online: boolean; sen
   );
 }
 
+// Für Zuschauer: wer noch steht, bei mehreren Runden mit Gesamtstand.
+function Crowd({ game }: { game: FlagsPadView }) {
+  return (
+    <ul className="fl-crowd" aria-label="Wer noch steht">
+      {game.seats.map((s) => (
+        <li key={s.seat} style={hue(s.seat)} data-out={!s.alive || undefined}>
+          <Avatar id={s.character} />
+          <span className="show-name">{s.name}</span>
+          <BotTag seat={s.seat} />
+          <small>{s.place ? `Platz ${s.place}` : s.alive ? "steht noch" : "setzt aus"}</small>
+          {game.rounds > 1 && <strong>{s.points}</strong>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function FlagsPad({
   game,
   player,
@@ -90,8 +109,11 @@ export function FlagsPad({
     }
     if (!me)
       return (
-        <Wait title={winners ? "Runde vorbei" : still} text="Du schaust zu und bist bei der nächsten Partie dabei.">
-          {rounds > 1 && <Ranks scores={seats} />}
+        <Wait
+          title={game.paused ? "Kurze Pause" : winners ? "Runde vorbei" : still}
+          text="Du bist bei der nächsten Partie dabei."
+        >
+          <Crowd game={game} />
         </Wait>
       );
     if (winners)
@@ -107,8 +129,9 @@ export function FlagsPad({
     return (
       <Wait
         title={out ? "Raus!" : "Kurze Pause"}
-        text={out ? `${outTexts[out]} Platz ${own?.place} von ${seats.length}` : "Du bist in der nächsten Runde wieder dabei."}
+        text={out ? outTexts[out] : "Du bist in der nächsten Runde wieder dabei."}
       >
+        {out && own?.place && <p className="fl-place">Platz {own.place}</p>}
         <p>{still}</p>
       </Wait>
     );

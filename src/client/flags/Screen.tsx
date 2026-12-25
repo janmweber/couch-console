@@ -74,6 +74,28 @@ function Order({ game }: { game: FlagsTvView }) {
   );
 }
 
+// Schnipsel über der Siegerehrung. Bei weniger Bewegung bleiben sie weg (CSS).
+function Confetti() {
+  return (
+    <div className="fl-confetti" aria-hidden="true">
+      {Array.from({ length: 42 }, (_, i) => (
+        <span
+          key={i}
+          style={
+            {
+              ...hue(1 + (i % 8)),
+              left: `${(i * 61.8) % 100}%`,
+              "--late": `${-((i * 1.37) % 7)}s`,
+              "--long": `${5 + ((i * 0.77) % 4)}s`,
+              "--sway": `${((i * 29) % 13) - 6}vh`,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
 function Final({
   game,
   players,
@@ -93,11 +115,12 @@ function Final({
   const champions = game.champions ?? [];
   return (
     <div ref={root} className="fl-final">
+      <Confetti />
       <h1>{won(game, champions, "")}</h1>
       <div className="fl-champions" data-many={champions.length > 2 || undefined}>
         <FlagArt side="left" />
-        {champions.map((seat) => (
-          <span key={seat} style={hue(seat)}>
+        {champions.map((seat, i) => (
+          <span key={seat} style={{ ...hue(seat), "--i": i } as CSSProperties}>
             <Avatar id={game.seats.find((s) => s.seat === seat)?.character ?? 0} />
           </span>
         ))}
@@ -172,7 +195,7 @@ export function FlagsScreen({
         </span>
       </div>
       <p className="fl-news" role="status" data-hot={game.sudden}>
-        {news}
+        {news && <span key={news}>{news}</span>}
       </p>
       {phase === "countdown" &&
         (left > countMs ? (

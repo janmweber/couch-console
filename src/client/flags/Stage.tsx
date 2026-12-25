@@ -5,16 +5,16 @@ import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { clamp, stageH, stageW } from "../pinpoint/stage/craft.ts";
 import { hue } from "../show/parts.tsx";
-import { hostX, hostY, raised, slotOf, toward } from "./motion.ts";
+import { fallPose, fooled, giggleMs, hostX, hostY, pulse, raised, slotOf, toward } from "./motion.ts";
 import { paintBackdrop } from "./stage/backdrop.ts";
 import { drawCrew } from "./stage/crew.ts";
+import { beatGlow, dusk } from "./stage/fx.ts";
 import { drawHost } from "./stage/host.ts";
-
-const fallTime = 600;
 
 export function Stage({ game, online }: { game: FlagsTvView; online: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const heads = useRef(new Map<number, HTMLDivElement>());
   const latest = useRef({ game, online, at: performance.now() });
   if (latest.current.game !== game) latest.current = { game, online, at: performance.now() };
   latest.current.online = online;
@@ -27,7 +27,10 @@ export function Stage({ game, online }: { game: FlagsTvView; online: boolean }) 
     const crew = new Map<string, number>();
     // Beim ersten Bild liegen frühere Stürze schon hinter uns.
     const fell = new Map(latest.current.game.seats.filter((s) => s.out).map((s) => [s.seat, -Infinity]));
-    let closed = { n: 0, at: -Infinity };
+    const seen = latest.current.game.beat;
+    let closed = { n: seen && !seen.open ? seen.n : 0, at: -Infinity };
+    let won = latest.current.game.winners ? -Infinity : undefined;
+    let mood = latest.current.game.sudden ? 1 : 0;
     let scene: { key: string; canvas: HTMLCanvasElement } | undefined;
     let last = performance.now(),
       id = 0;
@@ -80,14 +83,27 @@ export function Stage({ game, online }: { game: FlagsTvView; online: boolean }) 
         }
       }
 
-      const wave = still.matches ? 0 : now / 210;
+      if (!game.winners) won = undefined;
+      else won ??= now;
+
+      const calm = still.matches;
+      const wave = calm ? 0 : now / 210;
       const frozen = !online || !!game.paused;
-      const left = clock ? clamp((clock.left - (frozen ? 0 : now - at)) / Math.max(1, clock.total)) : 0;
+      const rest = clock ? Math.max(0, clock.left - (frozen ? 0 : Math.max(0, now - at))) : 0;
+      const left = clock ? clamp(rest / Math.max(1, clock.total)) : 0;
+      const hop = calm ? 0 : pulse(game, rest);
+      const [west, east, north, south] = [-ox / s, stageW + ox / s, -oy / s, stageH + oy / s];
+      mood = toward(mood, game.sudden ? 1 : 0, dt, 300);
+      dusk(c!, mood, west, east, north, south);
+      beatGlow(c!, hop, west, east);
+      const giggle = fooled(game) ? clamp(Math.min(since / 120, (giggleMs - since) / 200)) : 0;
       drawHost(c!, {
         up: arms,
-        bob: still.matches || beat?.open ? 0 : 0.5 - 0.5 * Math.cos(now / 170),
+        bob: hop,
         wave,
         look: arms.right - arms.left,
+        giggle,
+        shake: calm ? 0 : giggle * Math.sin(now / 27),
       });
       // Das Fenster des Takts läuft als Balken ab
       if (beat?.open) {
@@ -101,13 +117,28 @@ export function Stage({ game, online }: { game: FlagsTvView; online: boolean }) 
         c!.roundRect(hostX - wide / 2, hostY + 37, wide, 8, 4);
         c!.fill();
       }
-      drawCrew(
-        c!,
-        game,
-        (seat, side) => crew.get(seat + side) ?? 0,
-        (seat) => (fell.has(seat) ? clamp((now - fell.get(seat)!) / fallTime) : 0),
+      const age = (seat: number) => (fell.has(seat) ? Math.max(0, now - fell.get(seat)!) : -1);
+      drawCrew(c!, game, {
+        up: (seat, side) => crew.get(seat + side) ?? 0,
+        age,
         wave,
-      );
+        hop,
+        since,
+        decided: won === undefined ? -1 : now - won,
+        calm,
+      });
+      for (const [seat, head] of heads.current) {
+        const gone = age(seat);
+        const cheers = game.winners?.includes(seat);
+        const leap = calm ? 0 : cheers ? 20 * Math.abs(Math.sin(now / 170 + seat)) : 7 * hop;
+        const { y, turn, size, alpha, grey } =
+          gone < 0
+            ? { y: (cheers ? -12 : 0) - leap, turn: 0, size: cheers ? 1.1 : 1, alpha: 1, grey: false }
+            : fallPose(gone, calm);
+        head.style.transform = `translateY(${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${size.toFixed(3)})`;
+        head.style.opacity = alpha.toFixed(2);
+        head.style.filter = grey ? "grayscale(1)" : "";
+      }
     }
     id = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(id);
@@ -125,10 +156,9 @@ export function Stage({ game, online }: { game: FlagsTvView; online: boolean }) 
               className="fl-seat"
               data-out={!!s.out || undefined}
               data-off={!s.online || undefined}
-              data-won={game.winners?.includes(s.seat) || undefined}
               style={{ ...hue(s.seat), left: x, width: wide, "--chars": s.name.length, "--wide": wide } as CSSProperties}
             >
-              <div className="fl-head">
+              <div className="fl-head" ref={(el) => void (el ? heads.current.set(s.seat, el) : heads.current.delete(s.seat))}>
                 <Avatar id={s.character} />
               </div>
               {s.out && (

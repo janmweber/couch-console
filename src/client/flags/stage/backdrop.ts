@@ -1,5 +1,17 @@
 import { glow, shade, stageH, type C } from "../../pinpoint/stage/craft.ts";
-import { hostX, hostY } from "../motion.ts";
+import { discY, hostX, hostY } from "../motion.ts";
+
+const line = (x: number) => 84 + 30 * Math.abs(Math.sin((x - hostX) / 122));
+
+// Birnen der Lichterkette, über dem Ansager bleibt sie frei.
+export function bulbs(left: number, right: number) {
+  const spots: { x: number; y: number }[] = [];
+  for (let i = -30; i <= 30; i++) {
+    const x = hostX + i * 64;
+    if (x > left - 20 && x < right + 20 && Math.abs(x - hostX) >= 270) spots.push({ x, y: line(x) + 9 });
+  }
+  return spots;
+}
 
 // Kulisse: Festplatz am Abend mit Lichterkette, heller Scheibe und Podest. Unbewegt, deshalb nur einmal gemalt.
 export function paintBackdrop(c: C, left: number, right: number, top: number, bottom: number) {
@@ -15,9 +27,9 @@ export function paintBackdrop(c: C, left: number, right: number, top: number, bo
     c.lineTo(hostX + Math.cos(a + 0.17) * 1600, 230 + Math.sin(a + 0.17) * 1600);
     c.fill();
   }
-  glow(c, hostX, 232, 460, "#fff0b8", 0.5);
+  glow(c, hostX, discY, 460, "#fff0b8", 0.5);
   c.beginPath();
-  c.arc(hostX, 232, 262, 0, 7);
+  c.arc(hostX, discY, 262, 0, 7);
   c.fillStyle = shade(c, 0, 480, ["#fff6d8", "#f7dca0"]);
   c.fill();
   // Boden
@@ -35,18 +47,15 @@ export function paintBackdrop(c: C, left: number, right: number, top: number, bo
   c.fillStyle = "#ffe4a0";
   c.fill();
   // Lichterkette
-  const line = (x: number) => 84 + 30 * Math.abs(Math.sin((x - hostX) / 122));
   c.beginPath();
   for (let x = left; x <= right + 8; x += 8) c.lineTo(x, line(x));
   c.lineWidth = 3;
   c.strokeStyle = "#0b2733";
   c.stroke();
-  for (let i = -30; i <= 30; i++) {
-    const x = hostX + i * 64;
-    if (x < left - 20 || x > right + 20 || Math.abs(x - hostX) < 270) continue;
-    glow(c, x, line(x) + 9, 26, "#ffd98a", 0.55);
+  for (const { x, y } of bulbs(left, right)) {
+    glow(c, x, y, 26, "#ffd98a", 0.55);
     c.beginPath();
-    c.arc(x, line(x) + 9, 7, 0, 7);
+    c.arc(x, y, 7, 0, 7);
     c.fillStyle = "#fff2c4";
     c.fill();
   }
