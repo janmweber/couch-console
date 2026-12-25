@@ -20,6 +20,7 @@ import {
 } from "../shared/kniffel.ts";
 import { maxPlayers as mansionMax } from "../shared/mansion.ts";
 import { mapKeys as mansionMaps, mapNames as mansionNames } from "../shared/mansionMaps.ts";
+import { modes as monopolyModes } from "../shared/monopoly.ts";
 import { roundOptions as pinRounds } from "../shared/pinpoint.ts";
 import { modes as potatoModes } from "../shared/potato.ts";
 import { categories, minPlayers, type Desk, type DeskButton, type View } from "../shared/protocol.ts";
@@ -198,6 +199,54 @@ export function deskOf(view: HostView): Desk | undefined {
       ],
       problem,
       main: { label: "Los geht’s", off: !!problem, order: ["slice", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.monopoly) {
+    const { id, step, phase, setup, editions = [], edition } = view.monopoly;
+    if (phase === "finished") return desk(id, "monopoly", { over: true, main: again(id, "monopoly", "Revanche") });
+    if (phase !== "setup")
+      return desk(id, "monopoly", {
+        more: [
+          {
+            label: "Partie auswerten",
+            ask: "Jetzt auswerten? Es gewinnt das größte Vermögen.",
+            order: ["monopoly", id, step, { type: "evaluate" }],
+          },
+        ],
+      });
+    const change = (patch: Partial<typeof setup>): DeskButton["order"] => ["monopoly", id, step, { type: "setup", ...setup, ...patch }];
+    return desk(id, "monopoly", {
+      open: true,
+      groups: [
+        ...(editions.length > 1
+          ? [
+              {
+                title: "Edition",
+                options: editions.map((e) => ({
+                  label: e.title,
+                  note: e.note || undefined,
+                  on: setup.edition === e.id,
+                  order: change({ edition: e.id }),
+                })),
+              },
+            ]
+          : []),
+        {
+          title: "Modus",
+          options: monopolyModes.map((mode) => ({
+            label: mode === "turbo" ? "Turbo" : "Klassik",
+            note:
+              mode === "turbo" && edition.rules.turboRoundLimit
+                ? `Auswertung nach ${edition.rules.turboRoundLimit} Runden`
+                : "Bis nur noch eine Person übrig ist",
+            on: setup.mode === mode,
+            order: change({ mode }),
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["monopoly", id, step, { type: "begin" }] },
     });
   }
 

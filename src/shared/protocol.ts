@@ -17,6 +17,7 @@ import type { DrawAction, DrawView } from "./draw.ts";
 import type { EyesAction, EyesView } from "./eyes.ts";
 import type { PinAction, PinView } from "./pinpoint.ts";
 import type { SliceAction, SliceView } from "./slice.ts";
+import type { MonopolyAction, MonopolyView } from "./monopoly.ts";
 import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
 import type { PotatoAction, PotatoView } from "./potato.ts";
@@ -83,7 +84,8 @@ type OrderEvent =
   | "eyes"
   | "potato"
   | "pinpoint"
-  | "slice";
+  | "slice"
+  | "monopoly";
 export type HostOrder = { [K in OrderEvent]: [event: K, ...args: Parameters<ClientEvents[K]>] }[OrderEvent];
 
 // Steuerung des laufenden Spiels am Handy mit den Host-Rechten: dieselben Knöpfe wie am Fernseher, zusammengestellt
@@ -134,6 +136,7 @@ export type View = {
   potato?: PotatoView;
   pinpoint?: PinView;
   slice?: SliceView;
+  monopoly?: MonopolyView;
 } & (
   | {
       role: "host";
@@ -152,7 +155,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "slice" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "slice" | "monopoly" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -185,6 +188,7 @@ export interface ClientEvents {
   potato: (id: string, step: number, action: PotatoAction) => void;
   pinpoint: (id: string, step: number, action: PinAction) => void;
   slice: (id: string, step: number, action: SliceAction) => void;
+  monopoly: (id: string, step: number, action: MonopolyAction) => void;
   // Uhrenabgleich für Punktlandung: antwortet nur mit der Serverzeit in ms.
   pinpointSync: (id: string, reply: (now: number) => void) => void;
   scribble: (id: string, step: number, action: ScribbleAction) => void;

@@ -127,6 +127,19 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#9fd08a",
   },
   {
+    kind: "monopoly",
+    title: "Monopoly",
+    summary: "3D · Straßen kaufen, Miete kassieren und die anderen in die Pleite treiben",
+    category: "coop-bluff",
+    minPlayers: 2,
+    maxPlayers: 6,
+    supportsSpectators: true,
+    playersLabel: "2–6 aktiv",
+    duration: "30–90 Min.",
+    tags: ["3D", "Brettspiel", "Handel"],
+    accent: "#f0b13c",
+  },
+  {
     kind: "casino",
     title: "Casino",
     summary: "3D · Offener Casino-Abend auf Kredit, am Ende zählt der Kassensturz",
@@ -304,6 +317,7 @@ export const allGameKinds: readonly GameKind[] = [
   "potato",
   "pinpoint",
   "slice",
+  "monopoly",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

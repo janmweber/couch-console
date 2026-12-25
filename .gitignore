@@ -4,4 +4,6 @@ dist/
 /src/server/cah/decks/*.local.json
 /src/server/draw/prompts/*.local.json
 /src/server/scribble/words/*.local.json
+/src/server/monopoly/editions/*.local.json
+/public/assets/monopoly/local/
 /repomix-output.md

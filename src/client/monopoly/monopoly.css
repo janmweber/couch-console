@@ -1,0 +1,614 @@
+/* Monopoly. Gemeinsame Bausteine stehen in show/show.css, eigene Klassen beginnen mit mp-. */
+.monopoly {
+  --from: #2b7a5e;
+  --desk: #17493a;
+  --to: #0c2a21;
+  --night: #0d2b22;
+  --plate: #0d2b22e0;
+  --soft: #cfeadf;
+  --line: #63a88f;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mp-note {
+  color: var(--soft);
+  font-size: 19px;
+}
+.show-group .mp-note {
+  width: 100%;
+}
+.monopoly .die {
+  display: block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+.mp-dice {
+  display: flex;
+  gap: 0.18em;
+}
+
+/* ---------- Besitz: je Gruppe eine Spalte ---------- */
+.mp-pips {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.22em;
+}
+.mp-pips > span {
+  display: grid;
+  gap: 0.18em;
+}
+.mp-pips > span > span {
+  box-sizing: border-box;
+  width: 1em;
+  height: 0.5em;
+  border-radius: 0.13em;
+  border: 0.1em solid color-mix(in srgb, var(--pip) 62%, transparent);
+}
+.mp-pips [data-own] {
+  border-color: var(--pip);
+  background: var(--pip);
+}
+.mp-pips [data-built] {
+  background: radial-gradient(circle, #14181f 0 0.13em, var(--pip) 0.16em);
+}
+
+/* ---------- Grundstückskarte ---------- */
+.mp-deed {
+  overflow: hidden;
+  border-radius: 0.6em;
+  background: #fffaf0;
+  color: #1c1a24;
+}
+.mp-deed-head {
+  display: grid;
+  padding: 0.45em 0.7em 0.5em;
+  border-bottom: 0.12em solid #1c1a24;
+  text-align: center;
+  line-height: 1.15;
+}
+.mp-deed-head span {
+  font-size: 0.72em;
+  font-weight: 700;
+}
+.mp-deed-head strong {
+  font-size: 1.25em;
+  overflow-wrap: anywhere;
+}
+.mp-deed dl {
+  display: grid;
+  margin: 0;
+  padding: 0.4em 0.8em;
+}
+.mp-deed dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  line-height: 1.4;
+}
+.mp-deed dt {
+  font-weight: 600;
+}
+.mp-deed dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.mp-deed > p {
+  padding: 0.3em;
+  border-top: 0.1em solid #1c1a2433;
+  text-align: center;
+  font-size: 1.5em;
+  font-weight: 900;
+}
+
+/* ---------- Fernseher: alle Maße für 1280 × 720, --u ist dort 1 px ---------- */
+.monopoly.show-tv {
+  --u: min(0.078125vw, 0.138889vh);
+}
+.mp-stage,
+.mp-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mp-stage canvas {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.mp-stage[data-scene="ready"] canvas {
+  opacity: 1;
+}
+.mp-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 40);
+  width: max-content;
+  max-width: calc(var(--u) * 700);
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: calc(var(--u) * 26);
+}
+.mp-top {
+  position: absolute;
+  top: calc(var(--u) * 14);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 6);
+  width: max-content;
+  max-width: calc(var(--u) * 800);
+}
+.mp-status {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: calc(var(--u) * 8) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 14);
+  border-bottom: calc(var(--u) * 5) solid var(--hue, var(--line));
+  background: var(--plate);
+  font-size: calc(var(--u) * 30);
+  line-height: 1.2;
+}
+.monopoly .mp-status p {
+  font-weight: 800;
+}
+.monopoly .mp-round {
+  padding: calc(var(--u) * 3) calc(var(--u) * 14);
+  border-radius: calc(var(--u) * 9);
+  background: var(--plate);
+  font-size: calc(var(--u) * 20);
+  font-weight: 700;
+}
+.monopoly .mp-round[data-last] {
+  background: var(--sun);
+  color: var(--night);
+}
+
+/* Spielerkarten. Unten links bleibt Platz für das Zahnrad des Spielmenüs. */
+.monopoly .mp-side {
+  position: absolute;
+  top: calc(var(--u) * 84);
+  display: grid;
+  gap: calc(var(--u) * 16);
+}
+.mp-side[data-side="left"] {
+  left: calc(var(--u) * 16);
+}
+.mp-side[data-side="right"] {
+  right: calc(var(--u) * 16);
+}
+.monopoly .mp-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 46) minmax(0, 1fr);
+  grid-template-rows: calc(var(--u) * 24) calc(var(--u) * 34) calc(var(--u) * 18) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 8);
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(var(--u) * 212);
+  height: calc(var(--u) * 128);
+  padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 7) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 13);
+  border-left: calc(var(--u) * 7) solid var(--hue);
+  background: var(--plate);
+  transition: box-shadow 0.25s;
+}
+.monopoly .mp-card[data-active] {
+  background: #123d30f2;
+  box-shadow:
+    0 0 0 calc(var(--u) * 4) var(--hue),
+    0 0 calc(var(--u) * 26) var(--hue);
+}
+.monopoly .mp-card[data-out] {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.mp-card[data-off] .avatar {
+  opacity: 0.4;
+}
+.monopoly .mp-card .avatar {
+  grid-row: 1 / 4;
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 46);
+}
+.mp-who {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: calc(var(--u) * 19);
+  font-weight: 800;
+}
+.mp-timer {
+  flex: none;
+  min-width: 1.5em;
+  margin-left: auto;
+  padding: 0 0.35em;
+  border-radius: 0.4em;
+  background: var(--light);
+  color: var(--night);
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.mp-timer[data-low] {
+  background: #ff7a5c;
+}
+.mp-cash {
+  font-size: calc(var(--u) * 30);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+/* Neben der Karte, zur Brettmitte hin, damit der Kontostand lesbar bleibt */
+.mp-change {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--u) * 34);
+  left: calc(100% + var(--u) * 12);
+  padding: 0.1em 0.35em;
+  border-radius: 0.3em;
+  background: #ff8a6e;
+  color: #2a0d06;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  animation: mp-rise 2.2s ease-out forwards;
+}
+.mp-side[data-side="right"] .mp-change {
+  left: auto;
+  right: calc(100% + var(--u) * 19);
+}
+.mp-change[data-plus] {
+  background: #7be39a;
+  color: #06210f;
+}
+@keyframes mp-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0.7em) scale(0.8);
+  }
+  14%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.7em);
+  }
+}
+.monopoly .mp-where {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: calc(var(--u) * 16);
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.monopoly .mp-where[data-jailed] {
+  color: #ffc9a8;
+}
+.mp-card .mp-pips {
+  grid-column: 1 / -1;
+  align-self: end;
+  font-size: calc(var(--u) * 14.6);
+}
+
+.monopoly .mp-evaluate {
+  position: absolute;
+  top: calc(var(--u) * 16);
+  right: calc(var(--u) * 16);
+  padding: calc(var(--u) * 9) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 10);
+  border: calc(var(--u) * 2) solid var(--line);
+  background: var(--plate);
+  font-size: calc(var(--u) * 17);
+}
+.mp-ask {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--u) * 16);
+  right: calc(var(--u) * 16);
+  display: grid;
+  gap: calc(var(--u) * 14);
+  width: calc(var(--u) * 390);
+  padding: calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 14);
+  background: #0d2b22;
+  box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 40) #0009;
+  font-size: calc(var(--u) * 22);
+}
+.mp-ask > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 10);
+}
+.monopoly .mp-ask button {
+  padding: calc(var(--u) * 11) calc(var(--u) * 8);
+  font-size: calc(var(--u) * 19);
+}
+
+/* Overlays */
+.mp-dialog {
+  position: absolute;
+  inset: calc(var(--u) * 100) calc(var(--u) * 244) calc(var(--u) * 24);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: mp-pop 0.28s cubic-bezier(0.2, 1.3, 0.5, 1) backwards;
+}
+@keyframes mp-pop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 24)) scale(0.92);
+  }
+}
+.mp-dialog > * {
+  box-shadow: 0 calc(var(--u) * 14) calc(var(--u) * 50) #000a;
+}
+.mp-dialog .mp-deed {
+  width: calc(var(--u) * 390);
+  font-size: calc(var(--u) * 25);
+}
+.mp-draw {
+  display: grid;
+  gap: calc(var(--u) * 16);
+  box-sizing: border-box;
+  width: calc(var(--u) * 640);
+  padding: calc(var(--u) * 26) calc(var(--u) * 34) calc(var(--u) * 34);
+  border-radius: calc(var(--u) * 20);
+  border: calc(var(--u) * 10) solid #ffb13b;
+  background: #fffaf0;
+  color: #1c1a24;
+  text-align: center;
+}
+.mp-draw[data-deck="chest"] {
+  border-color: #6fb7e0;
+}
+.monopoly .mp-draw h2 {
+  font-size: calc(var(--u) * 28);
+}
+.monopoly .mp-draw p {
+  font-size: calc(var(--u) * 34);
+  line-height: 1.3;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.mp-notice {
+  display: grid;
+  gap: calc(var(--u) * 6);
+  max-width: calc(var(--u) * 700);
+  padding: calc(var(--u) * 22) calc(var(--u) * 38);
+  border-radius: calc(var(--u) * 18);
+  border-bottom: calc(var(--u) * 8) solid var(--hue);
+  background: #0d2b22f2;
+  text-align: center;
+  line-height: 1.2;
+}
+.mp-notice strong {
+  font-size: calc(var(--u) * 38);
+  text-wrap: balance;
+}
+.mp-notice span {
+  color: var(--soft);
+  font-size: calc(var(--u) * 25);
+  font-weight: 700;
+}
+
+/* Endstand unten in der Mitte, darüber bleibt die Stadt zu sehen */
+.mp-end {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 20);
+  transform: translateX(-50%);
+  display: grid;
+  gap: calc(var(--u) * 12);
+  box-sizing: border-box;
+  width: calc(var(--u) * 660);
+  padding: calc(var(--u) * 22) calc(var(--u) * 30);
+  border-radius: calc(var(--u) * 20);
+  background: var(--plate);
+  box-shadow: 0 calc(var(--u) * 14) calc(var(--u) * 50) #0009;
+  text-align: center;
+}
+.monopoly .mp-end h1 {
+  color: var(--sun);
+  font-size: calc(var(--u) * 42);
+  line-height: 1.1;
+}
+.monopoly .mp-end > p {
+  color: var(--soft);
+  font-size: calc(var(--u) * 21);
+}
+.mp-end .show-ranks {
+  font-size: calc(var(--u) * 23);
+}
+.monopoly .mp-end .show-actions button {
+  padding: calc(var(--u) * 12) calc(var(--u) * 26);
+  font-size: calc(var(--u) * 21);
+}
+
+/* ---------- Handy ---------- */
+.monopoly.show-pad {
+  gap: 10px;
+  overflow: hidden;
+  touch-action: none;
+}
+.monopoly.show-pad button {
+  touch-action: none;
+}
+.show-pad .show-me .mp-timer {
+  margin-left: 0;
+}
+.mp-act {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.mp-say {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.monopoly .mp-say h1 {
+  font-size: 27px;
+  line-height: 1.15;
+}
+.mp-say .mp-dice {
+  margin-bottom: 4px;
+  font-size: 38px;
+}
+.mp-say .mp-note {
+  font-size: 16px;
+}
+.show-pad .mp-deed {
+  flex: none;
+  font-size: 16px;
+}
+.mp-deed[data-short] dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.2em;
+  font-size: 15px;
+}
+.mp-deed[data-short] dl > div {
+  gap: 0.5em;
+}
+.mp-buttons {
+  flex: none;
+  display: grid;
+  gap: 10px;
+}
+.mp-buttons[data-pair] {
+  grid-template-columns: 1.35fr 1fr;
+}
+.monopoly .mp-big,
+.monopoly .mp-quiet {
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.monopoly .mp-big {
+  min-height: 84px;
+  background: var(--sun);
+  color: var(--night);
+  font-size: 25px;
+}
+.mp-buttons[data-pair] .mp-big {
+  font-size: 21px;
+}
+.monopoly .mp-quiet {
+  border: 2px solid var(--line);
+  background: var(--plate);
+}
+.monopoly .mp-buttons button:active,
+.monopoly .mp-buttons button[data-sent] {
+  filter: brightness(0.82);
+  transform: scale(0.98);
+}
+.mp-own {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--plate);
+  font-size: 14px;
+  font-weight: 700;
+}
+.mp-own .mp-pips {
+  font-size: 22px;
+}
+.monopoly .mp-others {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.monopoly .mp-others li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 10px;
+  border-left: 5px solid var(--hue);
+  background: var(--plate);
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: left;
+}
+.mp-others li > div {
+  min-width: 0;
+}
+.monopoly .mp-others li[data-active] {
+  box-shadow: inset 0 0 0 2px var(--hue);
+}
+.monopoly .mp-others li:is([data-out], [data-off]) {
+  opacity: 0.6;
+}
+.mp-other-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-weight: 700;
+}
+.mp-other-cash {
+  color: var(--soft);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* Niedrige Handys: erst schrumpft das Beiwerk, dann die Knöpfe. */
+@media (max-height: 640px) {
+  .monopoly .mp-big {
+    min-height: 64px;
+  }
+  .monopoly .mp-quiet {
+    min-height: 50px;
+  }
+  .mp-own .mp-pips {
+    font-size: 18px;
+  }
+}
+/* Querformat: links die Aktion, rechts alles andere */
+@media (orientation: landscape) and (max-height: 600px) {
+  .monopoly.show-pad:has(.mp-act) {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    align-items: start;
+    gap: 8px 14px;
+  }
+  .mp-act {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: stretch;
+  }
+  .show-pad:has(.mp-act) > :not(.mp-act, .show-lost) {
+    grid-column: 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-dialog {
+    animation: none;
+  }
+  .mp-change {
+    animation-timing-function: steps(1, end);
+  }
+}

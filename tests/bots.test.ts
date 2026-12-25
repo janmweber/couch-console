@@ -18,6 +18,7 @@ import { Ice } from "../src/server/ice/ice.ts";
 import { Potato } from "../src/server/potato/potato.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
 import { Mansion } from "../src/server/mansion.ts";
+import { Monopoly } from "../src/server/monopoly/monopoly.ts";
 import { Pinpoint } from "../src/server/pinpoint/pinpoint.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
@@ -417,6 +418,22 @@ const cases: Case[] = [
     check: (game, tab) => {
       assert.equal(tab.actions.length, 4 * 3, "Jeder Bot schneidet je Runde genau einmal");
       assert(game.view(0).results.every((r: { outcome: string }) => r.outcome === "cut"));
+    },
+  },
+  {
+    name: "Monopoly",
+    field: "monopoly",
+    count: 3,
+    minutes: 60,
+    make: (tab, n) => new Monopoly(() => people(n), tab.notify, tab.online, undefined, { rng: seeded(9) }),
+    // Ab Runde 8 auswerten, damit der Durchlauf sicher endet.
+    host(game) {
+      if (game.phase === "setup") step({ type: "begin" })(game);
+      else if (game.round >= 8) step({ type: "evaluate" })(game);
+    },
+    check(_, tab) {
+      const kinds = new Set(tab.actions.map(({ action }) => (action[0] === "monopoly" ? action[3].type : "")));
+      assert(kinds.has("roll") && kinds.has("buy") && kinds.has("end"), "Bots haben nicht gewürfelt, gekauft oder beendet");
     },
   },
 ];

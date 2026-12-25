@@ -1,6 +1,6 @@
 # Spec: „Monopoly“ – 3D-Brett mit lebendiger Mittelstadt und austauschbaren Editionen
 
-Stand: 25.12.2026 · Status: freigegeben, noch nicht umgesetzt (Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: Meilenstein 1 umgesetzt, M2–M4 offen (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
 
 2–6 Personen spielen das vollständige Brettspiel: 3D-Brett am TV im Stil von *Monopoly Plus*, reines 2D am Handy. Weitere Personen schauen zu.
 Inhalte, Bilder, Figuren, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -79,7 +79,7 @@ type Rules = {
   stationRent: [25, 50, 100, 200]; utilityFactor: [4, 10];
   bidSteps: [10, 50, 100];                                       // Handyknöpfe, der erste ist das Mindestgebot
   doubleSalaryOnGo: false; parkingPot: false;                    // Hausregeln
-  turboDeal: 2; maxRounds: { turbo: 20; classic: 0 };            // 0 = ohne Limit
+  turboDeal: 2; turboRoundLimit: 20;                             // 0 = ohne Limit, gilt nur in Turbo
 };
 
 type TokenSetup = {
@@ -390,7 +390,7 @@ Zu Beginn des Zugs: würfeln, Kaution zahlen oder Karte einsetzen. Ein Pasch bef
 - Bleibt eine Person übrig, gewinnt sie. Die anderen folgen in umgekehrter Reihenfolge ihres Ausscheidens.
 - **„Partie auswerten“** (Host, am TV und am Handy mit Host-Rechten, mit Rückfrage) beendet jederzeit. Offene Auktionen und Angebote verfallen.
 - **Gesamtvermögen** = Geld + Preis je Grundstück (mit Hypothek nur die Hälfte) + Baukosten − offene Schulden. Gleichstand teilt den Rang.
-- **Rundenlimit:** Turbo wird nach 20 Runden automatisch ausgewertet, sofern nicht vorher jemand gewinnt. Klassik läuft bis zum letzten Spieler **[Entschieden 25.12.2026]**. Eine Runde ist vorbei, wenn alle Verbliebenen einmal am Zug waren. Der TV zeigt „Runde 7/20“ und kündigt die letzte an. Editionen ändern das über `maxRounds`.
+- **Rundenlimit:** Turbo wird nach 20 Runden automatisch ausgewertet, sofern nicht vorher jemand gewinnt. Klassik läuft bis zum letzten Spieler **[Entschieden 25.12.2026]**. Eine Runde ist vorbei, wenn alle Verbliebenen einmal am Zug waren. Der TV zeigt „Runde 7/20“ und kündigt die letzte an. Editionen ändern das über `rules.turboRoundLimit`.
 
 ### 5.9 Zustandsautomat
 
@@ -664,6 +664,13 @@ Nur `scene/` und `themes/` importieren `three`. Vorphase, Endstand und Kopfzeile
 - `MonopolyThemePlugin`, Registry, einfache `classic-city`, Brett mit Feldtexturen, `Cast.ts`-Figuren mit Beinen und Sockelring, Würfel, Übersicht und Follow, `dispose()`; Handy mit Aktionsfläche
 - Vorläufig: Abgelehnte Felder bleiben frei, wer nicht zahlen kann, ist sofort bankrott, im Setup ist nur „Klassik“ wählbar, Ausfall des TV pausiert schon.
 
+**Stand M1 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. Tests, Build und Browser sind nicht gelaufen. Abweichungen und Ergänzungen:
+- Turbo ist schon wählbar, Standard bleibt bis M2 Klassik. Turbo heißt in M1 nur: Auswertung nach `turboRoundLimit` Runden, noch ohne geschenkte Straßen und `intro`.
+- `assets.ts` gibt es bereits: Der TV bekommt die Dateiliste, der Client lädt eigene Bilder, Modelle, Figuren und Töne aber erst ab M2/M3.
+- Kartentexte kennen die Platzhalter `{amount}`, `{house}`, `{hotel}` und `{tile}`. So passen Beträge und Feldnamen auch in Editionen, die nur Währung oder Namen ändern.
+- `level` (Häuser, Hotel) ist in Miete, Vermögen und Reparaturkarten schon eingerechnet, gebaut wird ab M2.
+- Kamera: Übersicht und Follow. Ohne WebGL bleibt das HUD spielbar, das 2D-Brett folgt in M3. Kein eigener Ton, der Lobby-Track läuft weiter.
+
 **M2 – vollständige Regeln**
 - Auktion, Bauen mit 3D-Häusern, Rückbau, Hypothek, Handel, Schulden und Bankrott, Turbo mit Rundenlimit als neuer Standard
 - alle drei Reiter am Handy, vollständige Bot-Taktik, Ton und Musik samt eigenen Audiodateien (`assets.ts` entsteht hier)
@@ -688,7 +695,7 @@ Kein Browser-Skript, keine Massensimulation, kein Fuzzing, kein Vitest. Die voll
 1. Editionen: `classic` ist gültig, `extends` ändert nur Genanntes, Typwechsel und `null`, Kreis und falscher Pfad werden mit Meldung übersprungen, leeres Asset-Manifest ohne Ordner, Figuren-Vorgabe `cast`.
 2. Rechnen: Mieten (Gruppe, Häuser, Bahnhof, Werk, Hypothek), gleichmäßiges Bauen, Rückbau, Ablösen mit 10 %, Vermögen.
 3. Auktion: gleichzeitige Gebote, Bargeldgrenze, Passen, ohne Gebot. Handel: Annahme, gesperrte Gruppe, veraltetes Angebot.
-4. Gefängnis: dritter Pasch, drei Versuche, Karte. Bankrott an Spieler und an die Bank, Schuldenfolge, Sieg, automatische Auswertung nach `maxRounds`.
+4. Gefängnis: dritter Pasch, drei Versuche, Karte. Bankrott an Spieler und an die Bank, Schuldenfolge, Sieg, automatische Auswertung nach `turboRoundLimit`.
 5. Ausfälle: TV-Pause hält die Restzeit, Autopilot nach 10 s, Rückkehr übernimmt sofort.
 6. Zero-Leak: Kein JSON von `view(0…n)` enthält Kartentexte außer der gezogenen; Handys sehen in `rolling` keine Augen.
 
