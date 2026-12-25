@@ -3,10 +3,11 @@
 import * as T from "three";
 import { fade, hash, wood, type Builder, type P3 } from "../craft.ts";
 import type { Floor, Mark } from "../fields.ts";
-import { rock, basalt } from "../nature.ts";
+import { rock } from "../nature.ts";
 import { crate } from "../stalls.ts";
-import { deckY, spanAt, spans, temple, type Span } from "./layout.ts";
-import { heightAt } from "./terrain.ts";
+import { deckY, lanes, nearTemple, spanAt, spans, temple, type Span } from "./layout.ts";
+import { basalt, ledge } from "./rock.ts";
+import { heightAt, survey } from "./terrain.ts";
 
 /* Hängebrücken */
 
@@ -52,17 +53,18 @@ function buildBridge(b: Builder, span: Span) {
   });
 }
 
-/* Trittstufen zwischen den Platten */
+/* Trittstufen und Wegkanten */
 
-// Oberkanten der Treppe vor dem Tempel, von unten nach oben
-const stairs = [
-  { z: 1.13, y: 4.22, d: 0.36 },
-  { z: 0.86, y: 4.4, d: 0.36 },
-  { z: 0.6, y: 4.585, d: 0.36 },
+// Die Stufen des Tempels von unten nach oben. Vorn sind sie tief genug zum Hinaufhüpfen, an den Seiten nur schmale Absätze.
+const { top } = temple;
+const tiers = [
+  { out: 0.36, front: temple.front + 0.78, back: temple.back - 0.12, y: top - 0.395, tone: "#463b41" },
+  { out: 0.18, front: temple.front + 0.4, back: temple.back - 0.06, y: top - 0.195, tone: "#51454a" },
+  { out: 0, front: temple.front, back: temple.back, y: top, tone: "#5f5154" },
 ] as const;
-const onStairs = (z: number) => stairs.find((s) => z > s.z - s.d / 2 + 0.06)?.y ?? temple.top;
+const onStairs = (z: number) => [...tiers].reverse().find((s) => z < s.front)?.y ?? tiers[0].y;
 
-// Worauf ein Pfeil liegt: Planken, Tempeltreppe oder eine flache Stufe auf dem Weg
+// Worauf ein Pfeil liegt: Planken, Tempelstufen oder ein Tritt auf dem Weg
 export function floor({ a, b, s, x, z, dx, dz }: Mark): Floor {
   const risk = a.zone === "risk" || b.zone === "risk";
   const bridge = spanAt(x, z);
@@ -72,73 +74,105 @@ export function floor({ a, b, s, x, z, dx, dz }: Mark): Floor {
     const rise = deckY(span, on + 0.05) - deckY(span, on - 0.05);
     return { y: deckY(span, on), tilt: Math.atan2(rise, 0.1 * span.half), tone: "#fff0cf" };
   }
-  if (b.kind === "summit") return { y: onStairs(z), tilt: 0, tone: "#b8651f" };
+  if (b.kind === "summit") return { y: onStairs(z), tilt: 0, tone: "#ffcf5c" };
   const long = (b.x - a.x) * dx + (b.z - a.z) * dz;
-  return { y: a.y + ((b.y - a.y) * s) / long - 0.035, tilt: 0, tone: risk ? "#d62c1a" : "#a8542a" };
+  return { y: a.y + ((b.y - a.y) * s) / long - 0.035, tilt: 0, tone: risk ? "#ff8a3c" : "#ffe9c0" };
 }
 
-// Unter jedem Pfeil auf festem Grund liegt eine Steinplatte, so wird aus dem Weg eine Treppe.
-export function buildSteps(b: Builder, marks: readonly Mark[]) {
+// Unter jedem Pfeil auf festem Grund liegt ein dunkler, verwitterter Tritt auf einem breiteren Absatz. So wird aus dem Weg
+// eine Treppe, und die hellen Pfeile stehen klar davor.
+export function buildSteps(b: Builder, stone: Builder, marks: readonly Mark[]) {
   marks.forEach((mark, i) => {
     if (spanAt(mark.x, mark.z) || mark.b.kind === "summit") return;
     const risk = mark.a.zone === "risk" || mark.b.zone === "risk";
-    const tones = risk ? ["#dd9468", "#cf8258"] : ["#f3d8a8", "#e6c794"];
-    b.box(tones[i % 2], [1.34 + 0.14 * hash(i), 0.24, 0.5], {
-      at: [mark.x, floor(mark).y - 0.12, mark.z],
-      turn: [0, Math.atan2(mark.dx, mark.dz) + 0.08 * (hash(i + 3) - 0.5), 0],
-    });
+    const tones = risk ? ["#5e3429", "#552e25"] : ["#6a5a50", "#5f5149"];
+    const turn = Math.atan2(mark.dx, mark.dz),
+      y = floor(mark).y;
+    b.box(tones[i % 2], [1.2 + 0.2 * hash(i), 0.24, 0.48], { at: [mark.x, y - 0.12, mark.z], turn: [0, turn + 0.1 * (hash(i + 3) - 0.5), 0] });
+    // Zwei Bruchstücke schauen seitlich darunter hervor.
+    for (const side of [-1, 1]) {
+      const off = 0.62 + 0.14 * hash(i + side * 5);
+      ledge(stone, mark.x + mark.dz * side * off, y - 0.15, mark.z - mark.dx * side * off, 0.3 + 0.08 * hash(i + side), 0.13, 0.24, turn, i * 3 + side + 40);
+    }
+  });
+}
+
+// Wegkanten: lose, unregelmäßige Absätze aus dunklem Basalt mit Lücken, darunter stellenweise eine zweite, tiefere Stufe
+export function buildLedges(stone: Builder) {
+  lanes.forEach((l, n) => {
+    const long = Math.hypot(l.bx - l.ax, l.bz - l.az),
+      ux = (l.bx - l.ax) / long,
+      uz = (l.bz - l.az) / long,
+      turn = Math.atan2(ux, uz);
+    for (const side of [-1, 1])
+      for (let s = 0.1, i = 0; s < long; i++) {
+        const seed = n * 53 + i * 2 + (side + 1) / 2;
+        const size = 0.2 + 0.24 * hash(seed + 0.3);
+        s += size;
+        const place = (off: number, drop: number, wide: number, part: number) => {
+          const x = l.ax + ux * s - uz * side * off,
+            z = l.az + uz * s + ux * side * off;
+          const { near, lava, bed } = survey(x, z);
+          if (near < off - 0.05 || lava.d < 0.24 || spanAt(x, z, 0.25) || nearTemple(x, z, 0.1)) return;
+          ledge(stone, x, bed - drop, z, size, 0.1 + 0.09 * hash(seed + part), wide, turn, seed + part * 7);
+        };
+        // Am flachen Strand nur vereinzelt und nah am Pflaster, sonst liegen sie wie verstreut im Sand.
+        const beach = l.ay + ((l.by - l.ay) * s) / long < 0.75;
+        if (hash(seed + 0.6) > (beach ? 0.45 : 0.24)) place((beach ? 0.98 : 1.06) + 0.1 * hash(seed + 0.9), beach ? 0.05 : 0.02, 0.13 + 0.07 * hash(seed + 0.1), 1);
+        if (!beach && hash(seed + 0.8) > 0.55) place(1.3 + 0.12 * hash(seed + 0.5), 0.05, 0.17, 2);
+        s += size + 0.05 + 0.22 * hash(seed + 0.4);
+      }
   });
 }
 
 /* Gipfel-Tempel */
 
-const sand = "#f4dcae",
-  shadeSand = "#e3c48f",
-  gold = "#ffc443";
-export function buildTemple(b: Builder, shiny: Builder) {
-  const { x, z, top } = temple;
-  // Drei Stufen, jede mit goldener Kante
-  const tiers = [
-    { w: 4.55, d: 3.3, y: top - 0.37, tone: "#d6b480" },
-    { w: 4.1, d: 2.85, y: top - 0.185, tone: shadeSand },
-    { w: 3.65, d: 2.45, y: top, tone: sand },
-  ];
-  tiers.forEach(({ w, d, y, tone }, i) => {
-    const tall = i ? 0.3 : 0.7;
-    b.box(tone, [w, tall, d], { at: [x, y - tall / 2, z] });
-    for (const side of [-1, 1]) {
-      shiny.box(gold, [w + 0.03, 0.035, 0.05], { at: [x, y - 0.075, z + (side * d) / 2] });
-      shiny.box(gold, [0.05, 0.035, d + 0.03], { at: [x + (side * w) / 2, y - 0.075, z] });
-    }
-  });
-  // Fugen auf der obersten Stufe
-  for (const dx of [-1.2, 0, 1.2]) b.box("#dcbf8c", [0.03, 0.02, 2.3], { at: [x + dx, top - 0.006, z] });
-  // Treppe zur Kamera, mit niedrigen Wangen
-  for (const { z: sz, y, d } of stairs) b.box(sand, [1.5, 0.4, d], { at: [x + 0.05, y - 0.2, sz] });
-  for (const side of [-1, 1]) {
-    b.box(shadeSand, [0.2, 0.5, 0.95], { at: [x + 0.05 + side * 0.86, 4.32, 0.82], turn: [0.3, 0, 0] });
-    shiny.ball(gold, 0.13, { at: [x + 0.05 + side * 0.86, 4.42, 1.24] });
+const gold = "#ffc443";
+// Dunkler Stufentempel mit Goldkanten. Vorn das Gipfel-Feld, dahinter in der Mitte der Altar mit der Leuchtperle.
+export function buildTemple(b: Builder, shiny: Builder, stone: Builder) {
+  const { x, half, front, back, altar } = temple;
+  for (const { out, front: near, back: far, y, tone } of tiers) {
+    const w = 2 * (half + out),
+      d = near - far,
+      z = (near + far) / 2;
+    b.box(tone, [w, 0.3, d], { at: [x, y - 0.15, z] });
+    b.box("#382f34", [w - 0.08, 1.5, d - 0.08], { at: [x, y - 0.93, z] }); // Sockel bis in den Hang
+    // Goldband knapp unter jeder Kante, vorn breiter
+    shiny.box(gold, [w + 0.02, 0.05, 0.05], { at: [x, y - 0.09, near] });
+    for (const side of [-1, 1]) shiny.box(gold, [0.045, 0.035, d], { at: [x + (side * w) / 2, y - 0.09, z] });
   }
-  // Hinten zwei Säulen mit Balken als Tor, vorn nur niedrige Poller: Sie sollen keine Figur verdecken.
+  // Goldadern auf der obersten Stufe, sie laufen auf den Altar zu
   for (const side of [-1, 1]) {
-    const px = x + side * 1.58,
-      back = z - 0.98;
-    b.box(shadeSand, [0.42, 0.14, 0.42], { at: [px, top + 0.07, back] });
-    b.tube(sand, 0.15, 0.125, 1.0, { at: [px, top + 0.62, back] }, 18);
-    for (const h of [0.2, 1.08]) shiny.tube(gold, 0.17, 0.17, 0.06, { at: [px, top + h, back] }, 18);
-    b.box(shadeSand, [0.4, 0.12, 0.4], { at: [px, top + 1.17, back] });
-    shiny.ball(gold, 0.14, { at: [px, top + 1.34, back] });
-    b.box(shadeSand, [0.28, 0.3, 0.28], { at: [px, top + 0.14, z + 0.98] });
-    shiny.ball(gold, 0.11, { at: [px, top + 0.36, z + 0.98] });
+    shiny.box(gold, [0.05, 0.03, 2.5], { at: [x + side * 1.18, top - 0.004, (front + back) / 2 - 0.12] });
+    shiny.box(gold, [0.46, 0.03, 0.05], { at: [x + side * 0.95, top - 0.004, altar.z] });
+  }
+  // Achteckiger Altar in zwei Stufen mit Goldring
+  const rise = altar.y - top;
+  b.tube("#463b41", 0.79, 0.76, rise * 0.55, { at: [x, top + rise * 0.275, altar.z], turn: [0, Math.PI / 8, 0], facet: true }, 8);
+  b.tube("#5f5154", 0.74, 0.71, rise * 0.5, { at: [x, top + rise * 0.75, altar.z], turn: [0, Math.PI / 8, 0], facet: true }, 8);
+  shiny.tube(gold, 0.765, 0.765, 0.045, { at: [x, top + rise * 0.57, altar.z], turn: [0, Math.PI / 8, 0], facet: true }, 8);
+  // Zwei Säulen mit Feuerschalen neben dem Altar, vorn niedrige Poller: Sie sollen keine Figur verdecken.
+  for (const side of [-1, 1]) {
+    const px = x + side * (half - 0.22),
+      pz = -1.72;
+    b.box("#463b41", [0.4, 0.14, 0.4], { at: [px, top + 0.07, pz] });
+    b.tube(fade("#4b4045", "#6a5a5c", -0.4, 0.4), 0.15, 0.115, 0.74, { at: [px, top + 0.48, pz], facet: true }, 8);
+    for (const h of [0.18, 0.82]) shiny.tube(gold, 0.155, 0.155, 0.05, { at: [px, top + h, pz] }, 16);
+    shiny.tube(gold, 0.1, 0.22, 0.14, { at: [px, top + 0.93, pz] }, 16);
+    for (const [dx, h, r] of [[0, 0.3, 0.12], [-0.07, 0.2, 0.07], [0.08, 0.22, 0.07]] as const)
+      b.tube(fade("#ff5a1e", "#ffe27a", -h / 2, h / 2), r, 0.004, h, { at: [px + dx, top + 0.98 + h / 2, pz] }, 8);
+    const bx = x + side * (half + 0.12);
+    b.box("#51454a", [0.26, 0.3, 0.26], { at: [bx, tiers[0].y + 0.13, front + 0.6] });
+    shiny.ball(gold, 0.105, { at: [bx, tiers[0].y + 0.36, front + 0.6] });
   }
   // Gesprungene Blöcke und Brocken am Sockel
-  for (const [dx, dz, s, seed] of [[-2.35, 1.35, 0.2, 3], [2.4, 1.2, 0.24, 5], [2.55, -0.6, 0.26, 8], [-0.75, 1.75, 0.14, 11]] as const)
-    rock(b, x + dx, heightAt(x + dx, z + dz) + s * 0.2, z + dz, s, seed, 0.8, basalt);
+  for (const [dx, dz, s, seed] of [[-2.15, 1.2, 0.2, 3], [2.25, 1.3, 0.24, 5], [2.3, -0.5, 0.3, 8], [2.2, -1.5, 0.24, 14], [-2.2, 1.75, 0.15, 11]] as const)
+    rock(stone, x + dx, heightAt(x + dx, temple.z + dz) + s * 0.2, temple.z + dz, s, seed, 0.9, basalt);
 }
 
 /* Start-Camp */
 
-export function buildCamp(b: Builder, x: number, z: number) {
+export function buildCamp(b: Builder, stone: Builder, x: number, z: number) {
   const y = b.ground(x, z);
   // Stoffzelt: zwei gestreifte Bahnen über einer Firststange, eine Öffnung zeigt zur Kamera
   b.group([x - 0.25, y, z - 0.35], -0.95, 1, () => {
@@ -162,7 +196,7 @@ export function buildCamp(b: Builder, x: number, z: number) {
   const fx = x - 0.55,
     fz = z + 1.15,
     fy = b.ground(fx, fz);
-  for (let i = 0; i < 8; i++) rock(b, fx + 0.27 * Math.sin(i * 0.785), fy + 0.03, fz + 0.27 * Math.cos(i * 0.785), 0.08, i + 2, 0.8, basalt);
+  for (let i = 0; i < 8; i++) rock(stone, fx + 0.27 * Math.sin(i * 0.785), fy + 0.03, fz + 0.27 * Math.cos(i * 0.785), 0.08, i + 2, 0.8, basalt);
   for (let i = 0; i < 3; i++) b.tube(wood.deep, 0.035, 0.035, 0.42, { at: [fx, fy + 0.07, fz], turn: [Math.PI / 2 - 0.25, i * 1.05, 0] }, 7);
   for (const [dx, h, r] of [[0, 0.36, 0.1], [-0.07, 0.24, 0.07], [0.08, 0.27, 0.07]] as const) b.tube(fade("#ff5a1e", "#ffe27a", -h / 2, h / 2), r, 0.004, h, { at: [fx + dx, fy + 0.08 + h / 2, fz] }, 8);
 }

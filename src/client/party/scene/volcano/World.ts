@@ -3,30 +3,31 @@
 import * as T from "three";
 import type { PartyNode, PartyView } from "../../../../shared/party.ts";
 import { refugeNodes, volcano } from "../../../../shared/partyBoards/volcano.ts";
-import { clamp, pearlAt, smooth, waterLevel } from "../../motion.ts";
+import { clamp, smooth, waterLevel } from "../../motion.ts";
 import { builder, hash, meshOf } from "../craft.ts";
-import { createFields, marksOf, type Pebble } from "../fields.ts";
+import { createFields, marksOf } from "../fields.ts";
 import { figureHeight } from "../Figures.ts";
 import { createLight, dusk } from "../light.ts";
-import { basalt, bush, coral, createPalms, flower, rock, rocks, starfish, tuft, type Palm } from "../nature.ts";
+import { bush, coral, createPalms, flower, rock, rocks, starfish, tuft, type Palm } from "../nature.ts";
 import type { CreateStage, Eye } from "../stage.ts";
-import { buildDen, buildShop, createBadges, createNumberBoard, type StandAt } from "../stalls.ts";
+import { buildDen, buildShop, createBadges, type StandAt } from "../stalls.ts";
 import { createWater, type SeaLook } from "../water.ts";
 import * as build from "./buildings.ts";
-import { at, crater, fields, lanes, pads, spanAt, temple } from "./layout.ts";
+import { buildCrags } from "./crags.ts";
+import { at, crater, fields, pads, spanAt, temple } from "./layout.ts";
 import { createBoulders, createLava } from "./lava.ts";
-import { createColumns } from "./rock.ts";
+import { basalt, basaltMesh, createColumns } from "./rock.ts";
 import { columnSpots, createTerrain, heightAt, survey } from "./terrain.ts";
 
-// Tiefblaues Meer im Abendlicht
+// Dunkles Meer in der Dämmerung, am Strand noch türkis
 const evening: SeaLook = {
-  edge: "#8ee6dc",
-  shoal: "#36b4c4",
-  mid: "#1a7ab4",
-  blue: "#0f529a",
-  deep: "#0b3c80",
-  glint: "#ffc890",
-  haze: "#6f7fc0",
+  edge: "#6cc4bc",
+  shoal: "#22889a",
+  mid: "#125a88",
+  blue: "#0c3c70",
+  deep: "#082a58",
+  glint: "#ff9a5e",
+  haze: "#4a4a86",
 };
 
 const shops: readonly StandAt[] = [[pads.shopEast.x, pads.shopEast.z, 0.12], [pads.shopWest.x, pads.shopWest.z, -0.1]];
@@ -46,32 +47,11 @@ const reefs = [
   [15.0, -3.6, 0.55], [-15.2, 1.4, 0.45], [-14.9, -3.4, 0.55], [-10.6, -7.6, 0.6], [10.8, -7.4, 0.55], [3.6, -9.4, 0.5],
 ] as const;
 
-// Randsteine zu beiden Seiten der Wege, wo sie weder einen anderen Weg noch Lava oder Bauten berühren
-function curbs(): Pebble[] {
-  const stones: Pebble[] = [];
-  lanes.forEach((l, n) => {
-    const long = Math.hypot(l.bx - l.ax, l.bz - l.az),
-      ux = (l.bx - l.ax) / long,
-      uz = (l.bz - l.az) / long;
-    for (let s = 0.2, i = 0; s < long; s += 0.36, i++)
-      for (const side of [-1, 1]) {
-        const seed = n * 40 + i * 2 + side;
-        const off = 1.02 + 0.05 * hash(seed);
-        const x = l.ax + ux * s - uz * side * off,
-          z = l.az + uz * s + ux * side * off;
-        const { near, lava, bed } = survey(x, z);
-        if (near < 0.98 || lava.d < 0.26 || spanAt(x, z, 0.2) || (Math.abs(x - temple.x) < 2.35 && Math.abs(z - temple.z) < 2.0)) continue;
-        stones.push({ x, y: bed + 0.02, z, s: 0.1 + 0.07 * hash(seed + 0.5) });
-      }
-  });
-  return stones;
-}
-
 const near = (x: number, y: number, z: number, d: number): Eye => ({ x: clamp(x, -8.6, 8.6), y: clamp(y, 0.3, 4.6), z: clamp(z, -4.4, 4.2), d });
 // Überblick an den Gabelungen: beide Wege vom Anfang bis zum Wiedersehen
 const forks: Record<PartyNode, Eye> = {
-  v7: { x: 6.6, y: 1.5, z: 0.5, d: 27 },
-  v13: { x: -5.4, y: 3.0, z: -1.3, d: 26 },
+  v7: { x: 6.4, y: 1.6, z: -0.4, d: 31 },
+  v13: { x: -5.4, y: 3.0, z: -1.8, d: 27 },
 };
 
 export const createStage: CreateStage = (renderer, scene, sharp) => {
@@ -80,16 +60,18 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   const toy = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }),
     metal = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.5, emissive: "#c46a00", emissiveIntensity: 0.14 });
   const b = builder(heightAt),
-    shiny = builder(heightAt);
+    shiny = builder(heightAt),
+    stone = builder(heightAt); // alles aus Basalt, bekommt die Fels-Textur
   const lava = createLava();
   const marks = marksOf(volcano.fields);
 
   for (const [x, z, turn] of shops) buildShop(b, x, z, turn);
   for (const [x, z, turn] of dens) buildDen(b, x, z, turn);
-  build.buildSteps(b, marks);
+  build.buildSteps(b, stone, marks);
+  build.buildLedges(stone);
   build.buildBridges(b);
-  build.buildTemple(b, shiny);
-  build.buildCamp(b, pads.camp.x, pads.camp.z);
+  build.buildTemple(b, shiny, stone);
+  build.buildCamp(b, stone, pads.camp.x, pads.camp.z);
   // Warnschilder an beiden Seiten des unteren und am oberen Risiko-Pfad
   build.buildWarning(b, 4.35, 3.55, 0.1);
   build.buildWarning(b, 6.78, 3.18, -0.15);
@@ -100,22 +82,24 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   build.buildFlag(b, -11.9, 2.95, "#ff8a3c", 1.0);
   const forest = createPalms(b, palms);
 
-  reefs.forEach(([x, z, s], i) => rocks(b, x, z, s * 1.2, i * 3 + 2, -0.25, basalt));
-  // Zackiger Kraterrand, zum westlichen Überlauf und zur Kamera hin niedriger
-  for (let i = 0; i < 17; i++) {
-    const a = (i / 17) * 2 * Math.PI,
-      x = crater.x + 1.17 * Math.cos(a),
-      z = crater.z + 1.17 * Math.sin(a);
-    if (Math.hypot(x + 2.9, z + 1.55) < 0.45) continue;
-    const s = 0.2 + 0.13 * hash(i + 4);
-    rock(b, x, heightAt(x, z) + s * (Math.sin(a) > 0.3 ? 0.05 : 0.3), z, s, i + 11, 1.05, basalt);
+  reefs.forEach(([x, z, s], i) => rocks(stone, x, z, s * 1.2, i * 3 + 2, -0.25, basalt));
+  buildCrags(stone);
+  // Brocken auf dem Kraterrand: ungleich groß und verteilt, zum westlichen Überlauf hin offen und vorn niedriger
+  for (let i = 0; i < 22; i++) {
+    const a = ((i + 0.7 * hash(i)) / 22) * 2 * Math.PI,
+      far = 1.08 + 0.22 * hash(i + 0.5);
+    const x = crater.x + far * Math.cos(a),
+      z = crater.z + far * Math.sin(a);
+    if (Math.hypot(x + 3.1, z + 1.58) < 0.45 || survey(x, z).near < 1.15) continue;
+    const s = 0.13 + 0.2 * hash(i + 4) ** 1.5;
+    rock(stone, x, heightAt(x, z) + s * (Math.sin(a) > 0.3 ? 0 : 0.35), z, s, i + 11, 1.2, basalt);
   }
   // Höhlen, aus denen die Lava tritt
-  for (const [x, y, z, r] of [[-1.2, 3.2, 3.66, 0.42], [1.35, 2.62, 3.46, 0.27]] as const) {
-    b.ball("#3a201c", r * 0.85, { at: [x, y, z], scale: [1, 0.8, 0.4] });
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 5) * Math.PI;
-      rock(b, x + Math.cos(a) * r * 1.1, y + Math.sin(a) * r * 0.85, z + 0.06, r * 0.36, i + r * 50, 0.9, basalt);
+  for (const [x, y, z, r] of [[-1.08, 3.18, 3.64, 0.4], [1.38, 2.95, 3.38, 0.25]] as const) {
+    b.ball("#1c0e0c", r * 0.85, { at: [x, y, z], scale: [1, 0.8, 0.4] });
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 6) * Math.PI;
+      rock(stone, x + Math.cos(a) * r * 1.12, y + Math.sin(a) * r * 0.85, z + 0.07, r * (0.28 + 0.2 * hash(i + x)), i + 20, 1, basalt);
     }
   }
   // Lose Brocken an Stufen und Strand
@@ -123,7 +107,7 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
     [-9.9, 0.9, 0.3, 2], [-8.6, 2.3, 0.26, 4], [-10.2, 5.2, 0.2, 7], [-3.4, 7.1, 0.18, 9], [2.0, 7.2, 0.16, 12], [6.4, 6.2, 0.26, 15], [9.6, 4.9, 0.28, 18],
     [11.9, 0.2, 0.3, 20], [12.0, -2.6, 0.26, 23], [5.0, 2.7, 0.2, 26], [8.3, 0.5, 0.24, 29], [-6.0, 0.7, 0.2, 31], [-9.9, -2.2, 0.28, 34],
   ] as const)
-    rock(b, x, heightAt(x, z) + s * 0.25, z, s, seed, 0.85, basalt);
+    rock(stone, x, heightAt(x, z) + s * 0.25, z, s, seed, 0.85, basalt);
 
   for (const [x, z, s] of [
     [-13.1, 1.3, 0.34], [-11.0, -1.6, 0.36], [-10.1, 0.1, 0.24], [-12.7, 3.1, 0.24], [8.4, 5.4, 0.26], [6.0, 6.7, 0.2], [12.5, 0.9, 0.3], [11.6, 3.7, 0.24], [12.3, -2.0, 0.28],
@@ -149,9 +133,9 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
     ...fields.filter((f) => !spanAt(f.x, f.z)).map(({ x, z }) => ({ x, z, r: 1.12 })),
     { x: pads.camp.x - 0.2, z: pads.camp.z - 0.2, r: 1.3 },
   ];
-  const terrain = createTerrain(reefs.map(([x, z, s]) => ({ x, z, r: s * 0.7 })), shades, lava.heat);
-  const water = createWater(terrain, evening, waterLevel.volcano);
-  const columns = createColumns(columnSpots(), lava.heat);
+  const terrain = createTerrain(shades, lava);
+  const water = createWater(terrain, evening, waterLevel.volcano, 1);
+  const columns = createColumns(columnSpots(), lava);
   const boulders = createBoulders(toy);
   const plates = createFields({
     fields,
@@ -159,54 +143,46 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
     floor: build.floor,
     // Risiko-Felder tragen einen glutroten Ring, der Gipfel einen goldenen, die Sammelpunkte einen grünen.
     rim: (f) => (f.zone === "risk" ? "#ff7440" : f.kind === "summit" ? "#ffcb57" : refugeNodes.includes(f.id) ? "#9ee0a0" : "#f6e3bd"),
-    pebbles: curbs(),
+    pebbles: [],
     toy,
     sharp,
   });
-  const price = createNumberBoard("PREIS", 1.2, 0.72, sharp);
-  price.mesh.position.set(3.98, 4.98, 0.62);
-  price.mesh.rotation.x = -0.32;
-  for (const x of [3.54, 4.42]) {
-    // Pfosten bis in den Fels, egal wie tief er dort liegt
-    const foot = heightAt(x, 0.5) - 0.2;
-    b.tube("#8a5529", 0.05, 0.045, 5.05 - foot, { at: [x, (5.05 + foot) / 2, 0.5] }, 8);
-  }
-  b.box("#8a5529", [1.36, 0.88, 0.08], { at: [3.98, 4.965, 0.572], turn: [-0.32, 0, 0] });
-
   const canopy = builder();
   build.buildGlider(canopy);
   const glider = meshOf(canopy.build(), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: T.DoubleSide }));
   glider.visible = false;
 
-  root.add(terrain.mesh, water.root, columns, meshOf(b.build(), toy), meshOf(shiny.build(), metal), forest.root, plates.root, lava.root, boulders.mesh, glider);
-  root.add(price.mesh, createBadges(shops, dens, heightAt, sharp));
+  root.add(terrain.mesh, water.root, columns, meshOf(b.build(), toy), meshOf(shiny.build(), metal), basaltMesh(stone, lava), forest.root, plates.root, lava.root, boulders.mesh, glider);
+  root.add(createBadges(shops, dens, heightAt, sharp));
 
   const rumbling = ({ phase, effect }: PartyView) => phase === "shift" && effect?.kind === "rumble";
   // Schwillt an, hält kurz und klingt ab.
   const quake = (since: number) => smooth(since / 350) * smooth((2_500 - since) / 900);
-  const shrine = pearlAt("volcano", "top");
   return {
     root,
-    // Etwas steiler und länger als auf der Insel, sonst verschwänden die Felder hinter dem Gipfel.
-    lens: { fov: 30, elevation: 50 },
-    wide: { x: 0, y: 1.6, z: -0.2, d: 35.5 },
+    // Etwas steiler und länger als auf der Insel, sonst verschwänden die Felder hinter dem Gipfel. Der Ausschnitt lässt oben
+    // Platz: Auch auf der Rückseite bleiben die Namensschilder unter dem Banner, unten die Felder über den Karten.
+    lens: { fov: 30, elevation: 51 },
+    wide: { x: 0, y: 1.7, z: -0.75, d: 38 },
     follow: ({ x, y, z }) => near(x, y + 0.3, z, 18.5),
     shot(game, since, own) {
       const { phase, effect, asking } = game;
       if (rumbling(game)) {
         // Erst der Krater, dann die Figuren, die abrutschen
         const slid = effect?.kind === "rumble" ? effect.moved[0] : undefined;
-        if (!slid || since < 650) return { x: -0.6, y: 2.8, z: -0.6, d: 27 };
+        if (!slid || since < 650) return { x: -0.6, y: 2.8, z: -1.3, d: 28.5 };
         const from = at(slid.from),
           to = at(slid.to);
         return near((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2, 22);
       }
-      if (phase === "pearl" || asking === "pearl") return near(temple.x, 4.9, temple.z, 13.5);
+      if (phase === "pearl" || asking === "pearl") return near(temple.x, 4.6, temple.z, 13.5);
       // Beim Rückflug bleibt das Ziel im Bild.
-      if (phase === "fly" && own) return near(own.x * 0.75 - 1.2, own.y * 0.6, own.z * 0.6 + 0.3, 25);
+      if (phase === "fly" && own) return near(own.x * 0.75 - 1.2, own.y * 0.6, own.z * 0.6 - 0.6, 28);
       if (asking === "path" && game.active !== undefined) return forks[game.seats.find((s) => s.seat === game.active)!.at];
     },
-    shrine: () => ({ ...shrine, y: temple.top }),
+    // Die Perle schwebt über dem Altar in der Tempelmitte, hinter und über der Figur auf dem Gipfel-Feld.
+    shrine: () => ({ x: temple.x, y: temple.altar.y, z: temple.altar.z }),
+    pedestal: "#6d5c5e",
     // Das Fass liegt auf dem Weg, dort ist sicher Platz: nach vorn, wenn es dort zur Kamera hin geht, sonst dahinter.
     barrel(node) {
       const from = at(node),
@@ -218,14 +194,13 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
       return { x, z, turn: Math.atan2(x, z) };
     },
     shake: (game, since) => (rumbling(game) ? 0.11 * quake(since) : 0),
-    update(game, { t, since, moving, snap, guests }) {
+    update(game, { t, dt, since, moving, snap, guests }) {
       if (game.board.id !== "volcano") return;
       terrain.tide.value = water.update(t, waterLevel.volcano, moving);
       if (moving || snap) forest.update(moving ? t : 0);
       const awake = rumbling(game);
-      lava.update(t, moving, awake ? quake(since) : 0, game.board.rumbleLeft === 1);
+      lava.update(dt, snap && !moving, awake ? quake(since) : 0, game.board.rumbleLeft === 1);
       boulders.update(awake && moving ? since / 2_500 : undefined);
-      price.show(game.price);
       // Der Schirm öffnet sich beim Absprung und klappt kurz vor der Landung zu.
       const flier = game.phase === "fly" ? guests[game.seats.findIndex((s) => s.seat === game.active)] : undefined;
       glider.visible = !!flier && moving;

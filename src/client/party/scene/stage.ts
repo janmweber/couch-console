@@ -20,6 +20,7 @@ export type BoardStage = {
   // Eigene Einstellungen des Bretts, sonst gelten `follow` und `wide`
   shot(game: PartyView, since: number, own?: T.Vector3): Eye | undefined;
   shrine(node: PartyNode): Spot; // Boden unter dem Perlen-Podest
+  pedestal?: string; // Stein des Podests, sonst heller Sandstein
   // Wo das Zahlenfass neben der Figur liegt und wohin sie dabei schaut
   barrel(node: PartyNode): { x: number; z: number; turn: number };
   shake(game: PartyView, since: number): number; // Wackeln der Kamera in m

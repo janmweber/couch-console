@@ -441,9 +441,9 @@ Alle Zahlen sind Startwerte. Bei `pace: "fast"` halbieren sich nur Denkzeiten, n
 ### 4.1 Szene
 
 - `scene/scene.ts`, geladen über `useScene` zusammen mit der Kulisse des gewählten Bretts, Schleife aus `three/loop.ts`, Schilder über `anchors.ts`. Alles prozedural, keine externen Dateien.
-- **Licht:** `ACESFilmicToneMapping`, eine Sonne als `DirectionalLight` mit weicher Schattenkarte (`PCFSoftShadowMap`, 2048 px), Aufhell- und Gegenlicht, Himmelslicht, ein kleiner gerechneter Himmel für Spiegelungen. Die Insel hat Nachmittagslicht, der Vulkan warmes, helles Abendlicht.
+- **Licht:** `ACESFilmicToneMapping`, eine Sonne als `DirectionalLight` mit weicher Schattenkarte (`PCFSoftShadowMap`, 2048 px), Aufhell- und Gegenlicht, Himmelslicht, ein kleiner gerechneter Himmel für Spiegelungen. Die Insel hat Nachmittagslicht, der Vulkan warme Dämmerung mit schräger, oranger Sonne.
 - **Gelände:** ein Höhenfeld je Brett. `heightAt` sagt als einzige Stelle, wie hoch der Boden liegt, die Farben entstehen im Shader (`relief.ts`). Alles Stehende bekommt zusätzlich einen weichen Kontaktschatten.
-- **Wasser:** Shader mit Tiefenfarben, Schaum am Ufer und um Steine, Glitzern. Die Tiefe liest er aus der Karte des Geländes.
+- **Wasser:** Shader mit Tiefenfarben, Schaum am Ufer und um Steine, Glitzern. Die Tiefe liest er aus der Karte des Geländes. Am Vulkan ruhig und dunkel: weiche Lichtbahnen statt Glitzern, Schaum nur am Strand (`calm`).
 - **Felder:** Platten wie Münzen, runder Rand und vertieftes Symbol, 0,9 m Radius. Dazwischen Pfeile und Randsteine.
 - **Figuren:** `candidate(k, character, 0, true)` aus `Cast.ts`, Beine wie in `potato/scene/Figures.ts`, Größe 0,5, Ring in Platzfarbe. Stehen mehrere auf einem Feld, rücken sie auf vier feste Ecken.
 - **Zahlenfass:** zehnseitiges Holzfass mit Messingreifen und den Zahlen 1–10. Es liegt neben der Figur, sie stößt es an, es dreht aus und die Zahl liegt oben. Dazu steht sie groß im HUD. Danach zählt eine Marke über dem Kopf die restlichen Schritte.
@@ -457,18 +457,19 @@ Alle Zahlen sind Startwerte. Bei `pace: "fast"` halbieren sich nur Denkzeiten, n
 
 **Vulkan-Gipfel** (`scene/volcano/`)
 
-- **Berg** (`terrain.ts`, `rock.ts`): Jeder Weg ist ein flacher Absatz auf der Höhe seiner Platten, dazwischen stehen Basaltsäulen in Stufen von 0,42 m. Fels warm graubraun am Fuß, dunkler zum Krater, mit Schichten und Rissen aus dem Shader. Unten ein schmaler heller Strand vor tiefblauem Meer. Hinter dem Gipfel bleiben die Säulen niedrig, sonst verschwände die Rückseite des Wegs.
-- **Lava** (`lava.ts`): Kratersee, zwei Becken unter den Hängebrücken, eine Rinne am Fuß der Vorderseite, vier Lavafälle. Ein Shader lässt helle Adern zwischen dunklen Schollen fließen und langsam pulsieren. Vier Punktlichter ohne Schatten und ein Widerschein auf dem Fels, dazu durchscheinender Rauch über dem Krater und Funken. In der Runde vor dem Grollen pulsiert alles schneller.
+- **Berg** (`terrain.ts`, `rock.ts`, `crags.ts`): dunkler, warmer Basalt, am Fuß graubraun, zum Krater anthrazit, mit Schichten, Rissen und hellen Bruchkanten. Jeder Weg ist ein flacher Absatz auf der Höhe seiner Platten, dazwischen stehen Basaltsäulen in ungleichen Stufen, um den Krater, auf der Rückseite und an den Flanken kantige Felszacken. `ceiling` begrenzt ihre Höhe so, dass sie von der Kamera aus keinen Weg verdecken. Unten ein schmaler heller Strand vor dunklem Meer.
+- **Wegkanten:** unregelmäßige, lückenhafte Absätze aus dunklem Basalt. Unter jedem Pfeil liegt ein dunkler Tritt, die Pfeile sind hell.
+- **Lava** (`lava.ts`): Kratersee, zwei Becken unter den Hängebrücken, eine Rinne am Fuß der Vorderseite. An den Wänden winden sich verzweigte, zerfaserte Rinnsale hinab, im Fels glühen Spalten, die vom Krater ausgehen. Fünf Punktlichter ohne Schatten und ein Widerschein auf dem Fels. Sie liegen unter der Höhe der nahen Felder und färben deshalb nur die Wände. Über dem Krater weiche Rauchwölkchen und wenige Funken, bei `prefers-reduced-motion` ruhend und ohne Funken. In der Runde vor dem Grollen pulsiert alles schneller.
 - **Grollen:** Glut und Lichter schwellen an, neun Brocken poltern in die Lava, die Kamera wackelt bis 11 cm.
-- **Bauten** (`buildings.ts`): zwei durchhängende Hängebrücken aus Planken, Pfosten und Seilen; `g2` und `h1` liegen auf den Planken. Dreistufiger Tempel mit goldenen Kanten, Treppe und Tor. Start-Camp mit gestreiftem Stoffzelt, Kisten, Feuerstelle und Palmen. Marktbuden und Klau-Stände auf eigenen Absätzen. Preistafel neben dem Tempel.
-- **Lesbarkeit:** Der Risiko-Pfad ist rostrot mit glimmenden Fugen und glutroten Plattenrändern, an seinen Anfängen stehen dreieckige Warnschilder. Die Sammelpunkte tragen grüne Ränder und Wimpel. Unter den Pfeilen liegen Trittstufen.
+- **Bauten** (`buildings.ts`): zwei durchhängende Hängebrücken aus Planken, Pfosten und Seilen; `g2` und `h1` liegen auf den Planken. Dreistufiger Tempel aus dunklem Stein mit Goldkanten und zwei Feuerschalen: vorn das Gipfel-Feld, dahinter in der Mitte ein achteckiger Altar mit der Perle. Start-Camp mit gestreiftem Stoffzelt, Kisten, Feuerstelle und Palmen. Marktbuden und Klau-Stände auf eigenen Absätzen. Der Preis steht nur im Banner.
+- **Lesbarkeit:** Der Risiko-Pfad ist rostrot mit glimmenden Fugen und glutroten Plattenrändern, an seinen Anfängen stehen dreieckige Warnschilder. Die Sammelpunkte tragen grüne Ränder und Wimpel.
 - **Rückflug:** Die Figur segelt unter einem gestreiften Schirm im Bogen zum Camp.
 
 ### 4.2 Kamera
 
 | Anlass | Sonnen-Insel | Vulkan-Gipfel |
 |---|---|---|
-| Grundbild | ganze Insel, 47° Neigung, 35° Bildwinkel | ganzer Berg, 50° Neigung, 30° Bildwinkel |
+| Grundbild | ganze Insel, 47° Neigung, 35° Bildwinkel | ganzer Berg, 51° Neigung, 30° Bildwinkel, oben Platz für zwei Namensschilder übereinander |
 | Abzweigung | Grundbild | Ausschnitt mit beiden Wegen bis zum Wiedersehen |
 | Zug | sanft zur aktiven Figur, etwa halber Abstand, folgt den Hüpfern | ebenso, steigt mit der Figur |
 | Perlenkauf | nah an die Perle, dann mit zum neuen Platz | nah an den Tempel |

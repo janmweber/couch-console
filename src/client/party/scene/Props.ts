@@ -79,9 +79,9 @@ function scallop() {
 const sparkles = 12;
 
 // Podest der Leuchtperle: Steinstufen mit Goldrand, dahinter eine goldene Muschel, davor schwebt die Perle.
-export function createShrine() {
+export function createShrine(tone = "#ffe9bf") {
   const root = new T.Group();
-  const stone = new T.MeshStandardMaterial({ color: "#ffe9bf", roughness: 0.6 });
+  const stone = new T.MeshStandardMaterial({ color: tone, roughness: 0.6 });
   const gold = new T.MeshStandardMaterial({ color: "#ffbf3a", roughness: 0.28, metalness: 0.55, emissive: "#c46a00", emissiveIntensity: 0.12, side: T.DoubleSide });
   const solid = (geometry: T.BufferGeometry, material: T.Material, y: number) => {
     const mesh = new T.Mesh(geometry, material);

@@ -30,7 +30,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     c.fillRect(0, 0, 128, 128);
   });
   const barrel = createBarrel();
-  const shrine = createShrine();
+  const shrine = createShrine(stage.pedestal);
   const ringLook = new T.MeshBasicMaterial({ color: "#ffd23f", toneMapped: false });
   const ringShape = new T.RingGeometry(0.84, 1.04, 44).rotateX(-Math.PI / 2);
   const choices = [0, 1].map(() => new T.Mesh(ringShape, ringLook)); // mögliche Wege an einer Abzweigung

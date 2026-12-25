@@ -134,7 +134,7 @@ export function createBadges(shops: readonly StandAt[], dens: readonly StandAt[]
   return root;
 }
 
-/* Schild mit einer Zahl, die sich ändern kann: Zoll auf der Insel, Gipfel-Preis auf dem Vulkan */
+/* Schild mit einer Zahl, die sich ändern kann, etwa der Zoll auf der Insel */
 
 const numberFace = (title: string, value: number) =>
   texture(256, (c) => {

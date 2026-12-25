@@ -86,7 +86,6 @@ export function createPalms(b: Builder, palms: readonly Palm[]) {
 
 type Tones = readonly (readonly [low: string, high: string])[];
 const sandstone: Tones = [["#6f625c", "#c6b299"], ["#635f68", "#b8b0a8"], ["#7d6852", "#d0b68f"]];
-export const basalt: Tones = [["#4a3f42", "#9a8478"], ["#403a42", "#857a7c"], ["#5a4840", "#ab9078"]];
 export function rock(b: Builder, x: number, y: number, z: number, size: number, seed: number, tall = 0.8, tones = sandstone) {
   const [low, high] = tones[Math.floor(seed) % 3];
   b.add(chunk(seed), fade(low, high, -0.5, 0.85), {

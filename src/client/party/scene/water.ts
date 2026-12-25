@@ -30,6 +30,7 @@ uniform vec4 area;
 uniform vec2 texel;
 uniform float time;
 uniform float pond; // 1: Teich, 0: Meer
+uniform float calm; // 1: weicher Glanz und Schaum nur am Ufer, 0: glitzernde Brandung
 uniform vec3 edge, shoal, mid, blue, deep, glint, haze;
 varying vec3 vAt;
 ${noiseGlsl}
@@ -55,18 +56,22 @@ void main() {
   color = mix(color, blue, smoothstep(1.2, 2.3, d));
   color = mix(color, deep, smoothstep(2.2, 3.0, d) * (0.55 + 0.45 * slow));
   float alpha = mix(0.3, 0.6, smoothstep(0.0, 0.5, d));
-  alpha = mix(alpha, 0.97, smoothstep(0.45, 1.5, d));
+  alpha = mix(alpha, mix(0.97, 1.0, calm), smoothstep(0.45, mix(1.5, 1.0, calm), d)); // calm: früh ganz deckend, sonst zeichnet sich der Rand des Meeresbodens ab
 
   // Dünung: breite helle und dunkle Bahnen statt gemalter Striche
   float swell = noise2(vec2(at.x * 0.35 + at.y * 0.12, at.y * 1.05 - time * 0.24)) - 0.5;
   color *= 1.0 + 0.16 * swell * smoothstep(0.4, 1.6, depth);
-  float light = net(at * 1.15) * smoothstep(0.03, 0.2, depth) * (1.0 - smoothstep(0.7, 1.7, depth));
+  float light = net(at * 1.15) * smoothstep(0.03, 0.2, depth) * (1.0 - smoothstep(0.7, 1.7, depth)) * (1.0 - 0.75 * calm);
   color += srgb(255.0, 246.0, 200.0) * light * 0.2;
   alpha = min(1.0, alpha + light * 0.12);
 
   // Sonne: warme Glanzpunkte auf den Wellenkämmen
   float a = noise2(at * vec2(1.3, 3.2) + vec2(time * 0.5, -time * 0.42)), b = noise2(at * vec2(1.7, 4.1) - vec2(time * 0.36, time * 0.3) + 21.0);
   float spark = smoothstep(0.62, 0.86, a * b * 1.2) * smoothstep(0.52, 0.78, noise2(at * 0.24 - time * 0.05 + 3.0));
+  // Ruhiges Abendmeer: feine, weiche Kräuselung in breiten Lichtbahnen, nirgends harte Flecken
+  float crest = 0.6 * noise2(at * vec2(0.8, 3.4) + vec2(time * 0.1, -time * 0.16)) + 0.4 * noise2(at * vec2(1.7, 6.8) - vec2(time * 0.14, time * 0.12));
+  float sheen = smoothstep(0.4, 0.95, crest) * (0.25 + 0.75 * smoothstep(0.3, 0.8, noise2(at * vec2(0.12, 0.2) + time * 0.02)));
+  spark = mix(spark, 0.3 * sheen, calm);
   color += glint * spark * mix(0.42, 0.25, pond) * smoothstep(0.15, 0.6, depth);
 
   // Brandung: fester Saum am Ufer und eine Welle, die atmend hinausläuft
@@ -80,8 +85,9 @@ void main() {
   float foam = max(surf, trail * (0.55 + 0.45 * lace));
   // Dünne Schaumschleier treiben über die überflutete Sandbank
   float veil = (1.0 - smoothstep(0.12, 0.3, depth)) * smoothstep(0.5, 0.62, noise2(at * vec2(1.3, 2.6) + vec2(time * 0.2, sin(time * 0.4) * 0.3)));
-  foam = clamp(max(foam, veil * 0.5 * lace), 0.0, 1.0) * mix(1.0, 0.55, pond);
-  color = mix(color, srgb(255.0, 253.0, 244.0), foam * 0.94);
+  foam = mix(foam, max(surf * 0.8, trail * 0.4 * lace), calm);
+  foam = clamp(max(foam, veil * 0.5 * lace * (1.0 - calm)), 0.0, 1.0) * mix(1.0, 0.55, pond);
+  color = mix(color, mix(srgb(255.0, 253.0, 244.0), srgb(255.0, 226.0, 204.0), calm), foam * 0.94);
   alpha = max(alpha, foam * 0.95) * smoothstep(0.0, 0.02, depth);
   // Zum oberen Bildrand hin wird es dunstig heller.
   color = mix(color, haze, 0.45 * smoothstep(9.0, 40.0, -at.y));
@@ -103,7 +109,7 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function createWater({ map, area }: Depths, look: SeaLook, level: number) {
+export function createWater({ map, area }: Depths, look: SeaLook, level: number, calm = 0) {
   const root = new T.Group();
   const time = { value: 0 };
   const tones = Object.fromEntries(Object.entries(look).map(([name, tone]) => [name, { value: new T.Color(tone) }]));
@@ -115,6 +121,7 @@ export function createWater({ map, area }: Depths, look: SeaLook, level: number)
         texel: { value: new T.Vector2(0.15 / area.w, 0.15 / area.d) },
         time,
         pond: { value: pond },
+        calm: { value: calm },
         ...tones,
       },
       vertexShader: vertex,

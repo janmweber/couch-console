@@ -4,8 +4,8 @@
 import { clamp, smooth } from "../../motion.ts";
 import { hash, mix, noise, profile } from "../craft.ts";
 import { createRelief, type Patch } from "../relief.ts";
-import { crater, fallAt, fields, lanes, lavaAt, pads, plateau, plateDrop, pools, runs, spanAt, temple } from "./layout.ts";
-import { rockGlsl, type Column } from "./rock.ts";
+import { crater, fallAt, fields, lanes, lavaAt, nearTemple, pads, plateau, plateDrop, pools, runs, spanAt, spans } from "./layout.ts";
+import { nearness, rockGlsl, type Column, type Glow } from "./rock.ts";
 
 const shore = [[0.9, 0.07], [0.3, -0.02], [-0.1, -0.2], [-0.7, -0.62], [-1.8, -1.25], [-4.5, -3.1]] as const;
 const rests = Object.values(pads);
@@ -59,13 +59,13 @@ export function survey(x: number, z: number) {
     const ux = plateau.bx - plateau.ax,
       uz = plateau.bz - plateau.az;
     const k = clamp(((x - plateau.ax) * ux + (z - plateau.az) * uz) / (ux * ux + uz * uz));
-    add(Math.hypot(x - plateau.ax - ux * k, z - plateau.az - uz * k), plateau.r, plateau.y);
+    add(Math.hypot(x - plateau.ax - ux * k, z - plateau.az - uz * k) + 0.5 * (noise(x * 1.1 + 3, z * 1.1) - 0.5), plateau.r, plateau.y);
   }
   for (const p of rests) add(Math.hypot(x - p.x, z - p.z), p.r, p.y);
   add(Math.max(0, edge), 0.9, 0.07);
 
   const rock = sum / all; // Fels ohne Wege, Krater und Lava
-  let height = edge > 0.9 ? rock + 0.1 * (noise(x * 1.7, z * 1.7) - 0.5) * smooth((edge - 0.9) / 0.5) : profile(shore, edge);
+  let height = edge > 0.9 ? rock + (0.34 * (noise(x * 1.3, z * 1.3) - 0.5) - 0.08) * smooth((edge - 0.9) / 0.5) : profile(shore, edge);
   height = mix(height, top / tops - plateDrop, smooth((1.28 - near) / 0.33));
   for (const p of rests) {
     const d = Math.hypot(x - p.x, z - p.z);
@@ -77,7 +77,13 @@ export function survey(x: number, z: number) {
     if (d < 1.16 && f.kind !== "summit" && !spanAt(f.x, f.z)) height = mix(height, f.y - plateDrop - 0.02, smooth((1.16 - d) / 0.2));
   }
   const ring = Math.hypot(x - crater.x, z - crater.z) + 0.16 * (noise(x * 2.1, z * 2.1) - 0.5);
-  if (ring < crater.foot) height = mix(crater.high + 0.22 * (noise(x * 2.6 + 9, z * 2.6) - 0.5), height, smooth((ring - crater.rim) / (crater.foot - crater.rim)));
+  if (ring < crater.foot) {
+    // Der Rand steigt nach hinten an, vorn bleibt der Blick in den Krater frei. Wege rührt er nicht an.
+    const back = clamp(0.5 - (0.5 * (z - crater.z)) / Math.max(0.2, ring));
+    const lip = crater.high + 0.6 * back * back + 0.3 * (noise(x * 2.6 + 9, z * 2.6) - 0.5);
+    const share = (1 - smooth((ring - crater.rim) / (crater.foot - crater.rim))) * smooth((near - 1) / 0.28);
+    height = mix(height, lip, share);
+  }
 
   const lava = lavaAt(x, z);
   const bed = lava.d < 0.22 ? mix(lava.y - 0.35, height, smooth(lava.d / 0.22)) : height;
@@ -85,7 +91,7 @@ export function survey(x: number, z: number) {
 }
 export const heightAt = (x: number, z: number) => survey(x, z).bed;
 
-export const createTerrain = (stones: readonly Patch[], shades: readonly Patch[], heat: { value: number }) =>
+export const createTerrain = (shades: readonly Patch[], glow: Glow) =>
   createRelief({
     area: { x: -17, z: -11, w: 34, d: 21.4 },
     cells: { x: 340, z: 214 },
@@ -94,14 +100,14 @@ export const createTerrain = (stones: readonly Patch[], shades: readonly Patch[]
       const { height, bed, edge, near, risk, lava } = survey(x, z);
       const camp = 2.3 - Math.hypot((x + 11.4) * 0.9, z - 1.7);
       const sand = Math.min(Math.max(1.15 + 0.5 * (noise(x * 1.3, z * 1.3) - 0.5) - edge, camp), (0.62 - height) * 3);
-      return { height, bed, zone: [1.04 - near, clamp(1 - lava.d / 1.3) ** 2, risk && near < 1.3 ? -3 : clamp(sand, -1, 1)] };
+      return { height, bed, zone: [1.04 - near, nearness(lava.d), risk && near < 1.3 ? -3 : clamp(sand, -1, 1)] };
     },
     zones: 3,
-    stones,
+    stones: [], // Schaum gibt es nur am Strand, nicht an den Felsen im Meer
     shades,
     head: rockGlsl,
     paint: ground,
-    uniforms: { heat },
+    uniforms: { heat: glow.heat, time: glow.time },
   });
 
 const ground = /* glsl */ `
@@ -117,58 +123,73 @@ const ground = /* glsl */ `
   sand = mix(sand, srgb(176.0, 124.0, 78.0), 0.6 * (1.0 - smoothstep(0.03, 0.16, rim)));
   sand = mix(sand, srgb(240.0, 220.0, 176.0), 0.7 * (1.0 - smoothstep(-0.3, -0.02, rim)));
   tone = mix(tone, sand, smoothstep(-0.04, 0.05, vZone.z + 0.12 * (fine - 0.5)));
-  // Weg: helle, ausgetretene Steinplatten. Auf dem Risiko-Pfad rostrot und angesengt.
+  // Weg: ausgetretene Steinplatten mit bröckelndem Rand, heller als der Basalt ringsum. Auf dem Risiko-Pfad angesengt.
   float risk = 1.0 - smoothstep(-2.4, -1.6, vZone.z);
-  float way = vZone.x + 0.08 * (fine - 0.5);
+  float way = vZone.x + 0.24 * (noise2(at * 2.7 + 5.0) - 0.5) + 0.1 * (fine - 0.5) - 0.04;
   vec2 g = at * 1.9 + 0.35 * vec2(noise2(at * 1.4), noise2(at * 1.4 + 8.0)), id = floor(g);
   vec2 cell = abs(fract(g) - 0.5);
   float gap = smoothstep(0.4, 0.47, max(cell.x, cell.y));
-  vec3 slab = mix(srgb(226.0, 192.0, 144.0), srgb(246.0, 220.0, 174.0), cell2(id)) * (0.92 + 0.1 * fine + 0.06 * grain);
-  vec3 burnt = mix(srgb(206.0, 118.0, 74.0), srgb(232.0, 148.0, 92.0), cell2(id + 7.0)) * (0.88 + 0.14 * fine + 0.06 * grain);
+  vec3 slab = mix(srgb(112.0, 94.0, 80.0), srgb(142.0, 121.0, 101.0), cell2(id)) * (0.88 + 0.16 * fine + 0.08 * grain);
+  vec3 burnt = mix(srgb(96.0, 50.0, 38.0), srgb(122.0, 64.0, 44.0), cell2(id + 7.0)) * (0.84 + 0.2 * fine + 0.08 * grain);
   slab = mix(slab, burnt, risk);
-  slab *= 1.0 - 0.3 * gap;
-  tone *= 1.0 - 0.35 * smoothstep(-0.16, -0.01, way) * (1.0 - smoothstep(-0.02, 0.04, way));
-  tone = mix(tone, slab, smoothstep(-0.02, 0.05, way) * smoothstep(0.45, 0.75, up));
+  slab *= 1.0 - 0.45 * gap;
+  tone *= 1.0 - 0.4 * smoothstep(-0.2, -0.01, way) * (1.0 - smoothstep(-0.02, 0.04, way));
+  float paved = smoothstep(-0.02, 0.05, way) * smoothstep(0.45, 0.75, up);
+  tone = mix(tone, slab, paved);
   diffuseColor.rgb = tone * (1.0 - 0.42 * vZone.w);
-  totalEmissiveRadiance += lavaShine(vZone.y, 0.15, heat) * (0.55 + 0.45 * (1.0 - up));
+  float bare = (1.0 - paved) * (1.0 - smoothstep(-0.04, 0.05, vZone.z + 0.12 * (fine - 0.5)));
+  totalEmissiveRadiance += lavaShine(vGround, vZone.y, 0.2, heat) * (0.6 + 0.4 * (1.0 - up)) * (1.0 - 0.65 * paved) + fissures(vGround, time, heat) * bare;
   // Zwischen den Platten des Risiko-Pfads glimmt es.
   totalEmissiveRadiance += srgb(255.0, 96.0, 24.0) * risk * gap * smoothstep(0.0, 0.2, way) * (0.1 + 0.55 * heat);
 }`;
 
 /* Basaltsäulen */
 
-// Rundet auf Stufen, damit aus dem Hang Terrassen werden
-const step = 0.42;
+// Rundet auf Stufen, damit aus dem Hang Terrassen werden. Ganze Gruppen von Säulen stehen höher oder tiefer als der Hang.
+const step = 0.46;
 const terrace = (y: number) => {
   const t = y / step,
     low = Math.floor(t);
   return (low + smooth((t - low - 0.35) / 0.3)) * step;
 };
-// Hinter dem Gipfel darf nichts so hoch stehen, dass es die Felder der Rückseite verdeckt.
-const lowered = (z: number, y: number) => (z < -2 ? Math.min(y, 2.5 + 0.85 * (z + 4.85)) : y);
+const ragged = (x: number, z: number, seed: number) => 1.5 * (noise(x * 0.62 + 3, z * 0.62 + 8) - 0.42) + 0.5 * (noise(x * 1.9 + 21, z * 1.9) - 0.5) + 0.34 * (hash(seed + 0.2) - 0.5);
+
+// Was die Kamera von vorn oben sehen muss: jeder Weg bis zu seiner vorderen Kante und die Lava im Krater
+const kept = [
+  ...lanes.flatMap((l) => {
+    const count = Math.ceil(Math.hypot(l.bx - l.ax, l.bz - l.az) / 0.4);
+    return Array.from({ length: count + 1 }, (_, i) => ({ x: mix(l.ax, l.bx, i / count), y: mix(l.ay, l.by, i / count), front: mix(l.az, l.bz, i / count) + 0.95, half: 1 }));
+  }),
+  ...spans.map((s) => ({ x: s.x, y: s.low, front: s.z + s.half, half: 1.1 })),
+  { x: crater.x, y: crater.y + 0.15, front: crater.z + 0.45, half: 0.9 },
+];
+// So hoch darf Fels an einem Punkt stehen, ohne etwas davon zu verdecken.
+export const ceiling = (x: number, z: number) =>
+  kept.reduce((low, k) => (Math.abs(x - k.x) < k.half && z > k.front - 0.5 ? Math.min(low, k.y + 0.08 + 0.95 * Math.max(0, z - k.front)) : low), 9);
 
 export function columnSpots(): Column[] {
   const out: Column[] = [];
   const blocked = (x: number, z: number, near: number) =>
-    near < 1.42 ||
-    fallAt(x, z) < 0.22 ||
+    near < 1.24 ||
+    fallAt(x, z) < 0.2 ||
     !!spanAt(x, z, 0.4) ||
     rests.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 0.3) ||
-    Math.hypot(x - crater.x, z - crater.z) < crater.foot ||
-    (Math.abs(x - temple.x) < 2.5 && Math.abs(z - temple.z) < 1.9);
-  const push = (x: number, z: number, top: number, r: number, seed: number) => {
-    const { d, y } = lavaAt(x, z);
-    out.push({ x, z, top, r, close: clamp(1 - (d - 0.1) / 1.2) ** 2, level: y, tint: hash(seed) });
-  };
+    Math.hypot(x - crater.x, z - crater.z) < crater.foot - 0.1 ||
+    nearTemple(x, z, 0.25);
+  // Neben einem Weg stehen nur schmale Säulen, sie sollen nicht hineinragen.
+  const push = (x: number, z: number, top: number, r: number, seed: number, near: number) =>
+    out.push({ x, z, top: Math.min(top, ceiling(x, z)), r: Math.min(r, near - 0.94), tint: hash(seed) });
   // Fläche: versetztes Raster überall, wo weder Weg noch Strand noch Lava ist
-  const gap = 0.55;
+  const gap = 0.5;
   for (let row = 0, seed = 0; row * gap * 0.866 < 16; row++)
     for (let col = 0; col * gap < 28; col++, seed++) {
       const x = -14 + (col + (row % 2) / 2) * gap + 0.14 * (hash(seed) - 0.5),
         z = -8.4 + row * gap * 0.866 + 0.14 * (hash(seed + 0.5) - 0.5);
       const s = survey(x, z);
       if (s.edge < 0.95 || s.rock < 0.4 || s.lava.d < 0.4 || blocked(x, z, s.near)) continue;
-      push(x, z, lowered(z, terrace(s.rock) + 0.18 * (hash(seed + 0.2) - 0.5)), 0.31 + 0.07 * hash(seed + 0.7), seed);
+      // Am Strand niedrig, zum Berg hin voll gestaffelt
+      const wild = smooth((s.edge - 0.9) / 1.2);
+      push(x, z, terrace(s.rock + ragged(x, z, seed) * wild), 0.28 + 0.18 * hash(seed + 0.7) ** 2, seed, s.near);
     }
   // Ufer der Lava: eine dichte Reihe Orgelpfeifen, davor niedrigere Stümpfe
   const bank = (x: number, z: number, nx: number, nz: number, seed: number) => {
@@ -176,10 +197,10 @@ export function columnSpots(): Column[] {
       own = survey(x + nx * 0.12, z + nz * 0.12);
     if (blocked(x + nx * 0.12, z + nz * 0.12, own.near + 0.12)) return;
     const level = own.lava.y,
-      top = lowered(z, back.rock - 0.32 * hash(seed + 0.1));
+      top = back.rock + 0.6 * ragged(x, z, seed) - 0.3 * hash(seed + 0.1);
     if (top < level + 0.2) return;
-    push(x + nx * 0.12, z + nz * 0.12, top, 0.26 + 0.05 * hash(seed + 0.3), seed);
-    if (top - level > 1.2 && hash(seed + 0.4) > 0.3) push(x - nx * 0.05, z - nz * 0.05, mix(level + 0.25, top, 0.2 + 0.5 * hash(seed + 0.6)), 0.2, seed + 0.9);
+    push(x + nx * 0.12, z + nz * 0.12, top, 0.24 + 0.08 * hash(seed + 0.3), seed, own.near);
+    if (top - level > 1.2 && hash(seed + 0.4) > 0.3) push(x - nx * 0.05, z - nz * 0.05, mix(level + 0.25, top, 0.2 + 0.5 * hash(seed + 0.6)), 0.19, seed + 0.9, own.near);
   };
   pools.forEach((p, i) => {
     const count = Math.round((Math.PI * (p.rx + p.rz)) / 0.44);

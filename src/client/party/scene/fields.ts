@@ -135,6 +135,7 @@ export function createFields({ fields, marks, floor, rim, pebbles, toy, sharp }:
     arrows.setMatrixAt(i, matrix.compose(at.set(m.x, y + 0.008, m.z), spin, size.setScalar(0.92)));
     arrows.setColorAt(i, tint.set(tone));
   });
+  if (!pebbles.length) return { root, dispose: () => instanced.forEach((m) => m.dispose()) };
   const trail = many(chunk(2, 1, 0.3), toy, pebbles.length, true);
   trail.geometry.setAttribute("color", new T.BufferAttribute(new Float32Array(trail.geometry.attributes.position.count * 3).fill(1), 3));
   pebbles.forEach((p, i) => {

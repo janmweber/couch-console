@@ -24,15 +24,16 @@ export const afternoon: LightLook = {
   dome: { sky: "#cfe8ff", ground: "#ffd7a0", power: 1.0 },
   mirror: 0.32,
 };
-// Früher Abend am Vulkan: tiefe, goldene Sonne, violetter Himmel und Lavaschein von hinten. Bewusst hell genug für 3 m Abstand.
+// Dämmerung am Vulkan: tiefe, orange Sonne von links vorn mit langen weichen Schatten, violetter Himmel und Lavaschein von
+// hinten. Bewusst hell genug, dass Felder und Figuren aus 3 m klar lesbar bleiben.
 export const dusk: LightLook = {
-  background: "#4a76ae",
-  sky: { top: "#7f8fdc", low: "#ffd0a0", ground: "#d8895c", sun: "#ffcf8c" },
-  sun: { color: "#ffd09a", power: 3.7, at: [-15, 19, 13], target: [0, 1, -0.5], box: { x: 18, y: 13.5, far: 52 } },
-  fill: { color: "#a9bcff", power: 0.85, at: [12, 9, 9] },
-  rim: { color: "#ff9a5c", power: 1.1, at: [6, 7, -14] },
-  dome: { sky: "#cdd0ff", ground: "#ffb98a", power: 1.15 },
-  mirror: 0.32,
+  background: "#1d2c5c",
+  sky: { top: "#5b5fb4", low: "#ffb27a", ground: "#b8603c", sun: "#ffb866" },
+  sun: { color: "#ffbd7e", power: 4.4, at: [-17, 16.5, 13.5], target: [0, 1.2, -0.5], box: { x: 18, y: 13, far: 54 } },
+  fill: { color: "#a3a8ff", power: 0.85, at: [12, 10, 9] },
+  rim: { color: "#ff7a3e", power: 1.4, at: [7, 6, -14] },
+  dome: { sky: "#c3bdff", ground: "#ff9c6a", power: 1.5 },
+  mirror: 0.36,
 };
 
 // Kleiner Himmel nur für Spiegelungen auf Feldern, Gold und Perle
