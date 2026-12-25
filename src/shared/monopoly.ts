@@ -5,11 +5,25 @@ export const boardSize = 40;
 export const jailTile = 10;
 export const jailTries = 3;
 
-export const modes = ["classic", "turbo"] as const;
+export const modes = ["turbo", "classic"] as const; // die erste ist die Vorgabe im Setup
 export type MonopolyMode = (typeof modes)[number];
 
 // Fristen in Spielzeit (ms). Läuft eine ab, handelt der Server für die Person am Zug.
-export const phaseMs = { turn: 45_000, rolling: 1_800, card: 6_000, notice: 1_800, buy: 30_000, manage: 40_000 } as const;
+export const phaseMs = {
+  intro: 6_000,
+  turn: 45_000,
+  rolling: 1_800,
+  card: 6_000,
+  notice: 1_800,
+  buy: 30_000,
+  auction: 12_000,
+  trade: 30_000,
+  debt: 90_000,
+  manage: 40_000,
+} as const;
+export const bidMs = 6_000; // jedes Gebot stellt die Auktionsuhr darauf
+export const hotelLevel = 5;
+export const maxOffers = 3; // Handelsangebote je Zug oder Schuld
 export const jailMs = 1_400;
 export const walkMs = (fields: number) => Math.min(2_800, fields * 220);
 
@@ -71,7 +85,7 @@ export type Rules = {
   bidSteps: number[];
   doubleSalaryOnGo: boolean;
   parkingPot: boolean;
-  turboDeal: number;
+  turboStartingProperties: number; // so viele Straßen bekommt jede Person in Turbo geschenkt
   turboRoundLimit: number; // nach so vielen Runden wertet Turbo aus, 0 = ohne Limit
 };
 
@@ -132,14 +146,21 @@ export type AssetManifest = {
 // ---------- Partie ----------
 export type MonopolyPhase =
   | "setup"
+  | "intro" // Turbo: die zugelosten Straßen
   | "turn"
   | "rolling"
   | "moving"
   | "card"
   | "notice"
   | "buy"
+  | "auction"
+  | "trade"
+  | "debt"
   | "manage"
   | "finished";
+
+// Eine Seite eines Tauschs
+export type Bundle = { tiles: number[]; cash: number; pardons: number };
 
 export type MonopolyAction =
   | { type: "setup"; edition: string; mode: MonopolyMode } // Host, setup
@@ -151,7 +172,16 @@ export type MonopolyAction =
   | { type: "buy" } // buy
   | { type: "decline" } // buy
   | { type: "next" } // card
-  | { type: "end" }; // manage
+  | { type: "end" } // manage
+  | { type: "bid"; n: number; to: number } // auction, `to` ist der Zielbetrag
+  | { type: "pass"; n: number } // auction
+  | { type: "build" | "sell"; tile: number; to: number } // `to` ist die Zielstufe, ein Doppeltipp bleibt wirkungslos
+  | { type: "mortgage" | "redeem"; tile: number }
+  | { type: "offer"; to: number; give: Bundle; get: Bundle } // turn, manage, debt
+  | { type: "answer"; n: number; accept: boolean } // trade
+  | { type: "withdraw"; n: number } // trade
+  | { type: "pay" } // debt
+  | { type: "bankrupt" }; // debt
 
 export type Deed = { owner: number; level: number; mortgaged?: true }; // level: 0–4 Häuser, 5 = Hotel
 export type Deeds = Readonly<Record<number, Deed>>;
@@ -161,8 +191,18 @@ export type Move = { n: number; seat: number; from: number; to: number; kind: "w
 export type LogKind =
   | "salary" // Gehalt über Los
   | "buy"
-  | "decline" // abgelehnt, das Feld bleibt frei
-  | "short" // zu wenig Geld, das Feld bleibt frei
+  | "decline" // abgelehnt, das Feld wird versteigert
+  | "short" // zu wenig Geld, das Feld wird versteigert
+  | "won" // Zuschlag in der Auktion
+  | "unsold" // niemand hat geboten
+  | "build" // amount = Baukosten, level = neue Stufe
+  | "sell"
+  | "mortgage"
+  | "redeem"
+  | "trade" // seat hat angeboten, other hat angenommen
+  | "refuse"
+  | "withdraw"
+  | "void" // passte beim Annehmen nicht mehr
   | "rent"
   | "tax"
   | "gain" // Karte: Geld von der Bank
@@ -176,7 +216,7 @@ export type LogKind =
   | "pardon" // Karte eingesetzt
   | "keep" // Karte erhalten
   | "out";
-export type LogEntry = { n: number; kind: LogKind; seat: number; other?: number; tile?: number; amount?: number };
+export type LogEntry = { n: number; kind: LogKind; seat: number; other?: number; tile?: number; amount?: number; level?: number };
 
 export type Seat = {
   seat: number;
@@ -191,7 +231,37 @@ export type Seat = {
   out?: number; // als Wievielte ausgeschieden
 };
 // Was dieser Platz gerade darf. Dieselbe Prüfung entscheidet am Server über jede Aktion.
-export type Can = Partial<Record<"roll" | "bail" | "pardon" | "buy" | "decline" | "next" | "end", true>>;
+export type Ask =
+  | "roll"
+  | "bail"
+  | "pardon"
+  | "buy"
+  | "decline"
+  | "next"
+  | "end"
+  | "pass"
+  | "answer"
+  | "withdraw"
+  | "pay"
+  | "bankrupt";
+export type Can = Partial<Record<Ask, true>> & {
+  bids?: number[]; // Zielbeträge der Knöpfe, die das Bargeld noch hergibt
+  partners?: number[]; // mit diesen Plätzen darf gehandelt werden
+  build: number[];
+  sell: number[];
+  mortgage: number[];
+  redeem: number[];
+};
+export type Auction = {
+  n: number;
+  tile: number;
+  price: number; // 0 = noch kein Gebot
+  leader?: number;
+  active: number[]; // können noch überbieten, samt der führenden Person
+  passed: number[];
+};
+export type Trade = { n: number; from: number; to: number; give: Bundle; get: Bundle }; // aus Sicht von `from`
+export type Debt = { seat: number; to?: number; amount: number; kind: LogKind; tile?: number }; // ohne `to` an die Bank
 export type EndReason = "last" | "evaluated" | "rounds";
 
 export type MonopolyView = {
@@ -215,6 +285,10 @@ export type MonopolyView = {
   deeds: Record<number, Deed>;
   move?: Move;
   card?: { n: number; deck: DeckId; text: string; seat: number };
+  notice?: LogEntry; // was die Phase `notice` zeigt; `log` kann schon weiter sein
+  auction?: Auction;
+  trade?: Trade;
+  debt?: Debt;
   log: LogEntry[];
   results?: { seat: number; rank: number; worth: number }[];
   reason?: EndReason;
@@ -259,4 +333,139 @@ export function worth(edition: PublicEdition, deeds: Deeds, seat: number, cash: 
     const land = deed.mortgaged ? Math.floor(tile.price / 2) : tile.price;
     return sum + land + (tile.type === "street" ? deed.level * edition.groups[tile.group].house : 0);
   }, cash);
+}
+
+// ---------- Bauen und Hypotheken ----------
+
+type Board = Pick<PublicEdition, "tiles" | "groups">;
+// Warum etwas gerade nicht geht. `tile` nennt das Feld, das im Weg steht.
+export type Block = {
+  why: "other" | "group" | "built" | "mortgaged" | "even" | "full" | "empty" | "cash" | "clear";
+  tile?: number;
+};
+
+export const houseCost = ({ tiles, groups }: Board, index: number) => {
+  const tile = tiles[index];
+  return tile.type === "street" ? groups[tile.group].house : 0;
+};
+export const houseRefund = (board: Board, index: number) => Math.floor(houseCost(board, index) / 2);
+export const mortgageOf = ({ tiles }: Pick<PublicEdition, "tiles">, index: number) => {
+  const tile = tiles[index];
+  return isProperty(tile) ? tile.mortgage : 0;
+};
+// Hypothek plus 10 % Zinsen, aufgerundet
+export const redeemCost = (edition: Pick<PublicEdition, "tiles">, index: number) => {
+  const sum = mortgageOf(edition, index);
+  return sum + Math.ceil(sum / 10);
+};
+
+export const ownsFamily = (edition: Pick<PublicEdition, "tiles">, deeds: Deeds, seat: number, index: number) =>
+  family(edition, index).every((i) => deeds[i]?.owner === seat);
+
+export function buildBlock(edition: Board, deeds: Deeds, seat: number, cash: number, index: number): Block | undefined {
+  const deed = deeds[index];
+  if (deed?.owner !== seat || edition.tiles[index].type !== "street") return { why: "other" };
+  const all = family(edition, index);
+  const foreign = all.find((i) => deeds[i]?.owner !== seat);
+  if (foreign !== undefined) return { why: "group", tile: foreign };
+  const pledged = all.find((i) => deeds[i].mortgaged);
+  if (pledged !== undefined) return { why: "mortgaged", tile: pledged };
+  if (deed.level >= hotelLevel) return { why: "full" };
+  const behind = all.find((i) => deeds[i].level < deed.level);
+  if (behind !== undefined) return { why: "even", tile: behind };
+  if (cash < houseCost(edition, index)) return { why: "cash" };
+}
+
+export function sellBlock(edition: Board, deeds: Deeds, seat: number, index: number): Block | undefined {
+  const deed = deeds[index];
+  if (deed?.owner !== seat) return { why: "other" };
+  if (!deed.level) return { why: "empty" };
+  const ahead = family(edition, index).find((i) => (deeds[i]?.level ?? 0) > deed.level);
+  if (ahead !== undefined) return { why: "even", tile: ahead };
+}
+
+export function mortgageBlock(edition: Board, deeds: Deeds, seat: number, index: number): Block | undefined {
+  const deed = deeds[index];
+  if (deed?.owner !== seat) return { why: "other" };
+  if (deed.mortgaged) return { why: "mortgaged", tile: index };
+  const built = family(edition, index).find((i) => deeds[i]?.level);
+  if (built !== undefined) return { why: "built", tile: built };
+}
+
+export function redeemBlock(edition: Board, deeds: Deeds, seat: number, cash: number, index: number): Block | undefined {
+  const deed = deeds[index];
+  if (deed?.owner !== seat) return { why: "other" };
+  if (!deed.mortgaged) return { why: "clear" };
+  if (cash < redeemCost(edition, index)) return { why: "cash" };
+}
+
+export const ownedBy = (deeds: Deeds, seat: number) =>
+  Object.keys(deeds).map(Number).filter((index) => deeds[index].owner === seat);
+
+// So viel Geld bringen Rückbau und Hypotheken zusammen höchstens.
+export function raisable(edition: Board, deeds: Deeds, seat: number): number {
+  return ownedBy(deeds, seat).reduce((sum, index) => {
+    const { level, mortgaged } = deeds[index];
+    return sum + level * houseRefund(edition, index) + (mortgaged ? 0 : mortgageOf(edition, index));
+  }, 0);
+}
+
+const usualRoll = 7;
+export type Relief = { type: "sell"; tile: number; to: number; amount: number } | { type: "mortgage"; tile: number; amount: number };
+
+// Nächster Schritt, um Geld zu beschaffen: Hypotheken außerhalb kompletter Gruppen, dann Gebäude mit dem kleinsten
+// Mietverlust je Betrag, zuletzt alle übrigen Hypotheken. Findet immer etwas, solange `raisable` über null liegt.
+export function nextRelief(edition: PublicEdition, deeds: Deeds, seat: number): Relief | undefined {
+  const mine = ownedBy(deeds, seat);
+  const least = (list: number[], loss: (index: number) => number) =>
+    list.reduce<number | undefined>((best, i) => (best === undefined || loss(i) < loss(best) ? i : best), undefined);
+  const pledge = (list: number[]): Relief | undefined => {
+    const open = list.filter((i) => !mortgageBlock(edition, deeds, seat, i) && mortgageOf(edition, i) > 0);
+    const tile = least(open, (i) => rentOf(edition, deeds, i, usualRoll) / mortgageOf(edition, i));
+    return tile === undefined ? undefined : { type: "mortgage", tile, amount: mortgageOf(edition, tile) };
+  };
+  const loose = pledge(mine.filter((i) => !ownsFamily(edition, deeds, seat, i)));
+  if (loose) return loose;
+  const tile = least(
+    mine.filter((i) => !sellBlock(edition, deeds, seat, i)),
+    (i) => {
+      const { level } = deeds[i];
+      const lower = rentOf(edition, { ...deeds, [i]: { owner: seat, level: level - 1 } }, i, usualRoll);
+      return (rentOf(edition, deeds, i, usualRoll) - lower) / Math.max(1, houseRefund(edition, i));
+    },
+  );
+  if (tile !== undefined) return { type: "sell", tile, to: deeds[tile].level - 1, amount: houseRefund(edition, tile) };
+  return pledge(mine);
+}
+
+// ---------- Handel ----------
+
+// Straßen einer Gruppe mit Gebäuden bleiben, wo sie sind.
+export const tradable = (edition: Pick<PublicEdition, "tiles">, deeds: Deeds, index: number) =>
+  !!deeds[index] && family(edition, index).every((i) => !deeds[i]?.level);
+
+export type TradeSide = Pick<Seat, "seat" | "cash" | "pardons" | "out">;
+// Was gegen diesen Tausch spricht. `indebted`: Wer Schulden hat, darf kein Geld weggeben.
+export function tradeProblem(
+  edition: Pick<PublicEdition, "tiles">,
+  deeds: Deeds,
+  from: TradeSide | undefined,
+  to: TradeSide | undefined,
+  give: Bundle,
+  get: Bundle,
+  indebted = false,
+): string | undefined {
+  if (!from || !to || from.seat === to.seat || from.out !== undefined || to.out !== undefined) return "Mitspieler wählen";
+  const sides = [
+    [from, give],
+    [to, get],
+  ] as const;
+  for (const [side, { tiles, cash, pardons }] of sides) {
+    if (new Set(tiles).size !== tiles.length || tiles.some((i) => deeds[i]?.owner !== side.seat)) return "Ein Feld hat den Besitzer gewechselt";
+    if (tiles.some((i) => !tradable(edition, deeds, i))) return "In dieser Gruppe stehen Gebäude";
+    if (cash > side.cash) return "So viel Geld ist nicht da";
+    if (pardons > side.pardons) return "Diese Karte ist nicht mehr da";
+  }
+  if (indebted && give.cash) return "Mit Schulden kannst du kein Geld anbieten";
+  if (sides.some(([, { tiles, cash, pardons }]) => !tiles.length && !cash && !pardons)) return "Beide Seiten müssen etwas geben";
 }

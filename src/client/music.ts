@@ -32,6 +32,7 @@ export type MusicTrackId =
   | "potato"
   | "pinpoint"
   | "slice"
+  | "monopoly"
   | "casino"
   | "quiz"
   | "estimate"
@@ -189,6 +190,15 @@ export function resolveMusic(view?: View): MusicState | null {
     if (paused) return { track: "slice", intensity: "calm", active: false };
     if (phase === "cut") return { track: "slice", intensity: clock && clock.left <= sliceRush ? "rush" : "normal", active: true };
     return { track: "slice", intensity: "calm", active: true };
+  }
+
+  if (view.monopoly) {
+    // Monopoly: gemütlich am Brett, drängt nur in Auktion und Schulden.
+    const { phase, paused } = view.monopoly;
+    if (paused) return { track: "monopoly", intensity: "calm", active: false };
+    if (phase === "auction" || phase === "debt") return { track: "monopoly", intensity: "rush", active: true };
+    const quiet = phase === "setup" || phase === "trade" || phase === "finished";
+    return { track: "monopoly", intensity: quiet ? "calm" : "normal", active: true };
   }
 
   if (view.kniffel) {
@@ -765,6 +775,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     hatSteps: [2, 6, 7],
   },
 
+  // Gemütlicher Bossa am Spieltisch für Monopoly
+  monopoly: {
+    bpm: 94,
+    rushBpm: 118,
+    calmBpm: 84,
+    leadType: "triangle",
+    bassType: "sine",
+    cutoff: 1700,
+    leadGain: 0.075,
+    bassGain: 0.14,
+    chordGain: 0.026,
+    hatGain: 0.013,
+    kickGain: 0.075,
+    lead: [
+      71, 0, 74, 0, 0, 76, 74, 0,
+      71, 0, 67, 69, 0, 0, 71, 0,
+      72, 0, 76, 0, 74, 0, 72, 69,
+      0, 66, 69, 0, 74, 0, 0, 0,
+    ],
+    bass: [
+      43, 0, 0, 50, 0, 0, 47, 0,
+      40, 0, 0, 47, 0, 0, 43, 0,
+      45, 0, 0, 52, 0, 0, 48, 0,
+      38, 0, 0, 45, 0, 0, 42, 0,
+    ],
+    chords: [
+      [55, 59, 62, 64],
+      [52, 55, 59, 62],
+      [57, 60, 64, 67],
+      [54, 57, 60, 64],
+    ],
+    kickSteps: [0, 3],
+    hatSteps: [2, 5, 7],
+  },
+
   // Beschwingtes Gameshow-Theme für Quizduell
   quiz: {
     bpm: 112,
@@ -909,10 +954,20 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
 export type MusicEngine = {
   unlock(): void;
   setState(state: MusicState | null): void;
+  refresh(): void;
   dispose(): void;
 };
 
 let sharedEngine: MusicEngine | undefined;
+
+// Spielt ein Spiel eigene Musik aus einer Datei, schweigt sein prozeduraler Loop. Erst aufrufen, wenn die Datei wirklich
+// läuft; `null` holt den Loop zurück, auch nach einem Fehler oder beim Verlassen.
+let taken: MusicTrackId | null = null;
+export function takeover(track: MusicTrackId | null) {
+  if (taken === track) return;
+  taken = track;
+  sharedEngine?.refresh();
+}
 
 export function createMusicEngine(): MusicEngine {
   let ctx: AudioContext | undefined;
@@ -1057,7 +1112,7 @@ export function createMusicEngine(): MusicEngine {
 
   function applyBusGain() {
     if (!ctx || !bus || !filter || ctx.state === "closed") return;
-    const active = !!state?.active;
+    const active = !!state?.active && state.track !== taken;
     const now = ctx.currentTime;
     bus.gain.setTargetAtTime(active ? 0.9 : 0, now, active ? 0.18 : 0.08);
     if (state) {
@@ -1075,7 +1130,7 @@ export function createMusicEngine(): MusicEngine {
   function ensureScheduler() {
     if (timer !== undefined || typeof window === "undefined") return;
     timer = window.setInterval(() => {
-      if (!ctx || !filter || !state?.active || ctx.state !== "running") {
+      if (!ctx || !filter || !state?.active || state.track === taken || ctx.state !== "running") {
         nextTime = 0;
         return;
       }
@@ -1134,6 +1189,7 @@ export function createMusicEngine(): MusicEngine {
       }
       applyBusGain();
     },
+    refresh: applyBusGain,
     dispose() {
       if (timer !== undefined && typeof window !== "undefined") {
         window.clearInterval(timer);

@@ -1,6 +1,6 @@
 # Spec: „Monopoly“ – 3D-Brett mit lebendiger Mittelstadt und austauschbaren Editionen
 
-Stand: 25.12.2026 · Status: Meilenstein 1 umgesetzt, M2–M4 offen (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: Meilensteine 1 und 2 umgesetzt, M3–M4 offen (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
 
 2–6 Personen spielen das vollständige Brettspiel: 3D-Brett am TV im Stil von *Monopoly Plus*, reines 2D am Handy. Weitere Personen schauen zu.
 Inhalte, Bilder, Figuren, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -79,7 +79,7 @@ type Rules = {
   stationRent: [25, 50, 100, 200]; utilityFactor: [4, 10];
   bidSteps: [10, 50, 100];                                       // Handyknöpfe, der erste ist das Mindestgebot
   doubleSalaryOnGo: false; parkingPot: false;                    // Hausregeln
-  turboDeal: 2; turboRoundLimit: 20;                             // 0 = ohne Limit, gilt nur in Turbo
+  turboStartingProperties: 2; turboRoundLimit: 20;               // gelten nur in Turbo; Limit 0 = ohne Limit
 };
 
 type TokenSetup = {
@@ -674,6 +674,16 @@ Nur `scene/` und `themes/` importieren `three`. Vorphase, Endstand und Kopfzeile
 **M2 – vollständige Regeln**
 - Auktion, Bauen mit 3D-Häusern, Rückbau, Hypothek, Handel, Schulden und Bankrott, Turbo mit Rundenlimit als neuer Standard
 - alle drei Reiter am Handy, vollständige Bot-Taktik, Ton und Musik samt eigenen Audiodateien (`assets.ts` entsteht hier)
+
+**Stand M2 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. Tests, Build und Browser sind nicht gelaufen, `tests/music.test.ts` ist nur im Code ergänzt. Abweichungen und Ergänzungen:
+- `rules.turboStartingProperties` (0–4) ersetzt den früheren Namen `turboDeal`.
+- Neu in der Ansicht: `notice` nennt das Ereignis, das die Phase zeigt. `log` kann schon weiter sein, weil andere nebenbei bauen. Gebaute Häuser und Hypotheken stehen am TV als kurze Zeile unter der Runde.
+- Ein Handel endet immer mit einer kurzen `notice` (perfekt, abgelehnt, zurückgezogen, hinfällig) und kehrt dann mit alter Restzeit zurück. Handeln kann man nur mit Verbundenen. Wer Schulden hat, darf kein Geld weggeben.
+- In der Auktion bleibt im Rennen, wer das nächste Gebot mit Rückbau oder Hypotheken noch aufbringen könnte. Die Knöpfe zeigen nur, was das Bargeld hergibt.
+- Bots bieten weit unter ihrer Grenze in großen Schritten, damit Auktionen kurz bleiben, und fragen nach demselben Feld höchstens alle vier Runden.
+- `tradable` steht nicht in `me.can`, Handy, Server und Bot rechnen es mit derselben Funktion aus `shared/monopoly.ts`.
+- Eigene Töne und Musik (`audio/*`) werden geladen. `bid`, Zuschlag und Geldeingang bleiben immer prozedural. Eigene Bilder, Modelle und Figuren folgen in M3.
+- Offen bis M4: Der Autopilot nach 10 s Offline-Zeit. Bis dahin entscheidet bei Getrennten der Ablauf der Phasenfrist.
 
 **M3 – Anpassung und Schliff**
 - `GLTFLoader` mit `Box3`, Standees, Figurenwahl, eigene Texturen und Modelle, Ersatzkette

@@ -17,12 +17,14 @@ export function MonopolySetup({
   back: () => void;
 }) {
   const { setup, editions = [], edition } = game;
-  const limit = edition.rules.turboRoundLimit;
+  const { turboRoundLimit: limit, turboStartingProperties: gifts } = edition.rules;
   const texts: Record<MonopolyMode, { title: string; text: string }> = {
     classic: { title: "Klassik", text: "Gespielt wird, bis nur noch eine Person übrig ist." },
     turbo: {
       title: "Turbo",
-      text: limit ? `Nach ${limit} Runden gewinnt das größte Vermögen.` : "Gespielt wird, bis nur noch eine Person übrig ist.",
+      text:
+        (gifts ? `Alle starten mit ${gifts} ${gifts === 1 ? "Straße" : "Straßen"}. ` : "") +
+        (limit ? `Nach ${limit} Runden gewinnt das größte Vermögen.` : "Gespielt wird, bis nur noch eine Person übrig ist."),
     },
   };
   const note = editions.find((e) => e.id === setup.edition)?.note;
@@ -30,7 +32,7 @@ export function MonopolySetup({
   return (
     <Setup
       title="Monopoly"
-      tagline="Würfeln, Straßen kaufen, Miete kassieren. Wer bankrott ist, scheidet aus."
+      tagline="Würfeln, kaufen, bauen und handeln. Wer bankrott ist, scheidet aus."
       players={players}
       online={online}
       back={back}

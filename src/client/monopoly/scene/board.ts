@@ -1,9 +1,12 @@
-// Monopoly: Spielfelder, Besitzstreifen, Kartenstapel und Gefängnisgitter. Aussehen der Felder liefert das Theme.
+// Monopoly: Spielfelder, Besitzstreifen, Hypothekenmarken, Gebäude, Kartenstapel und Gefängnisgitter. Aussehen der Felder liefert das Theme.
 import * as T from "three";
 import { jailTile, money, type DeckId, type MonopolyView, type PublicTile } from "../../../shared/monopoly.ts";
 import { cell, gap, isCorner, keepOut, onTile, tileDepth, tileHeight, tilePose, tileWidth } from "../layout.ts";
+import { clamp, smooth } from "../motion.ts";
 import type { MonopolyThemePlugin, ThemeContext } from "../themes/types.ts";
+import { write } from "../themes/classic-city/faces.ts";
 import { seatColor } from "../util.ts";
+import { createBuildings } from "./buildings.ts";
 
 const stripe = 0.14; // Breite des Besitzstreifens
 const cellHeight = 0.9;
@@ -166,10 +169,62 @@ export function createBoard(ctx: ThemeContext, theme: MonopolyThemePlugin, heads
     marks.set(index, { owner, group });
   }
 
+  // Hypothek: Das Feld wird blass, darüber liegt eine gekippte rote Plakette.
+  const veil = ctx.own(new T.PlaneGeometry(tileWidth - gap, tileDepth - gap).rotateX(-Math.PI / 2));
+  const dim = ctx.own(new T.MeshBasicMaterial({ color: "#6d7080", transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false }));
+  const plate = ctx.own(new T.BoxGeometry(0.86, 0.035, 0.34));
+  const red = ctx.own(new T.MeshLambertMaterial({ color: "#b3261e" }));
+  const seal = ctx.own(
+    canvasMap(ctx, 512, 200, (canvas) => {
+      const c = canvas.getContext("2d")!;
+      c.fillStyle = "#c62f25";
+      c.fillRect(0, 0, 512, 200);
+      c.strokeStyle = "#fff3e0";
+      c.lineWidth = 10;
+      c.strokeRect(14, 14, 484, 172);
+      c.fillStyle = "#fff3e0";
+      write(c, edition.labels.mortgage.toLocaleUpperCase("de"), 256, 104, 440, 88, 900);
+    }),
+  );
+  const top = ctx.own(new T.MeshLambertMaterial({ map: seal, toneMapped: false }));
+  const pledges = new Map<number, { group: T.Group; badge: T.Mesh; size: number }>();
+  let shown = false; // was beim ersten Bild schon verpfändet ist, springt nicht mehr auf
+  function pledge(index: number, on: boolean, dt: number, moving: boolean) {
+    let mark = pledges.get(index);
+    if (!mark) {
+      if (!on) return;
+      const { x, z, yaw } = tilePose(index);
+      const group = new T.Group();
+      group.position.set(x, tileHeight, z);
+      group.rotation.y = yaw;
+      const shade = new T.Mesh(veil, dim);
+      shade.position.y = 0.007;
+      const badge = new T.Mesh(plate, [red, red, top, red, red, red]);
+      badge.position.set(0, 0.05, 0.16);
+      badge.rotation.set(0.1, 0.32, 0);
+      badge.castShadow = true;
+      group.add(shade, badge);
+      root.add(group);
+      pledges.set(index, (mark = { group, badge, size: shown && moving ? 0 : 1 }));
+    }
+    if (!on && mark.size <= 0) return;
+    mark.size = moving ? clamp(mark.size + (on ? dt : -dt) / 0.25) : on ? 1 : 0;
+    mark.group.visible = mark.size > 0;
+    mark.badge.scale.setScalar(Math.max(0.001, smooth(mark.size)));
+  }
+
+  const buildings = createBuildings(ctx, theme);
+  root.add(buildings.root);
+
   return {
     root,
     update({ deeds, seats }: MonopolyView, dt: number, moving: boolean) {
-      edition.tiles.forEach((_, index) => own(index, deeds[index]?.owner));
+      edition.tiles.forEach((_, index) => {
+        own(index, deeds[index]?.owner);
+        pledge(index, !!deeds[index]?.mortgaged, dt, moving);
+      });
+      shown = true;
+      buildings.update(deeds, dt, moving);
       const goal = seats.some((s) => s.jail !== undefined) ? 0 : lifted;
       height = moving ? height + (goal - height) * (1 - Math.exp(-dt * (goal ? 3 : 9))) : goal;
       bars.position.y = tileHeight + height;

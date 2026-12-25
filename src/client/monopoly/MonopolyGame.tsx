@@ -2,9 +2,11 @@
 import type { Socket } from "socket.io-client";
 import type { MonopolyAction, MonopolyView } from "../../shared/monopoly.ts";
 import type { ClientEvents, ServerEvents, View } from "../../shared/protocol.ts";
+import { resolveMusic } from "../music.ts";
 import { Lost } from "../show/parts.tsx";
 import { MonopolyPad } from "./Pad.tsx";
 import { MonopolyScreen } from "./Screen.tsx";
+import { useMonopolySound } from "./sound.ts";
 import "./monopoly.css";
 
 export function MonopolyGame({
@@ -18,6 +20,8 @@ export function MonopolyGame({
   socket: Socket<ServerEvents, ClientEvents>;
   online: boolean;
 }) {
+  const tv = view.role === "host";
+  useMonopolySound(game, tv ? resolveMusic(view) : null, tv, online);
   const send = (action: MonopolyAction) => {
     if (online) socket.emit("monopoly", game.id, game.step, action);
   };

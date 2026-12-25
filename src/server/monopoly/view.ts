@@ -2,7 +2,9 @@
 import {
   worth,
   type AssetManifest,
+  type Auction,
   type Can,
+  type Debt,
   type Deed,
   type DeckId,
   type Dice,
@@ -14,6 +16,7 @@ import {
   type Move,
   type PublicEdition,
   type Seat,
+  type Trade,
 } from "../../shared/monopoly.ts";
 import type { Edition } from "./editions.ts";
 
@@ -38,6 +41,11 @@ export type Snapshot = {
   deeds: Record<number, Deed>;
   move?: Move;
   card?: { n: number; deck: DeckId; text: string; seat: number };
+  notice?: LogEntry;
+  auction?: Auction;
+  trade?: Trade;
+  debt?: Debt;
+  owed: ReadonlyMap<number, number>; // offene Schulden je Platz
   log: readonly LogEntry[];
   reason?: EndReason;
   can: Can; // des angefragten Platzes
@@ -67,7 +75,10 @@ function ranking(seats: readonly Seat[]) {
 export function project(state: Snapshot, seat: number): MonopolyView {
   const { phase, edition, round, rounds, doubles } = state;
   const setup = phase === "setup";
-  const seats = state.seats.map((s) => ({ ...s, worth: worth(edition, state.deeds, s.seat, s.cash) }));
+  const seats = state.seats.map((s) => ({
+    ...s,
+    worth: worth(edition, state.deeds, s.seat, s.cash) - (state.owed.get(s.seat) ?? 0),
+  }));
   return {
     id: state.id,
     step: state.step,
@@ -90,6 +101,10 @@ export function project(state: Snapshot, seat: number): MonopolyView {
     deeds: Object.fromEntries(Object.entries(state.deeds).map(([index, deed]) => [index, { ...deed }])),
     move: state.move,
     card: phase === "card" ? state.card : undefined,
+    notice: phase === "notice" ? state.notice : undefined,
+    auction: phase === "auction" ? state.auction : undefined,
+    trade: phase === "trade" ? state.trade : undefined,
+    debt: phase === "debt" ? state.debt : undefined,
     log: state.log.slice(-logLength),
     results: phase === "finished" ? ranking(seats) : undefined,
     reason: phase === "finished" ? state.reason : undefined,

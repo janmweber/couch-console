@@ -33,7 +33,7 @@ export const defaultRules: Rules = {
   bidSteps: [10, 50, 100],
   doubleSalaryOnGo: false,
   parkingPot: false,
-  turboDeal: 2,
+  turboStartingProperties: 2,
   turboRoundLimit: 20,
 };
 
@@ -287,7 +287,7 @@ export function editionProblems(edition: unknown): Problem[] {
     if (rules.utilityFactor !== undefined) numbers("rules.utilityFactor", rules.utilityFactor, 2);
     if (rules.bidSteps !== undefined) numbers("rules.bidSteps", rules.bidSteps, undefined, 1);
     for (const key of ["doubleSalaryOnGo", "parkingPot"] as const) if (rules[key] !== undefined) flag("rules." + key, rules[key]);
-    if (rules.turboDeal !== undefined) whole("rules.turboDeal", rules.turboDeal, 0, 4);
+    if (rules.turboStartingProperties !== undefined) whole("rules.turboStartingProperties", rules.turboStartingProperties, 0, 4);
     if (rules.turboRoundLimit !== undefined) whole("rules.turboRoundLimit", rules.turboRoundLimit, 0, 999);
   }
   if (edition.tokens !== undefined && edition.tokens !== "cast") {

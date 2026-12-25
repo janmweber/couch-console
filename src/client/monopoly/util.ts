@@ -2,9 +2,13 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   groupIds,
+  hotelLevel,
   isProperty,
   jailTries,
   money,
+  type Block,
+  type Bundle,
+  type Can,
   type LogEntry,
   type MonopolyView,
   type Property,
@@ -35,8 +39,21 @@ export function useClock(game: MonopolyView) {
 }
 
 // Phasen, in denen jemand entscheidet. Nur hier lohnt sich eine sichtbare Uhr.
-export const deciding = ({ phase }: MonopolyView) =>
-  phase === "turn" || phase === "buy" || phase === "manage" || phase === "card";
+const decisions = new Set<MonopolyView["phase"]>(["turn", "buy", "manage", "card", "auction", "trade", "debt"]);
+export const deciding = ({ phase }: MonopolyView) => decisions.has(phase);
+
+// Wer gerade entscheiden muss: meist die Person am Zug, sonst wer Schulden hat oder antworten soll.
+export const deciderOf = ({ phase, actor, debt, trade }: MonopolyView) =>
+  phase === "debt" ? debt?.seat : phase === "trade" ? trade?.to : phase === "auction" ? undefined : actor;
+
+// Wartet das Spiel auf dieses Handy? Bauen und Hypotheken gehen nebenbei und zählen nicht dazu.
+export const askedBy = (can?: Can) =>
+  !!can &&
+  !!(can.roll || can.buy || can.decline || can.next || can.end || can.pass || can.answer || can.pay || can.bankrupt);
+
+// „2 Häuser“, „1 Haus“ oder „Hotel“
+export const levelText = ({ labels }: PublicEdition, level: number) =>
+  level >= hotelLevel ? labels.hotel : `${level} ${level === 1 ? labels.house : labels.houses}`;
 
 // Ein Ereignis als Überschrift und Zusatz. Begriffe der Edition stehen nur im Nominativ.
 export function logText(game: MonopolyView, entry: LogEntry): { title: string; sub?: string } {
@@ -52,15 +69,35 @@ export function logText(game: MonopolyView, entry: LogEntry): { title: string; s
     case "buy":
       return { title: `${name} kauft ${tile}`, sub: sum };
     case "decline":
-      return { title: `${name} kauft nicht`, sub: `${tile} bleibt frei` };
+      return { title: `${name} kauft nicht`, sub: `${tile} wird versteigert` };
     case "short":
-      return { title: "Das Geld reicht nicht", sub: `${tile} bleibt frei` };
+      return { title: `${name} hat zu wenig Geld`, sub: `${tile} wird versteigert` };
+    case "won":
+      return { title: `${name} ersteigert ${tile}`, sub: sum };
+    case "unsold":
+      return { title: "Niemand bietet", sub: `${tile} bleibt frei` };
+    case "build":
+      return { title: `${name} baut auf ${tile}`, sub: levelText(edition, entry.level ?? 0) };
+    case "sell":
+      return { title: `${name} verkauft ${(entry.level ?? 0) + 1 === hotelLevel ? labels.hotel : labels.house}`, sub: `${tile} · +${sum}` };
+    case "mortgage":
+      return { title: `${labels.mortgage}: ${tile}`, sub: `${name} bekommt ${sum}` };
+    case "redeem":
+      return { title: `${name} löst ${tile} ab`, sub: sum };
+    case "trade":
+      return { title: "Handel perfekt!", sub: `${name} und ${other}` };
+    case "refuse":
+      return { title: `${other} lehnt ab`, sub: `Angebot von ${name}` };
+    case "withdraw":
+      return { title: `${name} zieht das Angebot zurück` };
+    case "void":
+      return { title: "Das Angebot passt nicht mehr", sub: "Geld oder Besitz hat sich geändert" };
     case "rent":
       return { title: `${name} zahlt ${sum} an ${other}`, sub: `${labels.rent} · ${tile}` };
     case "tax":
       return { title: `${name} zahlt ${sum}`, sub: tile };
     case "fee":
-      return { title: `${name} zahlt ${sum}` };
+      return { title: `${name} zahlt ${sum}` + (entry.other === undefined ? "" : ` an ${other}`) };
     case "gain":
     case "pot":
       return { title: `${name} bekommt ${sum}` };
@@ -85,12 +122,14 @@ export function logText(game: MonopolyView, entry: LogEntry): { title: string; s
 
 // Was gerade passiert, in einer Zeile.
 export function statusOf(game: MonopolyView): string {
-  const { phase, edition, again, move, log } = game;
+  const { phase, edition, again, move, notice, auction, trade, debt } = game;
   const actor = seatOf(game, game.actor);
   const name = actor?.name ?? "?";
   switch (phase) {
     case "setup":
       return "Gleich geht es los";
+    case "intro":
+      return "Die Startstraßen sind verlost";
     case "turn":
       if (actor?.jail !== undefined) return `${edition.labels.jail} · ${name}, Versuch ${actor.jail + 1} von ${jailTries}`;
       return again ? `Pasch! ${name} würfelt noch einmal` : `${name} ist dran`;
@@ -100,10 +139,14 @@ export function statusOf(game: MonopolyView): string {
       return move?.kind === "jail" ? `Erwischt, ${name}!` : `${name} zieht weiter: ${edition.tiles[move?.to ?? 0].name}`;
     case "card":
       return `${name} zieht eine Karte`;
-    case "notice": {
-      const last = log.at(-1);
-      return last ? logText(game, last).title : "";
-    }
+    case "notice":
+      return notice ? logText(game, notice).title : "";
+    case "auction":
+      return auction ? `Auktion: ${edition.tiles[auction.tile].name}` : "";
+    case "trade":
+      return trade ? `${nameOf(game, trade.from)} schlägt ${nameOf(game, trade.to)} einen Tausch vor` : "";
+    case "debt":
+      return debt ? `${nameOf(game, debt.seat)} braucht Geld` : "";
     case "buy":
       return `${name} überlegt`;
     case "manage":
@@ -117,6 +160,55 @@ const listed = new Intl.ListFormat("de", { type: "conjunction" });
 export function verdict(game: MonopolyView) {
   const names = (game.results ?? []).filter((r) => r.rank === 1).map((r) => nameOf(game, r.seat));
   return names.length === 1 ? names[0] + " gewinnt!" : listed.format(names) + " teilen sich den Sieg!";
+}
+
+// Wofür und an wen gezahlt werden muss
+export function debtText(game: MonopolyView): string {
+  const { debt, edition } = game;
+  if (!debt) return "";
+  const { labels, tiles } = edition;
+  const what =
+    debt.tile !== undefined
+      ? (debt.kind === "rent" ? labels.rent + " · " : "") + tiles[debt.tile].name
+      : debt.kind === "bail"
+        ? "Kaution"
+        : "Karte";
+  return `${what} · an ${debt.to === undefined ? labels.bank : nameOf(game, debt.to)}`;
+}
+
+// Was auf einer Seite des Tauschs liegt, Zeile für Zeile. `tile` für die Farbe des Felds.
+export function bundleRows({ edition, deeds }: MonopolyView, { tiles, cash, pardons }: Bundle): { text: string; tile?: number }[] {
+  return [
+    ...tiles.map((tile) => ({
+      tile,
+      text: edition.tiles[tile].name + (deeds[tile]?.mortgaged ? ` (${edition.labels.mortgage})` : ""),
+    })),
+    ...(cash ? [{ text: money(edition, cash) }] : []),
+    ...(pardons ? [{ text: (pardons > 1 ? pardons + " × " : "") + edition.labels.pardon }] : []),
+  ];
+}
+
+// Kurzer Grund auf einem gesperrten Knopf in „Mein Besitz“. Ohne `block` erlaubt es nur die Phase gerade nicht.
+export function blockText({ tiles, labels }: PublicEdition, block?: Block): string {
+  const name = block?.tile === undefined ? "" : tiles[block.tile].short;
+  switch (block?.why) {
+    case undefined:
+      return "gerade nicht";
+    case "group":
+      return `${name} fehlt`;
+    case "mortgaged":
+      return `${labels.mortgage}: ${name}`;
+    case "even":
+      return `erst ${name}`;
+    case "built":
+      return "erst Rückbau";
+    case "full":
+      return "fertig";
+    case "cash":
+      return "zu teuer";
+    default:
+      return "–";
+  }
 }
 
 // ---------- Grundstücke ----------

@@ -1,8 +1,8 @@
 // Monopoly: Bausteine, die Fernseher und Handy teilen.
 import { useMemo, type CSSProperties } from "react";
-import { money, type Dice, type MonopolyView, type Property, type PublicEdition } from "../../shared/monopoly.ts";
+import { isProperty, money, type Bundle, type Dice, type MonopolyView, type Property, type PublicEdition } from "../../shared/monopoly.ts";
 import { Die } from "../tavern/Dice.tsx";
-import { colorOf, deciding, families, inkOn, rentRows, useClock } from "./util.ts";
+import { bundleRows, colorOf, deciding, families, inkOn, rentRows, useClock } from "./util.ts";
 
 // Restzeit der Entscheidung, sonst nichts
 export function Timer({ game }: { game: MonopolyView }) {
@@ -21,6 +21,26 @@ export function DicePair({ dice }: { dice: Dice }) {
       <Die value={dice[0]} />
       <Die value={dice[1]} />
     </span>
+  );
+}
+
+// Farbtupfer eines Grundstücks
+export function Swatch({ edition, tile }: { edition: PublicEdition; tile: number }) {
+  const property = edition.tiles[tile];
+  return isProperty(property) ? <span className="mp-swatch" style={{ background: colorOf(edition, property) }} /> : null;
+}
+
+// Eine Seite eines Tauschs
+export function BundleList({ game, bundle }: { game: MonopolyView; bundle: Bundle }) {
+  return (
+    <ul className="mp-bundle">
+      {bundleRows(game, bundle).map(({ text, tile }) => (
+        <li key={text}>
+          {tile !== undefined && <Swatch edition={game.edition} tile={tile} />}
+          <span>{text}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

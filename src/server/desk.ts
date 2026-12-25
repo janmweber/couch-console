@@ -238,7 +238,7 @@ export function deskOf(view: HostView): Desk | undefined {
             label: mode === "turbo" ? "Turbo" : "Klassik",
             note:
               mode === "turbo" && edition.rules.turboRoundLimit
-                ? `Auswertung nach ${edition.rules.turboRoundLimit} Runden`
+                ? `Mit Startstraßen, Auswertung nach ${edition.rules.turboRoundLimit} Runden`
                 : "Bis nur noch eine Person übrig ist",
             on: setup.mode === mode,
             order: change({ mode }),

@@ -1,21 +1,37 @@
-// Monopoly: Zustandsautomat setup → turn → rolling → moving → card | notice | buy → turn (Pasch) | manage → … → finished
-// (Spec 5.9). Jede Phase nennt beim Eintritt, was nach ihrer Frist geschieht; Eingaben kürzen die Frist nur ab.
-//
-// Vorläufig in Meilenstein 1: Abgelehnte Felder bleiben frei, wer nicht zahlen kann, ist sofort bankrott.
+// Monopoly: Zustandsautomat setup → intro (Turbo) → turn → rolling → moving → card | notice | buy | auction | debt
+// → turn (Pasch) | manage → … → finished, dazu trade aus turn, manage und debt (Spec 5.9).
+// Jede Phase nennt beim Eintritt, was nach ihrer Frist geschieht; Eingaben kürzen die Frist nur ab.
 import { randomUUID } from "node:crypto";
 import {
+  bidMs,
   boardSize,
+  buildBlock,
+  family,
+  houseCost,
+  houseRefund,
   isProperty,
   jailMs,
   jailTile,
   jailTries,
+  maxOffers,
   maxPlayers,
   minPlayers,
   modes,
+  mortgageBlock,
+  mortgageOf,
+  nextRelief,
+  ownedBy,
   phaseMs,
+  raisable,
+  redeemBlock,
+  redeemCost,
   rentOf,
+  sellBlock,
+  tradeProblem,
   walkMs,
   type AssetManifest,
+  type Auction,
+  type Bundle,
   type Can,
   type Card,
   type DeckId,
@@ -26,6 +42,7 @@ import {
   type MonopolyPhase,
   type MonopolyView,
   type Move,
+  type Trade,
 } from "../../shared/monopoly.ts";
 import { cryptoRng, type Rng } from "../tavern/rng.ts";
 import { listAssets } from "./assets.ts";
@@ -38,6 +55,23 @@ export type Person = { seat: number; name: string; character: number };
 type Pardon = { deck: DeckId; card: Card };
 type Player = Person & { tile: number; pardons: Pardon[]; jail?: number; out?: number };
 type Timed = keyof typeof phaseMs;
+type Claim = { seat: number; to: Payee; amount: number; kind: LogEntry["kind"]; tile?: number }; // offene Schuld
+type Paused = { phase: MonopolyPhase; total: number; elapsed: number; then?: () => void }; // Phase, die ein Handel unterbricht
+
+const nothing = (): Can => ({ build: [], sell: [], mortgage: [], redeem: [] });
+// Phasen, in denen Bauen und Ablösen erlaubt sind. Solange Würfel, Figur oder Karte unterwegs sind, ruht der Besitz.
+const spending: ReadonlySet<MonopolyPhase> = new Set(["turn", "buy", "manage", "notice"]);
+// Hier darf man nur Geld beschaffen: Rückbau und Hypothek.
+const raising: ReadonlySet<MonopolyPhase> = new Set([...spending, "auction", "trade", "debt"]);
+
+const whole = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+function bundleOf(value: unknown): Bundle | undefined {
+  if (!value || typeof value !== "object") return;
+  const { tiles, cash, pardons } = value as Record<string, unknown>;
+  if (!Array.isArray(tiles) || tiles.length > boardSize || !tiles.every((i) => whole(i) && i < boardSize)) return;
+  if (!whole(cash) || !whole(pardons)) return;
+  return { tiles: [...(tiles as number[])], cash, pardons };
+}
 
 // Was eine Revanche übernimmt. `seats` hat zuletzt gespielt: Wer zusah, kommt zuerst dran.
 export type Carry = { edition: string; mode: MonopolyMode; seats: number[] };
@@ -73,6 +107,13 @@ export class Monopoly {
   private move?: Move;
   private card?: MonopolyView["card"];
   private log: LogEntry[] = [];
+  private notice?: LogEntry;
+  private auction?: Omit<Auction, "active" | "passed"> & { joined: number[]; passed: Set<number> };
+  private trade?: Trade;
+  private held?: Paused; // kehrt nach dem Handel zurück
+  private offers = 0; // Angebote in diesem Zug
+  private claims: Claim[] = []; // Schulden der Reihe nach
+  #after?: () => void; // geht weiter, wenn alle Schulden geklärt sind
   private count = 0; // fortlaufende Nummer für Züge, Karten und Ereignisse
   private reason?: EndReason;
   private total = 0;
@@ -145,8 +186,24 @@ export class Monopoly {
       else if (a.type === "begin") this.begin();
       return;
     }
-    if (step !== this.step) return;
     const can = this.can(seat);
+    // Diese Aktionen nennen Nummer oder Zielzustand selbst. Sie gelten auch, wenn gleichzeitig die Phase gewechselt hat.
+    switch (a.type) {
+      case "bid":
+        return a.n === this.auction?.n && can.bids ? this.bid(seat, a.to) : undefined;
+      case "pass":
+        return a.n === this.auction?.n && can.pass ? this.pass(seat) : undefined;
+      case "answer":
+        return a.n === this.trade?.n && can.answer ? this.answer(a.accept === true) : undefined;
+      case "withdraw":
+        return a.n === this.trade?.n && can.withdraw ? this.closeTrade("withdraw") : undefined;
+      case "build":
+      case "sell":
+      case "mortgage":
+      case "redeem":
+        return whole(a.tile) && can[a.type].includes(a.tile) ? this.manage(seat, a.type, a.tile, a.to) : undefined;
+    }
+    if (step !== this.step) return;
     if (a.type === "roll" && can.roll) this.roll();
     else if (a.type === "bail" && can.bail) this.bail();
     else if (a.type === "pardon" && can.pardon) this.pardon();
@@ -154,22 +211,73 @@ export class Monopoly {
     else if (a.type === "decline" && can.decline) this.#then?.();
     else if (a.type === "next" && can.next) this.#then?.();
     else if (a.type === "end" && can.end) this.#then?.();
+    else if (a.type === "pay" && can.pay) this.repay();
+    else if (a.type === "bankrupt" && can.bankrupt) this.giveUp();
+    else if (a.type === "offer" && can.partners) this.offer(seat, a, can.partners);
   }
 
   // Was dieser Platz gerade darf: zugleich Serverprüfung, Knöpfe am Handy und Auswahl der Bots.
   private can(seat: number): Can {
-    const p = this.actor;
-    if (!p || p.seat !== seat || this.paused) return {};
-    if (this.phase === "buy") return { buy: true, decline: true };
-    if (this.phase === "card") return { next: true };
-    if (this.phase === "manage") return { end: true };
-    if (this.phase !== "turn") return {};
-    if (p.jail === undefined) return { roll: true };
-    return {
-      roll: true,
-      ...(this.bank.cash(seat) >= this.edition.rules.bail && { bail: true }),
-      ...(p.pardons.length && { pardon: true }),
-    };
+    const can = nothing();
+    const p = this.players.find((one) => one.seat === seat);
+    if (!p || p.out !== undefined || this.paused || !this.live) return can;
+    const { phase, bank, edition } = this;
+    const cash = bank.cash(seat);
+
+    const locked = this.trade ? [...this.trade.give.tiles, ...this.trade.get.tiles] : [];
+    const mine = ownedBy(bank.deeds, seat).filter((i) => !locked.includes(i));
+    if (raising.has(phase)) {
+      can.sell = mine.filter((i) => !sellBlock(edition, bank.deeds, seat, i));
+      can.mortgage = mine.filter((i) => !mortgageBlock(edition, bank.deeds, seat, i));
+    }
+    if (spending.has(phase) && !this.claims.some((claim) => claim.seat === seat)) {
+      can.build = mine.filter((i) => !buildBlock(edition, bank.deeds, seat, cash, i));
+      can.redeem = mine.filter((i) => !redeemBlock(edition, bank.deeds, seat, cash, i));
+    }
+
+    const { auction, trade } = this;
+    if (phase === "auction" && auction) {
+      if (auction.leader === seat || !this.contends(seat)) return can;
+      can.bids = edition.rules.bidSteps.map((by) => auction.price + by).filter((to) => to <= cash);
+      can.pass = true;
+      return can;
+    }
+    if (phase === "trade" && trade) {
+      if (trade.to === seat) can.answer = true;
+      if (trade.from === seat) can.withdraw = true;
+      return can;
+    }
+    if (phase === "debt") {
+      const [claim] = this.claims;
+      if (claim?.seat !== seat) return can;
+      if (cash >= claim.amount) can.pay = true;
+      can.bankrupt = true;
+      this.allowTrade(can, seat);
+      return can;
+    }
+    if (p !== this.actor) return can;
+    if (phase === "buy") {
+      const tile = edition.tiles[p.tile];
+      if (isProperty(tile) && cash >= tile.price) can.buy = true; // wer inzwischen baut, hat es vielleicht nicht mehr
+      can.decline = true;
+    } else if (phase === "card") can.next = true;
+    else if (phase === "manage") {
+      can.end = true;
+      this.allowTrade(can, seat);
+    } else if (phase === "turn") {
+      can.roll = true;
+      if (p.jail !== undefined && cash >= edition.rules.bail) can.bail = true;
+      if (p.jail !== undefined && p.pardons.length) can.pardon = true;
+      this.allowTrade(can, seat);
+    }
+    return can;
+  }
+
+  // Wer getrennt ist, könnte nicht antworten und hielte nur alle auf.
+  private allowTrade(can: Can, seat: number) {
+    if (this.offers >= maxOffers) return;
+    const partners = this.alive.filter((p) => p.seat !== seat && this.online(p.seat)).map((p) => p.seat);
+    if (partners.length) can.partners = partners;
   }
 
   private configure({ edition: id, mode }: Record<string, unknown>) {
@@ -200,7 +308,30 @@ export class Monopoly {
     this.round = 1;
     this.timer = setInterval(() => this.tick(), tickMs);
     this.timer.unref();
-    this.startTurn();
+    if (this.mode === "turbo" && this.deal()) this.wait("intro", () => this.startTurn());
+    else this.startTurn();
+  }
+
+  // Turbo: Straßen verschenken, abwechselnd aus der billigeren und der teureren Hälfte. Keine Gruppe wird dabei komplett.
+  private deal(): boolean {
+    const { tiles, rules } = this.edition;
+    const price = (index: number) => {
+      const tile = tiles[index];
+      return isProperty(tile) ? tile.price : 0;
+    };
+    const streets = tiles.flatMap((tile, i) => (tile.type === "street" ? [i] : [])).sort((a, b) => price(a) - price(b));
+    const middle = Math.ceil(streets.length / 2);
+    const halves = [streets.slice(0, middle), streets.slice(middle)];
+    let dealt = false;
+    for (let n = 0; n < rules.turboStartingProperties; n++)
+      for (const { seat } of this.players) {
+        const fits = (index: number) =>
+          !this.bank.deeds[index] && family(this.edition, index).some((i) => i !== index && this.bank.deeds[i]?.owner !== seat);
+        const wanted = halves[n % 2].filter(fits);
+        const pool = wanted.length ? wanted : streets.filter(fits);
+        if (pool.length) dealt = this.bank.buy(seat, pool[this.rng.int(pool.length)], 0) || dealt;
+      }
+    return dealt;
   }
 
   // ---------- Ablauf ----------
@@ -214,6 +345,7 @@ export class Monopoly {
     this.notify();
   }
   private wait(phase: Timed, then: () => void) {
+    if (phase === "notice") this.notice = this.log.at(-1);
     this.enter(phase, phaseMs[phase], then);
   }
   private note(kind: LogEntry["kind"], seat: number, rest: Partial<LogEntry> = {}) {
@@ -335,9 +467,126 @@ export class Monopoly {
     }
   }
 
+  // Abgelehnt oder zu wenig Geld: Das Feld kommt sofort unter den Hammer, sofern jemand bieten kann.
   private decline(kind: "decline" | "short") {
-    this.note(kind, this.actor.seat, { tile: this.actor.tile });
+    const { seat, tile } = this.actor;
+    this.note(kind, seat, { tile });
+    const joined = this.alive.map((p) => p.seat).filter((s) => this.bank.cash(s) >= this.edition.rules.bidSteps[0]);
+    if (!joined.length) {
+      this.note("unsold", seat, { tile });
+      return this.wait("notice", () => this.settle());
+    }
+    this.auction = { n: ++this.count, tile, price: 0, joined, passed: new Set() };
+    this.wait("auction", () => this.hammer());
+  }
+
+  // ---------- Auktion ----------
+
+  // Kann noch mitgehen: nicht gepasst und mit Rückbau oder Hypotheken flüssig genug für das nächste Gebot.
+  private contends(seat: number): boolean {
+    const { auction, bank, edition } = this;
+    if (!auction?.joined.includes(seat) || auction.passed.has(seat)) return false;
+    if (auction.leader === seat) return true;
+    return bank.cash(seat) + raisable(edition, bank.deeds, seat) >= auction.price + edition.rules.bidSteps[0];
+  }
+
+  private bid(seat: number, to: unknown) {
+    const auction = this.auction!;
+    // Der Zielbetrag entscheidet: Von zwei gleichzeitigen gleichen Geboten zählt nur das erste.
+    if (!whole(to) || to < auction.price + this.edition.rules.bidSteps[0] || to > this.bank.cash(seat)) return;
+    auction.price = to;
+    auction.leader = seat;
+    this.total = bidMs;
+    this.elapsed = 0;
+    this.closeAuction();
+  }
+
+  private pass(seat: number) {
+    this.auction!.passed.add(seat);
+    this.closeAuction();
+  }
+
+  private closeAuction() {
+    const { joined, leader } = this.auction!;
+    if (joined.some((seat) => seat !== leader && this.contends(seat))) this.notify();
+    else this.hammer();
+  }
+
+  private hammer() {
+    const { tile, price, leader } = this.auction!;
+    this.auction = undefined;
+    if (leader !== undefined && this.bank.buy(leader, tile, price)) this.note("won", leader, { tile, amount: price });
+    else this.note("unsold", this.actor.seat, { tile });
     this.wait("notice", () => this.settle());
+  }
+
+  // ---------- Bauen und Hypotheken ----------
+
+  // Ändert die laufende Phase nicht, auch ihre Uhr läuft weiter.
+  private manage(seat: number, type: "build" | "sell" | "mortgage" | "redeem", tile: number, to: unknown) {
+    const { bank, edition } = this;
+    if (type === "build" || type === "sell") {
+      if (!whole(to) || !bank[type](seat, tile, to)) return;
+      const amount = type === "build" ? houseCost(edition, tile) : houseRefund(edition, tile);
+      this.note(type, seat, { tile, amount, level: to });
+    } else {
+      if (!bank[type](seat, tile)) return;
+      this.note(type, seat, { tile, amount: type === "mortgage" ? mortgageOf(edition, tile) : redeemCost(edition, tile) });
+    }
+    this.notify();
+  }
+
+  // ---------- Handel ----------
+
+  private side(seat: number) {
+    const p = this.players.find((one) => one.seat === seat);
+    return p && { seat, cash: this.bank.cash(seat), pardons: p.pardons.length, out: p.out };
+  }
+  private problemOf({ from, to, give, get }: Omit<Trade, "n">) {
+    const indebted = this.claims.some((claim) => claim.seat === from);
+    return tradeProblem(this.edition, this.bank.deeds, this.side(from), this.side(to), give, get, indebted);
+  }
+
+  private offer(from: number, a: Record<string, unknown>, partners: number[]) {
+    const { to } = a;
+    const give = bundleOf(a.give);
+    const get = bundleOf(a.get);
+    if (!whole(to) || !partners.includes(to) || !give || !get || this.problemOf({ from, to, give, get })) return;
+    this.offers++;
+    this.held = { phase: this.phase, total: this.total, elapsed: this.elapsed, then: this.#then };
+    this.trade = { n: ++this.count, from, to, give, get };
+    this.wait("trade", () => this.closeTrade("refuse"));
+  }
+
+  private answer(accept: boolean) {
+    const trade = this.trade!;
+    if (!accept) return this.closeTrade("refuse");
+    // Seit dem Angebot kann sich etwas geändert haben.
+    if (this.problemOf(trade)) return this.closeTrade("void");
+    const { from, to, give, get } = trade;
+    this.bank.swap(from, to, give, get);
+    const [a, b] = [from, to].map((seat) => this.players.find((p) => p.seat === seat)!);
+    const given = a.pardons.splice(0, give.pardons);
+    const got = b.pardons.splice(0, get.pardons);
+    a.pardons.push(...got);
+    b.pardons.push(...given);
+    this.closeTrade("trade");
+  }
+
+  // Zeigt den Ausgang und kehrt dann mit der alten Restzeit in die unterbrochene Phase zurück.
+  private closeTrade(kind: "trade" | "refuse" | "withdraw" | "void") {
+    const { from, to } = this.trade!;
+    const held = this.held!;
+    this.trade = this.held = undefined;
+    this.note(kind, from, { other: to });
+    this.wait("notice", () => {
+      this.phase = held.phase;
+      this.step++;
+      this.total = held.total;
+      this.elapsed = held.elapsed;
+      this.#then = held.then;
+      this.notify();
+    });
   }
 
   private buy() {
@@ -411,35 +660,76 @@ export class Monopoly {
     }
   }
 
-  // Karte „jeder“: + von allen, − an alle. Wer nicht zahlen kann, ist raus.
+  // Karte „jeder“: + von allen, − an alle. Was jemand nicht zahlen kann, wird zur Schuld.
   private share(amount: number) {
-    const p = this.actor;
-    const others = this.alive.filter((other) => other !== p);
-    this.note("each", p.seat, { amount });
-    for (const other of others) {
-      if (amount > 0) {
-        if (!this.bank.pay(other.seat, amount, p.seat)) this.ruin(other, p.seat);
-      } else if (!this.bank.pay(p.seat, -amount, other.seat)) {
-        this.ruin(p, other.seat);
-        break;
-      }
+    const { seat } = this.actor;
+    this.note("each", seat, { amount });
+    for (const { seat: other } of this.alive) {
+      if (other === seat) continue;
+      const [from, to] = amount > 0 ? [other, seat] : [seat, other];
+      const sum = Math.abs(amount);
+      if (!this.bank.pay(from, sum, to)) this.claims.push({ seat: from, to, amount: sum, kind: "fee" });
     }
-    this.conclude(() => this.settle());
+    this.wait("notice", () => this.collect(() => this.settle()));
   }
 
   // ---------- Zahlen und Ausscheiden ----------
 
   private charge(p: Player, amount: number, to: Payee, entry: Pick<LogEntry, "kind" | "tile">, then: () => void) {
     if (!amount) return then();
-    const { kind, ...rest } = entry;
-    if (this.bank.pay(p.seat, amount, to))
-      this.note(kind, p.seat, { ...rest, amount, ...(typeof to === "number" && { other: to }) });
-    else this.ruin(p, to);
-    this.conclude(then);
+    this.claims.push({ seat: p.seat, to, amount, ...entry });
+    this.collect(then);
+  }
+
+  // Arbeitet alle Forderungen der Reihe nach ab. Reicht das Geld, wird sofort gebucht, sonst beginnt `debt`.
+  private collect(then: () => void) {
+    if (this.alive.length < 2) return this.finish("last");
+    if (!this.claims.length) return this.actor.out === undefined ? then() : this.nextPlayer();
+    this.#after = then;
+    if (this.settled()) return this.wait("notice", () => this.collect(then));
+    this.offers = 0;
+    this.wait("debt", () => this.force());
+  }
+
+  // Bucht die vorderste Forderung, wenn das Bargeld reicht.
+  private settled(): boolean {
+    const { seat, to, amount, kind, tile } = this.claims[0];
+    if (!this.bank.pay(seat, amount, to)) return false;
+    this.claims.shift();
+    this.note(kind, seat, { amount, ...(tile !== undefined && { tile }), ...(typeof to === "number" && { other: to }) });
+    return true;
+  }
+
+  private repay() {
+    if (this.settled()) this.wait("notice", () => this.collect(this.#after!));
+  }
+
+  private giveUp() {
+    const { seat, to } = this.claims[0];
+    this.ruin(this.players.find((p) => p.seat === seat)!, to);
+    if (this.alive.length < 2) return this.finish("last");
+    this.wait("notice", () => this.collect(this.#after!));
+  }
+
+  // Zeit abgelaufen: Notverkauf, bis es reicht, sonst Bankrott.
+  private force() {
+    const { bank, edition } = this;
+    const { seat, amount } = this.claims[0];
+    if (bank.cash(seat) + raisable(edition, bank.deeds, seat) < amount) return this.giveUp();
+    while (bank.cash(seat) < amount) {
+      const relief = nextRelief(edition, bank.deeds, seat);
+      if (!relief) return this.giveUp();
+      const { type, tile } = relief;
+      if (!(type === "sell" ? bank.sell(seat, tile, relief.to) : bank.mortgage(seat, tile))) return this.giveUp();
+      this.note(type, seat, { tile, amount: relief.amount, ...(type === "sell" && { level: relief.to }) });
+    }
+    this.repay();
   }
 
   private ruin(p: Player, to: Payee) {
     this.bank.liquidate(p.seat, to);
+    // Alle weiteren Forderungen an diese Person und von ihr verfallen.
+    this.claims = this.claims.filter((claim) => claim.seat !== p.seat && claim.to !== p.seat);
     const heir = this.players.find((other) => other.seat === to);
     if (heir) heir.pardons.push(...p.pardons);
     else for (const { deck, card } of p.pardons) this.#secret![deck].bury(card);
@@ -447,12 +737,6 @@ export class Monopoly {
     p.jail = undefined;
     p.out = ++this.fallen;
     this.note("out", p.seat, heir && { other: heir.seat });
-  }
-
-  // Zeigt die Zahlung und geht dann weiter, außer die Partie oder der Zug ist damit vorbei.
-  private conclude(then: () => void) {
-    if (this.alive.length < 2) return this.finish("last");
-    this.wait("notice", this.actor.out === undefined ? then : () => this.nextPlayer());
   }
 
   // Feld abgewickelt: nach einem Pasch noch einmal würfeln, sonst endet der Zug.
@@ -464,6 +748,7 @@ export class Monopoly {
   private nextPlayer() {
     this.acted.add(this.actor.seat);
     this.doubles = 0;
+    this.offers = 0;
     // Eine Runde ist vorbei, wenn alle Verbliebenen einmal am Zug waren.
     if (this.alive.every((p) => this.acted.has(p.seat))) {
       if (this.limit && this.round >= this.limit) return this.finish("rounds");
@@ -480,14 +765,18 @@ export class Monopoly {
     this.reason = reason;
     this.phase = "finished";
     this.step++;
-    this.#then = undefined;
+    this.auction = this.trade = this.held = undefined; // offene Auktionen und Angebote verfallen
+    this.#then = this.#after = undefined;
     this.notify();
   }
 
   // ---------- Ansicht ----------
 
   view(seat: number): MonopolyView {
-    const { live, bank } = this;
+    const { live, bank, auction } = this;
+    const [claim] = this.claims;
+    const owed = new Map<number, number>();
+    for (const { seat: debtor, amount } of this.claims) owed.set(debtor, (owed.get(debtor) ?? 0) + amount);
     return project(
       {
         id: this.id,
@@ -513,6 +802,18 @@ export class Monopoly {
         deeds: bank.deeds,
         move: this.move,
         card: this.card,
+        notice: this.notice,
+        auction: auction && {
+          n: auction.n,
+          tile: auction.tile,
+          price: auction.price,
+          leader: auction.leader,
+          active: auction.joined.filter((s) => this.contends(s)),
+          passed: [...auction.passed],
+        },
+        trade: this.trade,
+        debt: claim && { ...claim, to: typeof claim.to === "number" ? claim.to : undefined },
+        owed,
         log: this.log,
         reason: this.reason,
         can: this.can(seat),
