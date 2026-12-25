@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Perfect Slice, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -313,6 +313,21 @@ Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Pers
 - **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade ein Probelauf oder ein Versuch, beginnt die Disziplin danach mit neuen Werten von vorn. Auf ein einzelnes getrenntes Handy wartet eine Halte-Disziplin höchstens 3 Sekunden.
 - **Revanche** startet im Endstand sofort die nächste Partie mit derselben Zahl an Disziplinen.
 
+## Perfect Slice
+
+Ein Strich, zwei gleiche Hälften: ein Augenmaß-Spiel für zwei bis acht Personen. Spec: [docs/perfect-slice-spec.md](docs/perfect-slice-spec.md).
+
+1. Am Laptop **Perfect Slice** wählen, bei Bedarf die Zahl der Runden ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Nach dem Countdown erscheint auf Fernseher und Handys dieselbe schief liegende Figur, eine von 24.
+3. Ihr habt 10 Sekunden und genau einen Versuch: einen Strich über das Handy ziehen und loslassen. Er wird zur Geraden über das ganze Feld verlängert, die Richtung zählt also mehr als die Länge.
+4. Am Fernseher fällt für jeden die Klinge, vom schlechtesten zum besten Schnitt. Jede Hälfte zeigt ihren Anteil auf 0,1 % genau.
+
+- **Wertung:** 1000 Punkte für genau 50 : 50, bei 49 : 51 noch 886, bei 45 : 55 noch 531, bei 40 : 60 noch 262. Daneben oder gar nicht geschnitten gibt 0. Weniger als 0,5 Prozentpunkte neben der Mitte ist ein „Perfekter Schnitt!“. Bei Gleichstand teilt ihr euch den Sieg.
+- **Versehentlich getippt:** Ein zu kurzer Strich zählt nicht. Zieht ihr zum Anfang zurück, könnt ihr neu ansetzen. Läuft die Zeit ab, während der Finger noch aufliegt, zählt der Strich, wie er liegt.
+- **Geheimhaltung:** Bis zur Auflösung zeigt der Fernseher nur, wer fertig ist.
+- **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie, die Handys verdecken so lange die Figur. Auf ein einzelnes getrenntes Handy warten die anderen höchstens 3 Sekunden. Wer schon geschnitten hatte, behält seinen Schnitt.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl und mit Figuren, die noch nicht dran waren.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -453,6 +468,17 @@ Lokal unter Windows ausgeführt:
 - In Chrome headless mit Fernseher (1280 × 720) und zwei Handys (390 × 844): Krone vergeben, kicken, neu beitreten, sechs Spiele vom Handy starten und beenden. Der Ton am Fernseher startete ohne Klick am Laptop. Dabei fiel auf, dass der alte Controller nach dem Beenden über der Lobby stehen blieb; das ist behoben.
 - Leiste und Bedienfeld in allen 18 Spielen bei 390 × 844 angesehen, eine Auswahl auch bei 844 × 390 und 360 × 640.
 - Nicht geprüft: echte Handys und der hörbare Klang.
+
+### Perfect Slice (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/slice.test.ts` (6 Tests), `tests/bots.test.ts` (34 Tests), `tests/leave.test.ts` und `tests/music.test.ts` (zusammen 23 Tests), `tests/remote.test.ts` (23 Tests) und `tests/catalog.test.ts` (3 Tests): alle bestanden.
+- Vor dem Merge die komplette Suite mit `npm test`: 618 Tests, 616 bestanden, 0 fehlgeschlagen, 2 übersprungen (Wegbreite der Mario-Chase-Arenen `moor` und `hafen`).
+- `tests/slice.test.ts` prüft Form, Größe und Lage aller 24 Figuren, exakte Anteile auch bei zerfallenden Figuren, Wertung und ungültige Eingaben, den Ablauf mit einer und drei Runden samt Revanche, die Geheimhaltung sowie Zeitablauf, getrennte Handys und einen getrennten Fernseher.
+- Im Browser von Hand durchgespielt, Fernseher in 1280 × 720 und 1920 × 1080, Handy in 390 × 844 und 844 × 390: Partien mit einer und drei Runden zu zweit, zu viert und zu acht (mit Bots), Schnitt, Vorschau, zu kurzer Strich, Strich vom Rand, Abbruch, Zeitablauf mitten im Strich, Schnitt daneben, Revanche, Zuschauer, Host-Rechte am Handy, getrennter Fernseher und neu geladenes Handy. Klinge und Hälften wurden als Einzelbilder angesehen.
+- Nicht geprüft: Flüssigkeit der Animation, Klang (Töne werden ausgelöst, gehört hat sie niemand) und echte Handys im WLAN.
 
 ### Heiße Kartoffel (24.12.2026)
 

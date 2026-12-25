@@ -24,6 +24,7 @@ import { roundOptions as pinRounds } from "../shared/pinpoint.ts";
 import { modes as potatoModes } from "../shared/potato.ts";
 import { categories, minPlayers, type Desk, type DeskButton, type View } from "../shared/protocol.ts";
 import { roundOptions as scaleRounds } from "../shared/scale.ts";
+import { roundOptions as sliceRounds } from "../shared/slice.ts";
 import { modes as tavernModes } from "../shared/tavern/text.ts";
 import { isPlayable, tableLimit, type TavernSetup } from "../shared/tavern/types.ts";
 
@@ -176,6 +177,27 @@ export function deskOf(view: HostView): Desk | undefined {
       ],
       problem: crowd,
       main: { label: "Los geht’s", off: !!crowd, order: ["pinpoint", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.slice) {
+    const { id, step, phase, rounds, problem } = view.slice;
+    if (phase === "finished") return desk(id, "slice", { over: true, main: again(id, "slice", "Revanche") });
+    if (phase !== "setup") return desk(id, "slice", {});
+    return desk(id, "slice", {
+      open: true,
+      groups: [
+        {
+          title: "Länge",
+          options: sliceRounds.map((n) => ({
+            label: n === 1 ? "1 Runde" : n + " Runden",
+            on: rounds === n,
+            order: ["slice", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem,
+      main: { label: "Los geht’s", off: !!problem, order: ["slice", id, step, { type: "begin" }] },
     });
   }
 
