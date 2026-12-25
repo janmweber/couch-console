@@ -27,8 +27,17 @@ import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
 import { Server, type Socket } from "socket.io";
 import type { BombView } from "../shared/bomb.ts";
-import type { BotCommand, ClientEvents, ServerEvents, View } from "../shared/protocol.ts";
-import { characters } from "../shared/protocol.ts";
+import type {
+  BotCommand,
+  ClientEvents,
+  HostOrder,
+  ServerEvents,
+  SoundLevels,
+  View,
+  Who,
+} from "../shared/protocol.ts";
+import { characters, hostEvents } from "../shared/protocol.ts";
+import { deskOf } from "./desk.ts";
 import { cryptoRng } from "./tavern/rng.ts";
 import { BotManager } from "./bots/manager.ts";
 import { botName } from "./bots/names.ts";
@@ -64,6 +73,8 @@ type Room = {
   code: string;
   members: Session[];
   bots?: BotManager; // ab dem ersten Bot
+  deputy?: Session; // steuert den Raum vom Handy aus wie der Host
+  sound?: SoundLevels; // zuletzt vom Fernseher gemeldet
 };
 
 const gameFields = [
@@ -96,6 +107,14 @@ function current(room: Room) {
 
 // „Online“ aus Sicht der Spiele: Bots sind es immer.
 const present = (member?: Session) => !!member && (!!member.bot || !!member.connection);
+
+function readSound(value: unknown): SoundLevels | undefined {
+  if (!value || typeof value !== "object") return;
+  const { volume, muted, musicVolume, musicMuted } = value as Record<string, unknown>;
+  const level = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 1;
+  if (level(volume) && level(musicVolume) && typeof muted === "boolean" && typeof musicMuted === "boolean")
+    return { volume, muted, musicVolume, musicMuted };
+}
 
 // Die Plakette eines Bots kann niemand vom Handy ablesen, sie steht deshalb offen am Fernseher.
 function bombScreen(bomb: Bomb, bots: readonly number[]): BombView {
@@ -197,7 +216,19 @@ export function attachLobby(
     rooms.set(code, room);
     return room;
   }
-  function view({ room, seat }: Session): View {
+  type HostView = Extract<View, { role: "host" }>;
+  // Alles, was der Host am Fernseher bedienen kann, für das Handy mit den Host-Rechten.
+  function remoteOf(room: Room, screen = view(room.members[0]) as HostView) {
+    return {
+      tv: !!room.members[0].connection,
+      players: screen.players,
+      botPace: screen.botPace,
+      sound: room.sound,
+      desk: deskOf(screen),
+    };
+  }
+  function view(session: Session, screen?: HostView): View {
+    const { room, seat } = session;
     const players = room.members
       .slice(1)
       .map((member) => ({
@@ -206,6 +237,7 @@ export function attachLobby(
         seat: member.seat,
         online: present(member),
         ...(member.bot && { bot: member.bot }),
+        ...(member === room.deputy && { deputy: true as const }),
       }));
     const code = room.code;
     const botSeats = players.filter((p) => p.bot).map((p) => p.seat);
@@ -260,14 +292,18 @@ export function attachLobby(
           player: players[seat - 1],
           count: players.length,
           bots,
+          ...(session === room.deputy && { remote: remoteOf(room, screen) }),
         };
   }
   function update(room: Room) {
     room.heist?.sync();
     room.mansion?.sync();
     room.hunt?.sync();
+    // Das Fernsehbild braucht auch das Handy mit den Host-Rechten, gerechnet wird es nur einmal.
+    const [host] = room.members;
+    const screen = host.connection || room.deputy?.connection ? (view(host) as HostView) : undefined;
     for (const member of room.members)
-      member.connection?.emit("view", view(member));
+      member.connection?.emit("view", member === host && screen ? screen : view(member, screen));
     room.bots?.sync();
   }
   // Vollständige Ansicht nur für einen Platz, wenn die Änderung sonst niemanden betrifft.
@@ -445,11 +481,525 @@ export function attachLobby(
       }
     }
   }
+  function start(
+    room: Room,
+    previousId: Parameters<ClientEvents["start"]>[0],
+    kind: Parameters<ClientEvents["start"]>[1] = "duel",
+  ) {
+    const previous = current(room);
+    if (
+      (previous?.id ?? null) !== previousId ||
+      (previous &&
+        previous.phase !== "finished" &&
+        // Mitten in einer Rotationsserie darf der Host nach der Auflösung zurück in die Auswahl.
+        !(previous.field === "heist" && room.heist?.leavable()) &&
+        // Spukvilla und Lampionjagd: auch aus dem Setup heraus zurück zur Auswahl.
+        !(previous.field === "mansion" && room.mansion?.leavable()) &&
+        !(previous.field === "hunt" && room.hunt?.leavable()) &&
+        !(previous.field === "casino" && room.casino?.leavable()))
+    )
+      return;
+    if (kind === "lobby") {
+      room.potato?.dispose();
+      delete room.potato;
+      room.pinpoint?.dispose();
+      delete room.pinpoint;
+      room.eyes?.dispose();
+      delete room.eyes;
+      room.ice?.dispose();
+      delete room.ice;
+      room.draw?.dispose();
+      delete room.draw;
+      room.scribble?.dispose();
+      delete room.scribble;
+      room.casino?.dispose();
+      delete room.casino;
+      room.scale?.dispose();
+      delete room.scale;
+      room.kniffel?.dispose();
+      delete room.kniffel;
+      room.cah?.dispose();
+      delete room.cah;
+      room.heist?.dispose();
+      delete room.heist;
+      room.mansion?.dispose();
+      delete room.mansion;
+      room.hunt?.dispose();
+      delete room.hunt;
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      arrange(room);
+      update(room);
+      return;
+    }
+    if (
+      kind !== "hunt" &&
+      kind !== "quiz" &&
+      kind !== "estimate" &&
+      kind !== "duel" &&
+      kind !== "bomb" &&
+      kind !== "tavern" &&
+      kind !== "heist" &&
+      kind !== "ghost-mansion" &&
+      kind !== "cah" &&
+      kind !== "kniffel" &&
+      kind !== "scale-guess" &&
+      kind !== "casino" &&
+      kind !== "draw" &&
+      kind !== "scribble" &&
+      kind !== "ice" &&
+      kind !== "eyes" &&
+      kind !== "potato" &&
+      kind !== "pinpoint"
+    )
+      return;
+    const players = room.members.slice(1).filter(present);
+    if (players.length < (kind === "cah" ? cahMin : kind === "draw" ? drawMin : kind === "scale-guess" ? scaleMin : kind === "casino" ? 1 : 2)) return;
+    // Ab hier ist die Anfrage gültig; erst jetzt werden die alten Spiele abgeräumt.
+    const previousHeist = room.heist;
+    previousHeist?.dispose();
+    delete room.heist;
+    const previousMansion = room.mansion;
+    previousMansion?.dispose();
+    delete room.mansion;
+    const previousHunt = room.hunt;
+    previousHunt?.dispose();
+    delete room.hunt;
+    const previousCah = room.cah;
+    previousCah?.dispose();
+    delete room.cah;
+    const previousKniffel = room.kniffel;
+    previousKniffel?.dispose();
+    delete room.kniffel;
+    const previousScale = room.scale;
+    previousScale?.dispose();
+    delete room.scale;
+    const previousCasino = room.casino;
+    previousCasino?.dispose();
+    delete room.casino;
+    const previousDraw = room.draw;
+    previousDraw?.dispose();
+    delete room.draw;
+    const previousScribble = room.scribble;
+    previousScribble?.dispose();
+    delete room.scribble;
+    const previousIce = room.ice;
+    previousIce?.dispose();
+    delete room.ice;
+    const previousEyes = room.eyes;
+    previousEyes?.dispose();
+    delete room.eyes;
+    const previousPotato = room.potato;
+    previousPotato?.dispose();
+    delete room.potato;
+    const previousPinpoint = room.pinpoint;
+    previousPinpoint?.dispose();
+    delete room.pinpoint;
+    if (kind === "potato") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.potato = new Potato(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousPotato?.mode,
+      );
+      // „Nochmal“ geht ohne Umweg über das Setup weiter.
+      if (previousPotato) room.potato.act(0, room.potato.step, { type: "begin" });
+      update(room);
+      return;
+    }
+    if (kind === "pinpoint") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.pinpoint = new Pinpoint(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        (seat) => push(room, seat),
+        previousPinpoint?.carry(),
+      );
+      // Die Revanche geht ohne Umweg über das Setup weiter.
+      if (previousPinpoint) room.pinpoint.act(0, room.pinpoint.step, { type: "begin" });
+      update(room);
+      return;
+    }
+    if (kind === "eyes") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.eyes = new Eyes(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousEyes?.carry(),
+      );
+      // „Nochmal“ geht ohne Umweg über das Setup weiter.
+      if (previousEyes) room.eyes.act(0, room.eyes.step, { type: "begin" });
+      update(room);
+      return;
+    }
+    if (kind === "ice") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.ice = new Ice(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousIce?.carry(),
+      );
+      // „Nochmal“ nach einer einzelnen Runde geht ohne Umweg über die Einstellungen weiter.
+      if (previousIce?.carry().rounds === 1)
+        room.ice.command(0, room.ice.id, 0, { type: "begin" });
+      update(room);
+      return;
+    }
+    if (kind === "draw") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.draw = new Draw(
+        players,
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousDraw?.carry(),
+      );
+      update(room);
+      return;
+    }
+    if (kind === "scribble") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.scribble = new Scribble(
+        players,
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        (seat) => push(room, seat),
+        previousScribble?.carry(),
+      );
+      update(room);
+      return;
+    }
+    if (kind === "casino") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.casino = new Casino(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousCasino?.carry(),
+      );
+      update(room);
+      return;
+    }
+    if (kind === "scale-guess") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.scale = new ScaleGuess(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousScale?.carry(),
+      );
+      update(room);
+      return;
+    }
+    if (kind === "kniffel") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.kniffel = new Kniffel(
+        players,
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousKniffel?.setup,
+      );
+      update(room);
+      return;
+    }
+    if (kind === "cah") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.cah = new Cah(
+        players,
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousCah?.carry(),
+      );
+      update(room);
+      return;
+    }
+    if (kind === "tavern") {
+      const previousSetup = room.tavern?.setup;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.tavern = new Tavern(
+        players,
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousSetup,
+      );
+      update(room);
+      return;
+    }
+    delete room.tavern;
+    if (kind === "ghost-mansion") {
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      // Höchstens sechs spielen mit, die übrigen schauen zu. Revanche: nächster Geist nach Sitz,
+      // Karte, Dauer und Rotation bleiben erhalten.
+      const cast = players.slice(0, mansionMax);
+      const last = previousMansion?.ghost ?? 0;
+      const next = cast.find((p) => p.seat > last) ?? cast[0];
+      const settings = previousMansion?.setup;
+      room.mansion = new Mansion(
+        cast,
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        {
+          ghost: next.seat,
+          map: previousMansion?.map,
+          seconds: settings?.seconds,
+          manual: settings?.manual,
+          rotation: settings?.rotation,
+        },
+        players.slice(mansionMax).map((p) => p.seat),
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+      );
+      update(room);
+      return;
+    }
+    if (kind === "heist") {
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      // Höchstens sechs spielen mit, die übrigen schauen zu. Revanche: nächster Dieb nach Sitz.
+      const cast = players.slice(0, maxPlayers);
+      const last = previousHeist?.thief ?? 0;
+      const next = cast.find((p) => p.seat > last) ?? cast[0];
+      const settings = previousHeist?.setup;
+      room.heist = new Heist(
+        cast,
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        {
+          thief: next.seat,
+          // Einstellungen der letzten Partie bleiben bei der Revanche erhalten; Standard ist eine Runde.
+          map: previousHeist?.map,
+          seconds: settings?.seconds,
+          target: settings?.target,
+          rotation: settings?.rotation,
+        },
+        players.slice(maxPlayers).map((p) => p.seat),
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+      );
+      update(room);
+      return;
+    }
+    if (kind === "bomb") {
+      delete room.quiz;
+      delete room.duel;
+      const previousBomb = room.bomb;
+      room.bomb = new Bomb(
+        () => room.members.slice(1).map(({ seat, name }) => ({ seat, name })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousBomb?.hard,
+      );
+      // „Neue Bombe“ geht mit denselben Regeln sofort weiter.
+      if (previousBomb) room.bomb.begin();
+      update(room);
+      return;
+    }
+    delete room.bomb;
+    if (kind === "hunt") {
+      delete room.duel;
+      delete room.quiz;
+      // Höchstens fünf spielen mit, die übrigen schauen zu. Revanche: nächster Läufer nach Sitz,
+      // Arena, Dauer und Zonen-Hinweise bleiben erhalten.
+      const cast = players.slice(0, huntMax);
+      const last = previousHunt?.runner ?? 0;
+      const next = cast.find((p) => p.seat > last) ?? cast[0];
+      const settings = previousHunt?.setup;
+      room.hunt = new Hunt(
+        cast,
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        {
+          runner: next.seat,
+          arena: previousHunt?.arena,
+          seconds: settings?.seconds,
+          manual: settings?.manual,
+          hints: settings?.hints,
+          rotation: settings?.rotation,
+        },
+        players.slice(huntMax).map((p) => p.seat),
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+      );
+      update(room);
+      return;
+    }
+    const previousQuiz = room.quiz;
+    const previousDuel = room.duel;
+    delete room.duel;
+    delete room.quiz;
+    const roster = () => room.members.slice(1).map(({ seat, name }) => ({ seat, name }));
+    const online = (seat: number) => present(room.members[seat]);
+    if (kind === "duel") room.duel = new Duel(roster, () => update(room), online);
+    else room.quiz = new Quiz(roster, () => update(room), online, kind, previousQuiz);
+    // Revanche und „Nochmal“ gehen ohne Umweg über die Einstellungen weiter.
+    if (previousDuel && kind === "duel") room.duel!.begin();
+    if (previousQuiz && kind !== "duel") room.quiz!.begin();
+    update(room);
+  }
+  // Einstellungsmenü: Der Host beendet das laufende Spiel jederzeit und kehrt zur Spielauswahl zurück.
+  function leave(room: Room, id: string) {
+    if (typeof id !== "string" || current(room)?.id !== id) return;
+    room.duel?.dispose();
+    room.quiz?.dispose();
+    room.hunt?.dispose();
+    room.bomb?.dispose();
+    room.tavern?.dispose();
+    room.heist?.dispose();
+    room.mansion?.dispose();
+    room.cah?.dispose();
+    room.kniffel?.dispose();
+    room.scale?.dispose();
+    room.casino?.dispose();
+    room.draw?.dispose();
+    room.scribble?.dispose();
+    room.ice?.dispose();
+    room.pinpoint?.dispose();
+    delete room.pinpoint;
+    room.eyes?.dispose();
+    delete room.eyes;
+    room.potato?.dispose();
+    delete room.potato;
+    delete room.ice;
+    delete room.draw;
+    delete room.scribble;
+    delete room.casino;
+    delete room.scale;
+    delete room.kniffel;
+    delete room.cah;
+    delete room.duel;
+    delete room.quiz;
+    delete room.hunt;
+    delete room.bomb;
+    delete room.tavern;
+    delete room.heist;
+    delete room.mansion;
+    arrange(room);
+    update(room);
+  }
+  // Der gemeinte Mensch auf diesem Platz oder nichts, wenn dort inzwischen jemand anderes sitzt.
+  function human(room: Room, who: Who | null | undefined) {
+    return room.members.slice(1).find((m) => !m.bot && m.seat === who?.seat && m.name === who?.name);
+  }
+  // Ohne laufendes Spiel, weil sich die Spiele ihre Plätze merken. Wer entfernt ist, kann neu beitreten.
+  function kick(by: Session, who: Who) {
+    const { room } = by;
+    const gone = human(room, who);
+    if (!gone || gone === by || current(room)) return;
+    for (const [token, session] of sessions) if (session === gone) sessions.delete(token);
+    if (room.deputy === gone) room.deputy = undefined;
+    room.members = room.members.filter((m) => m !== gone);
+    arrange(room);
+    // Die Verbindung bleibt offen, damit das Handy gleich wieder beitreten kann.
+    gone.connection?.emit("kicked");
+    gone.connection = undefined;
+    update(room);
+  }
+  function appoint(room: Room, who: Who | null) {
+    const next = who === null ? undefined : human(room, who);
+    if (who !== null && !next) return;
+    room.deputy = next;
+    update(room);
+  }
+  // Einziger Weg für Befehle des Hosts. `by` hat die Rechte bereits nachgewiesen, die Nutzdaten sind ungeprüft.
+  function command(by: Session, order: HostOrder) {
+    const { room } = by;
+    const [host] = room.members;
+    switch (order[0]) {
+      case "start":
+        return start(room, order[1], order[2]);
+      case "leave":
+        return leave(room, order[1]);
+      case "bot":
+        return botsAllowed ? manageBots(room, order[1]) : undefined;
+      case "kick":
+        return kick(by, order[1]);
+      case "deputy":
+        return appoint(room, order[1]);
+      case "sound": {
+        const sound = readSound(order[1]);
+        if (sound) host.connection?.emit("sound", sound);
+        return;
+      }
+      // Einstellungen und Start in der Vorphase
+      case "quiz":
+        return room.quiz?.command(0, order[1], order[2]);
+      case "duel":
+        return room.duel?.command(0, order[1], order[2]);
+      case "bomb":
+        return room.bomb?.command(0, order[1], order[2]);
+      default:
+        if ((gameEvents as readonly unknown[]).includes(order[0])) dispatch(host, order);
+    }
+  }
   io.on("connection", (socket) => {
     let active: Session | undefined;
     socket.on("enter", (action, reply) => {
       if (typeof reply !== "function") return;
-      if (active) return reply({ error: "Bereits verbunden." });
+      if (active?.connection === socket) return reply({ error: "Bereits verbunden." });
       let token: string;
       let session: Session;
       if (action?.type === "resume") {
@@ -510,477 +1060,20 @@ export function attachLobby(
       active.character = value;
       update(room);
     });
-    socket.on("start", (previousId, kind = "duel") => {
-      if (active?.connection !== socket || active.seat !== 0) return;
-      const room = active.room;
-      const previous = current(room);
-      if (
-        (previous?.id ?? null) !== previousId ||
-        (previous &&
-          previous.phase !== "finished" &&
-          // Mitten in einer Rotationsserie darf der Host nach der Auflösung zurück in die Auswahl.
-          !(previous.field === "heist" && room.heist?.leavable()) &&
-          // Spukvilla und Lampionjagd: auch aus dem Setup heraus zurück zur Auswahl.
-          !(previous.field === "mansion" && room.mansion?.leavable()) &&
-          !(previous.field === "hunt" && room.hunt?.leavable()) &&
-          !(previous.field === "casino" && room.casino?.leavable()))
-      )
-        return;
-      if (kind === "lobby") {
-        room.potato?.dispose();
-        delete room.potato;
-        room.pinpoint?.dispose();
-        delete room.pinpoint;
-        room.eyes?.dispose();
-        delete room.eyes;
-        room.ice?.dispose();
-        delete room.ice;
-        room.draw?.dispose();
-        delete room.draw;
-        room.scribble?.dispose();
-        delete room.scribble;
-        room.casino?.dispose();
-        delete room.casino;
-        room.scale?.dispose();
-        delete room.scale;
-        room.kniffel?.dispose();
-        delete room.kniffel;
-        room.cah?.dispose();
-        delete room.cah;
-        room.heist?.dispose();
-        delete room.heist;
-        room.mansion?.dispose();
-        delete room.mansion;
-        room.hunt?.dispose();
-        delete room.hunt;
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        arrange(room);
-        update(room);
-        return;
-      }
-      if (
-        kind !== "hunt" &&
-        kind !== "quiz" &&
-        kind !== "estimate" &&
-        kind !== "duel" &&
-        kind !== "bomb" &&
-        kind !== "tavern" &&
-        kind !== "heist" &&
-        kind !== "ghost-mansion" &&
-        kind !== "cah" &&
-        kind !== "kniffel" &&
-        kind !== "scale-guess" &&
-        kind !== "casino" &&
-        kind !== "draw" &&
-        kind !== "scribble" &&
-        kind !== "ice" &&
-        kind !== "eyes" &&
-        kind !== "potato" &&
-        kind !== "pinpoint"
-      )
-        return;
-      const players = room.members.slice(1).filter(present);
-      if (players.length < (kind === "cah" ? cahMin : kind === "draw" ? drawMin : kind === "scale-guess" ? scaleMin : kind === "casino" ? 1 : 2)) return;
-      // Ab hier ist die Anfrage gültig; erst jetzt werden die alten Spiele abgeräumt.
-      const previousHeist = room.heist;
-      previousHeist?.dispose();
-      delete room.heist;
-      const previousMansion = room.mansion;
-      previousMansion?.dispose();
-      delete room.mansion;
-      const previousHunt = room.hunt;
-      previousHunt?.dispose();
-      delete room.hunt;
-      const previousCah = room.cah;
-      previousCah?.dispose();
-      delete room.cah;
-      const previousKniffel = room.kniffel;
-      previousKniffel?.dispose();
-      delete room.kniffel;
-      const previousScale = room.scale;
-      previousScale?.dispose();
-      delete room.scale;
-      const previousCasino = room.casino;
-      previousCasino?.dispose();
-      delete room.casino;
-      const previousDraw = room.draw;
-      previousDraw?.dispose();
-      delete room.draw;
-      const previousScribble = room.scribble;
-      previousScribble?.dispose();
-      delete room.scribble;
-      const previousIce = room.ice;
-      previousIce?.dispose();
-      delete room.ice;
-      const previousEyes = room.eyes;
-      previousEyes?.dispose();
-      delete room.eyes;
-      const previousPotato = room.potato;
-      previousPotato?.dispose();
-      delete room.potato;
-      const previousPinpoint = room.pinpoint;
-      previousPinpoint?.dispose();
-      delete room.pinpoint;
-      if (kind === "potato") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.potato = new Potato(
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousPotato?.mode,
-        );
-        // „Nochmal“ geht ohne Umweg über das Setup weiter.
-        if (previousPotato) room.potato.act(0, room.potato.step, { type: "begin" });
-        update(room);
-        return;
-      }
-      if (kind === "pinpoint") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.pinpoint = new Pinpoint(
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          (seat) => push(room, seat),
-          previousPinpoint?.carry(),
-        );
-        // Die Revanche geht ohne Umweg über das Setup weiter.
-        if (previousPinpoint) room.pinpoint.act(0, room.pinpoint.step, { type: "begin" });
-        update(room);
-        return;
-      }
-      if (kind === "eyes") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.eyes = new Eyes(
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousEyes?.carry(),
-        );
-        // „Nochmal“ geht ohne Umweg über das Setup weiter.
-        if (previousEyes) room.eyes.act(0, room.eyes.step, { type: "begin" });
-        update(room);
-        return;
-      }
-      if (kind === "ice") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.ice = new Ice(
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousIce?.carry(),
-        );
-        // „Nochmal“ nach einer einzelnen Runde geht ohne Umweg über die Einstellungen weiter.
-        if (previousIce?.carry().rounds === 1)
-          room.ice.command(0, room.ice.id, 0, { type: "begin" });
-        update(room);
-        return;
-      }
-      if (kind === "draw") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.draw = new Draw(
-          players,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousDraw?.carry(),
-        );
-        update(room);
-        return;
-      }
-      if (kind === "scribble") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.scribble = new Scribble(
-          players,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          (seat) => push(room, seat),
-          previousScribble?.carry(),
-        );
-        update(room);
-        return;
-      }
-      if (kind === "casino") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.casino = new Casino(
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousCasino?.carry(),
-        );
-        update(room);
-        return;
-      }
-      if (kind === "scale-guess") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.scale = new ScaleGuess(
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousScale?.carry(),
-        );
-        update(room);
-        return;
-      }
-      if (kind === "kniffel") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.kniffel = new Kniffel(
-          players,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousKniffel?.setup,
-        );
-        update(room);
-        return;
-      }
-      if (kind === "cah") {
-        delete room.tavern;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.cah = new Cah(
-          players,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousCah?.carry(),
-        );
-        update(room);
-        return;
-      }
-      if (kind === "tavern") {
-        const previousSetup = room.tavern?.setup;
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        room.tavern = new Tavern(
-          players,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousSetup,
-        );
-        update(room);
-        return;
-      }
-      delete room.tavern;
-      if (kind === "ghost-mansion") {
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        // Höchstens sechs spielen mit, die übrigen schauen zu. Revanche: nächster Geist nach Sitz,
-        // Karte, Dauer und Rotation bleiben erhalten.
-        const cast = players.slice(0, mansionMax);
-        const last = previousMansion?.ghost ?? 0;
-        const next = cast.find((p) => p.seat > last) ?? cast[0];
-        const settings = previousMansion?.setup;
-        room.mansion = new Mansion(
-          cast,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          {
-            ghost: next.seat,
-            map: previousMansion?.map,
-            seconds: settings?.seconds,
-            manual: settings?.manual,
-            rotation: settings?.rotation,
-          },
-          players.slice(mansionMax).map((p) => p.seat),
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-        );
-        update(room);
-        return;
-      }
-      if (kind === "heist") {
-        delete room.bomb;
-        delete room.quiz;
-        delete room.duel;
-        // Höchstens sechs spielen mit, die übrigen schauen zu. Revanche: nächster Dieb nach Sitz.
-        const cast = players.slice(0, maxPlayers);
-        const last = previousHeist?.thief ?? 0;
-        const next = cast.find((p) => p.seat > last) ?? cast[0];
-        const settings = previousHeist?.setup;
-        room.heist = new Heist(
-          cast,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          {
-            thief: next.seat,
-            // Einstellungen der letzten Partie bleiben bei der Revanche erhalten; Standard ist eine Runde.
-            map: previousHeist?.map,
-            seconds: settings?.seconds,
-            target: settings?.target,
-            rotation: settings?.rotation,
-          },
-          players.slice(maxPlayers).map((p) => p.seat),
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-        );
-        update(room);
-        return;
-      }
-      if (kind === "bomb") {
-        delete room.quiz;
-        delete room.duel;
-        const previousBomb = room.bomb;
-        room.bomb = new Bomb(
-          () => room.members.slice(1).map(({ seat, name }) => ({ seat, name })),
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          previousBomb?.hard,
-        );
-        // „Neue Bombe“ geht mit denselben Regeln sofort weiter.
-        if (previousBomb) room.bomb.begin();
-        update(room);
-        return;
-      }
-      delete room.bomb;
-      if (kind === "hunt") {
-        delete room.duel;
-        delete room.quiz;
-        // Höchstens fünf spielen mit, die übrigen schauen zu. Revanche: nächster Läufer nach Sitz,
-        // Arena, Dauer und Zonen-Hinweise bleiben erhalten.
-        const cast = players.slice(0, huntMax);
-        const last = previousHunt?.runner ?? 0;
-        const next = cast.find((p) => p.seat > last) ?? cast[0];
-        const settings = previousHunt?.setup;
-        room.hunt = new Hunt(
-          cast,
-          () => update(room),
-          (seat) => present(room.members[seat]),
-          {
-            runner: next.seat,
-            arena: previousHunt?.arena,
-            seconds: settings?.seconds,
-            manual: settings?.manual,
-            hints: settings?.hints,
-            rotation: settings?.rotation,
-          },
-          players.slice(huntMax).map((p) => p.seat),
-          () =>
-            room.members
-              .slice(1)
-              .map(({ seat, name, character }) => ({ seat, name, character })),
-        );
-        update(room);
-        return;
-      }
-      const previousQuiz = room.quiz;
-      const previousDuel = room.duel;
-      delete room.duel;
-      delete room.quiz;
-      const roster = () => room.members.slice(1).map(({ seat, name }) => ({ seat, name }));
-      const online = (seat: number) => present(room.members[seat]);
-      if (kind === "duel") room.duel = new Duel(roster, () => update(room), online);
-      else room.quiz = new Quiz(roster, () => update(room), online, kind, previousQuiz);
-      // Revanche und „Nochmal“ gehen ohne Umweg über die Einstellungen weiter.
-      if (previousDuel && kind === "duel") room.duel!.begin();
-      if (previousQuiz && kind !== "duel") room.quiz!.begin();
-      update(room);
+    // Befehle des Hosts, vom Fernseher selbst oder vom Handy mit den Host-Rechten.
+    for (const event of hostEvents)
+      socket.on(event, (...args: unknown[]) => {
+        if (active?.connection === socket && active.seat === 0) command(active, [event, ...args] as HostOrder);
+      });
+    socket.on("remote", (order) => {
+      if (active?.connection === socket && active.room.deputy === active && Array.isArray(order)) command(active, order);
     });
-    // Einstellungsmenü: Der Host beendet das laufende Spiel jederzeit und kehrt zur Spielauswahl zurück.
-    socket.on("leave", (id) => {
-      if (active?.connection !== socket || active.seat !== 0) return;
-      const room = active.room;
-      if (typeof id !== "string" || current(room)?.id !== id) return;
-      room.duel?.dispose();
-      room.quiz?.dispose();
-      room.hunt?.dispose();
-      room.bomb?.dispose();
-      room.tavern?.dispose();
-      room.heist?.dispose();
-      room.mansion?.dispose();
-      room.cah?.dispose();
-      room.kniffel?.dispose();
-      room.scale?.dispose();
-      room.casino?.dispose();
-      room.draw?.dispose();
-      room.scribble?.dispose();
-      room.ice?.dispose();
-      room.pinpoint?.dispose();
-      delete room.pinpoint;
-      room.eyes?.dispose();
-      delete room.eyes;
-      room.potato?.dispose();
-      delete room.potato;
-      delete room.ice;
-      delete room.draw;
-      delete room.scribble;
-      delete room.casino;
-      delete room.scale;
-      delete room.kniffel;
-      delete room.cah;
-      delete room.duel;
-      delete room.quiz;
-      delete room.hunt;
-      delete room.bomb;
-      delete room.tavern;
-      delete room.heist;
-      delete room.mansion;
-      arrange(room);
-      update(room);
-    });
-    socket.on("bot", (cmd) => {
-      if (active?.connection === socket && active.seat === 0 && botsAllowed) manageBots(active.room, cmd);
-    });
-    // Einstellungen und Start am Fernseher. Das Handy hat dafür keine Rechte, die Spiele prüfen den Platz.
-    socket.on("quiz", (id, action) => {
-      if (active?.connection === socket) active.room.quiz?.command(active.seat, id, action);
-    });
-    socket.on("duel", (id, action) => {
-      if (active?.connection === socket) active.room.duel?.command(active.seat, id, action);
-    });
-    socket.on("bomb", (id, action) => {
-      if (active?.connection === socket) active.room.bomb?.command(active.seat, id, action);
+    socket.on("sound", (value) => {
+      const sound = readSound(value);
+      if (active?.connection !== socket || active.seat !== 0 || !sound) return;
+      const { room } = active;
+      room.sound = sound;
+      if (room.deputy) push(room, room.deputy.seat);
     });
     socket.on("pinpointSync", (id, reply) => {
       if (active?.connection !== socket || typeof reply !== "function") return;

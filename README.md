@@ -29,7 +29,14 @@ Der Start baut die Oberfläche mit Vite und startet einen Node-Prozess für die 
 4. Auf Handy B die Basisadresse aus dem Terminal öffnen, etwa `http://192.168.1.42:3000`. Raumcode und „Ben“ eingeben und beitreten. Alternativ den kopierten Link öffnen. Beide Namen sollten genau einmal erscheinen.
 5. Beide Handyseiten und anschließend die Laptopseite neu laden. Raumcode, Gastgeberrolle, Plätze und Namen müssen erhalten bleiben. WLAN auf einem Handy kurz ausschalten und nach der Offline-Anzeige wieder einschalten. Der bisherige Platz sollte wieder online gehen.
 
-Jede Sitzung verwendet einen zufälligen Schlüssel im lokalen Browserspeicher. Zum Wiederverbinden denselben Browser und dieselbe Adresse verwenden. Die neueste Verbindung derselben Sitzung übernimmt den Platz. Offline-Plätze bleiben reserviert. Räume liegen nur im Arbeitsspeicher und verfallen beim Serverneustart. Über das Logo gelangt man zurück zur Startseite.
+Jede Sitzung verwendet einen zufälligen Schlüssel im lokalen Browserspeicher. Zum Wiederverbinden denselben Browser und dieselbe Adresse verwenden. Die neueste Verbindung derselben Sitzung übernimmt den Platz. Offline-Plätze bleiben reserviert, bis der Host sie in der Lobby entfernt. Räume liegen nur im Arbeitsspeicher und verfallen beim Serverneustart. Über das Logo gelangt man zurück zur Startseite.
+
+### Host-Rechte ans Handy geben und Leute entfernen
+
+In der Lobby stehen hinter jedem Namen zwei Knöpfe:
+
+- **Krone:** gibt diesem Handy die Host-Rechte. Es kann dann alles, was der Host am Laptop kann: Spiele auswählen, einstellen und starten, nächste Runde, Revanche, Spiel beenden, Bots verwalten, Leute entfernen und den Ton am Fernseher regeln. Im Spiel sitzt dafür oben eine Leiste mit **Steuerung**. Der Laptop behält seine Rechte. Es gibt immer nur ein Handy mit Krone, sie lässt sich jederzeit weitergeben oder abgeben und übersteht das Neuladen.
+- **×:** entfernt die Person nach einer Rückfrage aus der Runde, ihr Platz wird frei. Mit dem Raumcode kann sie wieder beitreten. Während eines Spiels geht das nicht, dafür zuerst das Spiel beenden.
 
 ### Falls der QR-Code nicht funktioniert
 
@@ -427,6 +434,16 @@ npm test
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
 
+### Host-Rechte am Handy und Kicken (25.12.2026)
+
+Lokal unter Windows ausgeführt:
+
+- `npm test`: 609 Tests, 607 bestanden, 0 fehlgeschlagen, 2 übersprungen. Typprüfung und `npm run build` bestanden.
+- `tests/remote.test.ts` (22 Tests, echte Socket.IO-Clients): Kicken und Wiederbeitritt, Vergabe, Weitergabe und Entzug der Rechte, Ton am Fernseher sowie für jedes Spiel im Katalog alle Einstellungen, Start und Beenden vom Handy aus.
+- In Chrome headless mit Fernseher (1280 × 720) und zwei Handys (390 × 844): Krone vergeben, kicken, neu beitreten, sechs Spiele vom Handy starten und beenden. Der Ton am Fernseher startete ohne Klick am Laptop. Dabei fiel auf, dass der alte Controller nach dem Beenden über der Lobby stehen blieb; das ist behoben.
+- Leiste und Bedienfeld in allen 18 Spielen bei 390 × 844 angesehen, eine Auswahl auch bei 844 × 390 und 360 × 640.
+- Nicht geprüft: echte Handys und der hörbare Klang.
+
 ### Heiße Kartoffel (24.12.2026)
 
 Lokal unter Windows ausgeführt:
@@ -438,15 +455,23 @@ Lokal unter Windows ausgeführt:
 - Vor dem Zusammenführen mit `main` liefen in zwei Teilen alle Testdateien: 568 Tests, 566 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - Nicht geprüft: Ton, Bildrate und echte Handys.
 
+Neue Optik (25.12.2026):
+
+- `npm run typecheck` und `npm run build` bestanden, dazu in zwei Teilen alle Testdateien: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- Im eingebauten Browser mit Bots angesehen: Vorbereitung, alle vier Hitzestufen, Explosion und Endkarte am TV (1280 × 720 und 1024 × 576), 2D-Ersatz und reduzierte Bewegung, am Handy alle sechs Aufgaben, Zielwahl, „FANG!“, „BUMM!“ und „Gerettet!“ (390 × 844, zwei Aufgaben und „FANG!“ auch 844 × 390).
+- Rechenzeit je Bild mit acht Figuren bei 1600 × 900 auf einer eingebauten AMD-Grafik: im Mittel 13 bis 20 ms, vorher 10 bis 16 ms. Die Werte schwanken stark, die sichtbare Bildrate wurde nicht gemessen.
+- Danach kam das Drumherum im Garten dazu (`Garden.ts`): im Browser in den Stufen Warm und Heiß sowie bei der Explosion angesehen, 8 ms je Bild bei 1424 × 801. Die komplette Suite lief damit noch einmal: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- Nicht geprüft: Ton und echte Handys.
+
 ### Punktlandung, neues Aussehen (25.12.2026)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
 
-- `npm run typecheck`, `npm run build` und `node --test tests/pinpoint.test.ts` (16 Tests) bestanden. Die übrigen Tests liefen nicht, geändert wurde nur der Client von Punktlandung.
+- `npm run typecheck`, `npm run build` und `node --test tests/pinpoint.test.ts` (16 Tests) bestanden. Nach dem Zusammenführen mit `main` (Host-Rechte am Handy) erneut Typprüfung und Build, dazu in zwei Teilen alle Testdateien: 609 Tests, 607 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - Jede Disziplin in Probelauf, Versuch und Foto-Finish als Standbild angesehen (1280 × 720), Stichproben mit 1920 × 1200 und 1720 × 720, dazu das Handy mit 390 × 844 und 812 × 375.
 - Im eingebauten Browser eine ganze Partie mit acht Bots durchgespielt, ohne Fehler in der Konsole. Danach drei Disziplinen mit einem Handy, Tippen und Halten mit simulierten Zeigerereignissen.
 - Ein Bild der Bühne zu berechnen dauerte mit acht Personen im Median 1 bis 2,2 ms.
-- Nicht geprüft: echte Fernseher und Handys.
+- Nicht geprüft: echte Fernseher und Handys sowie die Leiste für Host-Rechte zusammen mit der neuen Optik.
 
 ### Punktlandung (Meilenstein 4, 24.12.2026)
 
@@ -936,6 +961,13 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `node --test` für `tests/ice.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts` und `tests/music.test.ts`: 41 Tests bestanden. Vor dem Merge lief einmal die komplette Suite `npm test`: 509 Tests, 507 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - `tests/ice.test.ts` (19 Tests) prüft Stick, Drift, Rammstoß mit Sperre, Kollisionen, Zeitplan der Scholle, Kantenfrist, KO-Zuordnung, Wertung, Modifikatoren, Reaktionen, getrennte Handys, Fernseher-Pause mit Vorlauf, `dispose()` und die Bildglättung nach einem Ausfall. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mitten in der Runde.
 - Nicht geprüft: 3D-Bild, 2D-Aufsicht, Bildrate, Ton und Bedienung im Browser sowie echte Handys.
+
+### Bumper Balls: neue Optik (25.12.2026)
+
+- `npm run typecheck` und `npm run build` bestanden, dazu in zwei Teilen alle Testdateien: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- Im eingebauten Browser mit Bots angesehen: Vorbereitung, Kamerafahrt, Kampf, Bruchwarnung und Bruch, Rundenende, Ansage des Polarwinds, Endstand mit und ohne Auszeichnungen am TV (1280 × 720), 2D-Ersatz und reduzierte Bewegung, am Handy alle Ansichten bei 390 × 844, dazu 844 × 390 und 320 × 568.
+- Rechenzeit je Bild mit acht Figuren auf einer eingebauten AMD-Grafik: im Mittel 8,6 ms bei 1600 × 900. Der alte Stand brauchte rund 6 ms, dort hatte die Leistungsstufe aber schon auf 1024 × 576 gesenkt; die Werte sind deshalb nicht direkt vergleichbar.
+- Nicht geprüft: Ton, echte Handys, die übrigen Überraschungsrunden mit der neuen Optik.
 
 ### Quizduell: änderbare Antwort, Kneipe: Karten per Knopf
 

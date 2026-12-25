@@ -1,6 +1,6 @@
 # Spec: „Heiße Kartoffel“ – Aufgabe lösen, weiterwerfen, nicht erwischt werden
 
-Stand: 24.12.2026 · Status: Design-Fragen entschieden, M1 bis M4 umgesetzt und mit Bots im Browser durchgespielt, Ton und echte Handys noch offen · intern `kind: "potato"`, Raumfeld `room.potato`, Wurzelklasse `.potato`, CSS-Präfix `pt-`
+Stand: 25.12.2026 · Status: Design-Fragen entschieden, M1 bis M4 umgesetzt, Optik danach überarbeitet, mit Bots im Browser durchgespielt, Ton und echte Handys noch offen · intern `kind: "potato"`, Raumfeld `room.potato`, Wurzelklasse `.potato`, CSS-Präfix `pt-`
 
 Eine explosive Kartoffel fliegt von Figur zu Figur. Wer sie hält, löst am Handy eine kurze Aufgabe und wirft sie dann weiter. Wann sie explodiert, weiß nur der Server.
 2–8 Personen, 3D am TV, reines 2D am Handy.
@@ -297,16 +297,16 @@ export type PotatoView = {
 └──────────────────────────────────────────────────────────────┘
 ```
 
-- Runde Holzbühne mit hellem Teppichkreis in einem Garten: gemähter Rasen, Hecke, Blumen, Strohballen und bunte Wimpel. Bei dieser Neigung ist kein Himmel zu sehen, der Rasen füllt den Hintergrund. Alles prozedural, keine externen Dateien.
+- Runde Zirkusbühne in einem Garten: Dielen mit rot-weißem Rand, Teppich mit Sonnenstrahlen und Kartoffel-Medaillon, dazu gemähter Rasen, Lattenzaun, Hecke, Blumen, Strohballen, Kartoffelkisten und Wimpel mit Lichterkette. Dahinter (`scene/Garden.ts`) Publikum aus Kartoffeln mit Partyhüten, zwei gestreifte Zelte, Sonnenblumen, Kürbisse, Luftballons und Schmetterlinge. Das Publikum zeigt die Miene der Hitzestufe und jubelt nach dem Knall. Bei dieser Neigung ist kein Himmel zu sehen, der Rasen füllt den Hintergrund. Alles prozedural, keine externen Dateien.
 - Renderer mit `ACESFilmicToneMapping`, Belichtung etwa 1,15, warmes Hauptlicht, weiches Himmelslicht, kühles Randlicht. Leuchtende Effekte und Platzfarben mit `toneMapped: false`, sonst verblassen sie.
-- Kontaktschatten sind weiche Flächen am Boden wie bei Bumper Balls. Der Schatten der Kartoffel wird mit der Höhe größer und blasser. Eine Schattenkarte braucht es nicht.
+- Das Hauptlicht wirft echte Schatten (eine Schattenkarte, 1024 px). Weiche Flächen am Boden kommen dazu, damit alles steht; die der Kartoffel wird mit der Höhe größer und blasser.
 - **Kamera:** 35° Neigung, fester Ausschnitt um den ganzen Kreis, leichtes Folgen zur Kartoffel (höchstens 0,4 m).
 - **Kreis:** Ellipse 4,4 × 2,6 m, Winkel `(i + 0,5) · 360° / n` ab vorn. An den Seiten stehen die Vorderen etwas weiter außen und die Hinteren weiter innen, damit kein Schild ein Gesicht verdeckt. Zu zweit stehen sich beide links und rechts gegenüber. Die Plätze bleiben die ganze Partie über fest.
 - **Figuren:** `candidate(k, character, 0, true)` aus `Cast.ts`. In dieser Form hat die Figur keine Beine, `Figures.ts` ergänzt sie wie `ice/scene/Figures.ts`. Dazu ein Bodenring in Platzfarbe.
 - **Blick:** Grundrichtung ist die Kamera, von dort dreht sich jede Figur höchstens 50° zur Kartoffel. So bleiben auch die vorderen Gesichter sichtbar.
 - **Namen:** DOM-Schilder über `project`/`place` mit Platzfarbe, `<BotTag seat />` und „getrennt“. Bei Ausgeschiedenen blassen sie ab, hinter der Endkarte verschwinden sie.
 
-**Wurf (400 ms):** Parabel von Hand zu Hand, 2,2 m hoch, mit anderthalb Drehungen und kurzer Leuchtspur. Ein dünner Bogen zeigt das Ziel ab dem Abwurf. Der Werfer hüpft und schwingt die Arme, der Empfänger streckt sie aus und federt beim Fangen nach.
+**Wurf (400 ms):** Parabel von Hand zu Hand, 2,2 m hoch, mit zwei Drehungen und kurzer Leuchtspur. Ein dünner Bogen zeigt das Ziel ab dem Abwurf. Der Werfer hüpft und schwingt die Arme, der Empfänger streckt sie aus und federt beim Fangen nach.
 Kommt die Landung wegen des Takts etwas später, wartet die Kartoffel in den Händen. Der Bogen selbst läuft immer gleich schnell.
 
 ### 4.2 Hitzestufen und Explosion
@@ -318,8 +318,10 @@ Kommt die Landung wegen des Takts etwas später, wartet die Kartoffel in den Hä
 | 2 Sehr heiß | orange, wackelt deutlich | dichter grauer Rauch, 10 je Sekunde, ab und zu Funken | tritt von einem Bein aufs andere |
 | 3 Kritisch | rot (`emissive`), pulsiert, zittert | dunkler Rauch, Funkenregen | rotes Punktlicht auf der Figur, hektisches Zappeln |
 
+- **Gesicht:** Die Kartoffel lächelt bei „Warm“, wird bei „Heiß“ unsicher, beißt bei „Sehr heiß“ die Zähne zusammen und schreit bei „Kritisch“. `face.ts` hält Umriss und Mienen als Pfade; 3D-Bühne, 2D-Ersatz und Handy zeichnen alle daraus.
+- **Licht:** Mit jeder Stufe wird es vom Nachmittag zum glühenden Abend, die Lichterkette geht an, der Bildrand glüht. Auch das hängt nur an der Stufe. Nach dem Knall ist es sofort wieder Tag.
 - Das rote Pulsieren bleibt unter 2,5 Hz und ist weich, es blitzt nie. Tempo und Stärke hängen nur von der Stufe ab, nie von der verstrichenen Zeit.
-- **Explosion (2,4 s):** kurzer heller Feuerball, 18 kleine Rauchballen, die erst dicht sind und sich dann zusammenziehen, Kartoffelstücke mit Schwerkraft, Kamerawackeln 0,5 s. Die Figur fällt um, setzt sich berußt wieder auf und blinzelt. Die anderen ducken sich und jubeln dann.
+- **Explosion (2,4 s):** Comic-Stern mit „BUMM!“, Druckwelle am Boden, Lichtschein, kurzer heller Feuerball, 18 kleine Rauchballen, die erst dicht sind und sich dann zusammenziehen, Kartoffelstücke mit Schwerkraft, Kamerawackeln 0,5 s. Die Figur fällt um, setzt sich berußt wieder auf und blinzelt. Unter ihr bleibt ein Rußfleck. Die anderen ducken sich und jubeln dann, im Endstand regnet Konfetti auf sie.
 - Im K.O. bleibt die Figur grau und berußt sitzen, ihr Ring ist farblos.
 - Teilchen liegen in einem festen Vorrat (`InstancedMesh`, höchstens 160). Im Betrieb wird nichts neu angelegt.
 

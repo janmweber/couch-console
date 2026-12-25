@@ -31,7 +31,8 @@ export function potatoFigure(k: Kit, character: number, color: string, spot: Spo
   const legs = [-1, 1].map((side) => {
     const leg = new T.Group();
     k.tube(leg, ink, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
-    k.ball(leg, ink, 0, -0.82, 0.07, 0.16, 0.09, 0.24);
+    k.ball(leg, "#fff6e6", 0, -0.87, 0.08, 0.19, 0.06, 0.27);
+    k.ball(leg, color, 0, -0.79, 0.08, 0.185, 0.115, 0.26);
     k.batch(leg);
     leg.position.set(side * 0.19, 0.9, 0);
     fig.root.add(leg);
@@ -54,8 +55,13 @@ export function potatoFigure(k: Kit, character: number, color: string, spot: Spo
     root.add(mesh);
     return mesh;
   };
-  flat(new T.PlaneGeometry(1.9, 1.9), { map: shade, opacity: 0.5 }, 0.03);
+  flat(new T.PlaneGeometry(1.9, 1.9), { map: shade, opacity: 0.4 }, 0.03);
+  const scorch = flat(new T.PlaneGeometry(3.4, 2.8), { map: shade, color: "#6a5a52", opacity: 0 }, 0.028);
   const ring = flat(new T.RingGeometry(0.62, 0.76, 48), { color }, 0.035);
+
+  fig.root.traverse((o) => {
+    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) o.castShadow = o.receiveShadow = true;
+  });
 
   let sooty = false;
   let turn = 0;
@@ -81,6 +87,7 @@ export function potatoFigure(k: Kit, character: number, color: string, spot: Spo
           if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) o.material = soot;
         });
         ring.material.color.set("#8c8078");
+        scorch.material.opacity = 0.9;
       }
       const own = t + spot.x; // nicht alle im Gleichtakt
       const fidget = fidgets[holding ? heat : 0];
@@ -89,6 +96,7 @@ export function potatoFigure(k: Kit, character: number, color: string, spot: Spo
       const juggle = moving && holding ? fidget.juggle : 0;
       sway = juggle * Math.sin(t * fidget.rate);
       toss = 0.16 * juggle * Math.cos(t * fidget.rate) ** 2;
+      ring.scale.setScalar(holding ? 1.14 + (moving ? 0.07 * Math.sin(t * 5) : 0) : 1);
       const jump = cheer && moving ? Math.abs(Math.sin(own * 6)) * 0.35 : hop * 0.35;
       root.rotation.y = down ? 0 : turn;
       // Umfallen, kurz liegen, dann hinsetzen: Beine nach vorn, Körper tiefer.

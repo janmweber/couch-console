@@ -14,6 +14,8 @@ import {
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
+import { Crown } from "../potato/PotatoArt.tsx";
+import { PenguinArt, Ringed } from "./IceArt.tsx";
 import { unlock, useIceSound } from "./sound.ts";
 
 const loadStage = () => import("./Stage.tsx");
@@ -46,8 +48,10 @@ function Setup({ game, online, send, back }: Props) {
   const { rounds: chosen, mods, problem } = setup;
   return (
     <div className="ic-setup">
+     <div className="ic-sheet">
+      <PenguinArt />
       <h1>Bumper Balls</h1>
-      <p>Links steuern, rechts rammen. Wer zuletzt auf dem Eis steht, bekommt drei Punkte, jeder Rauswurf bringt einen.</p>
+      <p className="ic-how">Links steuern, rechts rammen. Wer zuletzt auf dem Eis steht, bekommt drei Punkte, jeder Rauswurf bringt einen.</p>
       <ul className="ic-crew">
         {game.seats.map((s) => (
           <li key={s.seat} style={seatStyle(s.seat)} data-off={!s.online || undefined}>
@@ -90,6 +94,7 @@ function Setup({ game, online, send, back }: Props) {
           Los geht’s
         </button>
       </div>
+     </div>
     </div>
   );
 }
@@ -234,6 +239,13 @@ function RoundEnd({ game, online, send }: Pick<Props, "game" | "online" | "send"
   const winner = gains.find((g) => g.survived);
   return (
     <section className="ic-card" aria-live="polite">
+      {winner && (
+        <div className="ic-hero" style={seatStyle(winner.seat)}>
+          <Ringed>
+            <Avatar id={who(winner.seat)?.character ?? 0} />
+          </Ringed>
+        </div>
+      )}
       <h2>{winner ? `${who(winner.seat)?.name} bleibt stehen!` : "Alle baden gegangen!"}</h2>
       <ul className="ic-gains">
         {[...gains]
@@ -270,15 +282,29 @@ function Finale({
 }: Pick<Props, "game" | "online" | "again" | "lobby"> & { late: boolean }) {
   const { champions = [], awards = [] } = game;
   const named = (seats: number[]) => listed.format(game.seats.filter((s) => seats.includes(s.seat)).map((s) => s.name));
-  const names = game.seats.filter((s) => champions.includes(s.seat)).map((s) => s.name);
+  const best = game.seats.filter((s) => champions.includes(s.seat));
+  const names = best.map((s) => s.name);
   const ranking: IceSeat[] = [...game.seats].sort((a, b) => b.points - a.points || a.seat - b.seat);
   return (
     <section className="ic-card ic-end" data-late={late || undefined} aria-live="polite">
       <h2>{names.length > 1 ? `${listed.format(names)} teilen sich den Sieg!` : `${names[0]} gewinnt!`}</h2>
       <div className="ic-result">
+        {/* Bei vielen Siegern reicht die Liste, sonst wird die Karte zu breit. */}
+        {best.length < 3 && (
+          <div className="ic-heroes">
+            {best.map((s) => (
+              <div key={s.seat} className="ic-hero" data-won style={seatStyle(s.seat)}>
+                <Crown />
+                <Ringed>
+                  <Avatar id={s.character} />
+                </Ringed>
+              </div>
+            ))}
+          </div>
+        )}
         <ol className="ic-gains">
           {ranking.map((s) => (
-            <li key={s.seat} style={seatStyle(s.seat)}>
+            <li key={s.seat} style={seatStyle(s.seat)} data-best={champions.includes(s.seat) || undefined}>
               <span>{ranking.findIndex((r) => r.points === s.points) + 1}.</span>
               <Avatar id={s.character} />
               <strong>

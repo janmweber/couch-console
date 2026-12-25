@@ -537,7 +537,7 @@
 
 /* ---------- Handy ---------- */
 .bar-pad {
-  height: 100dvh;
+  height: calc(100dvh - var(--remote, 0px));
   font-size: clamp(16px, 4.6vw, 22px);
   display: flex;
   flex-direction: column;

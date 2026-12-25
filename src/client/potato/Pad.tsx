@@ -6,6 +6,7 @@ import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { PadHead, Wait } from "../show/parts.tsx";
 import { HeatMeter, placeOf, seatOf, seatStyle, verdict, winnerOf } from "./parts.tsx";
+import { Burst, Crown, PotatoArt } from "./PotatoArt.tsx";
 import { Task, useGuard } from "./Tasks.tsx";
 
 type Props = { game: PotatoView; player: Player; online: boolean; send: (action: PotatoAction) => void };
@@ -25,8 +26,9 @@ export function PotatoPad(props: Props) {
       {!mine && !coming && <PadHead player={player} />}
       {live && <HeatMeter game={game} />}
       {coming ? (
-        <div className="pt-catch" role="status">
-          FANG!
+        <div className="pt-catch">
+          <span role="status">FANG!</span>
+          <PotatoArt heat={game.heat} />
         </div>
       ) : me?.task ? (
         <Task key={game.step} game={game} usable={usable} send={props.send} />
@@ -90,22 +92,52 @@ function Aim({ game, targets, usable, send }: Props & { targets: number[]; usabl
   );
 }
 
+// Großes Porträt nach dem Knall
+function Hero({ who, mood }: { who: { seat: number; character: number }; mood: "caught" | "won" | "safe" }) {
+  return (
+    <div className="pt-hero" data-won={mood !== "caught" || undefined} style={seatStyle(who.seat)}>
+      {mood === "caught" ? <Burst /> : mood === "won" && <Crown />}
+      <Avatar id={who.character} />
+    </div>
+  );
+}
+
 function Idle({ game, player }: Props) {
   const { phase, me } = game;
   const next = "Du bist bei der nächsten Partie dabei.";
   if (phase === "setup")
-    return <Wait title="Heiße Kartoffel" text="Löse deine Aufgabe und wirf die Kartoffel weiter, bevor sie explodiert." />;
+    return (
+      <Wait title="Heiße Kartoffel" text="Löse deine Aufgabe und wirf die Kartoffel weiter, bevor sie explodiert.">
+        <PotatoArt heat={0} />
+      </Wait>
+    );
   const gone = !!me && game.out.includes(player.seat);
   const place = `Platz ${placeOf(game, player.seat)} von ${game.seats.length}`;
   if (phase === "boom" || phase === "finished") {
-    const hit = seatOf(game, game.holder)?.name;
+    const hit = seatOf(game, game.holder);
     const over = phase === "finished";
-    if (!me) return <Wait title={over ? verdict(game) : hit + " ist raus!"} text={next} />;
-    if (game.holder === player.seat)
-      return <Wait title="BUMM!" text={"Dich hat es erwischt." + (game.mode === "ko" ? " " + place + "." : "")} />;
-    if (gone) return <Wait title={over ? verdict(game) : hit + " ist raus!"} text={"Du bist raus · " + place} />;
-    if (over) return <Wait title={winnerOf(game) ? "Gewonnen!" : "Gerettet!"} text={"Erwischt hat es " + hit + "."} />;
-    return <Wait title={hit + " ist raus!"} text="Gleich kommt die nächste Kartoffel." />;
+    const winner = over ? winnerOf(game) : undefined;
+    // Wer nicht mitspielt oder schon raus ist, sieht, um wen es gerade geht.
+    if (hit && hit.seat !== player.seat && (!me || gone || !over))
+      return (
+        <Wait
+          title={over ? verdict(game) : hit.name + " ist raus!"}
+          text={!me ? next : gone ? "Du bist raus · " + place : "Gleich kommt die nächste Kartoffel."}
+        >
+          <Hero who={winner ?? hit} mood={winner ? "won" : "caught"} />
+        </Wait>
+      );
+    if (hit?.seat === player.seat)
+      return (
+        <Wait title="BUMM!" text={"Dich hat es erwischt." + (game.mode === "ko" ? " " + place + "." : "")}>
+          <Hero who={player} mood="caught" />
+        </Wait>
+      );
+    return (
+      <Wait title={winner ? "Gewonnen!" : "Gerettet!"} text={"Erwischt hat es " + hit?.name + "."}>
+        <Hero who={player} mood={winner ? "won" : "safe"} />
+      </Wait>
+    );
   }
   const own = !!me && game.holder === player.seat;
   // Im Flug zu jemand anderem zählt schon, wer fängt.
@@ -122,6 +154,7 @@ function Idle({ game, player }: Props) {
       {holder && (
         <div className="pt-holder" style={seatStyle(holder.seat)}>
           <Avatar id={holder.character} />
+          <PotatoArt heat={game.heat} />
         </div>
       )}
     </Wait>

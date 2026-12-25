@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { revealLead, revealStep, rushMs, type ScaleView } from "../../shared/scale.ts";
-import { output } from "../settings.ts";
+import { gestured, output } from "../settings.ts";
 
 // Augenmaß: kurze Effekte per Web Audio, nur am Fernseher (Spec 4.5). Der Ausgang läuft über output(ctx), damit
 // Lautstärke und Stummschaltung aus dem Einstellungsmenü wirken. Ausgelöst wird nur durch die Host-Ansicht.
@@ -162,5 +162,9 @@ export function useScaleSound(game: ScaleView, host: boolean, online: boolean) {
     return () => timers.forEach(clearTimeout);
   }, [game, host, online]);
 
-  useEffect(() => (host ? dispose : undefined), [host]);
+  useEffect(() => {
+    if (!host) return;
+    if (gestured()) unlock();
+    return dispose;
+  }, [host]);
 }
