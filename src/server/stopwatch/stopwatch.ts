@@ -12,13 +12,14 @@ import {
   roundOptions,
   settleAt,
   visibleMs,
+  type SwNoise,
   type SwPhase,
   type SwResult,
   type SwRounds,
   type SwView,
 } from "../../shared/stopwatch.ts";
 import { cryptoRng, type Rng } from "../tavern/rng.ts";
-import { planTarget } from "./plan.ts";
+import { planRound } from "./plan.ts";
 
 type Person = { seat: number; name: string; character: number };
 type Player = Person & { points: number };
@@ -26,6 +27,7 @@ type Secret = {
   used: number[]; // Zielzeiten dieser Partie
   stops: Map<number, number>; // je Platz ms nach dem Start
   results: SwResult[];
+  noise: SwNoise[]; // Störplan, nur für den Fernseher
 };
 
 export type SwCarry = { rounds: SwRounds };
@@ -51,8 +53,8 @@ export class Stopwatch {
   private lastStopAt = 0;
   private blind = false;
   private settled = false; // Punkte dieser Runde gebucht
-  // Stoppzeiten und Ergebnisse. Nur view() gibt daraus etwas weiter.
-  #secret: Secret = { used: [], stops: new Map(), results: [] };
+  // Stoppzeiten, Ergebnisse und Störplan. Nur view() gibt daraus etwas weiter.
+  #secret: Secret = { used: [], stops: new Map(), results: [], noise: [] };
   private halted?: "tv" | "players";
   private last = 0; // letzter Takt
   private timer?: NodeJS.Timeout;
@@ -140,13 +142,14 @@ export class Stopwatch {
     this.notify();
   }
 
-  // Neue Zielzeit, auch wenn die Runde nach einem Ausfall von vorn beginnt.
+  // Neue Zielzeit und neues Störfeuer, auch wenn die Runde nach einem Ausfall von vorn beginnt.
   private deal(round: number) {
     const { used } = this.#secret;
     this.round = round;
     this.blind = this.settled = false;
-    this.targetMs = planTarget(this.rng, used);
-    this.#secret = { used: [...used, this.targetMs], stops: new Map(), results: [] };
+    const { targetMs, noise } = planRound(this.rng, used);
+    this.targetMs = targetMs;
+    this.#secret = { used: [...used, targetMs], stops: new Map(), results: [], noise };
     this.startAt = this.lastStopAt = this.now() + countdownMs;
     this.enter("countdown");
   }
@@ -211,7 +214,7 @@ export class Stopwatch {
   // Einzige Stelle, an der Geheimes eine Ansicht erreicht (Spec 3.5). Jedes Feld wird einzeln freigegeben.
   view(seat: number): SwView {
     const { phase, settled } = this;
-    const { stops, results } = this.#secret;
+    const { stops, results, noise } = this.#secret;
     const setup = phase === "setup";
     const over = phase === "reveal" || phase === "roundEnd" || phase === "finished";
     const shared = {
@@ -238,6 +241,11 @@ export class Stopwatch {
     if (setup || phase === "finished") return { role: "tv", ...shared };
     // In run bekommt der Fernseher die Zeit nur über den Uhrenabgleich.
     const now = phase === "run" ? undefined : this.now();
-    return { role: "tv", ...shared, clock: { now, phaseAt: this.phaseAt, startAt: this.startAt } };
+    return {
+      role: "tv",
+      ...shared,
+      clock: { now, phaseAt: this.phaseAt, startAt: this.startAt },
+      noise: phase === "countdown" || phase === "run" ? noise : undefined,
+    };
   }
 }

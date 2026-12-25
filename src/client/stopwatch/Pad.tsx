@@ -137,6 +137,7 @@ export function StopwatchPad({
         text={mine.winner ? "Niemand war näher dran!" : mine.points ? `Platz ${place} in dieser Runde` : "Das gibt keine Punkte."}
       >
         {mine.stoppedMs !== undefined && <p className="sw-own">{offText(mine)}</p>}
+        {mine.exact && <p className="sw-exact">Punktlandung!</p>}
         <div className="sw-gain">+{mine.points}</div>
       </Wait>
     );

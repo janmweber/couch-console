@@ -31,7 +31,7 @@ export function Stage({ game, clock, online }: { game: SwTvView; clock: Clock; o
       c!.setTransform(ratio * s, 0, 0, ratio * s, (w - stageW * s * ratio) / 2, (h - stageH * s * ratio) / 2);
       const { startAt, phaseAt } = game.clock;
       // Bis die Ansicht von `run` da ist, läuft die Uhr schon mit der Startzeit aus dem Countdown.
-      paint({ c: c!, targetMs: game.targetMs, t: time - startAt, sinceCard: time - phaseAt });
+      paint({ c: c!, targetMs: game.targetMs, t: time - startAt, sinceCard: time - phaseAt, noise: game.noise ?? [] });
     }
     id = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(id);

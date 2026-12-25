@@ -5,6 +5,7 @@ import { useClock } from "../pinpoint/clock.ts";
 import { Lost } from "../show/parts.tsx";
 import { StopwatchPad } from "./Pad.tsx";
 import { StopwatchScreen } from "./Screen.tsx";
+import { unlock, useStopwatchSound } from "./sound.ts";
 import "./stopwatch.css";
 
 // Blinde Stoppuhr: Weiche zwischen Fernseher und Handy.
@@ -22,6 +23,7 @@ export function StopwatchGame({
   const busy = game.phase === "countdown" || game.phase === "run";
   const clock = useClock(socket, game.id, online, busy, "stopwatchSync");
   if (game.role === "tv" && game.clock?.now !== undefined) clock.seed(game.clock.now);
+  useStopwatchSound(game, online, clock);
   const send = (action: SwAction) => {
     if (online) socket.emit("stopwatch", game.id, game.step, action);
   };
@@ -34,7 +36,8 @@ export function StopwatchGame({
     );
   if (view.role !== "host" || game.role !== "tv") return null;
   return (
-    <div className={"show stopwatch show-tv on-" + game.phase}>
+    // Jeder Klick am Fernseher ist die Geste, die den Ton freischaltet.
+    <div className={"show stopwatch show-tv on-" + game.phase} onClick={unlock}>
       <StopwatchScreen
         game={game}
         players={view.players}

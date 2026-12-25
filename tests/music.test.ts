@@ -232,6 +232,16 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(pinpoint("finished"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("reveal", "cliff", "tv"), { track: "pinpoint", intensity: "calm", active: false });
 
+  // Blinde Stoppuhr: schweigt, solange gezählt wird
+  const stopwatch = (phase: string, paused?: string) =>
+    resolveMusic(hostView({ stopwatch: { phase, paused } as unknown as View["stopwatch"] }));
+  for (const phase of ["setup", "reveal", "finished"])
+    assert.deepEqual(stopwatch(phase), { track: "stopwatch", intensity: "calm", active: true });
+  assert.deepEqual(stopwatch("roundEnd"), { track: "stopwatch", intensity: "normal", active: true });
+  for (const phase of ["countdown", "run"])
+    assert.deepEqual(stopwatch(phase), { track: "stopwatch", intensity: "calm", active: false });
+  assert.deepEqual(stopwatch("reveal", "tv"), { track: "stopwatch", intensity: "calm", active: false });
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -302,6 +312,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "eyes",
     "potato",
     "pinpoint",
+    "stopwatch",
     "casino",
     "quiz",
     "estimate",

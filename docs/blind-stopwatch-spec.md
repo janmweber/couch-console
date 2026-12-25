@@ -1,6 +1,6 @@
 # Spec: „Blinde Stoppuhr“ – im Kopf weiterzählen, wenn die Uhr verschwindet
 
-Stand: 25.12.2026 · Status: M1 umgesetzt, M2 bis M4 offen · Titel „Blinde Stoppuhr“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "stopwatch"`, Raumfeld `room.stopwatch`, Wurzelklasse `.stopwatch`, CSS-Präfix `sw-`
+Stand: 25.12.2026 · Status: M1 und M2 umgesetzt, M3 und M4 offen · Titel „Blinde Stoppuhr“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "stopwatch"`, Raumfeld `room.stopwatch`, Wurzelklasse `.stopwatch`, CSS-Präfix `sw-`
 
 Der Fernseher nennt eine Zielzeit und startet eine Stoppuhr. Nach 2,00 s klappt eine Blende darüber, ab dann zählen alle im Kopf, während der TV stört. Ein Tipp auf „STOPP!“, wer am nächsten liegt, gewinnt. 2–8 Personen, reines 2D.
 Technische Vorlage ist Punktlandung (`src/server/pinpoint/pinpoint.ts`: Takt, `#secret`, Uhrenabgleich, Neustart nach Ausfall). Eigene Festlegungen sind mit **[Annahme]** markiert.
@@ -145,7 +145,7 @@ type Shared = {
 export type SwTvView = Shared & {
   role: "tv";
   clock?: { now?: number; phaseAt: number; startAt: number }; // Serverzeit in ms, `now` fehlt in run
-  noise?: SwNoise[]; // Störplan (M2), ab countdown, damit der Ton vorausplanen kann
+  noise?: SwNoise[]; // Störplan, nur countdown und run; schon ab countdown, damit der Ton vorausplanen kann
 };
 export type SwPadView = Shared & { role: "pad"; playing: boolean }; // false: Zuschauer
 export type SwView = SwTvView | SwPadView;
@@ -230,6 +230,7 @@ export type SwNoise = // at und ms ab startAt
 | Blink-Signale | alle 1,6–2,6 s, je 0,8 s | „JETZT!“, „Schon vorbei?“, „Noch lange nicht!“, „Worauf wartest du?“ |
 
 - Der Plan reicht immer bis Zielzeit + 4,5 s und ist um die Zielzeit nicht dichter als sonst. „JETZT!“ erscheint nie im Bereich ± 0,6 s um das Ziel. **Störfeuer darf nie zufällig die Wahrheit sagen.**
+- Fake-Ziffern meiden zusätzlich den echten Gang (0,88–1,12-fach), sonst ließen sich an ihnen Sekunden abzählen. Rund ums Ziel steht statt „JETZT!“ ein anderer Text, es entsteht also auch keine auffällige Lücke.
 - Kein Vollbild-Blitzen, höchstens zwei Helligkeitswechsel pro Sekunde.
 
 ### 4.3 Enthüllung auf dem Zeitstrahl (`reveal`)
@@ -302,6 +303,8 @@ Hochformat 390 × 844                 Querformat 844 × 390
 
 **M2 – Störfeuer und Ton**
 - Störplan in `plan.ts`, alle drei Störer am TV, „Punktlandung!“-Abzeichen, Klänge, Musik-Track.
+- **Stand 25.12.2026:** umgesetzt, geprüft nur mit `npm run typecheck`. Der Eintrag in `tests/music.test.ts` ist vorgezogen, aber noch nicht ausgeführt.
+- Die Klänge der Auflösung folgen schon dem Zeitplan aus 4.3 (`dropsOf` und `winnerAt` in `cues.ts`). Im Bild steht bis M3 noch die einfache Ergebnisliste, sie zeigt alle Zeiten sofort. Das Abzeichen erscheint bereits erst bei `settled`.
 
 **M3 – Feinschliff**
 - Chronometer und Blende, gestaffelte Enthüllung auf dem Zeitstrahl, `prefers-reduced-motion`, Hoch- und Querformat, acht Spieler am TV, Zuschauer-Ansicht.

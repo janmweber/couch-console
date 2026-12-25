@@ -30,6 +30,7 @@ export type MusicTrackId =
   | "eyes"
   | "potato"
   | "pinpoint"
+  | "stopwatch"
   | "casino"
   | "quiz"
   | "estimate"
@@ -179,6 +180,13 @@ export function resolveMusic(view?: View): MusicState | null {
     if (paused || holding) return { track: "pinpoint", intensity: "calm", active: false };
     if (phase === "play") return { track: "pinpoint", intensity: "rush", active: true };
     return { track: "pinpoint", intensity: phase === "intro" ? "normal" : "calm", active: true };
+  }
+
+  if (view.stopwatch) {
+    // Blinde Stoppuhr: schweigt vom Countdown bis zum letzten Stopp. Ein gleichmäßiger Loop wäre ein ehrliches Metronom.
+    const { phase, paused } = view.stopwatch;
+    if (paused || phase === "countdown" || phase === "run") return { track: "stopwatch", intensity: "calm", active: false };
+    return { track: "stopwatch", intensity: phase === "roundEnd" ? "normal" : "calm", active: true };
   }
 
   if (view.kniffel) {
@@ -718,6 +726,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [1, 2, 3, 5, 6, 7],
+  },
+
+  // Tickender Spannungs-Loop für die Blinde Stoppuhr: a-Moll, die Melodie pendelt wie ein Uhrwerk über schleichendem Bass
+  stopwatch: {
+    bpm: 104,
+    rushBpm: 126,
+    calmBpm: 92,
+    leadType: "triangle",
+    bassType: "sine",
+    cutoff: 1900,
+    leadGain: 0.06,
+    bassGain: 0.15,
+    chordGain: 0.022,
+    hatGain: 0.022,
+    kickGain: 0.1,
+    lead: [
+      81, 0, 76, 0, 81, 0, 76, 0,
+      81, 0, 77, 0, 81, 0, 77, 76,
+      81, 0, 74, 0, 81, 0, 74, 0,
+      80, 0, 76, 0, 80, 83, 80, 76,
+    ],
+    bass: [
+      45, 0, 0, 45, 0, 0, 44, 0,
+      41, 0, 0, 41, 0, 0, 40, 0,
+      38, 0, 0, 38, 0, 0, 39, 0,
+      40, 0, 0, 40, 0, 0, 43, 44,
+    ],
+    chords: [
+      [57, 60, 64],
+      [57, 60, 65],
+      [57, 62, 65],
+      [56, 59, 62],
+    ],
+    kickSteps: [0, 3],
+    hatSteps: [0, 2, 4, 6],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

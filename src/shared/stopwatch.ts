@@ -17,6 +17,16 @@ export const settleAt = 4_800; // Punkte in der Auflösung
 export const revealMs = 7_500;
 export const roundEndMs = 3_500;
 
+// --- Störfeuer (Spec 4.2) ---------------------------------------------------------------------------
+// Der Server zieht den ganzen Plan vorab, Bild und Ton am Fernseher lesen beide daraus. `at` ist ms ab dem Start der Uhr.
+export type SwNoise =
+  | { kind: "digits"; at: number; ms: number; from: number; rate: number; lane: number } // falsche Uhr huscht vorbei
+  | { kind: "tempo"; at: number; ms: number; bpm: number } // Metronom und Takt der Stör-Ticks, lückenlos
+  | { kind: "flash"; at: number; ms: number; text: number }; // falsches Signal
+export const noiseLanes = 4; // Plätze der Fake-Ziffern neben der Uhr
+export const noiseTexts = ["JETZT!", "Schon vorbei?", "Noch lange nicht!", "Worauf wartest du?"] as const;
+export const nowText = 0; // „JETZT!“, nie in der Nähe der Zielzeit
+
 // --- Wertung ---------------------------------------------------------------------------------------
 export const halfMs = 500; // Abweichung, bei der es noch 500 Punkte gibt; ab dem Vierfachen 0
 export const exactMs = 100; // darunter ist es eine „Punktlandung!“
@@ -73,6 +83,7 @@ export type SwTvView = Shared & {
   role: "tv";
   // Serverzeit in ms. In run fehlt `now`, sonst stünde bei jedem Stopp sein Zeitpunkt in der Ansicht.
   clock?: { now?: number; phaseAt: number; startAt: number };
+  noise?: SwNoise[]; // nur countdown und run
 };
 export type SwPadView = Shared & { role: "pad"; playing: boolean }; // false: schaut zu
 export type SwView = SwTvView | SwPadView;

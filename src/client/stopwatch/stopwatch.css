@@ -137,6 +137,28 @@
   text-align: right;
 }
 
+/* Abzeichen unter 0,10 s Abweichung, sitzt wie ein Stempel. */
+.show .sw-exact {
+  flex: none;
+  padding: 0.05em 0.45em;
+  border: 0.12em solid;
+  border-radius: 0.35em;
+  background: #fff8e6;
+  color: #b3202f;
+  font-size: calc(var(--u) * 24);
+  line-height: 1.15;
+  font-weight: 950;
+  white-space: nowrap;
+  transform: rotate(-3deg);
+  animation: sw-exact 0.3s ease-out;
+}
+@keyframes sw-exact {
+  from {
+    opacity: 0;
+    transform: rotate(-9deg) scale(1.8);
+  }
+}
+
 /* ---------- Handy ---------- */
 .stopwatch.show-pad:is(.on-countdown, .on-run) {
   overflow: hidden;
@@ -229,6 +251,12 @@
 }
 .show-pad .sw-results {
   font-size: 15px;
+}
+.show-pad .sw-exact {
+  font-size: 24px;
+}
+.show-pad .sw-results .sw-exact {
+  font-size: 12px;
 }
 .show-pad .sw-results .sw-time {
   display: none;

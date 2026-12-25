@@ -122,7 +122,7 @@ export function StopwatchScreen({
           {phase === "reveal" ? (
             <div className="sw-panel">
               <h1 role="status">{news(game)}</h1>
-              {results && <Results results={results} seats={seats} />}
+              {results && <Results results={results} seats={seats} settled={!!game.settled} />}
             </div>
           ) : (
             <>
