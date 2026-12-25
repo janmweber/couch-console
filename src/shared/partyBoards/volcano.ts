@@ -56,5 +56,5 @@ export const volcano: BoardLayout = { id: "volcano", name: "Vulkan-Gipfel", star
 const refuges: Record<PartyNode, PartyNode> = { g1: "v5", g2: "v5", h1: "v11", h2: "v11" };
 export const refugeOf = (id: PartyNode): PartyNode | undefined => refuges[id];
 export const refugeNodes: readonly PartyNode[] = [...new Set(Object.values(refuges))];
-// Dieses `?` liegt am Gipfel und ändert den Preis, die übrigen wecken den Vulkan.
+// Dieses `?` ändert immer den Gipfel-Preis, die übrigen ziehen gemischt.
 export const priceEvent: PartyNode = "h1";

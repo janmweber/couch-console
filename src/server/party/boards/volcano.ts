@@ -23,7 +23,10 @@ export function volcanoRules(rng: Rng): BoardRules {
     toll: () => 0,
     sold: reprice,
     event(at) {
-      if (at !== priceEvent) return "shift";
+      if (at !== priceEvent) {
+        if (!rng.int(2)) return;
+        if (rng.int(3)) return "shift";
+      }
       reprice();
       return "price";
     },

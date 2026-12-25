@@ -3,6 +3,7 @@
 import type { BoardLayout, FieldKind, FieldZone, IslandState, PartyField, PartyNode } from "../party.ts";
 
 export const startToll = 5;
+export const tollHouse: PartyNode = "b1"; // Dieses `?` ändert immer den Zoll.
 export const tideRounds = 3; // so viele volle Runden hält ein Wasserstand
 export const pearlSpots: readonly PartyNode[] = ["w1", "w6", "w11", "e2", "e7", "e13"];
 

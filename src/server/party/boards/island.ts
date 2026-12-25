@@ -1,11 +1,11 @@
 // Ebbe & Flut: Regeln der Sonnen-Insel – Gezeiten, Zoll und eine Perlmuschel, die nach jedem Kauf umzieht.
 import { zoneOf, type PartyTide } from "../../../shared/party.ts";
-import { pearlSpots, shoreOf, startToll, tideRounds } from "../../../shared/partyBoards/island.ts";
+import { pearlSpots, shoreOf, startToll, tideRounds, tollHouse } from "../../../shared/partyBoards/island.ts";
 import { pick, type Rng } from "../../tavern/rng.ts";
 import type { BoardRules } from "./rules.ts";
 
 export function islandRules(rng: Rng): BoardRules {
-  const toll = startToll;
+  let toll = startToll;
   let tide: PartyTide = "ebb",
     tideLeft = tideRounds;
   // Der Platz direkt hinter dem Start wäre für die Ersten geschenkt.
@@ -23,7 +23,13 @@ export function islandRules(rng: Rng): BoardRules {
         pearlSpots.filter((spot) => spot !== pearl),
       );
     },
-    event: () => undefined, // Ereignisse der Insel kommen mit M2.
+    setToll(value) {
+      toll = value;
+    },
+    event(at) {
+      if (at === tollHouse) return "toll";
+      return rng.int(2) ? pick(rng, ["shift", "shift", "toll"] as const) : undefined;
+    },
     roundOver: () => --tideLeft === 0,
     shift(midRound) {
       tide = tide === "ebb" ? "flood" : "ebb";

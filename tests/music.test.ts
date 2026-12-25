@@ -232,6 +232,16 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(pinpoint("finished"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("reveal", "cliff", "tv"), { track: "pinpoint", intensity: "calm", active: false });
 
+  // Ebbe & Flut: im Endspurt etwas schneller, bei Vorbereitung und Siegerehrung ruhig
+  const party = (phase: string, rush = false, paused?: true) =>
+    resolveMusic(hostView({ party: { phase, rush, paused } as unknown as View["party"] }));
+  assert.deepEqual(party("setup"), { track: "party", intensity: "calm", active: true });
+  assert.deepEqual(party("turn"), { track: "party", intensity: "normal", active: true });
+  assert.deepEqual(party("move", true), { track: "party", intensity: "rush", active: true });
+  assert.deepEqual(party("awards", true), { track: "party", intensity: "calm", active: true });
+  assert.deepEqual(party("finished"), { track: "party", intensity: "calm", active: true });
+  assert.deepEqual(party("turn", true, true), { track: "party", intensity: "calm", active: false });
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -302,6 +312,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "eyes",
     "potato",
     "pinpoint",
+    "party",
     "casino",
     "quiz",
     "estimate",

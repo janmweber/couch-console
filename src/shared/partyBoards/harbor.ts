@@ -82,10 +82,21 @@ export const pearlsIn = (towers: readonly HarborTower[], seat: number) =>
   towers.reduce((sum, t) => sum + (t.owner === seat ? t.level : 0), 0);
 
 export const freshTowers = (): HarborTower[] => towerIds.map((id) => ({ id, stakes: [], level: 0 }));
-// Einzige Rechnung für Besitz und Stufe. Server, Bots und Handy-Vorschau nutzen sie gleich.
+// Einzige Rechnungen für Besitz und Stufe. Server, Bots und Handy-Vorschau nutzen sie gleich.
 export function investIn(tower: HarborTower, seat: number, coins: number): HarborTower {
   const own = stakeOf(tower, seat) + coins;
   const stakes = [...tower.stakes.filter((s) => s.seat !== seat), { seat, coins: own }].sort((a, b) => b.coins - a.coins);
   const owner = tower.owner === undefined || own > topStake(tower) ? seat : tower.owner;
   return { id: tower.id, stakes, owner, level: levelOf(stakes.find((s) => s.seat === owner)!.coins) };
+}
+// Sabotage: Der Turm verliert Einsatz seines Besitzers. Liegt dann jemand anderes vorn, wechselt er sofort, bei Gleichstand nicht.
+export function raidIn(tower: HarborTower, coins: number): HarborTower {
+  const own = Math.max(0, topStake(tower) - coins);
+  const stakes = tower.stakes
+    .map((s) => (s.seat === tower.owner ? { seat: s.seat, coins: own } : s))
+    .filter((s) => s.coins > 0)
+    .sort((a, b) => b.coins - a.coins);
+  const top = stakes[0];
+  const owner = top && top.coins === own ? tower.owner : top?.seat;
+  return { id: tower.id, stakes, owner, level: levelOf(top?.coins ?? 0) };
 }

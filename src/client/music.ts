@@ -30,6 +30,7 @@ export type MusicTrackId =
   | "eyes"
   | "potato"
   | "pinpoint"
+  | "party"
   | "casino"
   | "quiz"
   | "estimate"
@@ -179,6 +180,15 @@ export function resolveMusic(view?: View): MusicState | null {
     if (paused || holding) return { track: "pinpoint", intensity: "calm", active: false };
     if (phase === "play") return { track: "pinpoint", intensity: "rush", active: true };
     return { track: "pinpoint", intensity: phase === "intro" ? "normal" : "calm", active: true };
+  }
+
+  if (view.party) {
+    // Ebbe & Flut: ein heiterer Loop, im Endspurt etwas schneller. Vorbereitung und Siegerehrung klingen leiser.
+    const { phase, rush, paused } = view.party;
+    if (paused) return { track: "party", intensity: "calm", active: false };
+    if (phase === "setup" || phase === "awards" || phase === "finished")
+      return { track: "party", intensity: "calm", active: true };
+    return { track: "party", intensity: rush ? "rush" : "normal", active: true };
   }
 
   if (view.kniffel) {
@@ -718,6 +728,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [1, 2, 3, 5, 6, 7],
+  },
+
+  // Heiterer Insel-Loop für das Brettspiel: F-Dur mit hüpfendem Bass und pfeifender Melodie, im Endspurt nur etwas flotter
+  party: {
+    bpm: 112,
+    rushBpm: 128,
+    calmBpm: 98,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 2000,
+    leadGain: 0.08,
+    bassGain: 0.135,
+    chordGain: 0.024,
+    hatGain: 0.016,
+    kickGain: 0.1,
+    lead: [
+      77, 0, 81, 79, 77, 0, 72, 0,
+      74, 0, 77, 0, 74, 72, 70, 0,
+      72, 0, 74, 76, 79, 0, 76, 0,
+      77, 76, 74, 72, 77, 0, 0, 72,
+    ],
+    bass: [
+      41, 0, 48, 0, 45, 0, 48, 0,
+      46, 0, 53, 0, 50, 0, 53, 0,
+      48, 0, 55, 0, 52, 0, 55, 0,
+      41, 0, 48, 0, 53, 0, 48, 43,
+    ],
+    chords: [
+      [57, 60, 65],
+      [58, 62, 65],
+      [58, 60, 64],
+      [57, 60, 65],
+    ],
+    kickSteps: [0, 3, 4],
+    hatSteps: [2, 5, 6],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

@@ -379,16 +379,18 @@ export function createTowers(looks: Looks, toyLook: T.Material, goldLook: T.Mate
       if (game.board.id !== "harbor") return;
       flagCloth.wave(moving ? t : 0.6);
       const change = moving && game.phase === "tower" && game.effect?.kind === "tower" ? game.effect : undefined;
+      // Sabotage: Der Turm erbebt und fällt danach auf seinen neuen Stand.
+      const raid = moving && game.phase === "field" && game.effect?.kind === "raid" && !game.effect.blocked ? game.effect : undefined;
       for (const tower of towers) {
         const state = game.board.towers.find((s) => s.id === tower.id)!;
-        const own = change?.tower === tower.id ? change : undefined;
+        const own = [change, raid].find((e) => e?.tower === tower.id);
         const early = !!own && since < buildAt;
         const level = early ? own.was : state.level;
         place(tower, level, early && own.taken ? own.from : state.owner);
         // Wächst eine Stufe, schießt der Turm aus dem Sockel und federt nach. Sonst zuckt er nur kurz.
         const k = own && !early ? clamp((since - buildAt) / 620) : 1;
         const spring = k < 1 ? Math.exp(-5 * k) * Math.cos(k * 15) : 0;
-        const grew = !!own && own.level > own.was;
+        const grew = !!own && (own.level > own.was || own === raid);
         tower.body.scale.set(1 + (grew ? 0.12 : 0.035) * spring, 1 - (grew ? 0.42 : 0.07) * spring, 1 + (grew ? 0.12 : 0.035) * spring);
         const swap = own?.taken && !early ? smooth((since - buildAt) / 480) : 1;
         tower.flag.scale.set(0.05 + 0.95 * swap, 1, 1);

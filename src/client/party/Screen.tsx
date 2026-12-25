@@ -1,5 +1,5 @@
 // Ebbe & Flut: Fernseher mit Vorbereitung, HUD über dem Brett und Endstand (Spec 4.3).
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
   boardIds,
   boards,
@@ -17,7 +17,9 @@ import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { Encore, Setup } from "../show/parts.tsx";
 import { useAutoSeats } from "../useAutoSeats.ts";
-import { BoardStatus, boardTaglines, Coin, headline, Pearl, seatStyle } from "./parts.tsx";
+import { ItemIcon, Pocket } from "./items.tsx";
+import { AwardList, Change, Panel } from "./Panels.tsx";
+import { BoardStatus, boardTaglines, Coin, headline, newsItem, Pearl, seatStyle } from "./parts.tsx";
 import { loadScene, Stage } from "./Stage.tsx";
 
 type Props = {
@@ -43,6 +45,10 @@ export function PartyScreen(props: Props) {
   const over = phase === "finished";
   // Die Runde steht schon oben, unten nur Meldungen zum Geschehen.
   const news = phase === "round" && round < rounds ? "" : headline(game);
+  const item = newsItem(game);
+  const { dice = [] } = game;
+  // Die Tafeln in der Mitte sagen schon alles.
+  const covered = ["duel", "clash", "bonus", "payout", "awards"].includes(phase);
   return (
     <>
       <Stage game={game} />
@@ -54,13 +60,15 @@ export function PartyScreen(props: Props) {
           {game.seats.map((s, i) => (
             <Card key={s.seat} seat={s} corner={i} active={s.seat === game.active} turn={game.order.indexOf(s.seat) + 1} />
           ))}
+          <Panel game={game} />
           <div className="mp-banner" role="status">
             {phase === "roll" && (
-              <strong key={game.step} className="mp-roll">
-                {game.roll}
+              <strong key={game.step} className="mp-roll" data-double={dice.length > 1 || undefined}>
+                {dice.length > 1 && <small>{dice.join(" + ")} =</small>} {game.roll}
               </strong>
             )}
-            {news && <span>{news}</span>}
+            {item && <ItemIcon item={item} />}
+            {news && !covered && <span>{news}</span>}
           </div>
         </>
       )}
@@ -144,7 +152,15 @@ function Prepare({ game, players, online, send, back }: Props) {
   );
 }
 
+// Unterschied zum vorigen Kontostand. Er bleibt stehen, bis sich wieder etwas ändert, das Einblenden übernimmt CSS.
+function useChange(coins: number) {
+  const seen = useRef({ coins, amount: 0, count: 0 });
+  if (seen.current.coins !== coins) seen.current = { coins, amount: coins - seen.current.coins, count: seen.current.count + 1 };
+  return seen.current;
+}
+
 function Card({ seat, corner, active, turn }: { seat: PartySeat; corner: number; active: boolean; turn: number }) {
+  const { amount, count } = useChange(seat.coins);
   return (
     <section className="mp-card" data-corner={corner} data-active={active || undefined} data-off={!seat.online || undefined} style={seatStyle(seat.seat)}>
       <Avatar id={seat.character} />
@@ -160,7 +176,9 @@ function Card({ seat, corner, active, turn }: { seat: PartySeat; corner: number;
           <span aria-label={seat.coins + " Münzen"}>
             <Coin /> {seat.coins}
           </span>
+          {amount !== 0 && <Change key={count} amount={amount} />}
         </p>
+        <Pocket seat={seat} />
       </div>
       <small aria-label={turn + ". in der Zugfolge"}>{seat.online ? turn + "." : "getrennt"}</small>
     </section>
@@ -191,6 +209,7 @@ function Finale({ game, ...rest }: Props) {
           </li>
         ))}
       </ol>
+      <AwardList game={game} />
       <Encore label="Nochmal" {...rest} />
     </div>
   );

@@ -4,6 +4,8 @@ import {
   flyMs,
   hopMs,
   shiftMs,
+  swapMs,
+  whirlMs,
   type BoardId,
   type PartyMove,
   type PartyNode,
@@ -92,11 +94,21 @@ export function trackBack(board: BoardId, { from, to }: PartyMove): PartyNode[] 
   return track;
 }
 
-export type Drift = Spot & { turn: number; lift: number; flying: boolean };
+export type Drift = Spot & { turn: number; lift: number; flying: boolean; exact?: true }; // exact: ohne Nachziehen, etwa beim Sprung durch den Strudel
 const slideFrom = 700, // erst bebt der Berg, dann rutschen die Figuren
   slideFor = 1_500;
 
-// Figuren, die nicht selbst laufen: weggespült, abgerutscht oder im Rückflug vom Gipfel.
+// Strudel: Erst versinkt die Figur, dann taucht sie am Ziel auf. Zwischen beidem wechselt der Strudel den Ort.
+export function whirlAt(game: PartyView, t: number): { at: Spot; open: number; arrived: boolean } | undefined {
+  const { effect, phase, board } = game;
+  if (phase !== "item" || effect?.kind !== "whirl") return;
+  const half = whirlMs / 2;
+  const arrived = t >= half;
+  const k = arrived ? t - half : t;
+  return { at: centerOf(board.id, arrived ? effect.to : effect.from), open: clamp(k / 250) * clamp((half - 80 - k) / 250), arrived };
+}
+
+// Figuren, die nicht selbst laufen: weggespült, abgerutscht, im Rückflug vom Gipfel, beim Tausch oder im Strudel.
 export function driftAt(game: PartyView, who: PartySeat, t: number): Drift | undefined {
   const { effect, phase, board } = game;
   const end = standOf(game, who, false);
@@ -106,6 +118,24 @@ export function driftAt(game: PartyView, who: PartySeat, t: number): Drift | und
     const s = smooth(k) * 0.55 + k * 0.45; // Absprung mit Schwung, weiche Landung
     const at = mixSpot(start, end, s);
     return { ...at, y: at.y + 4 * s * (1 - s) * 2.7, lift: 0, turn: heading(start, end), flying: k > 0 && k < 1 };
+  }
+  const whirl = whirlAt(game, t);
+  if (whirl && effect?.kind === "whirl" && effect.seat === who.seat) {
+    const half = whirlMs / 2;
+    const down = whirl.arrived ? 1 - smooth((t - half - 200) / 550) : smooth((t - 250) / 600);
+    const { x, y, z } = whirl.arrived ? end : whirl.at;
+    return { x, y: y - 1.9 * down, z, lift: 0, turn: 11 * down, flying: down > 0.02, exact: true };
+  }
+  if ((phase === "item" || phase === "field") && effect?.kind === "swap") {
+    const move = effect.moved.find((m) => m.seat === who.seat);
+    if (!move) return;
+    // Beide springen im hohen Bogen, wer es ausgelöst hat, etwas höher. So stoßen sie nicht zusammen.
+    const start = centerOf(board.id, move.from);
+    const k = clamp((t - 300) / (swapMs - 700));
+    const s = smooth(k);
+    const at = mixSpot(start, end, s);
+    const high = Math.min(4.2, 1.2 + 0.24 * Math.hypot(end.x - start.x, end.z - start.z)) * (move.seat === effect.seat ? 1.25 : 0.85);
+    return { ...at, y: at.y + 4 * s * (1 - s) * high, lift: 0, turn: heading(start, end), flying: k > 0 && k < 1 };
   }
   if (phase !== "shift" || (effect?.kind !== "tide" && effect?.kind !== "rumble")) return;
   const move = effect.moved.find((m) => m.seat === who.seat);

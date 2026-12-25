@@ -5,6 +5,7 @@ import type { ClientEvents, ServerEvents, View } from "../../shared/protocol.ts"
 import { Lost } from "../show/parts.tsx";
 import { PartyPad } from "./Pad.tsx";
 import { PartyScreen } from "./Screen.tsx";
+import { usePartySound } from "./sound.ts";
 import "./party.css";
 
 export function PartyGame({
@@ -18,6 +19,7 @@ export function PartyGame({
   socket: Socket<ServerEvents, ClientEvents>;
   online: boolean;
 }) {
+  usePartySound(game, online);
   const send = (action: PartyAction) => {
     if (online) socket.emit("party", game.id, game.step, action);
   };

@@ -212,9 +212,10 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   root.add(meshOf(b.build(), toy), new T.Mesh(lit.build(), glow), meshOf(roofs.build(), looks.roof), meshOf(plaster.build(), looks.plaster), meshOf(wrap(blocks.build()), looks.wall));
   root.add(createBadges(shops, dens, heightAt, sharp));
 
-  // Der Turm, um den es gerade geht: beim Einzahlen und beim Ausbau
+  // Der Turm, um den es gerade geht: beim Einzahlen, beim Ausbau und bei einer Sabotage
   function focus({ phase, effect, asking, active, seats }: PartyView) {
     if (phase === "tower" && effect?.kind === "tower") return effect.tower;
+    if (phase === "field" && effect?.kind === "raid") return effect.tower;
     const who = asking === "tower" ? seats.find((s) => s.seat === active) : undefined;
     return who && towerAt(who.at);
   }

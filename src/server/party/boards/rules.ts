@@ -15,8 +15,12 @@ export type BoardShift = {
 export type TowerRules = {
   at(node: PartyNode): TowerId | undefined;
   invest(seat: number, id: TowerId, coins: number): { before: HarborTower; after: HarborTower };
+  raid(id: TowerId, coins: number): { before: HarborTower; after: HarborTower }; // trifft den Einsatz des Besitzers
   pearls(seat: number): number;
 };
+// shift: Das Brett wechselt sofort. price: Der Preis ist schon neu. toll: Zoll wählen lassen. grant: Zuschuss für einen Turm.
+// bonus und tax: Hafen-Bonus und Hafen-Steuer je Turm.
+export type BoardEvent = "shift" | "price" | "toll" | "grant" | "bonus" | "tax";
 export type BoardRules = {
   readonly pearl?: PartyNode; // fehlt auf Brettern mit Türmen
   readonly price: number;
@@ -24,9 +28,8 @@ export type BoardRules = {
   state(): BoardState; // öffentlicher Stand
   toll(to: PartyNode): number; // fällig beim Betreten
   sold(): void; // nach dem Kauf: neuer Platz oder neuer Preis
-  // Ereignisfeld: `shift` lässt das Brett sofort wechseln, `price` hat den Preis schon geändert. Ohne Ergebnis zählt es
-  // wie Blau.
-  event(at: PartyNode): "shift" | "price" | undefined;
+  setToll?(value: number): void;
+  event(at: PartyNode): BoardEvent | undefined; // Ereignis des Bretts. Ohne Ergebnis zieht `party.ts` ein allgemeines.
   roundOver(): boolean; // zählt die Runde und meldet, ob das Brett jetzt wechselt
   // Nur auf Brettern, die über `event` oder `roundOver` wechseln. Mitten in der Runde gilt der neue Stand für ihren Rest
   // und drei volle Runden.

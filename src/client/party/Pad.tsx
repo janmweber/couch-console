@@ -1,9 +1,10 @@
 // Ebbe & Flut: Handy (Spec 4.6). Reines 2D, zeigt nur, was der Server meldet.
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties } from "react";
 import {
   ranking,
   type BoardId,
   type PartyAction,
+  type PartyAsk,
   type PartyPath,
   type PartyView,
 } from "../../shared/party.ts";
@@ -20,12 +21,12 @@ import {
 import type { Player } from "../../shared/protocol.ts";
 import { PadHead, Wait } from "../show/parts.tsx";
 import { BoardMap } from "./BoardMap.tsx";
+import { Grant, Press, Shop, Steal, Toll, Turn, Versus } from "./Choices.tsx";
+import { Pocket } from "./items.tsx";
 import { flatOf } from "./motion.ts";
-import { boardTaglines, Coin, coinText, headline, Pearl, pearlText, seatOf, wayName } from "./parts.tsx";
+import { boardTaglines, Coin, coinText, duelText, headline, Pearl, pearlText, rushStarts, seatOf, wayName } from "./parts.tsx";
 
 type Props = { game: PartyView; player: Player; online: boolean; send: (action: PartyAction) => void };
-
-const settleMs = 250; // so lange zählt nach einem Wechsel kein Druck, damit ein Doppeltipp nichts auswählt
 
 export function PartyPad(props: Props) {
   const { game, player, online } = props;
@@ -49,20 +50,23 @@ export function PartyPad(props: Props) {
       ) : (
         <>
           {mine && (
-            <p className="mp-own mp-purse">
-              <span>
-                <Pearl /> {pearlText(mine.pearls)}
-              </span>
-              <span>
-                <Coin /> {coinText(mine.coins)}
-              </span>
-            </p>
+            <div className="mp-own">
+              <p className="mp-purse">
+                <span>
+                  <Pearl /> {pearlText(mine.pearls)}
+                </span>
+                <span>
+                  <Coin /> {coinText(mine.coins)}
+                </span>
+              </p>
+              <Pocket seat={mine} />
+            </div>
           )}
           {me?.ask ? (
             <Ask key={game.step} {...props} usable={usable} />
           ) : (
-            <div className="mp-watch">
-              <h1 role="status">{headline(game)}</h1>
+            <div className="mp-watch" data-rush={rushStarts(game) || undefined}>
+              <h1 role="status">{ownNews(game, player.seat) ?? headline(game)}</h1>
               {!me && <p>Du schaust zu und bist bei der nächsten Partie dabei.</p>}
               <BoardMap game={game} />
             </div>
@@ -78,29 +82,53 @@ export function PartyPad(props: Props) {
   );
 }
 
-function Press({ usable, act, className, children }: { usable: boolean; act: () => void; className: string; children: ReactNode }) {
-  const from = useRef(performance.now() + settleMs);
-  const press = () => {
-    if (usable && performance.now() >= from.current) act();
-  };
-  return (
-    <button
-      type="button"
-      className={className}
-      disabled={!usable}
-      onPointerDown={(e) => e.button === 0 && press()}
-      onClick={(e) => e.detail === 0 && press()}
-    >
-      {children}
-    </button>
-  );
+// Ergebnisse, die einen selbst betreffen, stehen in der eigenen Zeile statt der allgemeinen.
+function ownNews({ phase, bonus, duel, awards }: PartyView, seat: number) {
+  if (phase === "duel" && duel?.ready.includes(seat)) return "Dein Fass rollt …";
+  if (phase === "clash" && duel?.rolls && duel.seats.includes(seat)) {
+    const i = duel.seats.indexOf(seat);
+    const score = `${duel.rolls[i]} gegen ${duel.rolls[1 - i]}: `;
+    if (duel.winner === undefined) return score + "Gleichstand!";
+    if (duel.winner === seat) return score + `Du gewinnst ${coinText(duel.stake)}!`;
+    return score + (duel.bank ? "verloren, aber die Bank zahlt" : `Du verlierst ${coinText(duel.stake)}`);
+  }
+  const rank = phase === "payout" ? bonus?.ranks?.find((r) => r.seat === seat) : undefined;
+  if (rank) return `Rundenbonus: Platz ${rank.place}` + (rank.coins ? `, +${coinText(rank.coins)}` : "");
+  if (phase === "awards" && awards?.at(-1)?.seats.includes(seat)) return "Du bekommst eine Bonus-Perle!";
+}
+
+function title(ask: PartyAsk) {
+  switch (ask.kind) {
+    case "roll":
+      return "Du bist dran!";
+    case "path":
+      return "Wohin?";
+    case "tower":
+      return `Turm ${ask.tower}: einzahlen?`;
+    case "pearl":
+      return "Eine Leuchtperle!";
+    case "shop":
+      return "Willkommen im Shop!";
+    case "steal":
+      return "Klau-Stand";
+    case "versus":
+      return "Duell! Gegen wen?";
+    case "draw":
+      return "Duell!";
+    case "toll":
+      return "Neuer Brücken-Zoll?";
+    case "grant":
+      return "Hafen-Zuschuss!";
+  }
 }
 
 // `usable` sperrt die Knöpfe nur, die Frage selbst bleibt stehen.
 function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
   const ask = game.me!.ask!;
   const { clock } = game;
-  const at = seatOf(game, player.seat)!.at;
+  const self = seatOf(game, player.seat)!;
+  const { at } = self;
+  const props = { game, self, usable, send };
   return (
     <div className="mp-ask">
       {clock && (
@@ -112,18 +140,27 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
         />
       )}
       <h1 role="status">
-        {ask.kind === "roll"
-          ? "Du bist dran!"
-          : ask.kind === "path"
-            ? "Wohin?"
-            : ask.kind === "tower"
-              ? `Turm ${ask.tower}: einzahlen?`
-              : "Eine Leuchtperle!"}
+        {title(ask)}
       </h1>
       {ask.kind === "roll" ? (
-        <Press className="mp-go" usable={usable} act={() => send({ type: "roll" })}>
-          FASS ANSTOSSEN
-        </Press>
+        <Turn {...props} ask={ask} />
+      ) : ask.kind === "draw" ? (
+        <>
+          <p className="mp-lead">{duelText(game)}</p>
+          <Press className="mp-go" usable={usable} act={() => send({ type: "draw" })}>
+            FASS ANSTOSSEN
+          </Press>
+        </>
+      ) : ask.kind === "shop" ? (
+        <Shop {...props} ask={ask} />
+      ) : ask.kind === "steal" ? (
+        <Steal {...props} ask={ask} />
+      ) : ask.kind === "versus" ? (
+        <Versus {...props} ask={ask} />
+      ) : ask.kind === "toll" ? (
+        <Toll {...props} />
+      ) : ask.kind === "grant" ? (
+        <Grant {...props} />
       ) : ask.kind === "path" ? (
         <div className="mp-ways">
           {ask.options.map((way) => (

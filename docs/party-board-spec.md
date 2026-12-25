@@ -1,6 +1,6 @@
 # Spec: „Ebbe & Flut“ – 3D-Party-Brettspiel auf Sonnen-Insel, Vulkan-Gipfel und Schatz-Hafen
 
-Stand: 25.12.2026 · Status: Design-Fragen entschieden, M1 mit drei Brettern geschrieben und typgeprüft, Schatz-Hafen noch nicht gespielt · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: M1 und M2 (Brett-Mechaniken und Ton auf allen drei Brettern) geschrieben und typgeprüft, M2 noch nicht gespielt; die sechs Minispiele fehlen und hängen später am Rundenende-Hook (2.1) · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
 
 2–4 Personen ziehen mit ihren Tierfiguren über ein Brett, sammeln Münzen und tauschen sie gegen Leuchtperlen. Nach jeder Brett-Runde spielen alle gleichzeitig ein kurzes Minispiel am Handy.
 Drei Bretter stehen zur Wahl: Auf der **Sonnen-Insel** wechselt alle drei Runden das Meer zwischen Ebbe und Flut und verändert die Wege (1.1 bis 1.7). Der **Vulkan-Gipfel** ist ein Aufstieg mit fester Perle am Ziel, schwankendem Preis und einem Berg, der alle drei Runden bebt (1.10). Im **Schatz-Hafen** gibt es keine Leuchtperle, dort bringen vier Türme Perlen, in die alle Münzen einzahlen (1.11).
@@ -16,7 +16,7 @@ Das Spiel ist ein Original und keine Nachbildung eines bestehenden Brettspiels. 
 |---|---|
 | Anzeigename | **„Ebbe & Flut“**, Untertitel „Party auf der Sonnen-Insel“ |
 | Stern, Stern-Podest, Bonus-Sterne | **Leuchtperle**, **Perlmuschel** (Riesenmuschel, die sich öffnet), **Bonus-Perlen** |
-| Goldenes Rohr | **Strudel** (Wasserwirbel trägt die Figur vor die Perlmuschel) |
+| Goldenes Rohr | **Strudel** (goldener Wirbel trägt die Figur vor die Perlmuschel, den Gipfel oder einen Turm) |
 | Leuchtender Würfelblock über dem Kopf | **Zahlenfass**: zehnseitiges Holzfass, das die Figur mit Anlauf anstößt |
 | Doppelwürfel, Wunsch-Würfel | **Doppelfass**, **Wunschfass** |
 
@@ -91,21 +91,28 @@ Dazu `b1 (0 / −0,9)`, `b2 (0 / 0,9)`, `s1 (−2,6 / −5,6)`, `s2 (0,9 / −6,
 
 ### 1.5 Ereignisse
 
-`w3`, `e4` und `e9` ziehen mit gleicher Chance eines von drei Ereignissen, `b1` löst immer „Zoll ändern“ aus.
+Jedes `?` zieht zur Hälfte ein Ereignis des Bretts, zur Hälfte ein allgemeines. Zwei Felder sind fest: `b1` ändert immer den Zoll, `h1` immer den Gipfel-Preis.
 
 | Ereignis | Wirkung |
 |---|---|
-| Gezeitenwechsel | Ebbe und Flut tauschen sofort |
 | Münzregen | alle +3, wer ihn auslöst +6 |
 | Platztausch | tauscht die Position mit einem zufälligen Gegner, beide Felder lösen nichts aus |
-| Zoll ändern (nur `b1`) | Wahl zwischen 0, 5 und 10 |
+| Fundstück | ein zufälliger Gegenstand, nur mit freiem Platz in der Tasche |
+| Insel: Gezeitenwechsel (2 von 3) | Ebbe und Flut tauschen sofort |
+| Insel: Zoll ändern (1 von 3) | Wahl zwischen 0, 5 und 10 |
+| Vulkan: Grollen (2 von 3) | wie 1.10, trifft sofort alle auf den Risiko-Pfaden |
+| Vulkan: neuer Preis (1 von 3) | springt auf einen der beiden anderen Werte |
+| Hafen: Zuschuss | 5 Münzen Einsatz vom Hafen in einen Turm nach Wahl |
+| Hafen: Bonus oder Steuer | je Turm mit mindestens Stufe 1 bekommt oder zahlt der Besitzer 3 Münzen; gehört noch keiner jemandem, gibt es den Zuschuss |
 
 ### 1.6 Klauen und Duell
 
-- **Klau-Stand:** Ziel und Beute in einer Auswahl. Münzen sind kostenlos: zufällig 4–8, höchstens was das Opfer hat. Eine Perle kostet 30 Münzen Gebühr und braucht ein Opfer mit mindestens einer Perle.
+- **Klau-Stand:** Ziel und Beute in einer Auswahl. Münzen sind kostenlos: zufällig 6–10, höchstens was das Opfer hat. Eine Perle kostet auf Insel und Vulkan 40 Münzen Gebühr und braucht ein Opfer mit mindestens einer Perle.
+- **Sabotage (Hafen):** Statt einer Perle kostet es 25 Münzen, einem Turm 15 Münzen Einsatz seines Besitzers zu nehmen. Danach gelten dieselben Regeln wie beim Einzahlen: Der Turm kann eine Stufe verlieren, an die nächste Person gehen (bei Gleichstand nicht) oder frei werden. Gerechnet wird nur in `raidIn`.
+- Auslassen geht immer. Ist bei niemandem etwas zu holen, zählt das Feld +3.
 - Wehrt ein Schutzschild ab, ist das Schild verbraucht und die Gebühr kommt zurück.
-- **Duell:** Der Auslöser wählt einen Gegner, der Einsatz beträgt `min(10, Münzen A, Münzen B)`. Beide wählen in 6 s verdeckt: **Krabbe** schneidet Netz, **Netz** fängt Möwe, **Möwe** schnappt Krabbe. Bei Gleichstand gibt es genau eine Wiederholung, danach behält jeder sein Geld. Wer nicht wählt, bekommt eine zufällige Wahl.
-- Hat jemand 0 Münzen, beträgt der Einsatz 3 und kommt aus der Bank. So fällt das Feld nie aus. **[Annahme]**
+- **Duell:** Der Auslöser wählt Gegner und Einsatz in einem Tipp, 5 oder 10 Münzen, höchstens was beide haben. Hat jemand weniger als 5, geht es um genau diesen Rest. Danach stoßen beide in höchstens 5 s ihr Zahlenfass (1–10) an. Der höhere Wurf gewinnt den Topf, bei Gleichstand behält jeder seinen Einsatz. Wer nicht drückt, wirft nach Ablauf trotzdem.
+- Hat jemand 0 Münzen, beträgt der Einsatz 3 und kommt aus der Bank, verlieren kostet dann nichts. So fällt das Feld nie aus. **[Annahme]**
 
 ### 1.7 Leuchtperlen
 
@@ -121,13 +128,13 @@ Höchstens drei je Person, einer je Zug, immer vor dem Wurf. Ihr Bestand ist öf
 |---|---|---|
 | Doppelfass | 5 | zwei Fässer 1–10, die Summe zählt |
 | Wunschfass | 8 | exakte Zahl 1–6 wählen |
-| Strudel | 18 | setzt die Figur auf das Feld direkt vor der Perlmuschel, danach normaler Wurf |
+| Strudel | 18, Vulkan 25, Hafen 15 | setzt die Figur direkt vor das Ziel, danach normaler Wurf: Insel vor die Perlmuschel, Vulkan auf `v16` vor den Gipfel, Hafen vor einen Turm nach Wahl |
 | Schnecken-Fluch | 5 | das Ziel würfelt im nächsten Zug nur 1–3 |
 | Tausch-Handschuh | 8 | Position mit einem Gegner tauschen, danach normaler Wurf |
 | Schutzschild | 6 | wird aktiviert und wehrt den nächsten Klau oder Fluch ab |
 
 - Alle beginnen mit **15 Münzen und einem Doppelfass** **[Annahme]**. Mit 10 Münzen bleibt zu viert in der kurzen Partie etwa jeder Zweite ohne Perle, mit 15 noch gut jeder Dritte.
-- Der Shop bietet immer alle sechs an, ein Kauf je Halt. Mit vollen Taschen zeigt er nur „Taschen voll“ und hält nicht an.
+- Der Shop bietet immer alle sechs an, ein Kauf je Halt. Mit vollen Taschen zeigt er nur „Tasche voll“ und hält nicht an, ebenso ohne Halt bei weniger als 5 Münzen.
 - Das Feld vor der Muschel ist der Vorgänger auf dem Ring, bei `w1` also `w0`.
 - Der Fluch wirkt auch auf Doppelfass (zweimal 1–3) und Wunschfass (nur 1–3). Zwei Flüche stapeln nicht, zwei aktive Schilde auch nicht.
 - Strudel, Tausch und Wegspülen zählen nicht als gelaufene Felder und lösen kein Feld aus.
@@ -137,8 +144,8 @@ Höchstens drei je Person, einer je Zug, immer vor dem Wurf. Ihr Bestand ist öf
 - **Setup:** genau zwei Optionen, Brett (Sonnen-Insel als Standard, Vulkan-Gipfel, Schatz-Hafen) und Rundenzahl: 5 (Kurz), 10 (Standard), 15 (Lang).
 - Die Zugfolge wird beim Start ausgelost und bleibt gleich.
 - **Endspurt:** In den letzten drei Runden zählen Blau und Rot doppelt (±6). Die Muschelbank bleibt bei +5.
-- **Drei Bonus-Perlen** nach der letzten Runde: meiste Minispiel-Siege, meiste gelaufene Felder, meiste benutzte Gegenstände. Bei Gleichstand bekommen alle Führenden eine, bei Höchstwert 0 niemand.
-- **Rangfolge:** Perlen, dann Münzen, dann Minispiel-Siege. Danach teilen sich Gleiche den Platz.
+- **Drei Bonus-Perlen** nach der letzten Runde: meiste gelaufene Felder, meiste genutzte Gegenstände, meiste Siege (Duelle und erste Plätze am Rundenende). Sie zählen als `directPearls`, am Hafen bleibt also `pearls = directPearls + towerPearls`. Bei Gleichstand bekommen alle Führenden eine, bei Höchstwert 0 niemand.
+- **Rangfolge:** Perlen, dann Münzen, dann Siege. Danach teilen sich Gleiche den Platz.
 
 **Dauer [Schätzung]:** etwa 9 s je Zug und 27 s je Minispiel. Zu viert sind das rund 65 s je Runde, also etwa 6, 11 oder 17 Minuten.
 **Perlen [Schätzung]:** Eine grobe Nebenrechnung ohne Gegenstände, Klau und Bonus ergab zu viert im Schnitt knapp 3, 6,5 und 10 Käufe je Partie. Das ist ein Startwert, kein Beleg für das Spielgefühl.
@@ -195,11 +202,9 @@ Höchstens drei je Person, einer je Zug, immer vor dem Wurf. Ihr Bestand ist öf
 - Die Sammelpunkte liegen vor der Gabelung auf dem Hauptweg. Von dort sind beide Wege wieder offen, niemand bleibt hängen.
 - Ein `?` kann das Grollen sofort auslösen. Es trifft auch, wer es ausgelöst hat. Danach zählt die Frist neu: Rest der laufenden Runde und drei volle Runden.
 
-**Ereignisse:** `h1` ändert den Preis, `v4` und `g2` wecken den Vulkan. Die übrigen Ereignisse aus 1.5 kommen in M2 dazu.
+**Ereignisse:** `h1` ändert immer den Preis, `v4` und `g2` ziehen gemischt (1.5).
 
-Shop, Klau-Stand und `VS` zählen bis M2 wie auf der Insel als Blau (+3).
-
-**Offen für M2:** Der Strudel aus 1.8 setzt auf das Feld vor der Perle. Hier wäre das `v16`, er spränge also über den ganzen Aufstieg. Er braucht auf diesem Brett ein eigenes Ziel oder einen höheren Preis.
+Der **Strudel** setzt auf `v16`, der nächste Wurf erreicht also sicher den Gipfel. Weil er den ganzen Aufstieg erspart, kostet er hier 25.
 
 ### 1.11 Schatz-Hafen
 
@@ -244,39 +249,42 @@ q26 ─▶ q27 ─▶ q0  ─▶ q1  ──▶ q2  ─▶ q3  ─▶ q4  ─▶ 
 | Perlen | 0 | 1 | 2 | 3 |
 
 - Bei einer Übernahme wechseln Turm, Fahne und Perlen sofort. Türme bringen Perlen nur, solange sie einem gehören.
-- **Zwei Arten Perlen:** `directPearls` gehören der Person fest (gekauft, ab M2 auch Bonus). `towerPearls` rechnet der Server aus dem Besitz aus, sie werden nie gutgeschrieben. Für die Rangfolge zählt `pearls = directPearls + towerPearls`. Ein Klau (M2) darf nur `directPearls` treffen. **[Annahme]**
-- Wer auf einem Turm-Feld landet, bekommt danach +3 wie auf Blau. **[Annahme]** Shop, `?`, `K` und `VS` zählen bis M2 ebenso.
-- Besitz und Stufe rechnet nur `investIn` in `partyBoards/harbor.ts`. Server, Bots und die Vorschau am Handy nutzen dieselbe Funktion.
-
-**Offen für M2:** eigene Ereignisse für `?` und ein Ziel für den Strudel, denn eine Leuchtperle gibt es hier nicht.
+- **Zwei Arten Perlen:** `directPearls` gehören der Person fest (gekauft, ab M2 auch Bonus). `towerPearls` rechnet der Server aus dem Besitz aus, sie werden nie gutgeschrieben. Für die Rangfolge zählt `pearls = directPearls + towerPearls`. Klauen lassen sich Perlen am Hafen nicht, dafür gibt es die Sabotage (1.6). **[Annahme]**
+- Wer auf einem Turm-Feld landet, bekommt danach +3 wie auf Blau. **[Annahme]** Im Endspurt verdoppelt sich das nicht.
+- Besitz und Stufe rechnen nur `investIn` und `raidIn` in `partyBoards/harbor.ts`. Server, Bots und die Vorschau am Handy nutzen dieselben Funktionen.
 
 ## 2. Minispiele
 
-### 2.1 Schnittstelle
+### 2.1 Rundenende-Hook
 
-`src/server/party/games/<name>.ts`, eine Fabrik je Spiel, eingetragen in `games/index.ts` als `Record<PartyGameKind, (ctx: GameContext) => PartyMinigame>`.
+**Stand M2:** Die Minispiele aus 2.2 bis 2.7 entstehen als eigenständige Spiele in getrennten Worktrees. Die Brett-Engine kennt nur die Schnittstelle in `src/server/party/bonus.ts`:
 
 ```ts
-type GameContext = {
+type BonusContext = {
   seats: readonly number[];          // 2–4 aktive Plätze
+  round: number;
   rng: Rng;
   online(seat: number): boolean;
-  notify(): void;                    // sichtbar für alle
-  push(seat: number): void;          // nur für diesen Platz
+  notify(): void;                    // nach jeder sichtbaren Änderung
 };
-type PartyMinigame = {
+type RoundBonus = {
   readonly done: boolean;
-  act(seat: number, action: unknown, at: number): void; // at: Spielzeit, schon begrenzt
-  tick(t: number): void;             // ms seit Beginn von mgPlay
-  view(seat: number): PartyGameView; // 0 = TV; einzige Projektion
+  tick(t: number): void;             // Spielzeit in ms seit Beginn, steht in der Pause
+  act(seat: number, input: unknown): void; // aus `{ type: "bonus", input }`, ungeprüft
+  view(seat: number): RoundBonusView; // 0 = TV; einzige Projektion
   scores(): { seat: number; score: number }[]; // höher ist besser, 0 = nichts geschafft
+  dispose(): void;                   // stoppt eigene Timer
 };
+type RoundBonusAdapter = (ctx: BonusContext) => RoundBonus;
 ```
 
-- Minispiele kennen weder Münzen noch Brett. Die Engine rechnet aus `scores()` Plätze und Prämien.
-- **Neues Minispiel:** Eintrag in `partyGames`, Fabrik, Handy-Fläche, TV-Bild, Fall im Bot-Adapter, Klänge.
+- Nach dem letzten Zug jeder Runde, auch der letzten, startet `party.ts` die Phase `bonus` mit `roundBonus(ctx)`. Sobald `done` gilt (spätestens nach 90 s), rechnet `rankBonus` aus `scores()` Plätze und Prämien, die Phase `payout` zeigt sie 2,3 s. Danach folgen Brettwechsel, nächste Runde oder Siegerehrung.
+- **Übergang:** Bis die Minispiele da sind, füllt der **Schatz-Wurf** den Hook. Nach 1,4 s zieht der Server für alle eine Zahl von 1 bis 20 aus `rng.ts`, zusammen mit der Auszahlung knapp 4 s. Niemand muss etwas drücken.
+- **Minispiele anhängen:** je Spiel ein Adapter, der dessen Instanz hält und `act`, `view` und `scores` durchreicht, dazu ein Beutel, aus dem `roundBonus` zieht. Am Client: Typ in `RoundBonusView`, TV-Bild in `Panels.tsx` (`Bonus`), Handy-Fläche in `Pad.tsx`, Klänge in `cues.ts`, ein Fall im Bot-Adapter.
+- **Dann noch zu klären:** Uhrenabgleich und Ansichten für einzelne Plätze (`partySync`, `push`) fehlen im Hook, weil der Schatz-Wurf sie nicht braucht. Eigenständige Spiele laufen auf eigenen Timern; in der TV-Pause steht nur `tick`, ihr Adapter muss sie selbst anhalten.
+- Der Hook kennt weder Münzen noch Brett.
 - **Auswahl:** gemischter Beutel mit allen sechs, erst dann ein neuer. Nie zweimal hintereinander dasselbe.
-- **Ablauf:** `mgIntro` 4 s (Name, ein Satz, bewegtes Bild) → `mgPlay` → `mgReveal` 4–6 s (Auflösung, Plätze, Münzen).
+- **Ablauf je Minispiel (geplant):** `mgIntro` 4 s (Name, ein Satz, bewegtes Bild) → `mgPlay` → `mgReveal` 4–6 s (Auflösung, Plätze, Münzen).
 
 **Prämien:** 1. +10, 2. +5, 3. +2, 4. nichts.
 
@@ -284,7 +292,7 @@ type PartyMinigame = {
 - Wer 0 Punkte hat, bekommt nie eine Prämie. Haben alle 0, gibt es keinen Sieg.
 - Jeder erste Platz zählt als Minispiel-Sieg für die Bonus-Perle.
 
-**Zeitmessung:** `partySync` gleicht die Uhren wie bei Punktlandung ab. Eingaben mit `at` begrenzt der Server auf höchstens `lagMs = 150` vor dem Eingang, ohne `at` zählt der Eingang. Zeitkritische Flächen reagieren auf `onPointerDown`.
+**Zeitmessung (geplant):** `partySync` gleicht die Uhren wie bei Punktlandung ab. Eingaben mit `at` begrenzt der Server auf höchstens `lagMs = 150` vor dem Eingang, ohne `at` zählt der Eingang. Zeitkritische Flächen reagieren auf `onPointerDown`.
 
 ### 2.2 Fahnen-Wirrwarr
 
@@ -346,10 +354,10 @@ type PartyMinigame = {
 | `src/server/party/party.ts` | Zustandsautomat mit 50-ms-Takt, einziger Besitzer von Münzen und Positionen; `view(seat)` ist die einzige Stelle für Ansichten. Kennt kein einzelnes Brett |
 | `src/server/party/boards/` | `rules.ts` mit der Schnittstelle `BoardRules` (Perlen-Platz, Preis, Türme, Zoll, Ereignis, Rundenende, Wechsel), dazu `island.ts`, `volcano.ts` und `harbor.ts`. Leuchtperle, Türme und Wechsel sind je Brett optional |
 | `src/server/party/auto.ts` | `suggest(view, rng)`: Entscheidung auf dem Brett, genutzt von Autopilot **und** Bot |
-| `src/server/party/games/*.ts` | sechs Minispiele, dazu `index.ts` |
+| `src/server/party/bonus.ts` | Schnittstelle `RoundBonusAdapter` fürs Rundenende, `rankBonus` und der Schatz-Wurf als Platzhalter für die sechs Minispiele |
 | `src/server/bots/games/party.ts` | Bot-Adapter |
-| `src/client/party/` | `PartyGame.tsx`, `Screen.tsx`, `Pad.tsx`, `BoardMap.tsx` (2D-Karte) mit `grounds.tsx` (Untergrund je Brett), `parts.tsx`, `motion.ts`, `cues.ts`, `sound.ts`, `clock.ts`, `games/`, `party.css` |
-| `src/client/party/scene/` | gemeinsam: `scene.ts` (Figuren, Fass, Perle, Kamera), `stage.ts` (Schnittstelle `BoardStage`), Felder, Licht, Wasser, Gelände, Natur, Stände, Stege (`jetty.ts`). Je Brett eine Kulisse mit `createStage` in `island/`, `volcano/` und `harbor/` |
+| `src/client/party/` | `PartyGame.tsx`, `Screen.tsx`, `Pad.tsx`, `Choices.tsx` (Auswahlen am Handy), `Panels.tsx` (Tafeln am TV), `items.tsx` (Gegenstände), `BoardMap.tsx` (2D-Karte) mit `grounds.tsx` (Untergrund je Brett), `parts.tsx`, `motion.ts`, `cues.ts`, `sound.ts`, `party.css` |
+| `src/client/party/scene/` | gemeinsam: `scene.ts` (Figuren, Fass, Perle, Kamera), `Charms.ts` (Schutzblase, Fluch-Schnecke, Strudel), `stage.ts` (Schnittstelle `BoardStage`), Felder, Licht, Wasser, Gelände, Natur, Stände, Stege (`jetty.ts`). Je Brett eine Kulisse mit `createStage` in `island/`, `volcano/` und `harbor/` |
 
 **Neues Brett:** Eintrag in `boardIds` und `boards`, Graph in `partyBoards/`, Regeln in `boards/`, Kulisse in `scene/<brett>/` samt Zeile in `Stage.tsx`, Untergrund in `grounds.tsx`. Ablauf, Bots und Minispiele bleiben, wie sie sind.
 
@@ -358,7 +366,7 @@ type PartyMinigame = {
 ### 3.2 Registrierung
 
 - `protocol.ts`: `party?: PartyView` in `View`, `"party"` in `start`, Events `party` und `partySync`.
-- `gameCatalog.ts`: Titel „Ebbe & Flut“, Kategorie `show`, 2–4 Personen, `supportsSpectators: true`, „ca. 6–17 Min.“ (bis zu den Minispielen in M2 „ca. 2–10 Min.“), Tags `3D`, `Brettspiel`, `Minispiele`. Dazu `allGameKinds`.
+- `gameCatalog.ts`: Titel „Ebbe & Flut“, Kategorie `show`, 2–4 Personen, `supportsSpectators: true`, „ca. 6–17 Min.“ (bis zu den Minispielen „ca. 5–15 Min.“), Tags `3D`, `Brettspiel`, `Minispiele`. Dazu `allGameKinds`.
 - `lobby.ts`: `Room`, `gameFields`, beide Zweige in `view()`, `start` (auch das Aufräumen bei allen anderen Spielen), `leave`, `dispatch`, `partySync`.
 - `bots/types.ts`: `GameField` und `gameEvents`, **nicht** `tvFields`. `bots/registry.ts`: Adapter.
 - `main.tsx`: Route und ID-Liste. `music.ts`: Tracks und `resolveMusic` (M2).
@@ -367,34 +375,39 @@ type PartyMinigame = {
 
 ```text
 setup ─begin─▶ round ─▶ turn ─Wurf─▶ roll ─▶ move ─┬─ Abzweigung / Muschel / Turm / Shop ─▶ ask ─▶ move
-                 ▲        ▲                        └─ Schritte verbraucht ─▶ field ─┬─▶ ask / duel ─▶ field
+                 ▲        ▲                        └─ Schritte verbraucht ─▶ field ─┬─▶ ask / duel ─▶ field / clash
                  │        └──────────── nächster Platz ◀──────────────────────────────┘
-                 │                                   │ alle waren dran
-                 └─ shift (falls fällig) ◀─ mgReveal ◀─ mgPlay ◀─ mgIntro
+                 │
+                 └─ shift (falls fällig) ◀─ payout ◀─ bonus ◀─ alle waren dran
                                               │ letzte Runde
                                               └─▶ awards ─▶ finished
 ```
 
 | Phase | Dauer | Bei Ablauf |
 |---|---|---|
-| `round` | 1,8 s, erste Endspurt-Runde 3 s | weiter |
+| `round` | 1,8 s, erste Endspurt-Runde 3,2 s | weiter |
 | `turn` | 12 s | Wurf ohne Gegenstand |
+| `item` (Schild, Fluch, Strudel, Tausch) | 1,7 s, Strudel 2,3 s, Tausch 2,1 s | zurück zu `turn`, ohne weiteren Gegenstand |
 | `roll` | 1,3 s, Doppelfass 1,9 s | weiter |
 | `move` | 300 ms je Feld | weiter |
-| `ask` (Weg, Perle, Shop, Ziel, Zoll) | 8 s | `suggest` entscheidet |
+| `ask` (Weg, Perle, Shop, Klau, Duell, Zoll, Zuschuss) | 8 s | `suggest` entscheidet |
 | `ask` am Turm (Hafen) | 10 s | `suggest` entscheidet |
-| `duel` | 6 s Wahl, 2 s Auflösung | zufällige Wahl |
-| `field` | 1,2 s, Klau und Ereignis 2 s | weiter |
+| `shop` (gekauft) | 1,2 s | weiter |
+| `duel` | 5 s | beide Fässer rollen |
+| `clash` (Auflösung) | 2,9 s | nächster Platz |
+| `field` | 1,2 s, Klau und Ereignis 2,3 s | weiter |
 | `pearl` | 2,6 s | weiter |
 | `tower` (Hafen: eingezahlt) | 1,9 s | weiter |
 | `fly` (Vulkan: vom Gipfel zum Start) | 2,4 s | nächster Platz |
 | `shift` (Gezeiten oder Grollen) | 2,6 s | weiter |
-| `awards` | 3 × 2,5 s | `finished` |
+| `bonus` | bis `done`, höchstens 90 s | `payout` |
+| `payout` | 2,3 s | weiter |
+| `awards` | 3 × 2,7 s, je Perle ein Schritt | `finished` |
 
 - Wer zweimal hintereinander eine Frist verstreichen lässt, hat ab dann nur noch 3 s, bis wieder eine eigene Eingabe kommt.
 - Der Server berechnet den Weg bis zum nächsten Halt auf einmal und schickt ihn als `walk`. Die Clients spielen ihn ab, es gibt keine Ansicht je Feld.
 - Ein Feld ohne Nachfolger ist ein Gipfel: Dort endet der Weg immer, danach folgt `fly`. `shift` läuft mitten in der Runde (über `?`) mit dem nächsten Platz weiter, sonst mit der nächsten Runde.
-- `step` steigt bei jedem Phasen- und Zugwechsel. Verdeckte Eingaben in `duel` und `mgPlay` ändern ihn nicht, sonst würden gleichzeitige Eingaben verworfen.
+- `step` steigt bei jedem Phasen- und Zugwechsel. Eingaben in `duel` und im Rundenbonus ändern ihn nicht, sonst würden gleichzeitige Eingaben verworfen.
 - Reihenfolge im Takt: Pause prüfen → Offline-Zeiten zählen → Spielzeit weiterzählen → Minispiel → Autopilot → Phasenende.
 - `phase` enthält `"finished"`. `dispose()` stoppt den Takt, `leave` des Hosts wirkt in jeder Phase sofort.
 
@@ -408,18 +421,21 @@ type PartyAction =
   | { type: "setup"; board?: "island" | "volcano" | "harbor"; rounds?: 5 | 10 | 15; seats?: number[] } // nur Host
   | { type: "begin" }                                            // nur Host
   | { type: "roll" }
-  | { type: "item"; item: PartyItem; target?: number; value?: number }
+  | { type: "item"; item: PartyItem; target?: number; value?: number; tower?: TowerId }
   | { type: "path"; to: PartyNode }
   | { type: "pearl"; buy: boolean }
   | { type: "invest"; amount: 0 | 5 | 10 | 15 | 20 }               // 0: weiter
   | { type: "shop"; item?: PartyItem }                           // ohne item: weiter
   | { type: "steal"; target: number; loot: "coins" | "pearl" }
-  | { type: "rival"; target: number }
+  | { type: "raid"; tower: TowerId }
+  | { type: "skip" }                                           // Klau-Stand auslassen
+  | { type: "versus"; target: number; stake: number }
+  | { type: "draw" }                                           // Duell: Fass anstoßen
   | { type: "toll"; value: 0 | 5 | 10 }
-  | { type: "sign"; sign: "crab" | "net" | "gull" }
-  | { type: "mg"; input: PartyInput; at?: number };
+  | { type: "grant"; tower: TowerId }                          // Hafen-Zuschuss
+  | { type: "bonus"; input: unknown };                         // an den Rundenende-Hook
 
-type PartyInput =
+type PartyInput = // geplant, Eingaben der Minispiele
   | { type: "flag"; beat: number; side: "left" | "right" }
   | { type: "look"; round: number; dir: "up" | "down" | "left" | "right" }
   | { type: "down" | "up"; balloon: 0 | 1 }
@@ -428,7 +444,7 @@ type PartyInput =
   | { type: "cut"; x1: number; y1: number; x2: number; y2: number };
 ```
 
-`PartyView` enthält für alle: `id`, `step`, `phase`, `role` (`tv`, `pad`, `watch`), `rounds`, `round`, `rush` (Endspurt), `board` (`{ id: "island", tide, tideLeft, toll }` `{ id: "volcano", rumbleLeft }` oder `{ id: "harbor", towers }` mit `stakes`, `owner` und `level` je Turm), `pearl` (Feld, fehlt am Hafen), `price`, `seats[]` (Platz, Name, Figur, Feld, Münzen, Perlen gesamt, `directPearls`, `towerPearls`, Gegenstände, Schild, Fluch, online, Autopilot), `order`, `active`, `ask` (Art, ohne Auswahl), `roll`, `walk`, `effect` (letztes Ergebnis für Banner und Ton), `mg`, `awards`, `clock`, `elapsed`, `paused`.
+`PartyView` enthält für alle: `id`, `step`, `phase`, `role` (`tv`, `pad`, `watch`), `rounds`, `round`, `rush` (Endspurt), `board` (`{ id: "island", tide, tideLeft, toll }` `{ id: "volcano", rumbleLeft }` oder `{ id: "harbor", towers }` mit `stakes`, `owner` und `level` je Turm), `pearl` (Feld, fehlt am Hafen), `price`, `seats[]` (Platz, Name, Figur, Feld, Münzen, Perlen gesamt, `directPearls`, `towerPearls`, Gegenstände, Schild, Fluch, online, Autopilot), `order`, `active`, `ask` (Art, ohne Auswahl), `roll`, `walk`, `effect` (letztes Ergebnis für Banner und Ton), `duel`, `bonus`, `awards`, `clock`, `elapsed`, `paused`.
 
 - Nur `me` ist persönlich: erlaubte Auswahl, eigene verdeckte Wahl, eigener Stand im Minispiel. Nur der Host bekommt im `setup` die `candidates`.
 - Ein Weg in der Auswahl nennt `distance` zur Perle, am Hafen zum nächsten Turm samt `tower`, dazu `toll` oder `risk` (Zahl der Risiko-Felder), falls es sie gibt.
@@ -445,7 +461,8 @@ type PartyInput =
 
 | Geheim | Liegt in | Öffentlich ab |
 |---|---|---|
-| Wahl im Duell und in „Gegen den Pfeil“ | `#picks` | Auflösung |
+| Würfe im Duell und im Schatz-Wurf | nirgends, erst zur Auflösung gezogen | Auflösung |
+| Wahl in „Gegen den Pfeil“ | `#picks` | Auflösung |
 | Folge der Fahnen | `#plan` | jeweiliger Takt |
 | Platzzeit des Ballons | `#limit` | Platzen oder letztes Loslassen |
 | gedrückte Zeiten der Stoppuhr | `#marks` | `mgReveal` |
@@ -465,9 +482,10 @@ type PartyInput =
 - **Risiko-Pfad (Vulkan):** ja, solange der Berg nach dieser Runde ruhig bleibt. Steht das Grollen bevor, nur mit genug Münzen für die Perle und genug Schritten, um noch in diesem Zug drüben anzukommen. Sonst zählt der Pfad sechs Felder extra, die Serpentine gewinnt.
 - **Türme (Hafen):** Jeder mögliche Betrag wird mit `investIn` durchgerechnet. Eine gewonnene Perle zählt 24 Münzen, eine dem Gegner entrissene die Hälfte, ein Vorsprung im eigenen Turm bis 15 Münzen etwas. Es gewinnt der kleinste Betrag mit dem besten Ergebnis, also knapp überbieten oder genau die nächste Stufe. Lohnt sich nichts, geht es weiter. Kostet die Übernahme mehr als 20, zahlt der Bot nur an, wenn er den Rest schon hat und noch mindestens drei Runden folgen.
 - **Weg am Hafen:** zum lohnendsten Turm nach derselben Rechnung, je Feld Abstand 7 % weniger wert.
-- **Perle:** immer kaufen. Ab 30 Münzen am Klau-Stand eine Perle vom Führenden, sonst Münzen vom Reichsten ohne Schild.
-- **Gegenstände:** Strudel ab 20 Münzen und Abstand über 6. Wunschfass, wenn die Muschel 1–6 Felder entfernt ist. Tausch, wenn ein Gegner mindestens 6 Felder näher steht. Fluch auf den Führenden. Schild, sobald keines aktiv ist. Sonst Doppelfass bei Abstand über 8.
-- **Shop:** Strudel, wenn danach 20 Münzen bleiben, sonst Schild oder Doppelfass, solange 20 Münzen bleiben oder die Muschel weit weg ist.
+- **Perle:** immer kaufen. Ab 40 Münzen am Klau-Stand eine Perle vom Führenden, am Hafen eine Sabotage, wenn sie nach der Turm-Rechnung mehr bringt als die Gebühr, sonst Münzen vom Reichsten ohne Schild.
+- **Gegenstände:** höchstens einer je Zug, in dieser Folge. Strudel, wenn das Geld fürs Ziel reicht und es mindestens 7 Felder weg ist. Wunschfass, wenn das Ziel in Reichweite liegt oder ein Klau-Stand genau passt. Tausch, wenn ein Gegner mindestens 6 Felder näher steht. Doppelfass bei Abstand über 8. Schild, sobald keines aktiv ist und es etwas zu schützen gibt. Fluch auf den Führenden ohne Schild. Ziel ist die Leuchtperle, am Hafen der lohnendste Turm.
+- **Ereignisse und Duell:** Zoll 10, wenn der Bot schon auf der Seite der Perle steht, sonst 0. Zuschuss in den Turm, in dem 5 Münzen am meisten bewirken. Duell gegen den Führenden, mit hohem Einsatz ab 20 Münzen oder bei Rückstand.
+- **Shop:** der erste sinnvolle Gegenstand aus Strudel, Schild, Doppelfass, Fluch, Tausch und Wunschfass, solange danach der Preis der Perle übrig bleibt, bei mehr als 12 Feldern Abstand die Hälfte, am Hafen 10 Münzen. Nichts doppelt, in der letzten Runde nichts mehr.
 
 **Minispiele:**
 
@@ -573,7 +591,7 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 - **`prefers-reduced-motion`:** keine Kamerafahrten, ruhiges Wasser, ruhende Lava ohne Steinschlag, stille Boote und Fahnen am Hafen, Türme wechseln ohne Sprung, Figuren gleiten statt zu hüpfen, höchstens ein Viertel der Teilchen. Ballon und Fahnen laufen weiter, sonst wären sie nicht spielbar.
 - Teilchen (Konfetti, Spritzer, Münzen) liegen in einem festen Vorrat, höchstens 200.
 
-### 4.5 Ton (nur TV, ab M2)
+### 4.5 Ton (nur TV)
 
 `cues.ts` leitet alles rein aus zwei aufeinanderfolgenden Host-Ansichten ab, `sound.ts` spielt über `output(ctx)`. Stumm beim ersten Stand und 1 s nach dem Wiederverbinden, `dispose()` beim Verlassen.
 
@@ -585,9 +603,16 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 | Perlenkauf | eigene Fanfare aus vier aufsteigenden Glockentönen |
 | Gezeiten | an- oder abschwellendes Rauschen |
 | Klau, Schild, Fluch | Huschen, Gong, Blubbern |
-| Minispiele | Takt, Ausscheiden, Platzen, Schnitt, Sieg |
+| Türme | Klimpern beim Einzahlen, Hämmern beim Ausbau, Fanfare bei der Übernahme, Poltern bei Sabotage |
+| Vulkan | tiefes Grollen mit Brocken |
+| Shop, Kauf | Türglocke, Kasse |
+| Strudel, Tausch, Ereignis | Wirbel ab und auf, zwei gekreuzte Töne, Glockenspiel |
+| Duell, Rundenbonus, Siegerehrung | Trommelwirbel, Fässer, Bläser |
+| Minispiele (geplant) | Takt, Ausscheiden, Platzen, Schnitt, Sieg |
 
-**Musik:** zwei neue, selbst komponierte Tracks mit je 32 Schritten. `party` ist ein heiterer Insel-Track in F-Dur (112 bpm), im Endspurt `rush`. `party-mini` ist ein flotter Loop in g-Moll (138 bpm). In `mgPlay` von Ballon und Stoppuhr sowie in der Pause ist die Musik inaktiv.
+Münzklänge richten sich nach den Kontoständen, nicht nach dem Anlass.
+
+**Musik:** `party` ist ein selbst komponierter, heiterer Insel-Track in F-Dur mit 32 Schritten (112 bpm), im Endspurt `rush` (128 bpm). Mit den Minispielen kommt `party-mini` dazu, ein flotter Loop in g-Moll (138 bpm). In `mgPlay` von Ballon und Stoppuhr sowie in der Pause ist die Musik inaktiv.
 
 ### 4.6 Handy
 
@@ -616,11 +641,14 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 - Alle drei Kulissen in 3D nach 4.1, mit Figuren, Fass und vier Karten, Handy im Hochformat. TV-Pause und `dispose()`.
 - Prüfung: ausschließlich `npm run typecheck` (vorher einmal `npm ci` im neuen Worktree).
 
-**M2 – vollständiger Inhalt**
-- Sechs Gegenstände, Shop, Klau-Stand, Ereignisse, Duell, Endspurt, Bonus-Perlen.
-- Minispiel-Engine mit allen sechs Spielen, Zero-Leak und Bot-Verhalten, `partySync`.
-- `cues.ts`, `sound.ts`, beide Musik-Tracks.
-- Prüfung: ausschließlich `npm run typecheck`.
+**M2 – Brett-Mechaniken und Ton (geschrieben)**
+- Sechs Gegenstände, Shop, Klau-Stand mit Sabotage, Ereignisse, Fass-Duell, Endspurt, Bonus-Perlen auf allen drei Brettern, samt Bots.
+- Rundenende-Hook mit dem Schatz-Wurf als Platzhalter (2.1).
+- `cues.ts`, `sound.ts`, Musik-Track `party`. `tests/music.test.ts` ist angepasst, aber noch nicht ausgeführt.
+- Prüfung: ausschließlich `npm run typecheck`. Spielgefühl, Balance, Optik der neuen Tafeln und Klang sind ungeprüft, ebenso `dispose()` mit den neuen 3D-Teilen.
+
+**M2b – Minispiele anhängen**
+- Die sechs Spiele aus den getrennten Worktrees nach dem Merge über Adapter an den Hook hängen, mit Zero-Leak, Bot-Verhalten und `partySync`.
 
 **M3 – Feinschliff**
 - Bewegter Wasserstand, Texturen, weiche Bodenschatten, Kamerafahrten, Konfetti und Spritzer.

@@ -2,16 +2,39 @@
 // sondern liest die Ansicht und spielt zwischen zwei Schritten nur die Zeit weiter. Figuren, Fass, Perle, Kamera und Schilder
 // sind für alle Bretter gleich, die Kulisse kommt über `CreateStage`.
 import * as T from "three";
-import { fieldOf, nextOf, rollMs, type PartyView } from "../../../shared/party.ts";
+import { fieldOf, nextOf, rollMs, secondMs, type PartyView } from "../../../shared/party.ts";
 import { kit, texture } from "../../hunt/models.ts";
 import { place, project } from "../../three/anchors.ts";
 import { release, track } from "../../three/dispose.ts";
 import { startLoop, type Frame } from "../../three/loop.ts";
-import { clamp, createTimeline, driftAt, groundOf, smooth, standOf, walkerAt } from "../motion.ts";
+import { clamp, createTimeline, driftAt, groundOf, smooth, standOf, walkerAt, whirlAt } from "../motion.ts";
 import { seatColor } from "../parts.tsx";
+import { createCharms, createWhirl } from "./Charms.ts";
 import { figureHeight, partyFigure } from "./Figures.ts";
 import { createBarrel, createShrine } from "./Props.ts";
 import type { CreateStage } from "./stage.ts";
+
+// Wer sich gerade freut oder ärgert
+function happy({ phase, effect, active, duel, bonus, awards }: PartyView, seat: number) {
+  const own = seat === active;
+  if (phase === "pearl" || phase === "shop") return own;
+  if (phase === "tower") return own && effect?.kind === "tower" && (effect.taken || effect.level > effect.was);
+  if (phase === "clash") return duel?.winner === seat;
+  if (phase === "payout") return !!bonus?.ranks?.some((r) => r.seat === seat && r.place === 1 && r.score > 0);
+  if (phase === "awards") return !!awards?.at(-1)?.seats.includes(seat);
+  if (phase !== "field" && phase !== "item") return false;
+  if (effect?.kind === "rain") return true;
+  if (effect?.kind === "steal" || effect?.kind === "raid") return effect.blocked ? effect.from === seat : own;
+  if (effect?.kind === "curse") return effect.blocked && effect.target === seat;
+  return own && (effect?.kind === "gift" || effect?.kind === "shield");
+}
+function gloomy({ phase, effect, active, duel }: PartyView, seat: number) {
+  if (phase === "clash") return !!duel?.winner && duel.winner !== seat && duel.seats.includes(seat);
+  if (phase !== "field" && phase !== "item") return false;
+  if (effect?.kind === "coins") return seat === active && effect.amount < 0;
+  if (effect?.kind === "steal" || effect?.kind === "raid") return seat === (effect.blocked ? effect.seat : effect.from);
+  return effect?.kind === "curse" && !effect.blocked && effect.target === seat;
+}
 
 export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PartyView, createStage: CreateStage) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -30,20 +53,24 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
   });
-  const barrel = createBarrel();
-  barrel.root.rotation.y = azimuth; // Die Zahl zeigt immer zur Kamera.
+  // Das zweite Fass rollt nur beim Doppelfass.
+  const barrels = [createBarrel(), createBarrel()];
+  for (const { root } of barrels) root.rotation.y = azimuth; // Die Zahl zeigt immer zur Kamera.
+  const charms = createCharms();
+  const whirl = createWhirl();
   const shrine = stage.shrine && createShrine(stage.pedestal);
   const ringLook = new T.MeshBasicMaterial({ color: "#ffd23f", toneMapped: false });
   const ringShape = new T.RingGeometry(0.84, 1.04, 44).rotateX(-Math.PI / 2);
   const choices = [0, 1].map(() => new T.Mesh(ringShape, ringLook)); // mögliche Wege an einer Abzweigung
-  scene.add(stage.root, barrel.root, ...choices);
+  scene.add(stage.root, ...barrels.map((b) => b.root), whirl.root, ...choices);
   if (shrine) scene.add(shrine.root);
 
   // Die Mitspieler stehen ab „Los geht’s“ fest, erst danach wird die Szene gemountet.
   const cast = read().seats.map(({ seat, character }) => {
     const figure = partyFigure(k, character, seatColor(seat), shade);
-    scene.add(figure.root);
-    return { seat, figure, at: new T.Vector3(), tag: layer.querySelector<HTMLElement>(`[data-seat="${seat}"]`) };
+    const charm = charms.guest();
+    scene.add(figure.root, charm.root);
+    return { seat, figure, charm, at: new T.Vector3(), tag: layer.querySelector<HTMLElement>(`[data-seat="${seat}"]`) };
   });
   const steps = layer.querySelector<HTMLElement>(".mp-steps");
   const signs = (stage.signs ?? []).map(({ key, at }) => ({ at, el: layer.querySelector<HTMLElement>(`[data-sign="${key}"]`) }));
@@ -59,6 +86,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     const own = cast.find((c) => c.seat === game.active)?.at;
     const special = stage.shot(game, since, own);
     if (special) return special;
+    if (game.effect?.kind === "swap" && (game.phase === "item" || game.phase === "field")) return stage.wide;
     if (!own || game.phase === "round" || game.phase === "finished" || game.asking === "path") return stage.wide;
     return stage.follow(own);
   }
@@ -82,7 +110,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
         walking = walker;
       } else {
         const { x, y, z } = drift ?? stand;
-        c.at.lerp(goal.set(x, y, z), fresh || !moving ? 1 : 1 - Math.exp(-dt * (drift ? 20 : 9)));
+        c.at.lerp(goal.set(x, y, z), fresh || !moving || drift?.exact ? 1 : 1 - Math.exp(-dt * (drift ? 20 : 9)));
       }
       const active = c.seat === game.active;
       const push = active && phase === "roll" && moving ? Math.sin(Math.PI * clamp(since / 320)) : 0;
@@ -97,23 +125,29 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
         hop: walker && moving ? walker.hop : 0,
         push,
         flying: drift?.flying ?? false,
-        cheer: active && (phase === "pearl" || (phase === "tower" && effect?.kind === "tower" && (effect.taken || effect.level > effect.was))),
-        sad:
-          (active && phase === "field" && effect?.kind === "coins" && effect.amount < 0) ||
-          (!!drift && effect?.kind === "rumble"),
+        cheer: happy(game, c.seat),
+        sad: gloomy(game, c.seat) || (!!drift && effect?.kind === "rumble"),
       });
+      c.charm.update(c.at, walker && moving ? walker.lift : (drift?.lift ?? 0), who.shield, who.cursed, t, dt, live);
     }
 
     const active = cast.find((c) => c.seat === game.active);
-    barrel.root.visible = !!active && (phase === "turn" || phase === "roll");
-    if (active && barrel.root.visible) {
-      const spun = phase === "roll" ? clamp((since - 120) / (rollMs - 420)) : 0;
+    barrels.forEach((barrel, i) => {
+      const value = phase === "roll" ? game.dice?.[i] : undefined;
+      barrel.root.visible = !!active && (value !== undefined || (phase === "turn" && i === 0));
+      if (!active || !barrel.root.visible) return;
       const beside = stage.barrel(game.seats.find((s) => s.seat === game.active)!.at);
-      goal.set(active.at.x + beside.x, active.at.y, active.at.z + beside.z);
+      // Das zweite Fass liegt auf der anderen Seite der Figur.
+      const side = i ? -1 : 1;
+      goal.set(active.at.x + side * beside.x, active.at.y, active.at.z + side * beside.z);
       // Vor dem Wurf liegt immer dieselbe Zahl oben, das Ergebnis kennt der Fernseher erst danach.
-      if (phase === "turn") barrel.update(goal, 1, 1, live ? 0.05 * Math.abs(Math.sin(t * 3)) : 0);
-      else barrel.update(goal, game.roll!, moving ? 1 - (1 - spun) ** 3 : 1, moving ? 0.35 * Math.abs(Math.sin(spun * 9)) * (1 - spun) : 0);
-    }
+      if (value === undefined) return barrel.update(goal, 1, 1, live ? 0.05 * Math.abs(Math.sin(t * 3)) : 0);
+      const spun = clamp((since - 120 - i * secondMs) / (rollMs - 420));
+      barrel.update(goal, value, moving ? 1 - (1 - spun) ** 3 : 1, moving ? 0.35 * Math.abs(Math.sin(spun * 9)) * (1 - spun) : 0);
+    });
+
+    const vortex = moving ? whirlAt(game, since) : undefined;
+    whirl.update(vortex?.at, vortex?.open ?? 0, t);
 
     // Beim Kauf erlischt die Perle. Hat sie einen neuen Platz, versinkt das Podest und taucht dort wieder auf, sonst
     // leuchtet sie an derselben Stelle neu auf.

@@ -1,52 +1,106 @@
-// Ebbe & Flut: Zustandsautomat setup → round → turn → roll → move … → field → nächster Zug, nach jeder Runde bei Bedarf
-// shift, am Ende finished (Spec 3.3). Einzige Stelle, die Münzen, Perlen und Positionen ändert. Alles, was nur ein Brett
+// Ebbe & Flut: Zustandsautomat setup → round → turn → roll → move … → field → nächster Zug, nach jeder Runde bonus, payout
+// und bei Bedarf shift, am Ende awards und finished (Spec 3.3). Einzige Stelle, die Münzen, Perlen und Positionen ändert. Alles, was nur ein Brett
 // betrifft, kommt über `BoardRules` aus boards/.
 import { randomUUID } from "node:crypto";
 import {
   askMs,
+  awardKinds,
+  awardMs,
   bankCoins,
+  bankStake,
   barrelMax,
   boardIds,
   boards,
+  cheapest,
+  clashMs,
+  cursedMax,
   distance,
+  dueCoins,
+  duelMs,
+  duelStakes,
+  eventMs,
   fieldCoins,
   fieldMs,
   fieldOf,
   flyMs,
+  grantCoins,
   hopMs,
   idleMs,
   investMs,
+  itemKinds,
+  itemMs,
+  lootCoins,
   maxPlayers,
   minPlayers,
   nextOf,
+  payoutMs,
+  pearlFee,
   pearlMs,
+  pocketMax,
+  priceOf,
+  raidCoins,
+  raidFee,
+  rainCoins,
   rollMs,
   roundMs,
   roundOptions,
+  rushMs,
+  rushRounds,
+  secondMs,
   shiftMs,
+  shopMs,
   startCoins,
+  startItems,
+  swapMs,
+  tollSteps,
   towerMs,
   turnMs,
+  whirlMs,
+  whirlSpots,
+  wishMax,
+  type AwardKind,
   type BoardId,
+  type BonusRank,
   type PartyAsk,
+  type PartyAsking,
+  type PartyAward,
+  type PartyDuel,
   type PartyEffect,
+  type PartyItem,
   type PartyMove,
   type PartyNode,
   type PartyPhase,
+  type PartyRival,
   type PartyRounds,
+  type PartyUse,
   type PartyView,
 } from "../../shared/party.ts";
-import { stakeSteps, stakeUnit, towerSpots } from "../../shared/partyBoards/harbor.ts";
-import { cryptoRng, shuffle, type Rng } from "../tavern/rng.ts";
+import { stakeSteps, stakeUnit, towerIds, towerSpots, type TowerId } from "../../shared/partyBoards/harbor.ts";
+import { cryptoRng, pick, shuffle, type Rng } from "../tavern/rng.ts";
 import { suggest } from "./auto.ts";
+import { rankBonus, roundBonus, type RoundBonus } from "./bonus.ts";
 import { createRules, type BoardRules } from "./boards/rules.ts";
 
 type Person = { seat: number; name: string; character: number };
 // directPearls: gekauft oder gewonnen. Perlen aus Türmen stehen nie hier, sie folgen immer dem Besitz (`board.towers`).
-type Player = Person & { at: PartyNode; coins: number; directPearls: number; idle: number }; // idle: verpasste Fristen in Folge
+type Player = Person & {
+  at: PartyNode;
+  coins: number;
+  directPearls: number;
+  items: PartyItem[];
+  shield: boolean;
+  cursed: boolean;
+  idle: number; // verpasste Fristen in Folge
+  // Für die Bonus-Perlen: selbst gelaufene Felder, eingesetzte Gegenstände, gewonnene Duelle und Rundenboni
+  steps: number;
+  used: number;
+  wins: number;
+};
 export type PartyCarry = { board?: BoardId; rounds: PartyRounds; seats: number[] };
 
 const tickMs = 50;
+const bonusCapMs = 90_000; // Notbremse, falls ein Rundenbonus nie fertig wird
+const statOf: Record<AwardKind, (p: Player) => number> = { steps: (p) => p.steps, items: (p) => p.used, wins: (p) => p.wins };
 
 export class Party {
   readonly id = randomUUID();
@@ -61,9 +115,17 @@ export class Party {
   private turn = 0; // Index in `order`
   private round = 0;
   private roll?: number;
+  private dice?: number[];
   private left = 0;
+  private spent = false; // in diesem Zug schon einen Gegenstand eingesetzt
+  private shopped = false; // war an diesem Halt schon im Shop
+  private landed = false; // Das Feld wirkt gerade, danach ist der Zug vorbei.
   private walk?: { seat: number; path: PartyNode[] };
-  private asking?: "path" | "pearl" | "tower";
+  private asking?: PartyAsking;
+  private duel?: PartyDuel;
+  private bonus?: RoundBonus;
+  private ranks?: BonusRank[];
+  private awards: PartyAward[] = [];
   private effect?: PartyEffect;
   private midRound = false; // Der laufende Brettwechsel kam durch ein Ereignis, danach ist die nächste Person dran.
   private elapsed = 0; // Spielzeit der laufenden Phase in ms, in ganzen Ticks
@@ -96,6 +158,8 @@ export class Party {
   dispose() {
     clearInterval(this.timer);
     this.timer = undefined;
+    this.bonus?.dispose();
+    this.bonus = undefined;
   }
 
   // Für die Revanche: gleiches Brett, gleiche Rundenzahl, gleiche Plätze.
@@ -124,22 +188,42 @@ export class Party {
     return this.players.find((p) => p.seat === this.order[this.turn])!;
   }
 
-  // Wer am Zug ist, solange eine Eingabe offen ist.
+  private get rush() {
+    return this.round > this.rounds - rushRounds;
+  }
+
+  // Wer am Zug ist, solange eine Eingabe offen ist. Im Duell sind es zwei, siehe `draws`.
   private get waiting() {
     return this.phase === "turn" || this.phase === "ask" ? this.active : undefined;
+  }
+
+  private draws(seat: number) {
+    return this.phase === "duel" && this.duel!.seats.includes(seat) && !this.duel!.ready.includes(seat);
   }
 
   // Dauer der laufenden Phase. Ohne Eintrag läuft keine Frist.
   private get limit(): number {
     switch (this.phase) {
       case "round":
-        return roundMs;
+        return this.round === this.rounds - rushRounds + 1 ? rushMs : roundMs;
       case "turn":
         return this.active.idle >= 2 ? idleMs : turnMs;
       case "ask":
         return this.active.idle >= 2 ? idleMs : this.asking === "tower" ? investMs : askMs;
       case "roll":
-        return rollMs;
+        return this.dice!.length > 1 ? rollMs + secondMs : rollMs;
+      case "item":
+        return this.effect?.kind === "whirl" ? whirlMs : this.effect?.kind === "swap" ? swapMs : itemMs;
+      case "shop":
+        return shopMs;
+      case "duel":
+        return duelMs;
+      case "clash":
+        return clashMs;
+      case "payout":
+        return payoutMs;
+      case "awards":
+        return awardMs;
       case "move":
         return this.walk!.path.length * hopMs;
       case "pearl":
@@ -149,7 +233,7 @@ export class Party {
       case "fly":
         return flyMs;
       case "field":
-        return fieldMs;
+        return this.effect && ["coins", "shut", "price"].includes(this.effect.kind) ? fieldMs : eventMs;
       case "shift":
         return shiftMs;
       default:
@@ -173,7 +257,17 @@ export class Party {
       else if (a.type === "setup") this.configure(a);
       return;
     }
-    if (this.waiting?.seat === seat && this.move(a)) this.active.idle = 0;
+    if (this.draws(seat)) {
+      if (a.type === "draw") this.draw(seat);
+      return;
+    }
+    if (this.phase === "bonus") {
+      if (a.type === "bonus" && this.players.some((p) => p.seat === seat)) this.bonus!.act(seat, a.input);
+      return;
+    }
+    // Nach dem Zug kann schon die nächste Person dran sein.
+    const player = this.waiting;
+    if (player?.seat === seat && this.move(a)) player.idle = 0;
   }
 
   private configure({ board, rounds, seats }: Record<string, unknown>) {
@@ -209,7 +303,13 @@ export class Party {
       at: boards[this.boardId].start,
       coins: startCoins,
       directPearls: 0,
+      items: [...startItems],
+      shield: false,
+      cursed: false,
       idle: 0,
+      steps: 0,
+      used: 0,
+      wins: 0,
     }));
     this.order = shuffle(
       this.rng,
@@ -236,7 +336,10 @@ export class Party {
   private tick() {
     if (this.paused) return;
     this.elapsed += tickMs;
-    if (this.elapsed >= this.limit) this.expire();
+    if (this.phase === "bonus") {
+      this.bonus!.tick(this.elapsed);
+      if (this.bonus!.done || this.elapsed >= bonusCapMs) this.payOut();
+    } else if (this.elapsed >= this.limit) this.expire();
   }
 
   private enter(phase: PartyPhase) {
@@ -251,24 +354,38 @@ export class Party {
       case "round":
         this.turn = 0;
         return this.startTurn();
+      // Niemand hält die Runde auf: Nach der Frist fällt der Wurf ohne Gegenstand, sonst entscheidet dieselbe Regel wie beim Bot.
       case "turn":
+        this.active.idle++;
+        return this.throwBarrels([this.spin()]);
       case "ask": {
-        // Niemand hält die Runde auf: Nach der Frist entscheidet dieselbe Regel wie beim Bot.
         const player = this.active;
         player.idle++;
-        this.move(suggest(this.view(player.seat)) as Record<string, unknown>);
+        if (!this.move((suggest(this.view(player.seat)) ?? {}) as Record<string, unknown>)) this.goOn();
         return;
       }
+      case "item":
+        this.effect = undefined;
+        return this.enter("turn");
       case "roll":
+        this.active.cursed = false; // Der Fluch gilt für genau einen Wurf.
         return this.proceed();
       case "move":
         return this.arrive();
       case "pearl":
       case "tower":
-        return this.proceed();
+      case "shop":
+        return this.goOn();
+      case "duel":
+        return this.clash();
       case "fly":
       case "field":
+      case "clash":
         return this.nextTurn();
+      case "payout":
+        return this.closeRound();
+      case "awards":
+        return this.honor();
       case "shift":
         return this.midRound ? this.nextTurn() : this.startRound();
     }
@@ -276,17 +393,19 @@ export class Party {
 
   private startRound() {
     this.round++;
-    this.roll = this.effect = undefined;
+    this.roll = this.dice = this.effect = undefined;
     this.enter("round");
   }
 
   private startTurn() {
-    this.roll = this.effect = undefined;
+    this.roll = this.dice = this.effect = this.duel = undefined;
     this.left = 0;
+    this.spent = this.shopped = this.landed = false;
     this.enter("turn");
   }
 
   private nextTurn() {
+    this.asking = undefined;
     this.turn++;
     if (this.turn < this.order.length) this.startTurn();
     else this.endRound();
@@ -295,26 +414,164 @@ export class Party {
   // Eingabe der aktiven Person. Meldet, ob sie gegolten hat.
   private move(a: Record<string, unknown>): boolean {
     if (this.phase === "turn") {
+      if (a.type === "item") return this.useItem(a);
       if (a.type !== "roll") return false;
-      this.roll = this.left = 1 + this.rng.int(barrelMax);
-      this.enter("roll");
+      this.throwBarrels([this.spin()]);
       return true;
     }
-    if (this.asking === "path") {
-      if (a.type !== "path" || !this.ways(this.active.at).includes(a.to as PartyNode)) return false;
-      this.go(a.to as PartyNode);
-      return true;
+    switch (this.asking) {
+      case "path":
+        if (a.type !== "path" || !this.ways(this.active.at).includes(a.to as PartyNode)) return false;
+        this.go(a.to as PartyNode);
+        return true;
+      case "pearl":
+        if (a.type !== "pearl" || typeof a.buy !== "boolean") return false;
+        if (a.buy) this.buyPearl();
+        else this.proceed();
+        return true;
+      case "tower":
+        if (a.type !== "invest" || (a.amount !== 0 && !this.stakes().includes(a.amount as number))) return false;
+        if (a.amount) this.invest(this.board.towers!.at(this.active.at)!, a.amount as number);
+        else this.proceed();
+        return true;
+      case "shop":
+        return a.type === "shop" && this.buyItem(a.item);
+      case "steal":
+        return this.steal(a);
+      case "versus":
+        return a.type === "versus" && this.challenge(a);
+      case "toll":
+        if (a.type !== "toll" || !tollSteps.includes(a.value as (typeof tollSteps)[number])) return false;
+        this.board.setToll!(a.value as number);
+        return this.settle({ kind: "tariff", seat: this.active.seat, value: a.value as number });
+      case "grant":
+        if (a.type !== "grant" || !towerIds.includes(a.tower as TowerId)) return false;
+        this.invest(a.tower as TowerId, grantCoins, true);
+        return true;
+      default:
+        return false;
     }
-    if (this.asking === "tower") {
-      if (a.type !== "invest" || (a.amount !== 0 && !this.stakes().includes(a.amount as number))) return false;
-      if (a.amount) this.invest(a.amount as number);
-      else this.proceed();
-      return true;
-    }
-    if (a.type !== "pearl" || typeof a.buy !== "boolean") return false;
-    if (a.buy) this.buyPearl();
-    else this.proceed();
+  }
+
+  private question(asking: PartyAsking) {
+    this.asking = asking;
+    this.enter("ask");
+  }
+  // Das Feld hat gewirkt, sein Ergebnis bleibt kurz stehen.
+  private settle(effect: PartyEffect) {
+    this.asking = undefined;
+    this.effect = effect;
+    this.enter("field");
     return true;
+  }
+  // Nach einem Halt: unterwegs geht der Weg weiter, auf dem letzten Feld ist der Zug vorbei.
+  private goOn() {
+    if (this.landed) this.nextTurn();
+    else this.proceed();
+  }
+
+  private rivals() {
+    return this.players.filter((p) => p !== this.active);
+  }
+
+  /* Würfeln und Gegenstände */
+
+  private spin() {
+    return 1 + this.rng.int(this.active.cursed ? cursedMax : barrelMax);
+  }
+  private throwBarrels(dice: number[]) {
+    this.effect = undefined;
+    this.dice = dice;
+    this.roll = this.left = dice.reduce((a, b) => a + b, 0);
+    this.enter("roll");
+  }
+
+  // Was sich gerade einsetzen lässt: höchstens ein Gegenstand je Zug, immer vor dem Wurf.
+  private uses(): PartyUse[] {
+    const player = this.active;
+    if (this.spent) return [];
+    return [...new Set(player.items)].flatMap((item): PartyUse[] => {
+      switch (item) {
+        case "double":
+          return [{ item }];
+        case "wish":
+          return [{ item, values: Array.from({ length: player.cursed ? cursedMax : wishMax }, (_, i) => i + 1) }];
+        case "shield":
+          return player.shield ? [] : [{ item }];
+        case "curse":
+        case "swap": {
+          const targets = this.rivals().filter((p) => (item === "curse" ? !p.cursed : p.at !== player.at));
+          return targets.length ? [{ item, targets: targets.map((p) => p.seat) }] : [];
+        }
+        case "whirl": {
+          const spots = whirlSpots(this.boardId, this.board.pearl).filter((s) => s.node !== player.at);
+          if (!spots.length) return [];
+          return [this.board.towers ? { item, towers: spots.map((s) => s.tower!) } : { item }];
+        }
+      }
+    });
+  }
+
+  private useItem(a: Record<string, unknown>): boolean {
+    const player = this.active;
+    const use = this.uses().find((u) => u.item === a.item);
+    if (!use) return false;
+    if (use.targets && !use.targets.includes(a.target as number)) return false;
+    if (use.values && !use.values.includes(a.value as number)) return false;
+    if (use.towers && !use.towers.includes(a.tower as TowerId)) return false;
+    const target = this.players.find((p) => p.seat === a.target)!; // nur mit `targets` gebraucht
+    player.items.splice(player.items.indexOf(use.item), 1);
+    player.used++;
+    this.spent = true;
+    switch (use.item) {
+      case "double":
+        this.throwBarrels([this.spin(), this.spin()]);
+        return true;
+      case "wish":
+        this.throwBarrels([a.value as number]);
+        return true;
+      case "shield":
+        player.shield = true;
+        this.effect = { kind: "shield", seat: player.seat };
+        break;
+      case "curse": {
+        const blocked = this.blocks(target);
+        if (!blocked) target.cursed = true;
+        this.effect = { kind: "curse", seat: player.seat, target: target.seat, blocked };
+        break;
+      }
+      case "swap":
+        this.trade(target, false);
+        break;
+      case "whirl": {
+        const tower = use.towers && (a.tower as TowerId);
+        const { node } = whirlSpots(this.boardId, this.board.pearl).find((s) => s.tower === tower)!;
+        this.effect = { kind: "whirl", seat: player.seat, from: player.at, to: node, tower };
+        player.at = node; // zählt nicht als gelaufen und löst kein Feld aus
+        break;
+      }
+    }
+    this.enter("item");
+    return true;
+  }
+
+  // Ein Schutzschild wehrt genau einmal ab.
+  private blocks(target: Player) {
+    const held = target.shield;
+    target.shield = false;
+    return held;
+  }
+
+  // Beide Felder lösen nichts aus.
+  private trade(other: Player, event: boolean) {
+    const player = this.active;
+    const moved = [
+      { seat: player.seat, from: player.at, to: other.at },
+      { seat: other.seat, from: other.at, to: player.at },
+    ];
+    player.at = moved[0].to;
+    other.at = moved[1].to;
+    this.effect = { kind: "swap", seat: player.seat, moved, event };
   }
 
   private ways(id: PartyNode) {
@@ -328,29 +585,32 @@ export class Party {
     if (!ways.length) return this.flyHome();
     if (!this.left) return this.land();
     if (ways.length === 1) return this.go(ways[0]);
-    this.asking = "path";
-    this.enter("ask");
+    this.question("path");
   }
 
-  // Läuft in einem Stück bis zum nächsten Halt: Abzweigung, Gipfel, Muschelbank, bezahlbare Perle, Turm oder letzter Schritt.
+  // Läuft in einem Stück bis zum nächsten Halt: Abzweigung, Gipfel, Muschelbank, bezahlbare Perle, Turm, Shop oder letzter
+  // Schritt.
   private go(first: PartyNode) {
     const player = this.active;
+    this.asking = this.effect = undefined;
+    this.shopped = false;
+    // Eine Brücke betritt man nur direkt an der Abzweigung, der Zoll ist also immer mit dem ersten Schritt fällig.
+    // Wer zu wenig hat, zahlt, was da ist.
+    const toll = Math.min(this.board.toll(first), player.coins);
+    if (toll) {
+      player.coins -= toll;
+      this.effect = { kind: "toll", seat: player.seat, amount: toll };
+    }
     const path = [first];
     this.left--;
     while (this.left && !this.stops(path.at(-1)!)) {
       path.push(this.ways(path.at(-1)!)[0]);
       this.left--;
     }
-    this.asking = undefined;
-    // Eine Brücke betritt man nur direkt an der Abzweigung, der Zoll ist also immer mit dem ersten Schritt fällig.
-    // Wer zu wenig hat, zahlt, was da ist.
-    this.effect = undefined;
-    const toll = this.board.toll(first);
-    if (toll) {
-      const amount = Math.min(toll, player.coins);
-      player.coins -= amount;
-      this.effect = { kind: "toll", seat: player.seat, amount };
-    }
+    player.steps += path.length;
+    // Mit voller Tasche läuft man am Shop vorbei, sieht aber, warum.
+    if (!this.effect && player.items.length >= pocketMax && path.some((id) => this.isShop(id)))
+      this.effect = { kind: "shut", seat: player.seat, why: "full" };
     this.walk = { seat: player.seat, path };
     this.enter("move");
   }
@@ -360,7 +620,8 @@ export class Party {
       this.ways(id).length !== 1 ||
       fieldOf(this.boardId, id).kind === "bank" ||
       this.sells(id) ||
-      this.offers(id)
+      this.offers(id) ||
+      this.trades(id)
     );
   }
   // Wer sich nichts leisten kann, läuft ohne Halt vorbei.
@@ -369,6 +630,12 @@ export class Party {
   }
   private offers(id: PartyNode) {
     return !!this.board.towers?.at(id) && this.active.coins >= stakeUnit;
+  }
+  private isShop(id: PartyNode) {
+    return fieldOf(this.boardId, id).kind === "shop";
+  }
+  private trades(id: PartyNode) {
+    return this.isShop(id) && this.active.items.length < pocketMax && this.active.coins >= cheapest;
   }
   private stakes(): number[] {
     return stakeSteps.filter((amount) => amount <= this.active.coins);
@@ -382,18 +649,36 @@ export class Party {
       player.coins += bankCoins;
       this.effect = { kind: "coins", seat: player.seat, amount: bankCoins };
     }
-    if (!this.sells(player.at) && !this.offers(player.at)) return this.proceed();
-    this.asking = this.sells(player.at) ? "pearl" : "tower";
-    this.enter("ask");
+    if (this.sells(player.at)) return this.question("pearl");
+    if (this.offers(player.at)) return this.question("tower");
+    if (!this.trades(player.at)) return this.proceed();
+    this.shopped = true;
+    this.question("shop");
   }
 
-  // Zahlt in den Turm am Feld ein. Besitz, Stufe und Perlen ergeben sich daraus sofort für alle.
-  private invest(amount: number) {
+  // Ein Kauf je Halt, ohne Auswahl geht es weiter.
+  private buyItem(item: unknown): boolean {
     const player = this.active;
-    const towers = this.board.towers!,
-      tower = towers.at(player.at)!;
-    player.coins -= amount;
-    const { before, after } = towers.invest(player.seat, tower, amount);
+    if (item === undefined) {
+      this.proceed();
+      return true;
+    }
+    if (!itemKinds.includes(item as PartyItem)) return false;
+    const price = priceOf(this.boardId, item as PartyItem);
+    if (player.coins < price) return false;
+    player.coins -= price;
+    player.items.push(item as PartyItem);
+    this.asking = undefined;
+    this.effect = { kind: "buy", seat: player.seat, item: item as PartyItem };
+    this.enter("shop");
+    return true;
+  }
+
+  // Zahlt in einen Turm ein. Besitz, Stufe und Perlen ergeben sich daraus sofort für alle. gift: Der Hafen zahlt.
+  private invest(tower: TowerId, amount: number, gift = false) {
+    const player = this.active;
+    if (!gift) player.coins -= amount;
+    const { before, after } = this.board.towers!.invest(player.seat, tower, amount);
     const taken = before.owner !== after.owner;
     this.asking = undefined;
     this.effect = { kind: "tower", seat: player.seat, tower, amount, was: before.level, level: after.level, taken, from: taken ? before.owner : undefined };
@@ -422,33 +707,235 @@ export class Party {
     this.enter("fly");
   }
 
-  // Shop, Klau-Stand und Duell zählen bis M2 wie Blau, Turm-Felder und Ereignisse ohne eigene Brett-Regel ebenso. Die
-  // Muschelbank hat schon beim Ankommen gezahlt.
+  // Letzter Schritt: Das Feld wirkt. Die Muschelbank hat schon beim Ankommen gezahlt, der Shop beim Halt davor bedient.
   private land() {
     const player = this.active;
     const { kind } = fieldOf(this.boardId, player.at);
-    const event = kind === "event" ? this.board.event(player.at) : undefined;
-    if (event === "shift") return this.shift(true);
-    if (event === "price") {
-      this.effect = { kind: "price", seat: player.seat };
-      return this.enter("field");
+    this.landed = true;
+    switch (kind) {
+      case "event":
+        return this.happen();
+      case "versus":
+        return this.question("versus");
+      case "steal":
+        if (this.victims()) return this.question("steal");
+        return this.collect(fieldCoins); // Bei niemandem ist etwas zu holen.
+      case "shop":
+        if (this.shopped) return this.nextTurn();
+        this.settle({ kind: "shut", seat: player.seat, why: player.items.length >= pocketMax ? "full" : "broke" });
+        return;
+      case "bank":
+        return this.enter("field");
+      case "blue":
+      case "red": {
+        const amount = this.rush ? 2 * fieldCoins : fieldCoins;
+        return this.collect(kind === "red" ? -amount : amount);
+      }
+      default:
+        return this.collect(fieldCoins); // Turm-Feld
     }
-    if (kind !== "bank") {
-      const amount = kind === "red" ? -Math.min(fieldCoins, player.coins) : fieldCoins;
-      player.coins += amount;
-      this.effect = { kind: "coins", seat: player.seat, amount };
-    }
-    this.enter("field");
+  }
+  private collect(wanted: number) {
+    const player = this.active;
+    const amount = Math.max(wanted, -player.coins); // nie unter 0
+    player.coins += amount;
+    this.settle({ kind: "coins", seat: player.seat, amount });
   }
 
+  /* Ereignisse */
+
+  private happen() {
+    const player = this.active;
+    const { seat } = player;
+    const elsewhere = this.rivals().filter((p) => p.at !== player.at);
+    const common = ["rain", ...(elsewhere.length ? ["swap"] : []), ...(player.items.length < pocketMax ? ["gift"] : [])] as ("rain" | "swap" | "gift")[];
+    const event = this.board.event(player.at) ?? pick(this.rng, common);
+    switch (event) {
+      case "shift":
+        return this.shift(true);
+      case "price":
+        this.settle({ kind: "price", seat });
+        return;
+      case "toll":
+      case "grant":
+        return this.question(event);
+      case "bonus":
+      case "tax":
+        return this.collectDues(event === "bonus");
+      case "rain":
+        for (const p of this.players) p.coins += p === player ? rainCoins.own : rainCoins.all;
+        this.settle({ kind: "rain", seat });
+        return;
+      case "swap":
+        this.trade(pick(this.rng, elsewhere), true);
+        return this.enter("field");
+      case "gift": {
+        const item = pick(this.rng, itemKinds);
+        player.items.push(item);
+        this.settle({ kind: "gift", seat, item });
+        return;
+      }
+    }
+  }
+
+  // Hafen-Bonus oder Hafen-Steuer: Es zählt jeder Turm, der gerade Perlen bringt. Ohne solche Türme gibt es einen Zuschuss.
+  private collectDues(good: boolean) {
+    const state = this.board.state();
+    const paid = this.players.flatMap((p) => {
+      const owned = state.id === "harbor" ? state.towers.filter((t) => t.level > 0 && t.owner === p.seat).length : 0;
+      const amount = good ? owned * dueCoins : Math.min(owned * dueCoins, p.coins);
+      return amount ? [{ player: p, amount }] : [];
+    });
+    if (!paid.length) return this.question("grant");
+    for (const { player, amount } of paid) player.coins += good ? amount : -amount;
+    this.settle({ kind: "dues", seat: this.active.seat, good, paid: paid.map(({ player, amount }) => ({ seat: player.seat, amount })) });
+  }
+
+  /* Klau-Stand */
+
+  // Bei wem etwas zu holen ist. Perlen aus Türmen lassen sich nicht klauen, dafür die Türme sabotieren.
+  private victims() {
+    const state = this.board.state();
+    const rivals = this.rivals();
+    const seats = (list: Player[]) => list.map((p) => p.seat);
+    const found = {
+      coins: seats(rivals.filter((p) => p.coins > 0)),
+      pearls: state.id === "harbor" ? [] : seats(rivals.filter((p) => p.directPearls > 0)),
+      raids: state.id === "harbor" ? state.towers.filter((t) => t.owner !== undefined && t.owner !== this.active.seat).map((t) => t.id) : [],
+    };
+    return found.coins.length || found.pearls.length || found.raids.length ? found : undefined;
+  }
+
+  // Wehrt ein Schild ab, kostet der Versuch keine Gebühr.
+  private steal(a: Record<string, unknown>): boolean {
+    const player = this.active,
+      { seat } = player;
+    const { coins, pearls, raids } = this.victims()!;
+    if (a.type === "skip") {
+      this.nextTurn();
+      return true;
+    }
+    if (a.type === "raid") {
+      const state = this.board.state();
+      const tower = state.id === "harbor" ? state.towers.find((t) => t.id === a.tower) : undefined;
+      if (!tower || !raids.includes(tower.id) || player.coins < raidFee) return false;
+      const from = tower.owner!;
+      const base = { kind: "raid", seat, from, tower: tower.id, was: tower.level } as const;
+      if (this.blocks(this.players.find((p) => p.seat === from)!))
+        return this.settle({ ...base, amount: 0, level: tower.level, taken: false, blocked: true });
+      player.coins -= raidFee;
+      const { before, after } = this.board.towers!.raid(tower.id, raidCoins);
+      const sum = (t: typeof before) => t.stakes.reduce((n, s) => n + s.coins, 0);
+      return this.settle({ ...base, amount: sum(before) - sum(after), level: after.level, taken: after.owner !== from, blocked: false });
+    }
+    if (a.type !== "steal" || (a.loot !== "coins" && a.loot !== "pearl")) return false;
+    const { loot } = a;
+    if (!(loot === "coins" ? coins : pearls).includes(a.target as number) || (loot === "pearl" && player.coins < pearlFee)) return false;
+    const victim = this.players.find((p) => p.seat === a.target)!;
+    const blocked = this.blocks(victim);
+    let amount = 0;
+    if (!blocked && loot === "pearl") {
+      amount = 1;
+      player.coins -= pearlFee;
+      victim.directPearls--;
+      player.directPearls++;
+    } else if (!blocked) {
+      amount = Math.min(victim.coins, lootCoins.min + this.rng.int(lootCoins.max - lootCoins.min + 1));
+      victim.coins -= amount;
+      player.coins += amount;
+    }
+    return this.settle({ kind: "steal", seat, from: victim.seat, loot, amount, blocked });
+  }
+
+  /* Duell */
+
+  // Es geht höchstens um das, was beide haben. Hat jemand nichts, stiftet die Bank den Einsatz.
+  private challengers(): PartyRival[] {
+    return this.rivals().map((p) => {
+      const most = Math.min(p.coins, this.active.coins);
+      if (!most) return { seat: p.seat, stakes: [bankStake], bank: true };
+      const stakes = duelStakes.filter((stake) => stake <= most);
+      return { seat: p.seat, stakes: stakes.length ? stakes : [most] };
+    });
+  }
+
+  private challenge({ target, stake }: Record<string, unknown>): boolean {
+    const rival = this.challengers().find((r) => r.seat === target && r.stakes.includes(stake as number));
+    if (!rival) return false;
+    this.asking = this.effect = undefined;
+    this.duel = { seats: [this.active.seat, rival.seat], stake: stake as number, bank: !!rival.bank, ready: [] };
+    this.enter("duel");
+    return true;
+  }
+
+  // Wer schon gezogen hat, ist öffentlich. Geworfen wird erst, wenn beide so weit sind. `step` bleibt, sonst würde die zweite
+  // von zwei gleichzeitigen Eingaben verworfen.
+  private draw(seat: number) {
+    const duel = this.duel!;
+    this.duel = { ...duel, ready: [...duel.ready, seat] };
+    if (this.duel.ready.length === duel.seats.length) this.clash();
+    else this.notify();
+  }
+
+  private clash() {
+    const duel = this.duel!;
+    const rolls: [number, number] = [1 + this.rng.int(barrelMax), 1 + this.rng.int(barrelMax)];
+    const pair = duel.seats.map((seat) => this.players.find((p) => p.seat === seat)!);
+    const won = rolls[0] === rolls[1] ? undefined : rolls[0] > rolls[1] ? 0 : 1;
+    if (won !== undefined) {
+      pair[won].coins += duel.stake;
+      pair[won].wins++;
+      if (!duel.bank) pair[1 - won].coins -= duel.stake;
+    }
+    this.duel = { ...duel, rolls, winner: won === undefined ? undefined : duel.seats[won] };
+    this.enter("clash");
+  }
+
+  /* Rundenende */
+
   private endRound() {
-    if (this.round >= this.rounds) {
-      this.roll = this.effect = undefined;
+    this.roll = this.dice = this.effect = this.duel = undefined;
+    this.bonus = roundBonus({
+      seats: this.players.map((p) => p.seat),
+      round: this.round,
+      rng: this.rng,
+      online: this.online,
+      notify: this.notify,
+    });
+    this.enter("bonus");
+  }
+
+  private payOut() {
+    this.ranks = rankBonus(this.bonus!.scores());
+    for (const { seat, score, place, coins } of this.ranks) {
+      const player = this.players.find((p) => p.seat === seat)!;
+      player.coins += coins;
+      if (score > 0 && place === 1) player.wins++;
+    }
+    this.enter("payout");
+  }
+
+  private closeRound() {
+    this.bonus?.dispose();
+    this.bonus = this.ranks = undefined;
+    if (this.round >= this.rounds) return this.honor();
+    if (this.board.roundOver()) this.shift(false);
+    else this.startRound();
+  }
+
+  // Siegerehrung: eine Bonus-Perle nach der anderen. Sie gehört der Person fest, auch am Hafen.
+  private honor() {
+    const kind = awardKinds[this.awards.length];
+    if (!kind) {
       this.dispose();
       return this.enter("finished");
     }
-    if (this.board.roundOver()) this.shift(false);
-    else this.startRound();
+    const stat = statOf[kind];
+    const value = Math.max(...this.players.map(stat));
+    const winners = value ? this.players.filter((p) => stat(p) === value) : [];
+    for (const p of winners) p.directPearls++;
+    this.awards = [...this.awards, { kind, value, seats: winners.map((p) => p.seat) }];
+    this.enter("awards");
   }
 
   // Gezeitenwechsel oder Vulkan-Grollen. Zielfelder lösen nichts aus.
@@ -462,24 +949,38 @@ export class Party {
       p.at = to;
     }
     this.midRound = midRound;
-    this.roll = undefined;
+    this.roll = this.dice = undefined;
     this.effect = { kind, moved };
     this.enter("shift");
   }
 
   private ask(): PartyAsk {
-    if (this.phase === "turn") return { kind: "roll" };
-    if (this.asking === "pearl") return { kind: "pearl" };
-    if (this.asking === "tower") return { kind: "tower", tower: this.board.towers!.at(this.active.at)!, options: this.stakes() };
-    return {
-      kind: "path",
-      options: this.ways(this.active.at).map((to) => ({
-        to,
-        toll: this.board.toll(to) || undefined,
-        risk: this.risk(to) || undefined,
-        ...this.goal(to),
-      })),
-    };
+    if (this.phase === "duel") return { kind: "draw" };
+    if (this.phase === "turn") return { kind: "roll", uses: this.uses(), spent: this.spent };
+    switch (this.asking!) {
+      case "pearl":
+      case "toll":
+      case "grant":
+        return { kind: this.asking as "pearl" | "toll" | "grant" };
+      case "tower":
+        return { kind: "tower", tower: this.board.towers!.at(this.active.at)!, options: this.stakes() };
+      case "shop":
+        return { kind: "shop", offers: itemKinds.map((item) => ({ item, price: priceOf(this.boardId, item) })) };
+      case "steal":
+        return { kind: "steal", fee: this.board.towers ? raidFee : pearlFee, ...this.victims()! };
+      case "versus":
+        return { kind: "versus", rivals: this.challengers() };
+      case "path":
+        return {
+          kind: "path",
+          options: this.ways(this.active.at).map((to) => ({
+            to,
+            toll: this.board.toll(to) || undefined,
+            risk: this.risk(to) || undefined,
+            ...this.goal(to),
+          })),
+        };
+    }
   }
 
   // Wohin ein Weg führt: zur Leuchtperle oder zum nächsten Turm. Der erste Schritt zählt mit.
@@ -505,6 +1006,7 @@ export class Party {
     const setup = phase === "setup";
     const plays = players.some((p) => p.seat === seat);
     const running = !setup && phase !== "finished";
+    const between = ["round", "shift", "bonus", "payout", "awards"].includes(phase); // niemand ist am Zug
     const view: PartyView = {
       id: this.id,
       step: this.step,
@@ -512,10 +1014,11 @@ export class Party {
       role: seat === 0 ? "tv" : plays ? "pad" : "watch",
       rounds: this.rounds,
       round: this.round,
+      rush: running && this.rush,
       board: this.board.state(),
       pearl: this.board.pearl,
       price: this.board.price,
-      seats: players.map(({ seat, name, character, at, coins, directPearls }) => {
+      seats: players.map(({ seat, name, character, at, coins, directPearls, items, shield, cursed, wins }) => {
         const towerPearls = this.board.towers?.pearls(seat) ?? 0;
         return {
           seat,
@@ -527,23 +1030,31 @@ export class Party {
           pearls: directPearls + towerPearls,
           directPearls,
           towerPearls,
+          items: [...items],
+          shield,
+          cursed,
+          wins,
         };
       }),
       order: [...this.order],
-      active: running && phase !== "round" && phase !== "shift" ? this.active.seat : undefined,
+      active: running && !between ? this.active.seat : undefined,
       asking: phase === "ask" ? this.asking : undefined,
       roll: this.roll,
+      dice: this.dice,
       left: running ? this.left : undefined,
       walk: this.walk && { seat: this.walk.seat, path: [...this.walk.path] },
       effect: this.effect,
-      clock: waiting && { left: Math.max(0, this.limit - this.elapsed), total: this.limit },
+      duel: this.duel,
+      bonus: this.bonus && { game: this.bonus.view(seat), ranks: this.ranks },
+      awards: this.awards.length ? this.awards : undefined,
+      clock: waiting || phase === "duel" ? { left: Math.max(0, this.limit - this.elapsed), total: this.limit } : undefined,
       elapsed: Math.round(this.now()),
       paused: this.paused || undefined,
     };
     if (setup) view.picked = [...this.picked];
     if (setup && seat === 0)
       view.candidates = this.roster().map((p) => ({ ...p, online: this.online(p.seat) }));
-    if (plays) view.me = { ask: waiting?.seat === seat ? this.ask() : undefined };
+    if (plays) view.me = { ask: waiting?.seat === seat || this.draws(seat) ? this.ask() : undefined };
     return view;
   }
 }
