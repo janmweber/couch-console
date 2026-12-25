@@ -1,0 +1,1529 @@
+/* Ebbe & Flut. Gemeinsame Bausteine stehen in show/show.css, eigene Klassen beginnen mit mp-. */
+.party {
+  --from: #1aa7b8;
+  --desk: #0d6f8f;
+  --to: #0a3f63;
+  --night: #08304d;
+  --plate: #08304de0;
+  --soft: #c5eef0;
+  --line: #7fd3d8;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.show .mp-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -0.2em;
+}
+.show .mp-purse {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.mp-purse > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+/* ---------- Karte ---------- */
+.mp-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  background: radial-gradient(#4fd3d6, #1aa0bd);
+}
+.mp-map[data-board="volcano"] {
+  background: radial-gradient(#3f8fb8, #1c4c80);
+}
+.mp-map[data-board="harbor"] {
+  background: radial-gradient(#2b86ad, #124a72);
+}
+.mp-token {
+  transition: transform 0.24s ease-out;
+}
+
+/* ---------- Fernseher ---------- */
+.mp-stage,
+.mp-stage canvas,
+.mp-tags {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mp-stage canvas {
+  display: block;
+}
+.mp-stage[data-scene="fallback"] canvas,
+.mp-stage:not([data-scene="ready"]) .mp-tags {
+  visibility: hidden;
+}
+.mp-stage .mp-map {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+/* Der Hafen ist höher als breit gebaut: Banner und Meldung brauchen eigenen Platz. */
+.mp-stage .mp-map[data-board="harbor"] {
+  box-sizing: border-box;
+  padding: 15vh 0 13vh;
+}
+.mp-tags {
+  overflow: hidden;
+  pointer-events: none;
+}
+.mp-tags[hidden] {
+  display: none;
+}
+.mp-tag,
+.mp-steps {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(calc(var(--x, -400px) - 50%), calc(var(--y, -400px) - 100%));
+}
+.mp-tag {
+  max-width: 200px;
+  overflow: hidden;
+  padding: 1px 12px;
+  border: 3px solid var(--hue);
+  border-radius: 999px;
+  background: var(--plate);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(14px, 1.3vw, 24px);
+  font-weight: 800;
+}
+.mp-tag[data-active] {
+  z-index: 1;
+  background: var(--hue);
+  color: var(--night);
+}
+.mp-steps {
+  margin-top: -44px;
+  color: var(--sun);
+  font-size: clamp(44px, 5vw, 90px);
+  line-height: 1;
+  font-weight: 950;
+  -webkit-text-stroke: 0.14em var(--night);
+  paint-order: stroke fill;
+}
+.mp-steps:empty {
+  display: none;
+}
+.show .mp-top {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 8px 26px 10px;
+  transform: translateX(-50%);
+  border: 0;
+  border-radius: 16px;
+  background: var(--plate);
+  white-space: nowrap;
+}
+.mp-top strong {
+  color: var(--sun);
+  font-size: clamp(22px, 2vw, 38px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.mp-top span {
+  color: var(--soft);
+  font-size: clamp(18px, 1.5vw, 28px);
+  font-weight: 700;
+}
+/* Gipfel-Preis: alle drei Stufen, die gültige hervorgehoben */
+.show .mp-prices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sun);
+  font-weight: 900;
+}
+.show .mp-price {
+  min-width: 1.9em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  color: var(--soft);
+  text-align: center;
+  font-size: 0.85em;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+.show .mp-price[data-now] {
+  background: var(--sun);
+  color: var(--night);
+  font-size: 1.15em;
+  line-height: 1.25;
+  opacity: 1;
+}
+.show .mp-prices small {
+  margin-left: 12px;
+  color: var(--soft);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.show .mp-prices small[data-soon] {
+  color: #ffb06a;
+}
+/* Türme am Schatz-Hafen: Schilder in der Szene und Übersicht im Banner, beide in der Farbe des Besitzers */
+.show :is(.mp-tower, .mp-chip) {
+  --hue: #cfe3e6;
+  border: 2px solid var(--hue);
+  border-radius: 999px;
+  background: var(--plate);
+  color: #fff;
+  white-space: nowrap;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.show :is(.mp-tower, .mp-chip)[data-owned] {
+  background: var(--hue);
+  color: var(--night);
+}
+.show .mp-tower {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 0.6em;
+  transform: translate(var(--x, -400px), calc(var(--y, -400px) - 50%)); /* beginnt rechts vom Ankerpunkt */
+  font-size: clamp(14px, 1.25vw, 24px);
+  line-height: 1.45;
+}
+.show .mp-chips {
+  display: flex;
+  gap: 8px;
+  padding-top: 2px;
+}
+.show .mp-chip {
+  min-width: 5em;
+  padding: 0 0.6em;
+  text-align: center;
+  font-size: clamp(16px, 1.3vw, 25px);
+  line-height: 1.4;
+}
+/* Unten bleibt links Platz für das Zahnrad, beide unteren Karten sitzen deshalb gleich hoch. */
+.show .mp-card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: clamp(236px, 22vw, 420px);
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  border: 0;
+  border-left: 8px solid var(--hue);
+  border-radius: 16px;
+  background: var(--plate);
+  box-shadow: none;
+  font-size: clamp(18px, 1.6vw, 30px);
+  transition: scale 0.25s;
+}
+.mp-card[data-corner="0"] {
+  top: 16px;
+  left: 16px;
+  transform-origin: 0 0;
+}
+.mp-card[data-corner="1"] {
+  top: 16px;
+  right: 16px;
+  transform-origin: 100% 0;
+}
+.mp-card[data-corner="2"] {
+  bottom: 80px;
+  left: 16px;
+  transform-origin: 0 100%;
+}
+.mp-card[data-corner="3"] {
+  bottom: 80px;
+  right: 16px;
+  transform-origin: 100% 100%;
+}
+.show .mp-card[data-active] {
+  scale: 1.1;
+  outline: 4px solid var(--hue);
+}
+.mp-card[data-off] {
+  opacity: 0.65;
+}
+.show .mp-card .avatar {
+  width: 2.5em;
+  height: 2.5em;
+}
+.mp-card > div {
+  flex: 1;
+  min-width: 0;
+}
+.show .mp-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+.show .mp-card .mp-purse {
+  font-size: 1.15em;
+}
+.mp-card small {
+  align-self: flex-start;
+  color: var(--soft);
+}
+.mp-banner {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: calc(100% - 180px);
+  padding: 10px 30px;
+  transform: translateX(-50%);
+  border-radius: 18px;
+  background: var(--plate);
+  text-align: center;
+  font-size: clamp(28px, 2.8vw, 54px);
+  line-height: 1.15;
+  font-weight: 900;
+}
+.mp-banner:empty {
+  display: none;
+}
+/* Erst steht das Fass still, dann kommt die Zahl. */
+.mp-roll {
+  color: var(--sun);
+  font-size: 1.7em;
+  line-height: 1;
+  animation: mp-pop 0.3s 0.95s both;
+}
+@keyframes mp-pop {
+  from {
+    scale: 0;
+  }
+  70% {
+    scale: 1.3;
+  }
+}
+.show .mp-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-end {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: min(820px, calc(100% - 180px));
+  height: fit-content;
+  margin: auto;
+  padding: 28px 40px;
+  border-radius: 20px;
+  background: #08304df0;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+.mp-end h1 {
+  max-width: 100%;
+  color: var(--sun);
+  font-size: clamp(44px, 5vw, 84px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.mp-end ol {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.show .mp-end li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 18px 6px 12px;
+  border-left: 8px solid var(--hue);
+  border-radius: 12px;
+  background: #ffffff18;
+}
+.show .mp-end li[data-first] {
+  background: var(--sun);
+  color: var(--night);
+}
+.mp-end .mp-purse {
+  margin-left: auto;
+}
+
+/* ---------- Handy ---------- */
+.party.show-pad {
+  overflow: hidden;
+  touch-action: none;
+}
+.show .mp-own {
+  flex: none;
+  justify-content: center;
+  font-size: 21px;
+}
+.mp-watch,
+.mp-ask {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+.mp-watch {
+  justify-content: center;
+}
+.mp-watch h1,
+.mp-ask h1 {
+  flex: none;
+  font-size: clamp(26px, 7.5vw, 38px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.mp-watch .mp-map {
+  flex: 0 1 auto;
+  min-height: 0;
+  height: auto;
+}
+.mp-clock {
+  flex: none;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--sun);
+  transform-origin: 0 50%;
+  animation: mp-clock var(--total) var(--gone) linear both;
+}
+.mp-clock[data-still] {
+  animation-play-state: paused;
+}
+@keyframes mp-clock {
+  to {
+    transform: scaleX(0);
+  }
+}
+.show .mp-go,
+.show .mp-way {
+  flex: 1;
+  min-height: 64px;
+  min-width: 0;
+  border-radius: 24px;
+  color: var(--night);
+  touch-action: none;
+}
+.show .mp-go {
+  display: grid;
+  place-items: center;
+  background: var(--sun);
+  font-size: clamp(36px, 12vw, 60px);
+  line-height: 1.1;
+  font-weight: 950;
+}
+.mp-ways {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.show .mp-way {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  background: #e9fbfa;
+  font-size: 19px;
+}
+.mp-way strong {
+  font-size: 1.45em;
+  line-height: 1.1;
+}
+.show .mp-buy {
+  background: var(--sun);
+}
+.show .mp-risk {
+  border: 5px dashed #e2521f;
+  background: #ffe3c2;
+}
+.mp-risk .mp-arrow {
+  color: #e2521f;
+}
+/* Einzahlen am Turm: vier Beträge und „Überspringen“ */
+.show .mp-facts {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1.3fr;
+  gap: 8px;
+  margin: 0;
+}
+.mp-facts > div {
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 14px;
+  background: #08304d80;
+}
+.mp-facts > [data-goal] {
+  background: var(--night);
+  color: var(--sun);
+}
+.mp-facts dt {
+  font-size: 14px;
+  font-weight: 700;
+}
+.mp-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.mp-stakes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr minmax(64px, 0.55fr);
+  gap: 12px;
+}
+.show .mp-stakes .mp-way {
+  font-size: 16px;
+  line-height: 1.2;
+}
+.show .mp-stakes strong {
+  font-size: clamp(28px, 9vw, 44px);
+}
+.show .mp-stakes .mp-skip {
+  grid-column: 1 / -1;
+}
+.show .mp-skip strong {
+  font-size: 22px;
+}
+.show .mp-buy .mp-icon {
+  width: 72px;
+  height: 72px;
+}
+.mp-arrow {
+  flex: 0 1 96px;
+  min-height: 0;
+  width: 96px;
+  color: #1588a8;
+}
+.show :is(.mp-go, .mp-way):active:enabled {
+  filter: brightness(0.85);
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .mp-ways {
+    flex-direction: row;
+  }
+  .mp-stakes {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: 1fr;
+  }
+  .show .mp-stakes .mp-skip {
+    grid-column: auto;
+  }
+  .show .mp-skip strong {
+    font-size: 17px;
+  }
+  .mp-watch h1,
+  .mp-ask h1 {
+    font-size: 24px;
+  }
+  .mp-watch .mp-map {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-token,
+  .show .mp-card {
+    transition: none;
+  }
+  .mp-roll {
+    animation-duration: 1ms;
+  }
+}
+
+/* ---------- Gegenstände ---------- */
+.show .mp-pocket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em;
+}
+.show .mp-slot {
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border: 2px solid #ffffff38;
+  border-radius: 0.35em;
+  background: #ffffff14;
+}
+.show .mp-slot .mp-icon {
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: 0;
+}
+.show .mp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0 0.45em 0 0.25em;
+  border-radius: 999px;
+  background: #bfeaff;
+  color: #0c3c5c;
+  font-size: 0.72em;
+  line-height: 1.7;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.show .mp-badge[data-kind="curse"] {
+  background: #e2c4f5;
+  color: #43186a;
+}
+.show .mp-card .mp-pocket {
+  margin-top: 3px;
+  font-size: 0.9em;
+}
+/* Münzen, die gerade dazukamen oder weggingen */
+.mp-change {
+  color: #8df0a8;
+  font-size: 0.95em;
+  animation: mp-change 2.4s ease-out both;
+}
+.mp-change[data-minus] {
+  color: #ff9d8a;
+}
+@keyframes mp-change {
+  from {
+    opacity: 0;
+    translate: 0 0.7em;
+  }
+  12%,
+  75% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.show .mp-banner > .mp-icon {
+  width: 1.5em;
+  height: 1.5em;
+}
+.mp-roll[data-double] {
+  animation-delay: 1.55s;
+}
+.show .mp-roll small {
+  color: var(--soft);
+  font-size: 0.5em;
+  font-weight: 800;
+}
+
+/* ---------- Tafeln über dem Brett ---------- */
+.show .mp-panel {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 44vw;
+  max-width: 62vw;
+  padding: 20px 36px 22px;
+  transform: translate(-50%, -50%);
+  border: 4px solid var(--sun);
+  border-radius: 24px;
+  background: #08304df2;
+  box-shadow: 0 18px 60px #0008;
+  text-align: center;
+  font-size: clamp(20px, 1.9vw, 36px);
+  font-weight: 800;
+  animation: mp-rise 0.3s ease-out both;
+}
+@keyframes mp-rise {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+.show .mp-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--sun);
+  font-size: clamp(34px, 3.6vw, 68px);
+  line-height: 1;
+  font-weight: 950;
+}
+.mp-verdict {
+  min-height: 1.3em;
+  color: var(--soft);
+}
+.show .mp-rush {
+  border-color: #ff7a3c;
+  background: #7c1f14f2;
+}
+.show .mp-rush h2 {
+  font-size: clamp(56px, 7vw, 130px);
+}
+.mp-pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+}
+.mp-pair > .mp-pot {
+  grid-area: 1 / 2;
+}
+.mp-side:nth-child(2) {
+  grid-column: 3;
+}
+.mp-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 18px;
+  border: 4px solid var(--hue);
+  border-radius: 18px;
+  background: #ffffff14;
+}
+.mp-side .mp-who {
+  max-width: 17vw;
+}
+.mp-side[data-won] {
+  background: var(--hue);
+  color: var(--night);
+}
+.mp-side[data-lost] {
+  opacity: 0.55;
+}
+.show .mp-cask {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 1.8em;
+  border-radius: 0.5em;
+  border-block: 0.12em solid #d8a02c;
+  background: linear-gradient(90deg, #c98d4f, #efc283 50%, #c98d4f);
+  color: #4a2410;
+  font-size: clamp(44px, 4.6vw, 88px);
+  line-height: 1;
+  font-weight: 950;
+}
+.show .mp-cask[data-rolled] {
+  animation: mp-cask 0.75s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes mp-cask {
+  from {
+    rotate: x 1080deg;
+  }
+}
+.mp-side small {
+  min-height: 1.3em;
+}
+.show .mp-pot {
+  display: grid;
+  justify-items: center;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0 0.25em;
+  color: var(--sun);
+  font-size: 1.5em;
+}
+.mp-pot small {
+  grid-column: 1 / -1;
+  color: var(--soft);
+  font-size: 0.5em;
+}
+.mp-bonus ol {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.show .mp-bonus li {
+  display: grid;
+  grid-template-columns: 1.6em auto minmax(0, 1fr) auto 1.9em 3.6em;
+  justify-content: stretch;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 16px 5px 12px;
+  border-left: 8px solid var(--hue);
+  border-radius: 12px;
+  background: #ffffff18;
+  text-align: left;
+}
+.mp-bonus li .avatar {
+  grid-column: 2;
+}
+.mp-bonus li .show-name {
+  grid-column: 3;
+}
+.show .mp-bonus li[data-first] {
+  background: var(--sun);
+  color: var(--night);
+}
+.mp-toss {
+  grid-column: 5;
+  border-radius: 0.3em;
+  background: #efc283;
+  color: #4a2410;
+  text-align: center;
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+}
+.mp-toss[data-rolling] {
+  animation: mp-toss 0.28s ease-in-out infinite alternate;
+}
+@keyframes mp-toss {
+  from {
+    translate: 0 0.14em;
+    rotate: -8deg;
+  }
+  to {
+    translate: 0 -0.24em;
+    rotate: 8deg;
+  }
+}
+.mp-prize {
+  grid-column: 6;
+  text-align: right;
+  white-space: nowrap;
+}
+.mp-winners {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  min-height: 2.6em;
+}
+.show .mp-winners .mp-who {
+  padding: 6px 18px 6px 10px;
+  border-radius: 999px;
+  background: var(--hue);
+  color: var(--night);
+  font-size: 1.25em;
+  animation: mp-pop 0.4s 0.8s both;
+}
+.show .mp-award .mp-verdict {
+  animation: mp-fade 0.3s 0.9s both;
+}
+@keyframes mp-fade {
+  from {
+    opacity: 0;
+  }
+}
+.mp-awards {
+  display: grid;
+  gap: 2px;
+  font-size: 20px;
+}
+.show .mp-awards li {
+  align-items: center;
+  gap: 8px;
+}
+.show .mp-awards strong {
+  color: var(--sun);
+}
+
+/* ---------- Auswahlen am Handy ---------- */
+.show .mp-own {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.show .mp-own .mp-pocket {
+  justify-content: center;
+}
+.show .mp-lead {
+  flex: none;
+  font-size: 18px;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.mp-turn {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.show .mp-go small {
+  color: #6b1d86;
+  font-size: 20px;
+}
+.mp-slots,
+.mp-goods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.mp-slots {
+  flex: none;
+}
+.mp-goods {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+.show .mp-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 4px;
+  border-radius: 18px;
+  background: #e9fbfa;
+  color: var(--night);
+  font-size: 13px;
+  line-height: 1.2;
+  touch-action: none;
+}
+.show .mp-slots .mp-item {
+  min-height: 116px;
+}
+.show .mp-item .mp-icon {
+  width: 38px;
+  height: 38px;
+}
+.show .mp-item strong {
+  max-width: 100%;
+  font-size: 15px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.show .mp-cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 19px;
+  font-weight: 900;
+}
+.show .mp-cost .mp-icon {
+  width: 1em;
+  height: 1em;
+}
+.show .mp-free {
+  border: 2px dashed #ffffff50;
+  background: none;
+  color: var(--soft);
+}
+.mp-fit {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.show .mp-fit > section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.show .mp-fit h2 {
+  flex: none;
+  font-size: 17px;
+  line-height: 1.3;
+  text-align: left;
+}
+.mp-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(64px, 1fr);
+  gap: 8px;
+}
+.mp-grid[data-tight] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.show .mp-tile {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 64px;
+  max-height: 150px;
+  padding: 6px 14px;
+  border-left: 10px solid var(--hue, #7fd3d8);
+  border-radius: 18px;
+  background: #e9fbfa;
+  color: var(--night);
+  font-size: 16px;
+  line-height: 1.2;
+  touch-action: none;
+}
+.show .mp-tile .avatar {
+  width: 44px;
+  height: 44px;
+}
+.mp-tile strong {
+  font-size: 1.35em;
+}
+.mp-label {
+  display: grid;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.show .mp-column {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  font-size: 15px;
+}
+.show .mp-number {
+  justify-content: center;
+  font-size: 34px;
+}
+.show .mp-pass {
+  flex: none;
+  justify-content: center;
+  border-left: 0;
+  background: #bfe3e6;
+}
+.show .mp-fit > .mp-rival {
+  justify-content: center;
+  max-height: 190px;
+  padding: 10px 12px;
+  border-left: 8px solid var(--hue);
+  border-radius: 16px;
+  background: #08304d80;
+}
+.mp-rival > .avatar {
+  display: none;
+}
+.mp-stakes-row {
+  display: flex;
+  gap: 10px;
+}
+.show .mp-stakes-row .mp-tile {
+  flex: 1;
+  border-left: 0;
+  background: var(--sun);
+}
+.mp-watch[data-rush] h1 {
+  color: #ffb06a;
+}
+.show :is(.mp-item, .mp-tile):active:enabled {
+  filter: brightness(0.85);
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .show .mp-own {
+    grid-auto-flow: column;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+  }
+  .mp-turn {
+    flex-direction: row;
+  }
+  .mp-turn .mp-slots {
+    flex: 1;
+  }
+  .mp-goods {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mp-grid,
+  .mp-grid[data-tight] {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .mp-fit:has(> .mp-rival) {
+    flex-flow: row wrap;
+  }
+  .mp-fit:has(> .mp-rival) > .mp-lead {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-change,
+  .show .mp-panel,
+  .show .mp-cask[data-rolled],
+  .mp-toss[data-rolling],
+  .show .mp-winners .mp-who,
+  .show .mp-award .mp-verdict {
+    animation: none;
+  }
+}
+
+/* ---------- Rückmeldungen am Fernseher ---------- */
+.show .mp-top[data-rush] {
+  background: #7c1f14e8;
+  outline: 3px solid #ff7a3c;
+}
+.mp-top[data-rush] span {
+  color: #ffe0c8;
+}
+/* Beim Wechsel in den Endspurt läuft einmal ein Lichtstreifen über das Bild. */
+.mp-sweep {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(105deg, #ff7a3c00 25%, #ff7a3c99 44%, #ffd23fd9 50%, #ff7a3c99 56%, #ff7a3c00 75%);
+  pointer-events: none;
+  animation: mp-sweep 0.95s ease-in-out both;
+}
+@keyframes mp-sweep {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100%;
+  }
+}
+.show .mp-rush h2 {
+  animation: mp-slam 0.45s 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes mp-slam {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+/* Duell: Beide Seiten fahren aufeinander zu, dann schlägt das VS ein. */
+.mp-duel .mp-side {
+  animation: mp-clashing 0.4s ease-out backwards;
+  transition:
+    background 0.2s 0.75s,
+    color 0.2s 0.75s,
+    opacity 0.2s 0.75s;
+}
+.mp-duel .mp-side:first-child {
+  --in: -60%;
+}
+@keyframes mp-clashing {
+  from {
+    opacity: 0;
+    translate: var(--in, 60%);
+  }
+}
+.show .mp-vs {
+  grid-column: 1 / -1;
+  color: #fff;
+  font-size: 1.5em;
+  line-height: 1;
+  font-weight: 950;
+  font-style: italic;
+  animation: mp-slam 0.35s 0.35s ease-out both;
+}
+.mp-duel .mp-side[data-won] .mp-who {
+  animation: mp-win 0.55s 0.8s ease-out;
+}
+@keyframes mp-win {
+  40% {
+    scale: 1.2;
+  }
+}
+.mp-duel .mp-verdict[data-late] {
+  animation: mp-fade 0.25s 0.8s both;
+}
+
+/* ---------- 2D-Karte: Ringe, Name und der Platz am Fernseher ---------- */
+.mp-pulse {
+  opacity: 0.85;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mp-pulse 0.75s ease-out 2;
+}
+@keyframes mp-pulse {
+  from {
+    opacity: 1;
+    transform: scale(0.45);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+.mp-name {
+  stroke: #08304d;
+  stroke-width: 0.26px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* Die breiten Bretter passen genau zwischen Banner und untere Karten, so liegt kein Feld unter dem HUD. */
+.mp-stage[data-scene="fallback"] .mp-map:not([data-board="harbor"]) {
+  box-sizing: border-box;
+  padding: 14vh 0 27vh;
+}
+
+/* ---------- Handy: nichts scrollt, zoomt oder lässt sich markieren ---------- */
+.party.show-pad,
+.party.show-pad * {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.mp-bout {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.show .mp-bout .mp-who {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--hue);
+  color: var(--night);
+  font-size: 18px;
+}
+.mp-bout > strong {
+  color: var(--sun);
+  font-size: 26px;
+  font-weight: 950;
+  font-style: italic;
+}
+/* Klau-Stand: Opfer nebeneinander als hochkante Kacheln, damit beide Beutearten ohne Scrollen passen */
+.mp-loot .mp-grid:not([data-tight]) {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.show .mp-loot .mp-grid .mp-tile {
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  max-height: 180px;
+  padding: 5px 6px;
+  border-top: 8px solid var(--hue, #7fd3d8);
+  border-left: 0;
+  text-align: center;
+  font-size: 14px;
+}
+.mp-loot .mp-label {
+  max-width: 100%;
+  text-align: center;
+}
+.show .mp-loot .mp-tile .avatar {
+  width: 36px;
+  height: 36px;
+}
+.mp-label > strong {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Zuschauer und Endstand am Handy ---------- */
+.show .mp-seatless {
+  flex: none;
+  align-self: center;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--plate);
+  color: var(--soft);
+  font-size: 15px;
+  font-weight: 700;
+}
+.mp-table {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  font-size: 17px;
+  font-weight: 700;
+}
+.show-wait > .mp-table {
+  max-width: 420px;
+}
+.show .mp-table li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 12px 4px 8px;
+  border-left: 7px solid var(--hue);
+  border-radius: 11px;
+  background: var(--plate);
+  text-align: left;
+}
+.show .mp-table li[data-active] {
+  background: var(--hue);
+  color: var(--night);
+}
+.show .mp-table li[data-off] {
+  opacity: 0.6;
+}
+.mp-table .mp-purse {
+  flex: none;
+  margin-left: auto;
+}
+.mp-table .mp-bag {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.mp-table .mp-bag + .mp-purse {
+  margin-left: 4px;
+}
+
+@media (orientation: portrait) {
+  /* Duell-Gegner: links der Name, rechts die Einsätze */
+  .show .mp-fit > .mp-rival {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .mp-rival > .mp-label {
+    flex: 1 1 36%;
+  }
+  .mp-rival > .mp-stakes-row {
+    flex: 1 1 64%;
+    align-self: stretch;
+  }
+}
+/* Kleine Handys und Browser mit eingeblendeter Adressleiste */
+@media (max-height: 760px) {
+  .party.show-pad {
+    gap: 10px;
+  }
+  .party .show-me {
+    min-height: 44px;
+  }
+  .show .mp-own {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 4px 16px;
+    font-size: 18px;
+  }
+  .mp-ask,
+  .mp-watch {
+    gap: 10px;
+  }
+  /* Ware: links Bild und Preis, rechts Name und Wirkung */
+  .show .mp-goods .mp-item {
+    display: grid;
+    grid-template: auto auto / 46px minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    gap: 2px 8px;
+    padding: 4px 8px;
+    text-align: left;
+  }
+  .show .mp-goods .mp-icon {
+    justify-self: center;
+    width: 30px;
+    height: 30px;
+  }
+  .show .mp-goods .mp-cost {
+    grid-area: 2 / 1;
+    justify-self: center;
+    font-size: 17px;
+  }
+  .show .mp-goods .mp-cost .mp-icon {
+    width: 1em;
+    height: 1em;
+  }
+}
+/* Querformat: links Bestand oder Spielstand, rechts die Aktion über die volle Höhe */
+@media (orientation: landscape) and (max-height: 600px) {
+  .party.show-pad {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(176px, 27%) minmax(0, 1fr);
+    gap: 8px 14px;
+  }
+  .party.show-pad > .show-me {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .party.show-pad > :is(.mp-own, .mp-table) {
+    grid-area: 2 / 1;
+    align-self: start;
+    min-width: 0;
+  }
+  .party.show-pad > :is(.mp-ask, .mp-watch, .show-wait) {
+    grid-area: 1 / 2 / 3 / 3;
+    min-width: 0;
+    min-height: 0;
+  }
+  .show .mp-own {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding-left: 8px;
+  }
+  .show .mp-own .mp-purse {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .show .mp-own .mp-pocket {
+    justify-content: flex-start;
+  }
+  .mp-ask,
+  .mp-watch {
+    gap: 8px;
+  }
+  .show .mp-lead {
+    font-size: 16px;
+  }
+  .party .show-wait {
+    gap: 8px;
+  }
+  .show .mp-turn .mp-go {
+    font-size: clamp(22px, 3.4vw, 30px);
+  }
+  .mp-turn .mp-slots {
+    flex: 1.6;
+  }
+  .show .mp-slots .mp-item {
+    min-height: 0;
+    font-size: 12px;
+  }
+  .show .mp-slots strong {
+    font-size: 13px;
+  }
+  .mp-goods {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .show .mp-goods .mp-item {
+    font-size: 12px;
+  }
+  .show .mp-goods strong {
+    font-size: 14px;
+  }
+  .show .mp-facts {
+    line-height: 1.15;
+  }
+  .mp-facts > div {
+    padding: 4px;
+  }
+  .mp-stakes {
+    gap: 8px;
+  }
+  .show .mp-stakes .mp-way {
+    padding: 6px 4px;
+    font-size: 14px;
+  }
+  .show .mp-stakes strong {
+    font-size: 28px;
+  }
+  .show .mp-stakes .mp-skip strong {
+    font-size: 15px;
+  }
+  /* Klau-Stand: beide Beutearten nebeneinander, darunter der Verzicht */
+  .mp-loot {
+    flex-flow: row wrap;
+    gap: 8px;
+  }
+  .show .mp-loot > section {
+    flex: 1 1 40%;
+    height: calc(100% - 72px);
+    min-width: 0;
+  }
+  .show .mp-loot > .mp-pass {
+    flex: 1 0 100%;
+  }
+  .show .mp-loot h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .mp-loot .mp-grid[data-tight] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+  .show .mp-loot .mp-grid .mp-tile {
+    gap: 1px;
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+  .show .mp-loot .mp-tile .avatar {
+    width: 28px;
+    height: 28px;
+  }
+  .show .mp-table {
+    font-size: 15px;
+  }
+  .show .mp-table li {
+    gap: 6px;
+    padding: 3px 8px 3px 6px;
+  }
+  .mp-table .mp-bag {
+    display: none;
+  }
+}
+
+/* ---------- Weniger Bewegung, Fernseher und Handy ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .mp-sweep {
+    display: none;
+  }
+  .show .mp-rush h2,
+  .mp-duel .mp-side,
+  .show .mp-vs,
+  .mp-duel .mp-side[data-won] .mp-who,
+  .mp-duel .mp-verdict[data-late],
+  .mp-pulse {
+    animation: none;
+  }
+  .mp-duel .mp-side {
+    transition: none;
+  }
+  /* Die Marke „+3“ erscheint ohne Bewegung und geht wieder, statt für immer stehen zu bleiben. */
+  .mp-change {
+    animation: mp-still 2.4s both;
+  }
+  @keyframes mp-still {
+    0%,
+    99% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  /* Die Frist rückt in ruhigen Stufen vor, statt durchzulaufen. */
+  .mp-clock {
+    animation-timing-function: steps(8, end);
+  }
+}

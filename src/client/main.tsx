@@ -15,9 +15,15 @@ import { ScribbleGame } from "./scribble/ScribbleGame.tsx";
 import { IceGame } from "./ice/IceGame.tsx";
 import { EyesGame } from "./eyes/EyesGame.tsx";
 import { PotatoGame } from "./potato/PotatoGame.tsx";
+import { BlastGame } from "./blast/BlastGame.tsx";
 import { PinpointGame } from "./pinpoint/PinpointGame.tsx";
+import { StopwatchGame } from "./stopwatch/StopwatchGame.tsx";
 import { SliceGame } from "./slice/SliceGame.tsx";
 import { MonopolyGame } from "./monopoly/MonopolyGame.tsx";
+import { FlagsGame } from "./flags/FlagsGame.tsx";
+import { LookGame } from "./lookaway/LookGame.tsx";
+import { BalloonGame } from "./balloon/BalloonGame.tsx";
+import { PartyGame } from "./party/PartyGame.tsx";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
 import { BotSeats } from "./BotTag.tsx";
@@ -245,8 +251,14 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.eyes?.id ??
     view?.potato?.id ??
     view?.pinpoint?.id ??
+    view?.stopwatch?.id ??
+    view?.blast?.id ??
     view?.slice?.id ??
     view?.monopoly?.id ??
+    view?.flags?.id ??
+    view?.lookaway?.id ??
+    view?.balloon?.id ??
+    view?.party?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -409,6 +421,32 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         {menu}
       </>
     );
+  if (view?.stopwatch)
+    return (
+      <>
+        <StopwatchGame
+          key={view.stopwatch.id}
+          game={view.stopwatch}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.blast)
+    return (
+      <>
+        <BlastGame
+          key={view.blast.id}
+          game={view.blast}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
   if (view?.slice)
     return (
       <>
@@ -428,6 +466,58 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         <MonopolyGame
           key={view.monopoly.id}
           game={view.monopoly}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.flags)
+    return (
+      <>
+        <FlagsGame
+          key={view.flags.id}
+          game={view.flags}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.lookaway)
+    return (
+      <>
+        <LookGame
+          key={view.lookaway.id}
+          game={view.lookaway}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.balloon)
+    return (
+      <>
+        <BalloonGame
+          key={view.balloon.id}
+          game={view.balloon}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.party)
+    return (
+      <>
+        <PartyGame
+          key={view.party.id}
+          game={view.party}
           view={view}
           socket={socket}
           online={available}

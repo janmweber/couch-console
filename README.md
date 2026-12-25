@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Monopoly, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Perfect Slice, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Monopoly, Museums-Einbruch, Luigi's Ghost Mansion, Shy Guy Says, Look Away, Bumper Balls, Augen auf!, Heiße Kartoffel, Bowser's Big Blast, Punktlandung, Ebbe & Flut, Blinde Stoppuhr, Perfect Slice, Balloon Burst, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -250,6 +250,28 @@ Eine Person zeichnet, alle anderen tippen um die Wette: für zwei bis acht Perso
 - **Ausfälle:** Der Gastgeber kann jeden Zug mit **Zug überspringen** beenden. Fehlt die zeichnende Person zehn Sekunden am Stück, folgt die Auflösung. Ist der Fernseher getrennt oder nur noch eine Person verbunden, steht die Uhr. Wer zurückkommt, sieht das ganze Bild wieder.
 - **Bots** wählen Wörter, kritzeln und raten aus den mitgelieferten Packs. Die Lösung kennen sie nicht.
 
+## Shy Guy Says
+
+Flaggen heben, Finten widerstehen: ein Reaktionsspiel für zwei bis acht Personen. Spec: [docs/shy-guy-says-spec.md](docs/shy-guy-says-spec.md).
+
+1. Am Laptop **Shy Guy Says** wählen, bei Bedarf die Zahl der Runden ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Der Ansager auf dem Fernseher hebt im Takt eine Flagge: Rot ist links, Blau ist rechts. Drückt am Handy dieselbe Seite. Es zählt nur der erste Druck je Takt.
+3. Das Tempo steigt in sieben Stufen, ab Stufe 3 kommen Finten dazu. Wer falsch drückt, hereinfällt oder zu langsam ist, fliegt.
+4. Wer übrig bleibt, gewinnt die Runde. Eine Runde dauert höchstens rund eine Minute, dazu kommt gegebenenfalls das Stechen.
+
+| Der Ansager … | Richtig ist |
+| --- | --- |
+| hebt eine Flagge | diese Seite drücken |
+| hebt eine Flagge und zieht sie gleich wieder ein | nicht drücken |
+| zieht die erste Flagge ein und hebt die andere | die zweite Seite drücken |
+| hebt beide Flaggen | nicht drücken |
+
+- **Stechen:** Fallen alle Verbliebenen im selben Takt oder steht nach der letzten Stufe noch mehr als eine Person, fliegt in jedem Takt die langsamste Reaktion. Nach drei ergebnislosen Takten hintereinander teilt ihr euch die Runde.
+- **Punkte:** einer für jeden Mitspieler, der vor euch ausgeschieden ist. Bei mehreren Runden zählt die Summe.
+- **Geheimhaltung:** Der Server würfelt jeden Takt erst im Moment des Signals. Bis die Flagge zurückgeht, ist eine Finte in Bild, Ton und Daten nicht von einem echten Kommando zu unterscheiden. Das Handy zeigt die Flaggen nicht an.
+- **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, verfällt der laufende Takt, und nach einem Countdown geht es im selben Stand weiter. Ein einzelnes getrenntes Handy hält das Spiel nicht auf: Es übersteht Finten und fliegt beim nächsten echten Kommando.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+
 ## Bumper Balls
 
 Rammen, schlittern, nicht baden gehen: Zwei bis acht Personen stehen gleichzeitig auf einer Eisscholle, die Ring für Ring abbricht. Spec: [docs/ice-arena-3d-spec.md](docs/ice-arena-3d-spec.md).
@@ -304,6 +326,22 @@ Aufgabe lösen, weiterwerfen, nicht erwischt werden, für zwei bis acht Personen
 - **Ausfälle:** Ist das Handy mit der Kartoffel getrennt, läuft die Zeit weiter. Nach 3 Sekunden übernimmt der Autopilot und wirft 4 Sekunden später. Wer zurückkommt, macht sofort selbst weiter. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie samt Zündzeit.
 - Ohne WebGL zeigt der Fernseher den Kreis in 2D.
 
+## Bowser's Big Blast
+
+Ein Zünder ist scharf: ein Nervenspiel für zwei bis acht Personen. Spec: [docs/bowsers-big-blast-spec.md](docs/bowsers-big-blast-spec.md).
+
+1. Am Laptop **Bowser's Big Blast** wählen, bei Bedarf die Rundenzahl ändern (1 oder 3, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. An der Bombe hängen vier bis acht farbige Zünder, genau einer ist scharf. Wer dran ist, drückt am Handy einen freien.
+3. Der Funke läuft das Kabel entlang: *Pffft!*, und die nächste Person ist dran, oder *KA-BLAMM!*, und du bist raus.
+4. Nach jeder Explosion kommen neue Zünder. Wer als Letzter übrig bleibt, gewinnt die Runde.
+
+- **Fair:** Es gibt immer genau so viele Zünder, dass alle gleich oft drankämen. Zu zweit sind es vier, zu dritt sechs, sonst einer je Person.
+- **Spätestens der letzte Zünder explodiert.** Drücken müsst ihr ihn trotzdem selbst.
+- **Zugzeit:** Nach 10 Sekunden drückt der Zufall, im ersten Zug mit neuen Zündern nach 11,5.
+- **Drei Runden:** Je Runde gibt es einen Punkt für jede Person, die du überlebt hast. Es gewinnt die höchste Summe, bei Gleichstand teilt ihr euch den Sieg.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+- **Ausfälle:** Ist das Handy der Person am Zug 3 Sekunden getrennt, drückt der Zufall. Wer vorher zurückkommt, wählt selbst. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie.
+
 ## Punktlandung
 
 Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Personen. Spec: [docs/pinpoint-spec.md](docs/pinpoint-spec.md).
@@ -327,6 +365,22 @@ Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Pers
 - **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade ein Probelauf oder ein Versuch, beginnt die Disziplin danach mit neuen Werten von vorn. Auf ein einzelnes getrenntes Handy wartet eine Halte-Disziplin höchstens 3 Sekunden.
 - **Revanche** startet im Endstand sofort die nächste Partie mit derselben Zahl an Disziplinen.
 
+## Blinde Stoppuhr
+
+Im Kopf weiterzählen, wenn die Uhr verschwindet, für zwei bis acht Personen. Spec: [docs/blind-stopwatch-spec.md](docs/blind-stopwatch-spec.md).
+
+1. Am Laptop **Blinde Stoppuhr** wählen, bei Bedarf die Rundenzahl ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Der Fernseher nennt eine Zielzeit zwischen 5,5 und 11 Sekunden und zählt 3 – 2 – 1. Dann läuft die Uhr, nach genau 2 Sekunden klappt eine Blende darüber.
+3. Zählt im Kopf weiter und tippt am Handy einmal auf **STOPP!**. Der Fernseher stört dabei mit falschen Uhren, einem Metronom im falschen Takt und Sprüchen wie „JETZT!“.
+4. Auf dem Zeitstrahl fallen die Ergebnisse vom schlechtesten zum besten herein, danach fliegen die Punkte auf die Karten.
+
+- **Wertung:** 1000 Punkte für die genaue Zeit, 500 bei einer halben Sekunde daneben, ab 2 Sekunden nichts. Zu früh und zu spät zählen gleich, bei Gleichstand teilt ihr euch den Sieg. „Punktlandung!“ (unter 0,10 s daneben) ist ein Abzeichen ohne Extrapunkte.
+- **Ein Tipp, kein Zurück:** Solange die Uhr sichtbar ist, bleibt der Knopf gesperrt. Wer bis 4,5 Sekunden nach der Zielzeit nicht tippt, bekommt „Nicht gestoppt“ und 0 Punkte.
+- **Fairness im WLAN:** Es zählt der Moment der Berührung. Der Server gleicht höchstens 150 ms Verzögerung aus.
+- **Geheimhaltung:** Bis zur Auflösung ist nur zu sehen, wer schon gestoppt hat, nicht bei welcher Zeit. In Countdown und Lauf schweigt die Musik, sonst ließe sich nach ihr zählen.
+- **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade Countdown oder Uhr, beginnt die Runde danach mit neuer Zielzeit von vorn. Auf ein einzelnes getrenntes Handy wartet niemand; wer vor dem Ende zurück ist, darf noch stoppen.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+
 ## Perfect Slice
 
 Ein Strich, zwei gleiche Hälften: ein Augenmaß-Spiel für zwei bis acht Personen. Spec: [docs/perfect-slice-spec.md](docs/perfect-slice-spec.md).
@@ -341,6 +395,64 @@ Ein Strich, zwei gleiche Hälften: ein Augenmaß-Spiel für zwei bis acht Person
 - **Geheimhaltung:** Bis zur Auflösung zeigt der Fernseher nur, wer fertig ist.
 - **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie, die Handys verdecken so lange die Figur. Auf ein einzelnes getrenntes Handy warten die anderen höchstens 3 Sekunden. Wer schon geschnitten hatte, behält seinen Schnitt.
 - **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl und mit Figuren, die noch nicht dran waren.
+
+## Look Away
+
+Schau bloß nicht in dieselbe Richtung, für zwei bis acht Personen. Spec: [docs/look-away-spec.md](docs/look-away-spec.md).
+
+1. Am Laptop **Look Away** wählen, bei Bedarf Modus und Rundenzahl ändern (1, 3 oder 5, Standard: **Alle vs. Ansager** mit einer Runde), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. In jedem Takt tippt ihr am Handy geheim auf oben, unten, links oder rechts. Dafür habt ihr drei Sekunden, die erste Wahl gilt.
+3. Bei „3!“ drehen sich am Fernseher alle Köpfe gleichzeitig. Wer dahin schaut wie der Ansager oder der Fänger, ist raus.
+4. Wer als Letzter übrig ist, gewinnt die Runde.
+
+- **Alle vs. Ansager:** Die Eule zieht ihre Richtung zufällig. Erwischt sie alle auf einmal, gibt es ein Stechen und niemand scheidet aus.
+- **1 vs. Alle:** Jeden Takt ist jemand anderes der Fänger. Er wählt wie alle anderen am Handy und ist in diesem Takt selbst sicher.
+- **Eskalation:** Ab Takt 5 sind in jedem Takt zwei Richtungen gesperrt. Wer nach Takt 12 noch steht, gewinnt gemeinsam.
+- **Punkte** gibt es bei 3 und 5 Runden: je einen für jede Person, die in einem früheren Takt ausgeschieden ist.
+- **Geheimhaltung:** Bis „3!“ sehen alle nur, wer schon gewählt hat. Auch das eigene Handy zeigt nach dem Tipp nicht mehr, wohin.
+- **Ausfälle:** Wer nicht wählt oder getrennt ist, schaut in eine zufällige Richtung. Ein getrennter Fänger wird übersprungen. Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie, und ein laufender Takt beginnt danach von vorn.
+- **Revanche** startet im Endstand sofort die nächste Partie mit denselben Einstellungen.
+
+## Balloon Burst
+
+Pumpen, bis kurz vor dem Knall, für zwei bis acht Personen. Spec: [docs/balloon-burst-spec.md](docs/balloon-burst-spec.md).
+
+1. Am Laptop **Balloon Burst** wählen, bei Bedarf die Rundenzahl ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Der Fernseher nennt den Ballon-Typ und die Spanne, in der er platzt. Die genaue Grenze ist geheim, für alle gleich und jede Runde neu.
+3. Alle halten gleichzeitig den Knopf am Handy gedrückt und lassen los, wenn sie sich nicht mehr trauen. Jeder hat einen Versuch.
+4. Danach bläst der Fernseher alle Ballons gemeinsam auf. Wer losgelassen hat, bleibt bei seinem Prozentwert stehen, die übrigen platzen.
+
+| Ballon | platzt zwischen |
+| --- | --- |
+| **Klassik** | 4 und 9 Sekunden |
+| **Mega-Kugel** | 6 und 14 Sekunden |
+| **Dünnhaut** | 2 und 6 Sekunden |
+
+- **Wertung:** Es zählt, wie nah du an der Grenze warst, und zwar hoch drei: 50 % bringen 125 Punkte, 90 % schon 729. Wer platzt oder nicht pumpt, bekommt nichts. Hat niemand Punkte geholt, gewinnt der Ballon.
+- **Geheimhaltung:** Beim Pumpen zeigt der Fernseher nur „Pumpt…“ oder „Gestoppt!“. Auch wer schon über der Grenze ist, merkt davon bis zur Auflösung nichts.
+- **Fairness im WLAN:** Es zählt die Haltedauer am Handy. Der Server gleicht höchstens 150 ms Verzögerung aus.
+- **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Wurde gerade gepumpt, beginnt die Runde danach mit neuer Grenze von vorn. Auf ein einzelnes getrenntes Handy wartet die Runde höchstens 3 Sekunden, sein angefangener Versuch verfällt.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+
+## Ebbe & Flut
+
+Ein 3D-Brettspiel für zwei bis vier Personen, weitere schauen zu. Spec: [docs/party-board-spec.md](docs/party-board-spec.md).
+
+1. Am Laptop **Ebbe & Flut** wählen, dann Brett und Länge (5, 10 oder 15 Runden, Standard 10). Bei mehr als vier Personen wählt der Gastgeber, wer mitspielt.
+2. Wer dran ist, stößt am Handy das Zahlenfass an (1–10) und läuft los. An Abzweigungen, Shops, Perlen und Türmen fragt das Handy nach. Alle beginnen mit 15 Münzen und einem Doppelfass.
+3. Nach jeder Runde gibt es im Schatz-Wurf 10, 5 und 2 Münzen für die ersten drei Plätze. Die geplanten Minispiele fehlen noch.
+4. In den letzten drei Runden zählen Blau und Rot doppelt (±6 statt ±3). Danach gibt es je eine Bonus-Perle für die meisten Felder, Gegenstände und Siege. Es gewinnt, wer die meisten Perlen hat, bei Gleichstand entscheiden Münzen, dann Siege.
+
+| Brett | Perlen | Besonderheit |
+| --- | --- | --- |
+| **Sonnen-Insel** | Leuchtperle für 20 Münzen, zieht nach jedem Kauf um | Alle drei Runden wechseln Ebbe und Flut. Die Sandbank ist nur bei Ebbe offen, die Flut spült alle an Land. Die Brücke kostet Zoll. |
+| **Vulkan-Gipfel** | Leuchtperle am Gipfel für 10, 20 oder 30 Münzen, danach geht es zurück zum Start | Kurze Risiko-Pfade oder sichere Serpentinen. Alle drei Runden bebt der Berg und wirft jeden vom Risiko-Pfad. |
+| **Schatz-Hafen** | Vier Türme bringen ab 10, 30 und 50 eingezahlten Münzen 1, 2 und 3 Perlen | Der Turm gehört, wer am meisten eingezahlt hat. Wer überboten wird, verliert auch die Perlen. |
+
+- **Gegenstände** (höchstens drei, einer je Zug vor dem Wurf): Doppelfass, Wunschfass (1–6), Strudel zum Ziel, Schnecken-Fluch (nächster Wurf höchstens 3), Tausch-Handschuh und Schutzschild gegen Klau und Fluch.
+- **Felder:** Am Klau-Stand gibt es Münzen gratis, eine Perle für 40 Münzen oder am Hafen eine Sabotage für 25. Beim Duell gewinnt der höhere Wurf den Einsatz. `?` löst ein Ereignis aus.
+- **Ausfälle:** Fehlt der Fernseher, steht die Partie. Fehlt ein Handy, spielt nach 4 Sekunden der Autopilot für diesen Platz, bis es zurück ist.
+- **Nochmal** startet mit denselben Leuten sofort die nächste Partie auf demselben Brett.
 
 ## Museums-Einbruch
 
@@ -472,6 +584,17 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `tests/monopoly.test.ts` (19 Tests) prüft Editionen samt fehlerhafter Dateien und dem Beispiel aus der Anleitung, Dateiliste, Mieten, Bauen, Hypothek, Auktion, Handel, Gefängnis, Schulden, Bankrott, Turbo, Pause, Autopilot, Geheimhaltung und Bots. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mittendrin.
 - Nicht geprüft: 3D-Bild, 2D-Brett, Bildrate, Ton und Bedienung im Browser, eigene Modelle und Themes sowie echte Handys.
 
+### Blinde Stoppuhr (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/stopwatch.test.ts` (13 Tests), `tests/bots.test.ts` (34 Tests), `tests/leave.test.ts` (20 Tests) und `tests/music.test.ts` (3 Tests): alle bestanden.
+- `npm test` komplett: 625 Tests, 623 bestanden, 2 übersprungen, keiner fehlgeschlagen.
+- `tests/stopwatch.test.ts` prüft Wertung, Eingaben und Zeitgrenzen, den Ablauf mit einer und fünf Runden, die Geheimhaltung bei verschiedenen Stoppzeiten, die Regeln des Störplans in 400 gelosten Runden, die Ableitung der Klänge, die Plätze von acht Markern auf dem Zeitstrahl, Ausfälle von Fernseher und Handys sowie `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Uhrabgleich, Wiederverbinden, den getrennten Fernseher und `leave` ab.
+- Im Browser gegen einen laufenden Server gespielt, TV mit 1280 × 720, Handy mit 390 × 844 und 844 × 390: drei Runden mit einem Handy und sieben Bots, dazu Partien mit zwei Handys ohne Bots. Angesehen wurden alle Phasen, „Nicht gestoppt“, Neuladen, ein getrenntes Handy, beide Handys getrennt in Lauf und Auflösung und der getrennte Fernseher. Der Tonpegel am TV wurde gemessen: Musik schweigt in Countdown und Lauf, in der Pause ist alles still.
+- Nicht geprüft: Klang nach Gehör, Störwirkung und echte Handys im WLAN.
+
 ### Mario Chase: einfachere Steuerung der Fänger (25.12.2026)
 
 - `npm run typecheck`, `npm run build` und `node --test` für `tests/hunt*.test.ts`, `bots` und `remote` bestanden (173 Tests, 171 bestanden, 2 übersprungen). Neu geprüft sind Lenkkurve, Umdrehen, Lenkhilfe und Zielhilfe. Vor dem Merge lief die komplette Suite: 612 Tests, 610 bestanden, 0 fehlgeschlagen, 2 übersprungen.
@@ -481,6 +604,27 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - In Chrome headless mit einem Fernseher (1280 × 720) und drei Handys (844 × 390 und 390 × 844), Stick per Touch: sieben Sekunden nur hochschieben ohne Hängenbleiben, kurz zurückziehen dreht um 180°, gezogen halten dreht nur einmal. Keine Konsolenfehler, nichts läuft über.
 - `scripts/hunt-browser.mjs` an die heutige Oberfläche angepasst (Spieltitel, Rotation ohne Knopf, gemeinsame Musik in der Lobby) und in zwei Teile zerlegt, die gleichzeitig laufen können. Der ganze Lauf bestand mit `ANGLE=d3d11` (57 Prüfungen, 26.509 Frames ohne Leck), nach der letzten Änderung am Lenken der Fänger noch einmal Teil 1 mit `d3d11` und mit Software-WebGL.
 - Nicht geprüft: echte Handys und das Spielgefühl mit Menschen.
+
+### Look Away (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/lookaway.test.ts` (16 Tests), `tests/leave.test.ts` (20), `tests/bots.test.ts` (35) und `tests/music.test.ts` (3): alle bestanden.
+- `tests/lookaway.test.ts` prüft Wertung, Stechen und Notbremse, den Wechsel der Fänger, die gesperrten Richtungen, Übergänge und Revanche, die Geheimhaltung bis „3!“, ungültige Eingaben, Ausfälle von Fernseher, Handys und Fänger sowie `dispose()`. In `tests/bots.test.ts` spielen Bots je eine Partie in beiden Modi bis zum Endstand.
+- `npm test`: 629 Tests, 627 bestanden, 0 fehlgeschlagen, 2 übersprungen.
+- Durchlauf in Chrome headless mit TV (1280 × 720), fünf Handys (390 × 844, 320 × 568, 844 × 390, 667 × 375) und drei Bots, beide Modi: Tippen, gesperrte Richtungen, Endstand, Zwischenstand, Neuladen eines Handys, Ausfall von TV und Fänger, Beenden mitten im Takt. Keine Richtung stand vor „3!“ in einer Ansicht, keine Konsolenfehler. Bildrate am TV mit acht Boxen rund 60 Bilder je Sekunde. Ton kam nur vom TV und übersteuerte nicht (Spitze 0,43). Dabei behoben: Die Boxen waren zu schmal, lange Namen ragten über die Nachbarn.
+- Nicht geprüft: wie der Ton klingt, echte Handys und ein echter Fernseher.
+
+### Balloon Burst (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/balloon.test.ts` (14 Tests), `tests/bots.test.ts` (34 Tests) sowie `tests/leave.test.ts` und `tests/music.test.ts` (zusammen 23 Tests), `tests/catalog.test.ts` (3 Tests) und `tests/remote.test.ts` (23 Tests): alle bestanden.
+- `tests/balloon.test.ts` prüft Wertung, Haltedauer, die drei Ballon-Typen, den Ablauf mit einer und drei Runden, Geheimhaltung, Ausfälle von Fernseher und Handys sowie `dispose()`. Ein kurzer Ablauf mit echten Socket.IO-Verbindungen deckt falsche Partie-ID, Wiederverbinden und `leave` ab.
+- Im Browser gespielt (TV 1280 × 720, Handy 390 × 844, dazu Bots): drei Runden mit allen Ballon-Typen, Loslassen, Überziehen, Finger schon im Countdown, zu kurzes Tippen, Revanche, Neuladen am Handy und Ausfall des Fernsehers beim Pumpen sowie eine Runde mit acht Personen. Das Fenster war dabei verdeckt, Animationsframes und langes Halten waren simuliert. Nach „Spiel beenden“ startete kein Klang mehr.
+- Nicht geprüft: wie Ton und Vibration wirken, flüssige Bewegung und Spielgefühl auf echtem Fernseher und echten Handys. Die komplette Testsuite steht noch aus.
 
 ### Host-Rechte am Handy und Kicken (25.12.2026)
 
@@ -503,6 +647,30 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - Im Browser von Hand durchgespielt, Fernseher in 1280 × 720 und 1920 × 1080, Handy in 390 × 844 und 844 × 390: Partien mit einer und drei Runden zu zweit, zu viert und zu acht (mit Bots), Schnitt, Vorschau, zu kurzer Strich, Strich vom Rand, Abbruch, Zeitablauf mitten im Strich, Schnitt daneben, Revanche, Zuschauer, Host-Rechte am Handy, getrennter Fernseher und neu geladenes Handy. Klinge und Hälften wurden als Einzelbilder angesehen.
 - Nicht geprüft: Flüssigkeit der Animation, Klang (Töne werden ausgelöst, gehört hat sie niemand) und echte Handys im WLAN.
 
+### Shy Guy Says (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/flags.test.ts` (26 Tests), `tests/bots.test.ts` (34 Tests), `tests/leave.test.ts` (20 Tests) und `tests/music.test.ts` (3 Tests): alle bestanden.
+- `tests/flags.test.ts` prüft Wertung und Fenstergrenzen, die Quoten aller Finten je Stufe, Stechen und geteilten Sieg, Punkte über mehrere Runden, die Geheimhaltung, ungültige Eingaben, Ausfälle von Fernseher und Handys, `dispose()`, die Reaktionen der Bots sowie die Zuordnung der Klänge. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Start, Wiederverbinden, Zuschauer, Revanche, den getrennten Fernseher und `leave` ab.
+- Chrome headless mit Bots und bis zu zwei bedienten Handys: ganze Partien mit zwei, vier und acht Personen (TV 1280 × 720 und 1920 × 1080, Handy 390 × 844), dazu Stechen mit geteiltem Sieg, Rundenende, Zuschauer, Neuladen des Fernsehers, Revanche und reduzierte Bewegung. Bilder angesehen, keine Konsolenfehler, kein Überlauf. Der Fernseher gibt Ton aus, die Handys nicht.
+- Nicht geprüft: Klang nach Gehör, echte Handys, Spielgefühl und die vollständige Testsuite.
+
+### Ebbe & Flut: Zusammenführen mit `main` (25.12.2026)
+
+- `npm run typecheck` und `node --test` für `tests/party.test.ts`, `leave`, `catalog`, `music`, `bots` und `remote`: 120 Tests, alle bestanden. Das Handy mit Host-Rechten stellt jetzt auch Brett, Rundenzahl und Mitspieler von Ebbe & Flut ein.
+- Nicht ausgeführt: `npm test` komplett, `npm run build` und ein Durchlauf im Browser.
+
+### Ebbe & Flut (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/party.test.ts` (18 Tests), `tests/leave.test.ts` (20), `tests/bots.test.ts` (34) sowie `tests/catalog.test.ts` und `tests/music.test.ts` (zusammen 6): alle 78 bestanden.
+- `tests/party.test.ts` prüft die Wege und Besonderheiten aller drei Bretter, Gegenstände, Shop, Klau-Stand, Ereignisse, Duell, Endspurt, Bonus-Perlen, Zuschauer, Bots, Fristen, Autopilot, TV-Pause und `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Wiederverbinden, den getrennten Fernseher und `leave` ab.
+- Nicht geprüft: Aussehen, Ton, Bildrate, 2D-Ersatz, echte Handys und die übrigen Testdateien des Projekts.
+
 ### Heiße Kartoffel (24.12.2026)
 
 Lokal unter Windows ausgeführt:
@@ -521,6 +689,18 @@ Neue Optik (25.12.2026):
 - Rechenzeit je Bild mit acht Figuren bei 1600 × 900 auf einer eingebauten AMD-Grafik: im Mittel 13 bis 20 ms, vorher 10 bis 16 ms. Die Werte schwanken stark, die sichtbare Bildrate wurde nicht gemessen.
 - Danach kam das Drumherum im Garten dazu (`Garden.ts`): im Browser in den Stufen Warm und Heiß sowie bei der Explosion angesehen, 8 ms je Bild bei 1424 × 801. Die komplette Suite lief damit noch einmal: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - Nicht geprüft: Ton und echte Handys.
+
+### Bowser's Big Blast (25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test tests/blast.test.ts`: 6 Tests bestanden. Sie prüfen, wer welche Zünder drücken darf, die sichere Explosion beim letzten Zünder und den neuen Zyklus mit zwei bis acht Personen, eine und drei Runden, die Geheimhaltung des scharfen Zünders sowie Zugzeit, Schonfrist und Pausen.
+- `node --test` für `tests/leave.test.ts`, `tests/bots.test.ts` und `tests/music.test.ts`: 57 Tests bestanden, darunter eine Partie nur mit Bots über drei Runden.
+- Im eingebauten Browser mit Bots gespielt: am TV (1280 × 720) Partien zu fünft und zu acht mit einer und drei Runden, alle Phasen, Endkarte und Revanche, am Handy die eigene Wahl (390 × 844 und 844 × 390), Warten, Ausscheiden, Rundenstand und Endstand. Dazu getrennter Fernseher, getrenntes Handy am Zug, Wiederverbinden und die ruhige Fassung der Bühne mit simulierter Einstellung. Keine Fehler in der Konsole.
+- Dabei behoben: abgeschnittene Namen, Umbrüche mitten im Namen, blasses Podest, Rauch ohne Form und eine Karte über den Figuren.
+- Ein Bild der Bühne zu berechnen dauerte mit acht Personen im Median 3 ms (93 Bilder, vor dem neuen Rauch). Die sichtbare Bildrate wurde nicht gemessen.
+- Nicht geprüft: Ton, die Ansicht für Zuschauer, echte Fernseher und Handys sowie die komplette Suite.
 
 ### Punktlandung, neues Aussehen (25.12.2026)
 

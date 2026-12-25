@@ -1,15 +1,19 @@
 // Steuerung für das Handy mit den Host-Rechten: je Spiel dieselben Einstellungen und Knöpfe wie am Fernseher.
 // Liest nur die fertige Host-Ansicht und gibt ausschließlich Knöpfe weiter, nie Spieldaten: Der Fernseher bekommt in
 // einigen Spielen mehr zu sehen, als ein Mitspieler wissen darf.
+import { roundOptions as blastRounds } from "../shared/blast.ts";
+import { roundOptions as balloonRounds } from "../shared/balloon.ts";
 import { targets } from "../shared/cah.ts";
 import { credits, type TableKind } from "../shared/casino/types.ts";
 import { roundOptions as eyesRounds } from "../shared/eyes.ts";
+import { roundOptions as flagsRounds } from "../shared/flags.ts";
 import { gameCatalog, type GameKind } from "../shared/gameCatalog.ts";
 import { mapKeys as heistMaps, mapNames as heistNames } from "../shared/heistMaps.ts";
 import { maxPlayers as heistMax } from "../shared/heist.ts";
 import { grid as huntGrid, maxPlayers as huntMax } from "../shared/hunt.ts";
 import { mapKeys as huntMaps } from "../shared/huntMaps.ts";
 import { roundOptions as iceRounds } from "../shared/ice.ts";
+import { modeNames as lookModeNames, modes as lookModes, roundOptions as lookRounds } from "../shared/lookaway.ts";
 import {
   lengths,
   maxSeats,
@@ -21,10 +25,18 @@ import {
 import { maxPlayers as mansionMax } from "../shared/mansion.ts";
 import { mapKeys as mansionMaps, mapNames as mansionNames } from "../shared/mansionMaps.ts";
 import { modes as monopolyModes } from "../shared/monopoly.ts";
+import {
+  boardIds as partyBoards,
+  boards as partyLayouts,
+  maxPlayers as partyMax,
+  minPlayers as partyMin,
+  roundOptions as partyRounds,
+} from "../shared/party.ts";
 import { roundOptions as pinRounds } from "../shared/pinpoint.ts";
 import { modes as potatoModes } from "../shared/potato.ts";
 import { categories, minPlayers, type Desk, type DeskButton, type View } from "../shared/protocol.ts";
 import { roundOptions as scaleRounds } from "../shared/scale.ts";
+import { roundOptions as stopwatchRounds } from "../shared/stopwatch.ts";
 import { roundOptions as sliceRounds } from "../shared/slice.ts";
 import { modes as tavernModes } from "../shared/tavern/text.ts";
 import { isPlayable, tableLimit, type TavernSetup } from "../shared/tavern/types.ts";
@@ -160,6 +172,27 @@ export function deskOf(view: HostView): Desk | undefined {
     });
   }
 
+  if (view.flags) {
+    const { id, step, phase, rounds } = view.flags;
+    if (phase === "finished") return desk(id, "flags", { over: true, main: again(id, "flags", "Revanche") });
+    if (phase !== "setup") return desk(id, "flags", {});
+    return desk(id, "flags", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: flagsRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["flags", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["flags", id, step, { type: "begin" }] },
+    });
+  }
+
   if (view.pinpoint) {
     const { id, step, phase, rounds } = view.pinpoint;
     if (phase === "finished") return desk(id, "pinpoint", { over: true, main: again(id, "pinpoint", "Revanche") });
@@ -178,6 +211,48 @@ export function deskOf(view: HostView): Desk | undefined {
       ],
       problem: crowd,
       main: { label: "Los geht’s", off: !!crowd, order: ["pinpoint", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.stopwatch) {
+    const { id, step, phase, rounds } = view.stopwatch;
+    if (phase === "finished") return desk(id, "stopwatch", { over: true, main: again(id, "stopwatch", "Revanche") });
+    if (phase !== "setup") return desk(id, "stopwatch", {});
+    return desk(id, "stopwatch", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: stopwatchRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["stopwatch", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["stopwatch", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.blast) {
+    const { id, step, phase, rounds } = view.blast;
+    if (phase === "finished") return desk(id, "blast", { over: true, main: again(id, "blast", "Revanche") });
+    if (phase !== "setup") return desk(id, "blast", {});
+    return desk(id, "blast", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: blastRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["blast", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["blast", id, step, { type: "begin" }] },
     });
   }
 
@@ -247,6 +322,85 @@ export function deskOf(view: HostView): Desk | undefined {
       ],
       problem: crowd,
       main: { label: "Los geht’s", off: !!crowd, order: ["monopoly", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.lookaway) {
+    const { id, step, phase, mode, rounds } = view.lookaway;
+    if (phase === "finished") return desk(id, "lookaway", { over: true, main: again(id, "lookaway", "Revanche") });
+    if (phase !== "setup") return desk(id, "lookaway", {});
+    return desk(id, "lookaway", {
+      open: true,
+      groups: [
+        {
+          title: "Modus",
+          options: lookModes.map((m) => ({
+            label: lookModeNames[m],
+            note: m === "catcher" ? "Jeden Takt fängt jemand anderes" : "Der Ansager zieht zufällig",
+            on: mode === m,
+            order: ["lookaway", id, step, { type: "setup", mode: m }],
+          })),
+        },
+        {
+          title: "Runden",
+          options: lookRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["lookaway", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["lookaway", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.balloon) {
+    const { id, step, phase, rounds } = view.balloon;
+    if (phase === "finished") return desk(id, "balloon", { over: true, main: again(id, "balloon", "Revanche") });
+    if (phase !== "setup") return desk(id, "balloon", {});
+    return desk(id, "balloon", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: balloonRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["balloon", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["balloon", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.party) {
+    const { id, step, phase, board, rounds, candidates = [], picked = [] } = view.party;
+    if (phase === "finished") return desk(id, "party", { over: true, main: again(id, "party", "Nochmal") });
+    if (phase !== "setup") return desk(id, "party", {});
+    const send = (action: Extract<DeskButton["order"], ["party", ...unknown[]]>[3]): DeskButton["order"] => ["party", id, step, action];
+    const table = seating(candidates, picked, { min: partyMin, max: partyMax }, (seats) => send({ type: "setup", seats }));
+    return desk(id, "party", {
+      open: true,
+      groups: [
+        {
+          title: "Brett",
+          options: partyBoards.map((b) => ({
+            label: partyLayouts[b].name,
+            on: board.id === b,
+            order: send({ type: "setup", board: b }),
+          })),
+        },
+        {
+          title: "Runden",
+          options: partyRounds.map((n) => ({ label: String(n), on: rounds === n, order: send({ type: "setup", rounds: n }) })),
+        },
+        ...table.groups,
+      ],
+      problem: table.problem,
+      main: { label: "Los geht’s", off: !!table.problem, order: send({ type: "begin" }) },
     });
   }
 
