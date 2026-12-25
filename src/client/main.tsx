@@ -16,6 +16,7 @@ import { IceGame } from "./ice/IceGame.tsx";
 import { EyesGame } from "./eyes/EyesGame.tsx";
 import { PotatoGame } from "./potato/PotatoGame.tsx";
 import { PinpointGame } from "./pinpoint/PinpointGame.tsx";
+import { StopwatchGame } from "./stopwatch/StopwatchGame.tsx";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
 import { BotSeats } from "./BotTag.tsx";
@@ -243,6 +244,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.eyes?.id ??
     view?.potato?.id ??
     view?.pinpoint?.id ??
+    view?.stopwatch?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -398,6 +400,19 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         <PinpointGame
           key={view.pinpoint.id}
           game={view.pinpoint}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.stopwatch)
+    return (
+      <>
+        <StopwatchGame
+          key={view.stopwatch.id}
+          game={view.stopwatch}
           view={view}
           socket={socket}
           online={available}

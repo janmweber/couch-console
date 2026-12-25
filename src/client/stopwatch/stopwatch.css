@@ -1,0 +1,264 @@
+/* Blinde Stoppuhr. Gemeinsame Bausteine stehen in show/show.css, alles Eigene trägt das Präfix sw-. */
+.stopwatch {
+  --from: #3b3163;
+  --desk: #251d45;
+  --to: #120d26;
+  --night: #1b1428;
+  --plate: #120d26c4;
+  --soft: #d9cdf5;
+  --line: #8476b5;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ---------- Fernseher ---------- */
+.stopwatch.show-tv {
+  --u: min(100vw / 1280, 100vh / 720); /* ein Bildpunkt der Bühne */
+}
+.sw-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sw-bar {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(var(--u) * 16) calc(var(--u) * 28);
+  font-size: calc(var(--u) * 28);
+  font-weight: 800;
+}
+.sw-goal strong {
+  margin-left: 0.3em;
+  color: var(--sun);
+  font-size: calc(var(--u) * 48);
+  line-height: 1;
+}
+.show .sw-news {
+  position: absolute;
+  inset: auto 0 calc(var(--u) * 142);
+  text-align: center;
+  font-size: calc(var(--u) * 28);
+  line-height: 1.2;
+  font-weight: 800;
+}
+/* Links unten bleibt Platz für das Zahnrad. */
+.sw-cards {
+  position: absolute;
+  inset: auto calc(var(--u) * 24) calc(var(--u) * 16) max(calc(var(--u) * 88), 76px);
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--u) * 8);
+}
+.show .sw-cards li {
+  position: relative;
+  flex: 0 1 calc(var(--u) * 190);
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--u) * 6) calc(var(--u) * 8) calc(var(--u) * 5);
+  border-radius: calc(var(--u) * 14);
+  border-bottom: calc(var(--u) * 6) solid var(--hue);
+  background: var(--plate);
+  font-size: calc(var(--u) * 24);
+  line-height: 1.15;
+  font-weight: 800;
+}
+.show .sw-cards .avatar {
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 46);
+}
+.sw-cards [data-off] > :not(.sw-stamp) {
+  opacity: 0.45;
+}
+.sw-line {
+  display: flex;
+  align-items: center;
+  font-size: calc(var(--u) * 20);
+  color: var(--sun);
+}
+.sw-stamp {
+  position: absolute;
+  top: calc(var(--u) * 14);
+  left: 50%;
+  padding: 0.1em 0.45em;
+  border: calc(var(--u) * 3) solid;
+  border-radius: calc(var(--u) * 8);
+  background: #fff8e6;
+  color: #b3202f;
+  font-size: calc(var(--u) * 21);
+  font-weight: 950;
+  text-transform: uppercase;
+  transform: translateX(-50%) rotate(-7deg);
+}
+.sw-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+  width: calc(var(--u) * 860);
+  margin: auto;
+  font-size: calc(var(--u) * 26);
+  font-weight: 700;
+}
+.on-reveal .sw-panel {
+  margin-top: 0;
+  gap: calc(var(--u) * 10);
+}
+.sw-panel h1 {
+  color: var(--sun);
+  text-align: center;
+  font-size: calc(var(--u) * 46);
+  line-height: 1.1;
+}
+.sw-panel .show-ranks {
+  font-size: calc(var(--u) * 25);
+}
+.sw-results .sw-time {
+  margin-left: auto;
+}
+.sw-results :is(.sw-time, .sw-off) {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.show .sw-results .sw-off {
+  min-width: 5em;
+  text-align: right;
+}
+.show .sw-results strong {
+  min-width: 3.2em;
+  margin-left: 0;
+  text-align: right;
+}
+
+/* ---------- Handy ---------- */
+.stopwatch.show-pad:is(.on-countdown, .on-run) {
+  overflow: hidden;
+  touch-action: none;
+}
+.sw-pad {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sw-info {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sw-target {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 18px;
+  font-weight: 800;
+}
+.sw-target strong {
+  color: var(--sun);
+  font-size: 52px;
+  line-height: 1.05;
+}
+.stopwatch .sw-buzzer {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  margin-bottom: 12px;
+  border-radius: 40px;
+  background: radial-gradient(110% 80% at 50% 0%, #ff8d86, #e5273d 55%, #b8142b);
+  color: #fff;
+  box-shadow: 0 12px 0 #760a1a, 0 20px 34px #0007, inset 0 3px 0 #ffffff80;
+  font-size: clamp(38px, 13vmin, 72px);
+  line-height: 1.1;
+  font-weight: 950;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.stopwatch .sw-buzzer[data-state="locked"] {
+  background: linear-gradient(#8d84a8, #6b6287);
+  box-shadow: 0 12px 0 #453d5e, inset 0 3px 0 #ffffff40;
+  cursor: default;
+}
+.stopwatch .sw-buzzer:is([data-state="pressed"], [data-state="done"]) {
+  transform: translateY(10px);
+  box-shadow: 0 2px 0 #760a1a;
+  cursor: default;
+}
+.stopwatch .sw-buzzer[data-state="done"] {
+  background: linear-gradient(#1f9d5b, #126b3d);
+  box-shadow: 0 2px 0 #0b4527;
+}
+.show .sw-hint {
+  flex: none;
+  min-height: 52px;
+  font-size: 18px;
+  line-height: 26px;
+}
+.sw-own {
+  font-size: 30px;
+  font-weight: 900;
+}
+.sw-gain {
+  padding: 12px 32px;
+  border-radius: 22px;
+  background: var(--sun);
+  color: var(--night);
+  font-size: 58px;
+  line-height: 1;
+  font-weight: 950;
+  font-variant-numeric: tabular-nums;
+}
+.stopwatch .sw-label {
+  color: var(--soft);
+  font-size: 18px;
+}
+.stopwatch .show-wait {
+  justify-content: safe center;
+}
+.show-pad .sw-results {
+  font-size: 15px;
+}
+.show-pad .sw-results .sw-time {
+  display: none;
+}
+.show-pad .sw-results .sw-off {
+  min-width: 0;
+  margin-left: auto;
+}
+/* Quer: links Zielzeit und Hinweis, rechts der Buzzer. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .sw-pad {
+    display: grid;
+    grid-template: minmax(0, 1fr) auto / minmax(200px, 34%) minmax(0, 1fr);
+    gap: 8px 18px;
+  }
+  .sw-info {
+    grid-area: 1 / 1;
+  }
+  .stopwatch .sw-buzzer {
+    grid-area: 1 / 2 / span 2;
+    height: calc(100% - 12px);
+  }
+  .show .sw-hint {
+    grid-area: 2 / 1;
+    line-height: 22px;
+    font-size: 16px;
+  }
+  .sw-pad .show-wait {
+    grid-area: 1 / 2 / span 2;
+    min-width: 0;
+    gap: 8px;
+  }
+}

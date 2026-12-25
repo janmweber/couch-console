@@ -223,6 +223,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#ffa94d",
   },
   {
+    kind: "stopwatch",
+    title: "Blinde Stoppuhr",
+    summary: "Nach zwei Sekunden verschwindet die Uhr: im Kopf weiterzählen und genau stoppen",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "1–2 Min.",
+    tags: ["2D", "Timing", "Kopfzählen"],
+    accent: "#e5c07b",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -291,6 +303,7 @@ export const allGameKinds: readonly GameKind[] = [
   "eyes",
   "potato",
   "pinpoint",
+  "stopwatch",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {
