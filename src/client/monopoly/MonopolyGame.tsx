@@ -44,6 +44,11 @@ export function MonopolyGame({
         lobby={() => online && socket.emit("start", game.id, "lobby")}
       />
       {!online && game.phase !== "setup" && <Lost />}
+      {online && game.paused && (
+        <div className="show-lost" role="status">
+          Pause – alle Handys sind getrennt
+        </div>
+      )}
     </div>
   );
 }

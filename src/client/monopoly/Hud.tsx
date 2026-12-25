@@ -59,7 +59,7 @@ function PlayerCard({ game, seat }: { game: MonopolyView; seat: Seat }) {
   const jailed = seat.jail !== undefined;
   // Wer gerade zieht, ist erst nach der Ankunft dort.
   const moving = game.phase === "moving" && active;
-  const where = out ? "Bankrott" : moving ? "unterwegs …" : jailed ? edition.labels.jail : edition.tiles[seat.tile].short;
+  const where = out ? "Bankrott" : seat.auto ? "Autopilot" : moving ? "unterwegs …" : jailed ? edition.labels.jail : edition.tiles[seat.tile].short;
   return (
     <li
       className="mp-card"
@@ -79,7 +79,7 @@ function PlayerCard({ game, seat }: { game: MonopolyView; seat: Seat }) {
         {jailed && "⛓ "}
         {where}
         {seat.pardons > 0 && <span title={edition.labels.pardon}> · 🗝{seat.pardons > 1 && seat.pardons}</span>}
-        {!seat.online && !out && " · offline"}
+        {!seat.online && !seat.auto && !out && " · offline"}
       </p>
       <Pips game={game} seat={seat.seat} />
     </li>

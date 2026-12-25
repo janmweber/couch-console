@@ -638,7 +638,7 @@ export function attachLobby(
         () =>
           room.members
             .slice(1)
-            .map(({ seat, name, character }) => ({ seat, name, character })),
+            .map(({ seat, name, character, bot }) => ({ seat, name, character, bot })),
         () => update(room),
         (seat) => present(room.members[seat]),
         previousMonopoly?.carry(),

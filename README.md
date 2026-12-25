@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Perfect Slice, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Monopoly, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Perfect Slice, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -167,6 +167,20 @@ Im Setup wählt der Gastgeber nur den Modus (Klau-Kniffel oder Klassik) und die 
 - **Zeitablauf und Ausfall:** Läuft die Zugzeit ab, würfelt der Autopilot einmal und trägt das Beste ein. Verliert der aktive Spieler die Verbindung, übernimmt der Autopilot nach 10 Sekunden. Kommt er vorher zurück, spielt er normal weiter, ein früherer Zeitablauf bleibt bestehen. Spätere Aktionen mit altem Spielstand werden ignoriert. Fällt der Fernseher aus, pausiert die Partie.
 - **Couch-Reaktionen:** Wartende Spielende und Zuschauer haben drei Knöpfe („Wie mies!“, „Nur Glück!“, „Respekt!“) mit 2 s Pause je Platz, vom Server erzwungen. Sie steigen am Fernseher als Sprechblase mit Figur auf.
 - **Ton und Effekte (nur Fernseher):** Prozedurale Klänge für Becher, Sperren, Eintragen, Klauen, Siegelbruch, Niete, Kniffel-Fanfare und Schlussglocke, über den Lautstärkeregler des Einstellungsmenüs. Beim Klauen jubelt der Dieb, das Opfer klagt an, die Kamera schwenkt kurz. Bei einem Kniffel jubelt der ganze Tisch, die Lampe schwingt, und die Kamera wackelt leicht. Mit `prefers-reduced-motion` entfallen Fahrten, Wackeln und Animationen.
+
+## Monopoly
+
+Das vollständige Brettspiel für zwei bis sechs Personen: 3D-Brett am Fernseher, alle Entscheidungen am Handy. Wer darüber hinaus dabei ist, schaut zu.
+
+1. Am Laptop **Monopoly** wählen, Edition und Modus einstellen, dann **Los geht’s**. **Turbo** (Standard) verschenkt zu Beginn je zwei Straßen und wertet nach 20 Runden aus. **Klassik** läuft, bis nur noch eine Person übrig ist. **Partie auswerten** beendet beide Modi jederzeit, dann gewinnt das größte Vermögen.
+2. Würfeln, ziehen, freie Felder kaufen. Wer ablehnt oder zu wenig Geld hat, löst eine Auktion aus, bei der alle mitbieten. Ein Pasch bringt einen weiteren Wurf, der dritte in Folge das Gefängnis. Heraus kommt man mit Pasch, Kaution oder Karte.
+3. Eine komplette Farbgruppe bringt doppelte Grundmiete und darf gleichmäßig bebaut werden, bis zu vier Häusern und einem Hotel. Hypotheken bringen den halben Preis und keine Miete mehr, Ablösen kostet 10 % Aufschlag.
+4. Gehandelt wird im eigenen Zug, höchstens dreimal: Grundstücke, Geld und Gefängnis-Frei-Karten. Die andere Person hat 30 Sekunden zum Antworten.
+5. Reicht das Geld nicht, hilft Verkaufen, Beleihen oder Tauschen, sonst folgt der Bankrott.
+
+Trennt sich der Fernseher oder ist kein Mensch mehr verbunden, steht die Partie mit allen Fristen still. Für einzelne getrennte Handys entscheidet nach zehn Sekunden ein Autopilot, der nie freiwillig Geld ausgibt. Wer zurückkommt, spielt sofort selbst weiter.
+
+Eigene Editionen, Bilder, Figuren, Töne und ganze 3D-Welten: [Monopoly anpassen](docs/monopoly-customization.md).
 
 ## Cards Against Humanity
 
@@ -448,6 +462,15 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Monopoly (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/monopoly.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts`, `tests/music.test.ts`, `tests/bots.test.ts` und `tests/remote.test.ts`: 105 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/monopoly.test.ts` (19 Tests) prüft Editionen samt fehlerhafter Dateien und dem Beispiel aus der Anleitung, Dateiliste, Mieten, Bauen, Hypothek, Auktion, Handel, Gefängnis, Schulden, Bankrott, Turbo, Pause, Autopilot, Geheimhaltung und Bots. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mittendrin.
+- Nicht geprüft: 3D-Bild, 2D-Brett, Bildrate, Ton und Bedienung im Browser, eigene Modelle und Themes sowie echte Handys.
 
 ### Mario Chase: einfachere Steuerung der Fänger (25.12.2026)
 

@@ -125,6 +125,8 @@ export function statusOf(game: MonopolyView): string {
   const { phase, edition, again, move, notice, auction, trade, debt } = game;
   const actor = seatOf(game, game.actor);
   const name = actor?.name ?? "?";
+  const decider = seatOf(game, deciderOf(game));
+  if (decider?.auto && deciding(game)) return `Autopilot spielt für ${decider.name}`;
   switch (phase) {
     case "setup":
       return "Gleich geht es los";

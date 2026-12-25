@@ -1,6 +1,6 @@
 # Spec: „Monopoly“ – 3D-Brett mit lebendiger Mittelstadt und austauschbaren Editionen
 
-Stand: 25.12.2026 · Status: Meilensteine 1 bis 3 umgesetzt, M4 offen (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: Meilensteine 1 bis 4 umgesetzt (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
 
 2–6 Personen spielen das vollständige Brettspiel: 3D-Brett am TV im Stil von *Monopoly Plus*, reines 2D am Handy. Weitere Personen schauen zu.
 Inhalte, Bilder, Figuren, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -703,6 +703,12 @@ Nur `scene/` und `themes/` importieren `three`. Vorphase, Endstand und Kopfzeile
 **M4 – Robustheit**
 - Pause, Autopilot für Zug, Auktion, Handel und Schulden, nahtlose Rückkehr
 - `tests/monopoly.test.ts`, README-Abschnitt, Absatz in `CLAUDE.md`
+
+**Stand M4 (25.12.2026):** umgesetzt. `npm run typecheck`, `npm run build` und die sechs Testdateien aus der Tabelle unten sind einmal gelaufen, alle 105 Tests bestanden. Das JSON-Beispiel und der Figuren-Block aus `docs/monopoly-customization.md` werden im Test aus der Anleitung gelesen und geladen. Nicht geprüft sind Bild, Ton, Bedienung und `window.__couch3d` im Browser, echte Handys und die volle Suite. Abweichungen und Ergänzungen:
+- Statt `autopilot` für die ganze Partie steht `auto` an jedem Platz (`Seat.auto`), weil mehrere zugleich getrennt sein können. TV-Karte und Statuszeile zeigen „Autopilot“.
+- Der Autopilot (`cover` in `monopoly.ts`) nutzt dieselben Fortsetzungen wie der Fristablauf. Schulden tilgt er Schritt für Schritt über `relieve`, der Fristablauf erledigt dieselben Schritte auf einmal.
+- Die Pause ohne verbundene Menschen zählt nur, wer noch im Spiel ist: Bankrotte und Zuschauer halten nichts an. „Partie auswerten“ geht auch in der Pause.
+- Die zentralen Tests waren schon seit M1 und M2 aktuell und blieben unverändert.
 
 | Wann | Befehle |
 |---|---|

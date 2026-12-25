@@ -22,6 +22,8 @@ export const phaseMs = {
   manage: 40_000,
 } as const;
 export const bidMs = 6_000; // jedes Gebot stellt die Auktionsuhr darauf
+export const awayMs = 10_000; // so lange getrennt (Spielzeit), dann entscheidet der Autopilot
+export const pilotMs = 1_500; // seine Bedenkzeit, damit man am Fernseher mitkommt
 export const hotelLevel = 5;
 export const maxOffers = 3; // Handelsangebote je Zug oder Schuld
 export const jailMs = 1_400;
@@ -227,6 +229,7 @@ export type Seat = {
   character: number;
   token?: string; // Figur aus edition.tokens, fehlt bei der eigenen Figur
   online: boolean;
+  auto?: true; // getrennt, der Autopilot entscheidet
   tile: number; // beim Ziehen schon das Ziel
   cash: number;
   worth: number;

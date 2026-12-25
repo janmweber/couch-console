@@ -3,6 +3,7 @@
 // Jede Phase nennt beim Eintritt, was nach ihrer Frist geschieht; Eingaben kürzen die Frist nur ab.
 import { randomUUID } from "node:crypto";
 import {
+  awayMs,
   bidMs,
   boardSize,
   buildBlock,
@@ -22,6 +23,7 @@ import {
   nextRelief,
   ownedBy,
   phaseMs,
+  pilotMs,
   raisable,
   redeemBlock,
   redeemCost,
@@ -51,9 +53,17 @@ import { cardText, Deck, nextOf } from "./cards.ts";
 import { currentEditions, type Edition } from "./editions.ts";
 import { project } from "./view.ts";
 
-export type Person = { seat: number; name: string; character: number };
+export type Person = { seat: number; name: string; character: number; bot?: boolean };
 type Pardon = { deck: DeckId; card: Card };
-type Player = Person & { token?: string; tile: number; pardons: Pardon[]; jail?: number; out?: number };
+type Player = Person & {
+  token?: string;
+  tile: number;
+  pardons: Pardon[];
+  jail?: number;
+  out?: number;
+  away: number; // so lange schon getrennt, in Spielzeit
+  idle: number; // so lange wartet das Spiel schon auf den Autopiloten
+};
 type Timed = keyof typeof phaseMs;
 type Claim = { seat: number; to: Payee; amount: number; kind: LogEntry["kind"]; tile?: number }; // offene Schuld
 type Paused = { phase: MonopolyPhase; total: number; elapsed: number; then?: () => void }; // Phase, die ein Handel unterbricht
@@ -162,9 +172,12 @@ export class Monopoly {
   private get live() {
     return this.phase !== "setup" && this.phase !== "finished";
   }
-  // Ohne Fernseher sieht niemand das Brett: Alle Fristen stehen.
+  // Ohne Fernseher sieht niemand das Brett: Alle Fristen stehen. Ebenso, wenn von den Menschen, die noch im Spiel sind,
+  // niemand verbunden ist, sonst spielten Bots und Autopilot allein zu Ende.
   private get paused() {
-    return this.live && !this.online(0);
+    if (!this.live) return false;
+    const humans = this.alive.filter((p) => !p.bot);
+    return !this.online(0) || (humans.length > 0 && !humans.some((p) => this.online(p.seat)));
   }
   private get actor() {
     return this.players[this.index];
@@ -342,7 +355,17 @@ export class Monopoly {
     const cast = [...ready.filter(waited), ...ready.filter((p) => !waited(p))].slice(0, maxPlayers);
     cast.sort((a, b) => a.seat - b.seat);
     const tokens = this.handOut(cast.map((p) => p.seat));
-    this.players = cast.map(({ seat, name, character }) => ({ seat, name, character, token: tokens.get(seat), tile: 0, pardons: [] }));
+    this.players = cast.map(({ seat, name, character, bot }) => ({
+      seat,
+      name,
+      character,
+      bot,
+      token: tokens.get(seat),
+      tile: 0,
+      pardons: [],
+      away: 0,
+      idle: 0,
+    }));
     this.bank = new Bank(
       this.edition,
       this.players.map((p) => p.seat),
@@ -406,6 +429,26 @@ export class Monopoly {
     if (paused) return;
     this.elapsed += tickMs;
     if (this.elapsed >= this.total) this.#then?.();
+    for (const p of this.alive) this.cover(p);
+  }
+
+  // Vertritt Getrennte: die erste Entscheidung nach `awayMs`, jede weitere nach `pilotMs`. Wer zurückkehrt, hat sofort
+  // selbst wieder das Wort, mit der Restzeit der laufenden Phase.
+  private cover(p: Player) {
+    if (this.online(p.seat)) p.away = p.idle = 0;
+    else if (this.live) {
+      p.away += tickMs;
+      if (p.away === awayMs) this.notify();
+      const can = this.can(p.seat);
+      const asked = can.pass || can.answer || can.bankrupt || can.roll || can.decline || can.next || can.end;
+      p.idle = asked ? p.idle + tickMs : 0;
+      if (p.away < awayMs || p.idle < pilotMs) return;
+      p.idle = 0;
+      // Er gibt nie freiwillig Geld aus: passen, Schulden tilgen, sonst dasselbe wie beim Ablauf der Frist.
+      if (can.pass) this.pass(p.seat);
+      else if (!can.bankrupt) this.#then?.();
+      else if (this.relieve()) this.notify();
+    }
   }
 
   private startTurn() {
@@ -756,19 +799,28 @@ export class Monopoly {
     this.wait("notice", () => this.collect(this.#after!));
   }
 
-  // Zeit abgelaufen: Notverkauf, bis es reicht, sonst Bankrott.
+  // Zeit abgelaufen: Notverkauf in einem Zug.
   private force() {
+    while (this.relieve());
+  }
+
+  // Ein Schritt aus den Schulden: begleichen, sonst etwas zu Geld machen, sonst Bankrott. `true`, solange welche bleiben.
+  private relieve(): boolean {
     const { bank, edition } = this;
     const { seat, amount } = this.claims[0];
-    if (bank.cash(seat) + raisable(edition, bank.deeds, seat) < amount) return this.giveUp();
-    while (bank.cash(seat) < amount) {
-      const relief = nextRelief(edition, bank.deeds, seat);
-      if (!relief) return this.giveUp();
+    const cash = bank.cash(seat);
+    const relief =
+      cash < amount && cash + raisable(edition, bank.deeds, seat) >= amount ? nextRelief(edition, bank.deeds, seat) : undefined;
+    if (relief) {
       const { type, tile } = relief;
-      if (!(type === "sell" ? bank.sell(seat, tile, relief.to) : bank.mortgage(seat, tile))) return this.giveUp();
-      this.note(type, seat, { tile, amount: relief.amount, ...(type === "sell" && { level: relief.to }) });
+      if (type === "sell" ? bank.sell(seat, tile, relief.to) : bank.mortgage(seat, tile)) {
+        this.note(type, seat, { tile, amount: relief.amount, ...(type === "sell" && { level: relief.to }) });
+        return true;
+      }
     }
-    this.repay();
+    if (cash >= amount) this.repay();
+    else this.giveUp();
+    return false;
   }
 
   private ruin(p: Player, to: Payee) {
@@ -839,12 +891,11 @@ export class Monopoly {
         doubles: this.doubles,
         dice: this.dice,
         clock: live ? { left: Math.max(0, this.total - this.elapsed), total: this.total } : undefined,
-        seats: this.players.map(({ pardons, ...p }) => ({
-          ...p,
-          online: this.online(p.seat),
-          cash: bank.cash(p.seat),
-          pardons: pardons.length,
-        })),
+        seats: this.players.map(({ seat, name, character, token, tile, pardons, jail, out, away }) => {
+          const online = this.online(seat);
+          const auto = live && !online && out === undefined && away >= awayMs ? (true as const) : undefined;
+          return { seat, name, character, token, online, auto, tile, cash: bank.cash(seat), pardons: pardons.length, jail, out };
+        }),
         deeds: bank.deeds,
         move: this.move,
         card: this.card,

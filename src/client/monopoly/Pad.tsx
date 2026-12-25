@@ -125,7 +125,7 @@ export function MonopolyPad({ game, player, online, send }: Props) {
       )}
       {game.paused && online && (
         <div className="show-lost" role="status">
-          Pause – der Fernseher ist getrennt
+          {playing ? "Pause – der Fernseher ist getrennt" : "Pause – der Fernseher oder alle Mitspielenden sind getrennt"}
         </div>
       )}
     </>
