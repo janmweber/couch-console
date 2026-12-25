@@ -2,6 +2,7 @@
 // Nutzt einen eigenen AudioContext, damit Spiele, die beim Verlassen ihren SFX-Context schließen,
 // die Lobby- und Modusmusik nicht unterbrechen. Alle Zustände werden rein aus der öffentlichen Host-View abgeleitet.
 import { useEffect, useRef } from "react";
+import { isTight as blastTight } from "../shared/blast.ts";
 import { rushMs } from "../shared/draw.ts";
 import { rushMs as eyesRushMs } from "../shared/eyes.ts";
 import { rushMs as scribbleRush } from "../shared/scribble.ts";
@@ -32,6 +33,7 @@ export type MusicTrackId =
   | "potato"
   | "pinpoint"
   | "stopwatch"
+  | "blast"
   | "slice"
   | "casino"
   | "quiz"
@@ -189,6 +191,16 @@ export function resolveMusic(view?: View): MusicState | null {
     const { phase, paused } = view.stopwatch;
     if (paused || phase === "countdown" || phase === "run") return { track: "stopwatch", intensity: "calm", active: false };
     return { track: "stopwatch", intensity: phase === "roundEnd" ? "normal" : "calm", active: true };
+  }
+
+  if (view.blast) {
+    // Bowser's Big Blast: Solange der Funke läuft und es knallt, trägt die Stille. Die letzten zwei Zünder treiben an.
+    const { phase, paused } = view.blast;
+    if (paused) return { track: "blast", intensity: "calm", active: false };
+    if (phase === "suspense" || phase === "explode") return { track: "blast", intensity: "rush", active: false };
+    if (phase === "pick" || phase === "safe")
+      return { track: "blast", intensity: blastTight(view.blast) ? "rush" : "normal", active: true };
+    return { track: "blast", intensity: "calm", active: true };
   }
 
   if (view.slice) {
@@ -771,6 +783,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 3],
     hatSteps: [0, 2, 4, 6],
+  },
+
+  // Schleichender Nerven-Loop für Bowser's Big Blast: d-Moll, gezupfter Bass, viel Luft auf der Zwei
+  blast: {
+    bpm: 112,
+    rushBpm: 138,
+    calmBpm: 94,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 1500,
+    leadGain: 0.07,
+    bassGain: 0.16,
+    chordGain: 0.02,
+    hatGain: 0.016,
+    kickGain: 0.1,
+    lead: [
+      74, 0, 0, 77, 0, 76, 74, 0,
+      73, 0, 0, 76, 0, 74, 73, 0,
+      70, 0, 0, 74, 0, 72, 70, 0,
+      69, 0, 73, 0, 76, 0, 0, 0,
+    ],
+    bass: [
+      38, 0, 0, 38, 0, 41, 0, 40,
+      37, 0, 0, 37, 0, 40, 0, 38,
+      34, 0, 0, 34, 0, 38, 0, 36,
+      33, 0, 0, 33, 37, 0, 40, 0,
+    ],
+    chords: [
+      [53, 57, 62],
+      [52, 57, 61],
+      [53, 58, 62],
+      [52, 55, 61],
+    ],
+    kickSteps: [0, 3],
+    hatSteps: [2, 5, 7],
   },
 
   // Quirliger Atelier-Loop für Perfect Slice: G-Dur, hüpfendes Pizzicato mit viel Luft und schreitendem Bass

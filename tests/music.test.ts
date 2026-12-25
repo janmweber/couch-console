@@ -220,6 +220,20 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(potato("finished", 3), { track: "potato", intensity: "calm", active: true });
   assert.deepEqual(potato("aim", 3, "tv"), { track: "potato", intensity: "calm", active: false });
   // Punktlandung: drängt beim Tippen und schweigt beim Halten, sonst wäre der Takt eine Stoppuhr
+  const blast = (phase: string, open = 5, paused?: string) => {
+    const plungers = Array.from({ length: 5 }, (_, look) => ({ look, used: look >= open }));
+    return resolveMusic(hostView({ blast: { phase, plungers, paused } as unknown as View["blast"] }));
+  };
+  assert.deepEqual(blast("setup"), { track: "blast", intensity: "calm", active: true });
+  assert.deepEqual(blast("pick"), { track: "blast", intensity: "normal", active: true });
+  assert.deepEqual(blast("safe", 3), { track: "blast", intensity: "normal", active: true });
+  assert.deepEqual(blast("pick", 2), { track: "blast", intensity: "rush", active: true });
+  assert.deepEqual(blast("suspense", 4), { track: "blast", intensity: "rush", active: false });
+  assert.deepEqual(blast("explode", 4), { track: "blast", intensity: "rush", active: false });
+  assert.deepEqual(blast("roundEnd", 0), { track: "blast", intensity: "calm", active: true });
+  assert.deepEqual(blast("finished", 0), { track: "blast", intensity: "calm", active: true });
+  assert.deepEqual(blast("pick", 2, "tv"), { track: "blast", intensity: "calm", active: false });
+
   const pinpoint = (phase: string, discipline?: string, paused?: string) =>
     resolveMusic(hostView({ pinpoint: { phase, discipline, paused } as unknown as View["pinpoint"] }));
   assert.deepEqual(pinpoint("setup"), { track: "pinpoint", intensity: "calm", active: true });
@@ -322,6 +336,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "potato",
     "pinpoint",
     "stopwatch",
+    "blast",
     "slice",
     "casino",
     "quiz",

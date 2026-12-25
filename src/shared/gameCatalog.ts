@@ -199,6 +199,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#ff8a4c",
   },
   {
+    kind: "blast",
+    title: "Bowser's Big Blast",
+    summary: "Reihum einen Zünder drücken: Genau einer ist scharf, wer übrig bleibt, gewinnt",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "1–7 Min.",
+    tags: ["2D", "Nerven", "Glück"],
+    accent: "#ff5a36",
+  },
+  {
     kind: "eyes",
     title: "Augen auf!",
     summary: "3D · Kurz hinschauen, alles merken und danach die Frage dazu beantworten",
@@ -316,6 +328,7 @@ export const allGameKinds: readonly GameKind[] = [
   "potato",
   "pinpoint",
   "stopwatch",
+  "blast",
   "slice",
 ] as const;
 

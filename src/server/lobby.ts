@@ -23,6 +23,7 @@ import { Eyes } from "./eyes/eyes.ts";
 import { Potato } from "./potato/potato.ts";
 import { Pinpoint } from "./pinpoint/pinpoint.ts";
 import { Stopwatch } from "./stopwatch/stopwatch.ts";
+import { Blast } from "./blast/blast.ts";
 import { Slice } from "./slice/slice.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
@@ -70,6 +71,7 @@ type Room = {
   potato?: Potato;
   pinpoint?: Pinpoint;
   stopwatch?: Stopwatch;
+  blast?: Blast;
   slice?: Slice;
   hunt?: Hunt;
   quiz?: Quiz;
@@ -100,6 +102,7 @@ const gameFields = [
   "potato",
   "pinpoint",
   "stopwatch",
+  "blast",
   "slice",
 ] as const satisfies readonly GameField[];
 
@@ -266,6 +269,7 @@ export function attachLobby(
           potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
           stopwatch: room.stopwatch?.view(seat),
+          blast: room.blast?.view(seat),
           slice: room.slice?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -294,6 +298,7 @@ export function attachLobby(
           potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
           stopwatch: room.stopwatch?.view(seat),
+          blast: room.blast?.view(seat),
           slice: room.slice?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
@@ -485,6 +490,11 @@ export function attachLobby(
         if (room.stopwatch?.id === id) room.stopwatch.act(seat, step, move);
         return;
       }
+      case "blast": {
+        const [, id, step, move] = action;
+        if (room.blast?.id === id) room.blast.act(seat, step, move);
+        return;
+      }
       case "slice": {
         const [, id, step, move] = action;
         if (room.slice?.id === id) room.slice.act(seat, step, move);
@@ -520,6 +530,8 @@ export function attachLobby(
     )
       return;
     if (kind === "lobby") {
+      room.blast?.dispose();
+      delete room.blast;
       room.potato?.dispose();
       delete room.potato;
       room.pinpoint?.dispose();
@@ -578,6 +590,7 @@ export function attachLobby(
       kind !== "potato" &&
       kind !== "pinpoint" &&
       kind !== "stopwatch" &&
+      kind !== "blast" &&
       kind !== "slice"
     )
       return;
@@ -626,9 +639,31 @@ export function attachLobby(
     const previousStopwatch = room.stopwatch;
     previousStopwatch?.dispose();
     delete room.stopwatch;
+    const previousBlast = room.blast;
+    previousBlast?.dispose();
+    delete room.blast;
     const previousSlice = room.slice;
     previousSlice?.dispose();
     delete room.slice;
+    if (kind === "blast") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.blast = new Blast(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousBlast?.rounds,
+      );
+      // Die Revanche geht ohne Umweg über das Setup weiter.
+      if (previousBlast) room.blast.act(0, room.blast.step, { type: "begin" });
+      update(room);
+      return;
+    }
     if (kind === "slice") {
       delete room.tavern;
       delete room.bomb;
@@ -987,6 +1022,8 @@ export function attachLobby(
     room.draw?.dispose();
     room.scribble?.dispose();
     room.ice?.dispose();
+    room.blast?.dispose();
+    delete room.blast;
     room.pinpoint?.dispose();
     delete room.pinpoint;
     room.stopwatch?.dispose();

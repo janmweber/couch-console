@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Blinde Stoppuhr, Perfect Slice, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Bowser's Big Blast, Punktlandung, Blinde Stoppuhr, Perfect Slice, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -290,6 +290,22 @@ Aufgabe lösen, weiterwerfen, nicht erwischt werden, für zwei bis acht Personen
 - **Ausfälle:** Ist das Handy mit der Kartoffel getrennt, läuft die Zeit weiter. Nach 3 Sekunden übernimmt der Autopilot und wirft 4 Sekunden später. Wer zurückkommt, macht sofort selbst weiter. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie samt Zündzeit.
 - Ohne WebGL zeigt der Fernseher den Kreis in 2D.
 
+## Bowser's Big Blast
+
+Ein Zünder ist scharf: ein Nervenspiel für zwei bis acht Personen. Spec: [docs/bowsers-big-blast-spec.md](docs/bowsers-big-blast-spec.md).
+
+1. Am Laptop **Bowser's Big Blast** wählen, bei Bedarf die Rundenzahl ändern (1 oder 3, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. An der Bombe hängen vier bis acht farbige Zünder, genau einer ist scharf. Wer dran ist, drückt am Handy einen freien.
+3. Der Funke läuft das Kabel entlang: *Pffft!*, und die nächste Person ist dran, oder *KA-BLAMM!*, und du bist raus.
+4. Nach jeder Explosion kommen neue Zünder. Wer als Letzter übrig bleibt, gewinnt die Runde.
+
+- **Fair:** Es gibt immer genau so viele Zünder, dass alle gleich oft drankämen. Zu zweit sind es vier, zu dritt sechs, sonst einer je Person.
+- **Spätestens der letzte Zünder explodiert.** Drücken müsst ihr ihn trotzdem selbst.
+- **Zugzeit:** Nach 10 Sekunden drückt der Zufall, im ersten Zug mit neuen Zündern nach 11,5.
+- **Drei Runden:** Je Runde gibt es einen Punkt für jede Person, die du überlebt hast. Es gewinnt die höchste Summe, bei Gleichstand teilt ihr euch den Sieg.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+- **Ausfälle:** Ist das Handy der Person am Zug 3 Sekunden getrennt, drückt der Zufall. Wer vorher zurückkommt, wählt selbst. Fehlt der Fernseher oder sind alle Mitspielerhandys weg, pausiert die Partie.
+
 ## Punktlandung
 
 Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Personen. Spec: [docs/pinpoint-spec.md](docs/pinpoint-spec.md).
@@ -525,6 +541,18 @@ Neue Optik (25.12.2026):
 - Rechenzeit je Bild mit acht Figuren bei 1600 × 900 auf einer eingebauten AMD-Grafik: im Mittel 13 bis 20 ms, vorher 10 bis 16 ms. Die Werte schwanken stark, die sichtbare Bildrate wurde nicht gemessen.
 - Danach kam das Drumherum im Garten dazu (`Garden.ts`): im Browser in den Stufen Warm und Heiß sowie bei der Explosion angesehen, 8 ms je Bild bei 1424 × 801. Die komplette Suite lief damit noch einmal: 587 Tests, 585 bestanden, 2 übersprungen, keiner fehlgeschlagen.
 - Nicht geprüft: Ton und echte Handys.
+
+### Bowser's Big Blast (25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test tests/blast.test.ts`: 6 Tests bestanden. Sie prüfen, wer welche Zünder drücken darf, die sichere Explosion beim letzten Zünder und den neuen Zyklus mit zwei bis acht Personen, eine und drei Runden, die Geheimhaltung des scharfen Zünders sowie Zugzeit, Schonfrist und Pausen.
+- `node --test` für `tests/leave.test.ts`, `tests/bots.test.ts` und `tests/music.test.ts`: 57 Tests bestanden, darunter eine Partie nur mit Bots über drei Runden.
+- Im eingebauten Browser mit Bots gespielt: am TV (1280 × 720) Partien zu fünft und zu acht mit einer und drei Runden, alle Phasen, Endkarte und Revanche, am Handy die eigene Wahl (390 × 844 und 844 × 390), Warten, Ausscheiden, Rundenstand und Endstand. Dazu getrennter Fernseher, getrenntes Handy am Zug, Wiederverbinden und die ruhige Fassung der Bühne mit simulierter Einstellung. Keine Fehler in der Konsole.
+- Dabei behoben: abgeschnittene Namen, Umbrüche mitten im Namen, blasses Podest, Rauch ohne Form und eine Karte über den Figuren.
+- Ein Bild der Bühne zu berechnen dauerte mit acht Personen im Median 3 ms (93 Bilder, vor dem neuen Rauch). Die sichtbare Bildrate wurde nicht gemessen.
+- Nicht geprüft: Ton, die Ansicht für Zuschauer, echte Fernseher und Handys sowie die komplette Suite.
 
 ### Punktlandung, neues Aussehen (25.12.2026)
 

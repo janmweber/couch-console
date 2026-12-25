@@ -15,6 +15,7 @@ import { ScribbleGame } from "./scribble/ScribbleGame.tsx";
 import { IceGame } from "./ice/IceGame.tsx";
 import { EyesGame } from "./eyes/EyesGame.tsx";
 import { PotatoGame } from "./potato/PotatoGame.tsx";
+import { BlastGame } from "./blast/BlastGame.tsx";
 import { PinpointGame } from "./pinpoint/PinpointGame.tsx";
 import { StopwatchGame } from "./stopwatch/StopwatchGame.tsx";
 import { SliceGame } from "./slice/SliceGame.tsx";
@@ -246,6 +247,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.potato?.id ??
     view?.pinpoint?.id ??
     view?.stopwatch?.id ??
+    view?.blast?.id ??
     view?.slice?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
@@ -415,6 +417,19 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         <StopwatchGame
           key={view.stopwatch.id}
           game={view.stopwatch}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.blast)
+    return (
+      <>
+        <BlastGame
+          key={view.blast.id}
+          game={view.blast}
           view={view}
           socket={socket}
           online={available}

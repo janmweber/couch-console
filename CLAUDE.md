@@ -24,7 +24,7 @@ Commit-Messages auf Deutsch.
   `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
 - Anzeigetitel stehen in `src/shared/gameCatalog.ts` und in den Spielansichten. Sie weichen von den internen Namen ab, die unverändert bleiben (`kind`, Dateien, Events,
   Musik-Keys, CSS-Präfixe, Spec-Dateinamen): `hunt` = Mario Chase, `ghost-mansion`/`mansion` = Luigi's Ghost Mansion, `bomb` = Keep Talking and Nobody Explodes,
-  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `scribble` = skribbl.io, `ice` = Bumper Balls, `eyes` = „Augen auf!“, `potato` = „Heiße Kartoffel“.
+  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `scribble` = skribbl.io, `ice` = Bumper Balls, `eyes` = „Augen auf!“, `potato` = „Heiße Kartoffel“, `blast` = Bowser's Big Blast.
 - Standard ist eine kurze Partie: Bumper Balls, Augenmaß und Reaktionsduell (`duelRounds`, nicht `rounds`) mit einer Runde direkt in den Endstand, Mario Chase, Luigi's Ghost Mansion
   und Museums-Einbruch mit `rotation: false`. Die Setups am TV zeigen nur ein bis zwei Kernoptionen. Übrige Optionen (Rotation, Dauer, Zugzeit, echtes Deck, Demokratie, Modifikatoren …)
   gibt es weiter am Server mit festen Standardwerten und in den Tests, aber ohne Knopf; nicht als toten Code entfernen.
@@ -93,6 +93,10 @@ Commit-Messages auf Deutsch.
   `heatAt` ist die einzige Stelle, an der daraus etwas nach außen geht), `tasks.ts` (`makeTask`, `check` als einzige Wertung), `potato.ts` (100-ms-Takt, `view(seat)` ist die einzige Stelle für Ansichten). Läuft die Zündzeit im Flug ab, darf sich bis zur Landung keine Ansicht ändern.
   `paused` und Autopilot (`auto`) werden aus den Verbindungen abgeleitet. Bild, Ton und Musik hängen nur an `heat`, nie an der Zeit in einer Stufe, sonst ließe sich die Explosion ablesen.
   Client: `motion.ts` und `bits.ts` sind rein, 3D (`scene/`) und 2D-Ersatz (`Plan.tsx`) lesen beide daraus. Umriss und Mienen der Kartoffel stehen nur in `face.ts`, auch das Handy (`PotatoArt.tsx`) zeichnet daraus. Ton nur am TV: `src/client/potato/sound.ts`. Nur `scene/` importiert `three`. Publikum und Beiwerk des Gartens stehen in `scene/Garden.ts`, auch sie reagieren nur auf `heat`.
+- Bowser's Big Blast (`kind: "blast"`, Spec `docs/bowsers-big-blast-spec.md`): `src/shared/blast.ts` (Typen, alle Spielwerte, die acht Zünder mit Farbe und Symbol; `plungersFor` muss ein Vielfaches der aktiven Spieler liefern, sonst ist die Reihenfolge unfair),
+  `src/server/blast/blast.ts` (100-ms-Takt, `view(seat)` ist die einzige Stelle für Ansichten). Der scharfe Zünder steht nur in `#armedIndex`; ob es knallt, entscheidet erst `resolve()` am Ende von `suspense`. Bis dahin darf weder Ansicht noch Dauer vom Ergebnis abhängen.
+  `paused` wird aus den Verbindungen abgeleitet, die Schonfrist zählt je Platz die Zeit am Stück getrennt. Die Zuspitzung bei den letzten zwei Zündern hängt in Bild, Ton und Musik nur an `isTight`.
+  Client: Canvas 2D ohne `three`, `motion.ts` rechnet alles aus Phase und Spielzeit, Teilchen nur aus ihrem Alter (`chance`). Unbewegtes gehört in `paint/backdrop.ts`, Köpfe und Schilder liegen als DOM darüber. Ton nur am TV: `sound.ts`.
 - Punktlandung (`kind: "pinpoint"`, Spec `docs/pinpoint-spec.md`): `src/shared/pinpoint.ts` (Typen, alle Spielwerte, sämtliche Bahnen als geschlossene Formeln; `tapValue`/`holdValue` messen, `judge` ist die einzige Wertung),
   `src/server/pinpoint/plan.ts` (Folge und Rundenwerte, rein aus dem `Rng`), `pinpoint.ts` (50-ms-Takt nur für Fristen, gewertet wird die Eingangszeit; `view(seat)` ist die einzige Stelle für Ansichten). `idealMs` nie in eine Ansicht geben.
   Zeit: `pinpointSync` gleicht die Uhren ab, Tippen schickt `at` in Serverzeit, Halten die Dauer; beides begrenzt der Server auf `lagMs`. Drücken und Abbrechen gehen über `push(seat)`, nie über `notify()`, sonst wüsste der TV, dass jemand hält.

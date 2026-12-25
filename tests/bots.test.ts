@@ -15,6 +15,7 @@ import { Eyes } from "../src/server/eyes/eyes.ts";
 import { Heist } from "../src/server/heist.ts";
 import { Hunt } from "../src/server/hunt.ts";
 import { Ice } from "../src/server/ice/ice.ts";
+import { Blast } from "../src/server/blast/blast.ts";
 import { Potato } from "../src/server/potato/potato.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
 import { Mansion } from "../src/server/mansion.ts";
@@ -315,6 +316,21 @@ const cases: Case[] = [
       check: (game) => assert(game.players.some((p: { throws: number }) => p.throws > 0)),
     }),
   ),
+  {
+    name: "Bowser's Big Blast",
+    field: "blast",
+    count: 5,
+    minutes: 10,
+    make: (tab, n) => new Blast(() => people(n), tab.notify, tab.online, 3, { rng: seeded(3) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check(game, tab) {
+      const { round, seats } = game.view(0);
+      assert.equal(round, 3);
+      // Je Runde 0 + 1 + 2 + 3 + 4 Punkte, und jede Explosion hat ein Bot selbst ausgelöst.
+      assert.equal(seats.reduce((sum: number, s: { points: number }) => sum + s.points, 0), 30);
+      assert(tab.actions.length >= 12);
+    },
+  },
   {
     name: "Sofa-Casino",
     field: "casino",
