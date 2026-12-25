@@ -189,7 +189,7 @@ export class Flags {
 
   private signal() {
     this.beats++;
-    this.#beat = { ...drawBeat(this.rng), done: 0, openAt: 0, open: true, presses: new Map() };
+    this.#beat = { ...drawBeat(this.rng, this.pace, this.sudden), done: 0, openAt: 0, open: true, presses: new Map() };
     this.move();
   }
 

@@ -1,6 +1,6 @@
 # Spec: „Shy Guy Says“ – Flaggen heben, Finten widerstehen
 
-Stand: 25.12.2026 · Status: M1 umgesetzt, M2 bis M4 offen · Titel „Shy Guy Says“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "flags"`, Raumfeld `room.flags`, Wurzelklasse `.flags`, CSS-Präfix `fl-`
+Stand: 25.12.2026 · Status: M1 und M2 umgesetzt, M3 und M4 offen · Titel „Shy Guy Says“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "flags"`, Raumfeld `room.flags`, Wurzelklasse `.flags`, CSS-Präfix `fl-`
 
 Ein Ansager auf der TV-Bühne hebt im Takt eine rote (links) oder blaue (rechts) Flagge, alle heben am Handy dieselbe. Das Tempo steigt, Finten kommen dazu. Wer falsch drückt, bei einer Finte zuckt oder zu langsam ist, fliegt.
 2–8 Personen, reines 2D. Technische Vorlage ist Punktlandung (`#secret`, `push(seat)`, Rollen `tv` und `pad`), der Rundenablauf kommt von Bumper Balls. Eigene Festlegungen sind mit **[Annahme]** markiert, alle Zeiten und Quoten sind Startwerte bis zum ersten Probespiel.
@@ -140,7 +140,7 @@ new Flags(roster, notify, online, push, previous?: { rounds: FlagsRounds }, opti
 | `src/server/bots/types.ts`, `registry.ts` | `GameField`, `gameEvents`, Adapter. **Kein** Eintrag in `tvFields` |
 | `src/shared/gameCatalog.ts` | Eintrag vor `ice`: `show`, 2–8, „1–5 Min.“, Tags `2D`, `Tempo`, `Finten`; dazu `allGameKinds` |
 | `src/client/main.tsx` | Routing und `gameId`-Kette |
-| `src/client/music.ts` | Track `flags` und Zweig in `resolveMusic` (M2; bis dahin läuft die Lobby-Musik) |
+| `src/client/music.ts` | Track `flags` und Zweig in `resolveMusic` (M2) |
 | `README.md`, `CLAUDE.md` | Regeln, ausgeführte Prüfungen, Architekturabsatz (M4) |
 
 `desk.ts` stand nicht im Auftrag, ist aber laut `CLAUDE.md` Pflicht: Ohne den Fall fehlen dem Handy mit Host-Rechten die Knöpfe.
@@ -217,7 +217,7 @@ export type FlagsView =
 - `act` prüft an der frischen Ansicht, dass der Takt offen ist, der Bot steht und noch nicht gedrückt hat.
 - Das Bot-Tempo „Schnell“ wirkt hier nicht: Schnellere Reaktionen wären stärkeres Spiel, nicht kürzere Denkzeit. **[Annahme]**
 
-In M1 gibt es nur Reaktionszeit und falsche Seite, die Finten-Quoten folgen in M2.
+Hereinfallen kann nur, wer in diesem Takt schon auf die erste Flagge reagieren wollte. Gewürfelt wird das einmal je Bewegung.
 
 ### 2.7 Ausfälle
 
@@ -335,6 +335,8 @@ Die Musik hat eine eigene Uhr und läuft **nicht** taktgleich mit den Kommandos.
 
 **M2 – Finten und Ton**
 - `zuck`, `doppel`, `wechsel` nach 1.5, verfeinerte Bots, `cues.ts`, `sound.ts`, Track `flags`.
+- **Stand 25.12.2026:** umgesetzt, geprüft nur mit `npm run typecheck`. Quoten, Mischung und `hold` stehen in `tempos`, die Regelkarte nennt jetzt auch „beide = nicht drücken“.
+  Der Abstand der Holz-Ticks beträgt 40 % der Ruhe der Stufe. `tests/music.test.ts` ist um den Track ergänzt, aber noch nicht gelaufen. Klang, Mischung und Schwierigkeit sind ungehört und ungespielt.
 
 **M3 – Feinschliff**
 - Choreografie, Sturz, Takt-Impulse, Konfetti und Siegerehrung, `prefers-reduced-motion`, Hoch- und Querformat, acht Personen am TV, Zuschauer-Ansicht.

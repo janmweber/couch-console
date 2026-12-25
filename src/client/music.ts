@@ -30,6 +30,7 @@ export type MusicTrackId =
   | "eyes"
   | "potato"
   | "pinpoint"
+  | "flags"
   | "casino"
   | "quiz"
   | "estimate"
@@ -179,6 +180,15 @@ export function resolveMusic(view?: View): MusicState | null {
     if (paused || holding) return { track: "pinpoint", intensity: "calm", active: false };
     if (phase === "play") return { track: "pinpoint", intensity: "rush", active: true };
     return { track: "pinpoint", intensity: phase === "intro" ? "normal" : "calm", active: true };
+  }
+
+  if (view.flags) {
+    // Shy Guy Says: Marsch, der ab Stufe 4 und im Stechen drängt. Den Takt der Kommandos geben die Holz-Ticks vor.
+    const { phase, tempo, sudden, paused } = view.flags;
+    if (paused) return { track: "flags", intensity: "calm", active: false };
+    if (phase === "countdown") return { track: "flags", intensity: "normal", active: true };
+    if (phase !== "play") return { track: "flags", intensity: "calm", active: true };
+    return { track: "flags", intensity: sudden || tempo >= 4 ? "rush" : "normal", active: true };
   }
 
   if (view.kniffel) {
@@ -718,6 +728,42 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [1, 2, 3, 5, 6, 7],
+  },
+
+  // Treibender Marsch für Shy Guy Says: C-Dur, Bass auf jedem Viertel, kecke Pfeifenmelodie. Das Schlagwerk bleibt leise,
+  // damit die Holz-Ticks und Flaggen aus flags/sound.ts durchkommen.
+  flags: {
+    bpm: 132,
+    rushBpm: 156,
+    calmBpm: 112,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 1900,
+    leadGain: 0.06,
+    bassGain: 0.14,
+    chordGain: 0.02,
+    hatGain: 0.01,
+    kickGain: 0.06,
+    lead: [
+      72, 0, 0, 72, 76, 0, 79, 0,
+      77, 0, 76, 0, 74, 0, 0, 0,
+      74, 0, 0, 74, 77, 0, 79, 0,
+      76, 0, 74, 0, 72, 0, 0, 0,
+    ],
+    bass: [
+      36, 0, 43, 0, 40, 0, 43, 0,
+      41, 0, 48, 0, 45, 0, 48, 0,
+      43, 0, 50, 0, 47, 0, 50, 0,
+      48, 0, 43, 0, 36, 0, 43, 47,
+    ],
+    chords: [
+      [60, 64, 67],
+      [57, 60, 65],
+      [59, 62, 65],
+      [60, 64, 67],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 6, 7],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

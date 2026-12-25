@@ -232,6 +232,18 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(pinpoint("finished"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("reveal", "cliff", "tv"), { track: "pinpoint", intensity: "calm", active: false });
 
+  // Shy Guy Says: drängt ab Stufe 4 und im Stechen
+  const flags = (phase: string, tempo = 1, sudden?: boolean, paused?: string) =>
+    resolveMusic(hostView({ flags: { phase, tempo, sudden, paused } as unknown as View["flags"] }));
+  assert.deepEqual(flags("setup"), { track: "flags", intensity: "calm", active: true });
+  assert.deepEqual(flags("countdown"), { track: "flags", intensity: "normal", active: true });
+  assert.deepEqual(flags("play", 3), { track: "flags", intensity: "normal", active: true });
+  assert.deepEqual(flags("play", 4), { track: "flags", intensity: "rush", active: true });
+  assert.deepEqual(flags("play", 1, true), { track: "flags", intensity: "rush", active: true });
+  assert.deepEqual(flags("roundEnd", 7), { track: "flags", intensity: "calm", active: true });
+  assert.deepEqual(flags("finished", 7), { track: "flags", intensity: "calm", active: true });
+  assert.deepEqual(flags("play", 7, true, "tv"), { track: "flags", intensity: "calm", active: false });
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -302,6 +314,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "eyes",
     "potato",
     "pinpoint",
+    "flags",
     "casino",
     "quiz",
     "estimate",

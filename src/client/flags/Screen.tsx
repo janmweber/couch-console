@@ -185,8 +185,16 @@ export function FlagsScreen({
                   <strong>{sideTexts[side].side}</strong>
                 </div>
               ))}
+              <div>
+                <span>
+                  {sides.map((side) => (
+                    <FlagArt key={side} side={side} />
+                  ))}
+                </span>
+                <strong>NICHT DRÜCKEN</strong>
+              </div>
             </div>
-            <p>Heb dieselbe Flagge wie der Ansager. Falsch oder zu langsam: raus!</p>
+            <p>Zieht der Ansager eine Flagge zurück, gilt sie nicht. Falsch oder zu langsam: raus!</p>
           </div>
         ) : (
           <div key={Math.ceil(left / 1000)} className="fl-count">

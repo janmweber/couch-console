@@ -4,6 +4,7 @@ import type { ClientEvents, ServerEvents, View } from "../../shared/protocol.ts"
 import { Lost } from "../show/parts.tsx";
 import { FlagsPad } from "./Pad.tsx";
 import { FlagsScreen } from "./Screen.tsx";
+import { unlock, useFlagsSound } from "./sound.ts";
 import "./flags.css";
 
 // Shy Guy Says: Weiche zwischen Fernseher und Handy.
@@ -18,6 +19,7 @@ export function FlagsGame({
   socket: Socket<ServerEvents, ClientEvents>;
   online: boolean;
 }) {
+  useFlagsSound(game, online);
   const send = (action: FlagsAction) => {
     if (online) socket.emit("flags", game.id, game.step, action);
   };
@@ -30,7 +32,8 @@ export function FlagsGame({
     );
   if (view.role !== "host" || game.role !== "tv") return null;
   return (
-    <div className={"show flags show-tv on-" + game.phase}>
+    // Jeder Klick am Fernseher ist die Geste, die den Ton freischaltet.
+    <div className={"show flags show-tv on-" + game.phase} onClick={unlock}>
       <FlagsScreen
         game={game}
         players={view.players}

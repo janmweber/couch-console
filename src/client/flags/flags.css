@@ -176,16 +176,20 @@
 }
 .fl-rule {
   display: flex;
-  gap: 90px;
+  gap: 48px;
 }
 .fl-rule > div {
   display: grid;
   justify-items: center;
   gap: 8px;
 }
+.fl-rule > div > span {
+  display: flex;
+  gap: 14px;
+}
 .fl-rule .fl-art {
-  width: 130px;
-  height: 130px;
+  width: 116px;
+  height: 116px;
 }
 .fl-rule strong {
   font-size: 30px;
