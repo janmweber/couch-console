@@ -45,7 +45,8 @@ Event `hunt`, Anzeigename „Mario Chase“. Es gibt nie zwei Jagd-Spiele nebene
 2. **Zonenfarben sind reserviert:** Rot, Gelb, Grün und Blau bedeuten überall nur Zonen, auch nicht „heiß/kalt“ bei den Metern.
    Gold-Orange steht überall für den Läufer: Kostüm, eigener Marker, Meterzahl und Nähe-Puls.
 3. **Der Stern gehört nur dem Läufer.** Fänger können ihn bewachen, aber nicht einsammeln.
-4. **Die Steuerung der Fänger bleibt „hoch = laufen, seitlich = lenken“** wie im bisherigen Spiel, ergänzt um eine Kehrtwende.
+4. **Die Steuerung der Fänger bleibt „hoch = laufen, seitlich = lenken“** wie im bisherigen Spiel, ergänzt um Umdrehen, Lenkhilfe und
+   Zielhilfe (1.5).
 
 ---
 
@@ -118,26 +119,32 @@ Bodenmuster, Symbol und Wahrzeichen, sodass sie auch bei Farbfehlsichtigkeit ein
 **Läufer:** absoluter Stick, Handy oben = Norden. Tempo proportional zur Auslenkung, voll ab 0,85, Totzone 0,12. Er hat
 weder Sprint noch Sprung. Seine Werkzeuge sind Karte, Haken und Stern.
 
-**Fänger:** Der Stick wirkt relativ zur Blickrichtung. `θ` ist der Winkel zu „hoch“, rechts positiv, also `atan2(x, −y)`,
-weil `Stick.tsx` `y` nach unten sendet. Die Auslenkung skaliert das Tempo wie beim Läufer.
+**Fänger** (`src/server/huntSteer.ts`): Der Stick wirkt relativ zur Blickrichtung. `θ` ist der Winkel zu „hoch“, rechts positiv,
+also `atan2(x, −y)`, weil `Stick.tsx` `y` nach unten sendet. Volles Tempo gibt es schon ab **halber Auslenkung** (0,5), Totzone 0,12.
 
 | Stickrichtung | Tempo | Drehrate |
 | --- | --- | --- |
-| \|θ\| ≤ 45° | voll | 205°/s · min(1, \|θ\| / 60°) |
-| 45° < \|θ\| ≤ 100° | linear von 1,0 auf 0,35 | wie oben |
-| 100° < \|θ\| ≤ 140° | 0,35 | 205°/s |
-| \|θ\| > 140° (Kehrtwende) | 0,35 | 300°/s; die Drehseite wird beim Eintritt festgehalten, damit sie bei ±180° nicht springt |
+| \|θ\| ≤ 6° | voll | 0: kleine Abweichungen des Daumens lenken nicht |
+| 6° < \|θ\| ≤ 60° | voll | 205°/s · ((\|θ\| − 6°) / 59°)^1,2 |
+| 60° < \|θ\| ≤ 145° | bis 110° linear von 1,0 auf 0,45 | ab 65° volle 205°/s |
+| \|θ\| > 145°, mindestens halbes Tempo | 0,45 | **Umdrehen:** genau einmal 180° mit 300°/s, Drehseite beim Eintritt fest |
 
-Bei 4,2 m/s und 205°/s beträgt der Kurvenradius 1,2 m. Eine Kehrtwende dauert 0,6 s.
+- **Umdrehen** dauert 0,6 s. Kurz zurückziehen genügt, die Drehung läuft auch nach dem Loslassen zu Ende. Wer weiter zieht, läuft
+  danach in die neue Richtung, statt sich im Kreis zu drehen.
+- **Lenkhilfe** (`guide`, nur bis 45° Neigung): Ist der Weg 1,4 m voraus versperrt, dreht die Figur zur nächsten freien Richtung.
+  Die Seite, zu der der Daumen neigt, hat Vorrang; ist dort nur Wand, läuft sie daran entlang. Sind ohne Neigung beide Seiten fast gleich
+  weit weg (Gabelung), entscheidet der Mensch. In eine Rutsche lenkt die Hilfe nie. Sie kennt nur den Grundriss.
+- **Zielhilfe** des Hechtsprungs (`aim`): Ist der Läufer für diesen Fänger sichtbar, höchstens 2,8 m entfernt und höchstens 30° neben der
+  Blickrichtung, geht der Sprung mit Vorhalt dorthin. Sie liest nur `seen`, also was der Fernseher zuletzt zeigte. Mit Stern ruht sie.
 
-**Skalierung** nach Zahl der Fänger `f` der Runde (`scale(f, arena)`, **Werte nach M3**; die Startwerte stehen darunter):
+**Skalierung** nach Zahl der Fänger `f` der Runde (`scale(f, arena)`, Tempi nach M3, Sprungradien mit der Zielhilfe um etwa 13 % verkleinert; die Startwerte stehen darunter):
 
 | f | Spieler | Läufer | Fänger | Sprungradius | Besonderheit | TV |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | 2 | 4,3 m/s | **4,6 m/s** | 1,15 m | Zonen-Glocke alle 15 s (1.8) | 1 Kachel |
-| 2 | 3 | 4,5 m/s | 4,6 m/s | 1,25 m | – | 2 Kacheln |
-| 3 | 4 | 4,6 m/s | 4,7 m/s | 1,10 m | – | 3 Kacheln + Infofeld |
-| 4 | 5 | 4,5 m/s | 4,5 m/s | 0,90 m | – | 4 Kacheln |
+| 1 | 2 | 4,3 m/s | **4,6 m/s** | 1,00 m | Zonen-Glocke alle 15 s (1.8) | 1 Kachel |
+| 2 | 3 | 4,5 m/s | 4,6 m/s | 1,10 m | – | 2 Kacheln |
+| 3 | 4 | 4,6 m/s | 4,7 m/s | 0,95 m | – | 3 Kacheln + Infofeld |
+| 4 | 5 | 4,5 m/s | 4,5 m/s | 0,80 m | – | 4 Kacheln |
 
 Dazu `arenaTempo`: Im Moor laufen die Fänger mit Faktor **0,95**, sonst 1,0 (Turbo-Streifen helfen dem Verfolger, der Schlamm
 bremst die Flucht). Die Tempi sind nach M3 fast gleich; weil die Fänger zu mehreren sind und der Läufer sich nur an Zonen-Rufen
@@ -178,6 +185,19 @@ Der Test (`npm test`) verlangt je Feld 25–75 % und je `f` ein Mittel von 38–
 Das Ziel bleibt 30–70 % je Feld und 40–60 % im Mittel. Eine längere Messreihe (120 Seeds) lag bei Garten 41 / 39 / 43 / 48 %, Moor
 35 / 53 / 64 / 65 % und Hafen 53 / 34 / 31 / 31 %; **der Hafen liegt bei drei und vier Fängern am unteren Rand** (28–34 %).
 
+**Nachmessung mit einfacherer Steuerung** (Lenkkurve, Lenkhilfe, Zielhilfe; dieselben 60 Seeds, die Tabelle und die Punkte darunter
+stammen von vorher):
+
+| f | Lampion-Garten | Moor- & Brückenpark | Winter-Hafen | Mittel | Ø Dauer |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 37 % | 52 % | 70 % | 53 % | 82 s |
+| 2 | 48 % | 62 % | 68 % | 59 % | 73 s |
+| 3 | 60 % | 62 % | 45 % | 56 % | 70 s |
+| 4 | 55 % | 60 % | 55 % | 57 % | 66 s |
+
+Lenkkurve und Lenkhilfe ändern die Quoten der Bots wenig, die Zielhilfe hob sie um 10 bis 20 Punkte. Deshalb sind die
+Sprungradien kleiner als nach M3.
+
 **Was die Simulation zeigte und wie die Werte entstanden:**
 
 - Die Startwerte aus der Vorprüfung lieferten mit diesen Bots bei f = 1 ≈ 96 % (der Fänger zu stark) und bei f = 2 ≈ 21 %. Nahe
@@ -199,7 +219,7 @@ Das Ziel bleibt 30–70 % je Feld und 40–60 % im Mittel. Eine längere Messrei
 | --- | --- |
 | Fang durch Berührung | Mittelpunktabstand < **0,60 m**. Bewusst eng: Die Figuren berühren sich ab 0,70 m, gefangen ist erst, wer sich deutlich überschneidet. |
 | Hechtsprung | **0,35 s** (7 Takte) mit **7,5 m/s** geradeaus, etwa 2,6 m; Richtung beim Absprung fest |
-| Fangradius im Sprung | nach Tabelle 1.5 (0,85–1,15 m), wirkt nur während der 7 Flugtakte |
+| Fangradius im Sprung | nach Tabelle 1.5 (0,80–1,10 m), wirkt nur während der 7 Flugtakte |
 | Erholung nach Fehlsprung | **0,9 s** (18 Takte): Tempo × 0,25, Drehrate × 0,5, keine Fangwirkung |
 | Wandaufprall im Sprung (Aufprallwinkel über **30°**) | Sprung endet, 0,4 m Rückprall, **0,9 s** (18 Takte) benommen, steht still |
 | Eingabepuffer | Ein Druck in den letzten 3 Takten der Erholung löst direkt danach aus |
@@ -926,6 +946,8 @@ Umsetzung und Testlage: `tests/hunt-m4.test.ts` (Ausfälle), `tests/hunt-leak.te
      bytegleich, bei gleichen Meterzahlen vollständig.
   3. *Nichtinterferenz Handys:* dieselben Läufe. Fänger-Payloads sind ohne `self.meters` in **jedem** Takt bytegleich, auch wenn der Läufer am
      TV sichtbar ist. Zuschauer-Payloads sind es vollständig.
+     Beide Vergleiche enden mit dem ersten Sprung, bei dem die Zielhilfe (1.5) greifen konnte: Er hängt vom Läufer ab, aber nur von dem Ort,
+     den der Fernseher einen Takt vorher zeigte.
   4. *Wertsuche:* Eine Fuzz-Serie mit Stern, Hinweisen und Fängen. Keine exakte Läuferkoordinate in Fänger- oder Zuschauer-Payloads, beim Host
      nur in `runner`. Vor `result` gibt es weder `reveal` noch `replay`.
   5. *Schema:* Whitelist der Schlüssel je Rolle, rekursiv. `meters` nur beim Host und beim Eigentümer, ganzzahlig, Änderung nur alle 5 Takte.
