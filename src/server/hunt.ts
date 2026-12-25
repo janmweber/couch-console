@@ -18,6 +18,7 @@ import {
   finalSeconds,
   grid,
   ground,
+  guideRules,
   here,
   hintSeconds,
   leap,
@@ -58,6 +59,7 @@ import {
   type StarState,
   type Zone,
 } from "../shared/hunt.ts";
+import { aim, drive, guide, throttle } from "./huntSteer.ts";
 import { move, turn } from "./mansionPhysics.ts";
 import { planRound } from "./heistRotation.ts";
 import { projectChaser, projectHost, projectRunner, projectWatch, type Secret } from "./huntView.ts";
@@ -82,6 +84,7 @@ type ChaserState = {
   dir: number; // Richtung des laufenden Sprungs
   bounce: boolean; // in diesem Takt gegen die Wand gesprungen
   side: number; // festgehaltene Drehseite der Kehrtwende, 0 = keine
+  spin: number; // was an der Kehrtwende noch fehlt, im Bogenmaß
   want: boolean; // Sprungdruck dieses Takts
   buffered: boolean; // Druck kurz vor Ende der Erholung
   acted: boolean; // hat in diesem Takt schon eine Aktion (Sprungdruck) verbraucht
@@ -106,25 +109,6 @@ export type HuntOptions = {
 
 const still = (): Stick => ({ x: 0, y: 0, at: -Infinity });
 const rad = (deg: number) => (deg * Math.PI) / 180;
-const throttle = (m: number, dead: number, full: number) =>
-  m < dead ? 0 : Math.min(1, (m - dead) / (full - dead));
-
-// Fängerstick (Spec 1.5): hoch = laufen, seitlich = lenken, zurück = Kehrtwende. theta = 0 heißt „hoch“, rechts positiv.
-export function drive(x: number, y: number) {
-  const m = Math.hypot(x, y);
-  if (m < chaserRules.dead) return { speed: 0, turn: 0, theta: 0, uturn: false };
-  const theta = Math.atan2(x, -y);
-  const a = Math.abs(theta);
-  const uturn = a > rad(140);
-  const pace =
-    a <= rad(45) ? 1 : a <= rad(100) ? 1 - ((a - rad(45)) / rad(55)) * (1 - chaserRules.slow) : chaserRules.slow;
-  return {
-    speed: pace * throttle(m, chaserRules.dead, chaserRules.full),
-    turn: uturn ? chaserRules.uturn : chaserRules.turn * Math.min(1, a / rad(60)),
-    theta,
-    uturn,
-  };
-}
 
 type Track = { px: number; pz: number; x: number; z: number; wall: boolean };
 // Kleinster Abstand zweier Bewegungen innerhalb eines Takts (Spec 2.4). Nach Wandkontakt zählt nur der Endpunkt.
@@ -322,6 +306,7 @@ export class Hunt {
                 dir: 0,
                 bounce: false,
                 side: 0,
+                spin: 0,
                 want: false,
                 buffered: false,
                 acted: false,
@@ -784,6 +769,9 @@ export class Hunt {
     if (h.pose === "run" && (want || h.buffered)) {
       h.pose = "leap";
       h.left = leap.ticks;
+      // Nur was der Fernseher diesem Fänger zuletzt gezeigt hat, nie der geheime Ort.
+      const p = this.seen;
+      if (p?.by.includes(h.seat) && this.star.state !== "held") h.yaw = aim(h, p, this.light);
       h.dir = h.yaw;
       h.side = 0;
       h.buffered = false;
@@ -800,11 +788,29 @@ export class Hunt {
     const tired = h.pose === "recover";
     const fresh = this.tick - h.stick.at <= staleTicks;
     const d = drive(fresh ? h.stick.x : 0, fresh ? h.stick.y : 0);
-    // Kehrtwende: Die Drehseite bleibt ab dem Eintritt fest, damit sie bei ±180° nicht springt.
-    h.side = d.uturn ? h.side || (d.theta < 0 ? -1 : 1) : 0;
-    const rate = d.turn * (tired ? leap.recoverTurn : 1);
-    h.yaw = turn(h.yaw, h.yaw + (h.side || Math.sign(d.theta)) * rate, rate);
-    const v = (scale(this.chasers.length, this.arena).chaser * d.speed * (tired ? leap.recoverSpeed : 1) * paceAt(this.grid, h.x, h.z)) / tps;
+    const slack = tired ? leap.recoverTurn : 1;
+    let speed = d.speed;
+    // Kehrtwende: genau einmal um 180°. Die Drehseite bleibt fest, damit sie bei ±180° nicht springt. Kurz zurückziehen
+    // genügt; wer weiter zieht, läuft danach in die neue Richtung.
+    if (d.uturn && !h.side) {
+      h.side = d.theta < 0 ? -1 : 1;
+      h.spin = Math.PI;
+    } else if (!d.uturn && (d.speed > 0 || h.spin <= 0)) h.side = 0;
+    const back = h.side !== 0;
+    if (back && h.spin > 0) {
+      const step = Math.min(h.spin, chaserRules.uturn * slack);
+      h.spin = h.spin - step < 1e-9 ? 0 : h.spin - step;
+      h.yaw = turn(h.yaw, h.yaw + h.side * step, step);
+    } else if (d.speed > 0) {
+      const theta = back ? 0 : d.theta;
+      if (back) speed = 1;
+      const lean = Math.abs(theta) > chaserRules.straight ? Math.sign(theta) : 0;
+      const off = Math.abs(theta) <= guideRules.along ? guide(h.x, h.z, h.yaw, lean, this.walk, this.light) : 0;
+      const rate = (off ? Math.min(Math.abs(off), chaserRules.turn) : back ? 0 : d.turn) * slack;
+      h.yaw = turn(h.yaw, h.yaw + Math.sign(off || theta) * rate, rate);
+      if (Math.abs(off) > guideRules.along) speed *= guideRules.slow;
+    }
+    const v = (scale(this.chasers.length, this.arena).chaser * speed * (tired ? leap.recoverSpeed : 1) * paceAt(this.grid, h.x, h.z)) / tps;
     if (v > 0) this.walkBy(h, Math.cos(h.yaw) * v, Math.sin(h.yaw) * v);
     if (tired) {
       if (--h.left <= 0) this.rise(h);

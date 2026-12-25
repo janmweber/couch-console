@@ -5,22 +5,56 @@
 // ±6 Prozentpunkte streuen, hat der Test an den Rändern ein paar Punkte Luft.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { availableParallelism } from "node:os";
+import { Worker } from "node:worker_threads";
 import { arenaTempo, mapKeys, scale, scaling, type HuntArena } from "../src/shared/hunt.ts";
-import { playRound } from "./hunt-bots.ts";
+import type { SimJob, SimResult } from "./hunt-sim-worker.ts";
 
 const seeds = 60;
 const seconds = 120;
 
-test("Balance: Fangquote je Arena zwischen 30 und 70 %, im Mittel der Arenen zwischen 40 und 60 %", (t) => {
+// Die Runden sind unabhängig und deterministisch, also rechnen mehrere Fäden sie nebeneinander.
+async function simulate(jobs: SimJob[]) {
+  const results: SimResult[] = [];
+  const open = [...jobs];
+  const threads = Math.max(1, Math.min(8, Math.floor(availableParallelism() / 2)));
+  await Promise.all(
+    Array.from(
+      { length: threads },
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const worker = new Worker(new URL("./hunt-sim-worker.ts", import.meta.url));
+          const next = () => {
+            const job = open.shift();
+            if (job) worker.postMessage(job);
+            else void worker.terminate().then(() => resolve());
+          };
+          worker.on("message", (r: SimResult) => {
+            results.push(r);
+            next();
+          });
+          worker.on("error", reject);
+          next();
+        }),
+    ),
+  );
+  assert.equal(results.length, jobs.length);
+  return results;
+}
+
+test("Balance: Fangquote je Arena zwischen 30 und 70 %, im Mittel der Arenen zwischen 40 und 60 %", async (t) => {
+  const jobs: SimJob[] = [];
+  for (let f = 1; f <= 4; f++)
+    for (const arena of mapKeys) for (let seed = 1; seed <= seeds; seed++) jobs.push({ arena, f, seed, seconds });
+  const results = await simulate(jobs);
   const rows = ["Fänger | " + mapKeys.join(" | ") + " | Mittel | Ø Dauer (s)"];
   for (let f = 1; f <= 4; f++) {
     const rate = {} as Record<HuntArena, number>;
     let ticks = 0;
     for (const arena of mapKeys) {
       let caught = 0;
-      for (let s = 1; s <= seeds; s++) {
-        const r = playRound(arena, f, s, { seconds });
-        assert(r.outcome === "gefangen" || r.outcome === "entkommen", `Runde endet regulär (${arena}, f=${f}, Seed ${s})`);
+      for (const r of results.filter((x) => x.job.arena === arena && x.job.f === f)) {
+        assert(r.outcome === "gefangen" || r.outcome === "entkommen", `Runde endet regulär (${arena}, f=${f}, Seed ${r.job.seed})`);
         if (r.outcome === "gefangen") caught++;
         ticks += r.ticks;
       }
@@ -38,10 +72,10 @@ test("Balance: Fangquote je Arena zwischen 30 und 70 %, im Mittel der Arenen zwi
 
 test("Skalierung: Läufer 4,3–4,6 m/s, Fänger 4,5–4,7 m/s, Sprungradius sinkt mit der Fängerzahl; Moor-Faktor bremst die Fänger", () => {
   assert.deepEqual(scaling, [
-    { runner: 4.3, chaser: 4.6, leap: 1.15 },
-    { runner: 4.5, chaser: 4.6, leap: 1.25 },
-    { runner: 4.6, chaser: 4.7, leap: 1.1 },
-    { runner: 4.5, chaser: 4.5, leap: 0.9 },
+    { runner: 4.3, chaser: 4.6, leap: 1 },
+    { runner: 4.5, chaser: 4.6, leap: 1.1 },
+    { runner: 4.6, chaser: 4.7, leap: 0.95 },
+    { runner: 4.5, chaser: 4.5, leap: 0.8 },
   ]);
   for (let f = 1; f <= 4; f++) {
     const s = scale(f);

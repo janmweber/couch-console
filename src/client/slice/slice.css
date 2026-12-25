@@ -1,0 +1,373 @@
+/* Perfect Slice. Gemeinsame Bausteine stehen in show/show.css, alles Eigene trägt das Präfix sl-. */
+.slice {
+  --from: #d99a5b;
+  --desk: #a5653a;
+  --to: #4a2a2c;
+  --night: #2b1b3d;
+  --plate: #2b1b3dd9;
+  --soft: #ffe6c4;
+  --line: #f1c48f;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Schneidebrett: hinter der Figur am Fernseher und unter dem Finger am Handy */
+.sl-board,
+.sl-pull,
+.sl-small {
+  border-radius: 26px;
+  background:
+    repeating-linear-gradient(92deg, #0000 0 38px, #a8713a2e 38px 41px, #0000 41px 73px, #a8713a1f 73px 75px),
+    linear-gradient(170deg, #f0cd98, #dfb277);
+  box-shadow:
+    inset 0 0 0 3px #fff3,
+    inset 0 -8px 0 #a8713a,
+    0 12px 26px #2a130880;
+}
+.sl-figure {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* ---------- Fernseher ---------- */
+.sl-room {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Lampenlicht über der Werkbank */
+.slice.show-tv::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 85% at 50% 38%, #ffe2a83d, #0000 55%, #24102680);
+  pointer-events: none;
+}
+.sl-bar {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  height: 64px;
+  padding: 0 32px;
+  background: var(--plate);
+  font-size: 22px;
+  font-weight: 800;
+}
+.sl-bar h1 {
+  font-size: 32px;
+}
+.sl-bar .show-clock {
+  justify-self: end;
+}
+.sl-board {
+  flex: 1;
+  display: flex;
+  width: min(820px, calc(100% - 420px));
+  min-height: 0;
+  margin: 16px auto 18px;
+  padding: 8px 8px 16px;
+}
+.sl-board .sl-figure {
+  flex: 1;
+}
+/* Unten links liegt das Zahnrad des Einstellungsmenüs. */
+.sl-crew {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  margin: 0 76px 14px;
+}
+.slice .sl-crew li {
+  max-width: 250px;
+}
+.sl-who {
+  display: grid;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.15;
+}
+.sl-who small {
+  min-width: 88px; /* sonst rücken alle Schilder, sobald jemand geschnitten hat */
+  color: var(--soft);
+  font-size: 15px;
+}
+.sl-count,
+.sl-final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: min(720px, calc(100% - 200px));
+  margin: auto;
+  padding: 26px 36px;
+  border-radius: 22px;
+  background: var(--plate);
+  box-shadow: 0 20px 60px #0006;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+}
+.sl-count h1,
+.sl-final h1 {
+  font-size: 48px;
+}
+.sl-number {
+  color: var(--sun);
+  font-size: 200px;
+  line-height: 1;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+/* Drei Anteile je Zeile, sonst reicht die Höhe bei acht Leuten nicht. */
+.sl-final:has(.sl-shares) {
+  width: min(880px, calc(100% - 200px));
+}
+.sl-shares {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  font-size: 18px;
+}
+.slice .sl-shares li {
+  gap: 8px;
+  padding: 3px 12px;
+  border-radius: 9px;
+  border-bottom: 3px solid var(--hue);
+  background: var(--plate);
+}
+.sl-shares .show-name {
+  max-width: 140px;
+}
+.sl-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+  margin: 12px 24px 72px;
+}
+.sl-grid[data-count="2"] {
+  --columns: 2;
+}
+.sl-grid:is([data-count="3"], [data-count="5"], [data-count="6"]) {
+  --columns: 3;
+}
+.slice .sl-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border-top: 6px solid var(--hue);
+  background: #fff6e6;
+  box-shadow: 0 8px 18px #2a130873;
+  color: var(--night);
+}
+.slice .sl-card.first {
+  outline: 6px solid var(--sun);
+}
+.sl-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 800;
+}
+.sl-head strong {
+  margin-left: auto;
+}
+.sl-card .sl-figure {
+  flex: 1;
+  width: 100%;
+}
+.sl-share {
+  flex: none;
+  position: relative;
+  text-align: center;
+  font-size: 23px;
+  line-height: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.sl-share:is([data-outcome="miss"], [data-outcome="none"]) {
+  color: #b3301c;
+}
+.sl-perfect {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  padding: 1px 12px;
+  border: 3px solid #b3301c;
+  border-radius: 8px;
+  background: #fff6e6;
+  color: #b3301c;
+  font-size: 20px;
+  line-height: 26px;
+  white-space: nowrap;
+  transform: translateX(-50%) rotate(-4deg);
+  animation: sl-stamp 0.32s 0.2s cubic-bezier(0.2, 1.4, 0.5, 1) backwards;
+}
+@keyframes sl-stamp {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) rotate(-14deg) scale(1.9);
+  }
+}
+.sl-scraps {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sl-scraps span {
+  position: absolute;
+  top: -24px;
+  width: 12px;
+  height: 18px;
+  opacity: 0;
+  animation: sl-fall 3.4s linear;
+}
+@keyframes sl-fall {
+  from {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(105vh) rotate(var(--spin));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-scraps {
+    display: none;
+  }
+  .sl-perfect {
+    animation: none;
+  }
+}
+
+/* Full HD und größer: Texte wachsen mit. Nur Blöcke ohne Zeichenfläche, deren Größe rechnet scene.ts in echten Pixeln. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  .slice.show-tv > :is(.show-setup, .sl-bar, .sl-crew, .sl-count, .sl-final),
+  .sl-head,
+  .sl-share {
+    zoom: 1.4;
+  }
+}
+
+/* ---------- Handy ---------- */
+.sl-top {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sl-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  padding: 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.slice.show-pad.on-cut {
+  overflow: hidden;
+  touch-action: none;
+}
+.sl-stage {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.sl-pull {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  touch-action: none;
+}
+.sl-pull[data-hidden] {
+  visibility: hidden;
+}
+.sl-lid {
+  position: absolute;
+  inset: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--plate);
+}
+.sl-lid h1 {
+  color: var(--sun);
+  font-size: 38px;
+}
+.sl-hint {
+  flex: none;
+}
+.sl-small {
+  --size: min(72vw, calc((100dvh - var(--remote, 0px)) * 0.38), 300px);
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+}
+.sl-gain {
+  color: var(--sun);
+  font-size: 40px;
+}
+.sl-value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.slice .sl-value + strong {
+  margin-left: 10px;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .slice.show-pad:is(.on-cut, .on-reveal) {
+    flex-direction: row;
+  }
+  .slice.show-pad:is(.on-cut, .on-reveal) .sl-top {
+    width: 200px;
+  }
+  /* Punkte unter dem Namen, nebeneinander bliebe vom Namen nur ein Buchstabe. */
+  .slice.show-pad:is(.on-cut, .on-reveal) .show-me {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+  }
+  .slice.show-pad:is(.on-cut, .on-reveal) .show-me > :first-child {
+    grid-row: span 2;
+  }
+  .slice.show-pad:is(.on-cut, .on-reveal) .show-me strong {
+    margin: 0;
+    font-size: 16px;
+  }
+  /* Die Liste darf länger als der Bildschirm sein, sonst schnitte die Zentrierung oben ab. */
+  .slice.show-pad:is(.on-cut, .on-reveal) .show-wait {
+    min-width: 0;
+    min-height: max-content;
+  }
+  .sl-hint {
+    font-size: 17px;
+  }
+}
