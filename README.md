@@ -436,7 +436,7 @@ Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurd
 
 ### Mario Chase: einfachere Steuerung der Fänger (25.12.2026)
 
-- `npm run typecheck`, `npm run build` und `node --test` für `tests/hunt*.test.ts`, `bots` und `remote` bestanden (173 Tests, 171 bestanden, 2 übersprungen). Neu geprüft sind Lenkkurve, Umdrehen, Lenkhilfe und Zielhilfe. Die komplette Suite lief nicht.
+- `npm run typecheck`, `npm run build` und `node --test` für `tests/hunt*.test.ts`, `bots` und `remote` bestanden (173 Tests, 171 bestanden, 2 übersprungen). Neu geprüft sind Lenkkurve, Umdrehen, Lenkhilfe und Zielhilfe. Vor dem Merge lief die komplette Suite: 612 Tests, 610 bestanden, 0 fehlgeschlagen, 2 übersprungen.
 - Die Leak-Tests vergleichen Läufe mit verschiedenen Läuferwegen jetzt nur bis zum ersten Sprung, bei dem die Zielhilfe greifen konnte. Sie nutzt nur den Ort, den der Fernseher zuletzt zeigte.
 - Balance-Simulation mit 720 Runden: im Mittel der Arenen fangen die Fänger 53 bis 59 %, je Arena 37 bis 70 %. Die Runden rechnen nun mehrere Fäden, der Test dauert unter einer Minute statt über sieben.
 - Vergleich alt gegen neu mit einem simulierten groben Daumen (nur 45°-Richtungen mit Wackeln, 0,3 bis 0,6 s Verzögerung, 12 Runden je Arena): 32 bis 43 % mehr erreichte Ziele, 17 bis 35 % statt 44 bis 46 % der Zeit langsam oder an der Wand.
