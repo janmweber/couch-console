@@ -18,6 +18,11 @@ export type GameField =
   | "eyes"
   | "potato"
   | "pinpoint"
+  | "stopwatch"
+  | "blast"
+  | "slice"
+  | "flags"
+  | "lookaway"
   | "balloon"
   | "hunt"
   | "quiz"
@@ -45,6 +50,11 @@ export const gameEvents = [
   "eyes",
   "potato",
   "pinpoint",
+  "stopwatch",
+  "blast",
+  "slice",
+  "flags",
+  "lookaway",
   "balloon",
   "press",
 ] as const satisfies readonly (keyof ClientEvents)[];

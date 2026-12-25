@@ -17,10 +17,26 @@ export const body = 0.35; // Kollisionsradius aller Figuren
 export const runnerRules = { dead: 0.12, full: 0.85 };
 export const chaserRules = {
   dead: 0.12,
-  full: 0.85,
-  slow: 0.35,
+  full: 0.5, // volles Tempo ab halber Auslenkung
+  straight: rad(6), // so weit darf der Daumen abweichen, ohne zu lenken
+  tight: rad(65), // ab hier volle Drehrate
+  curve: 1.2,
+  brisk: rad(60), // bis hier volles Tempo, ab `sharp` nur noch `slow`
+  sharp: rad(110),
+  slow: 0.45,
+  back: rad(145), // dahinter heißt der Stick „umdrehen“
   turn: rad(205) / tps,
   uturn: rad(300) / tps,
+};
+// Lenkhilfe der Fänger: Vorausschau und halbe Spurbreite in Metern, Suchwinkel im Bogenmaß.
+export const guideRules = {
+  look: 1.4,
+  lane: 0.3,
+  step: rad(5),
+  max: rad(100),
+  along: rad(45), // größte Korrektur gegen die Neigung; zugleich gilt sie nur, solange der Stick höchstens so weit neigt
+  slow: 0.6, // Tempo in engen Ecken
+  fork: rad(20), // so ähnlich sind zwei Auswege, dass der Mensch entscheiden muss
 };
 export const leap = {
   ticks: 7,
@@ -31,6 +47,7 @@ export const leap = {
   wall: 18,
   rebound: 0.4,
   buffer: 3,
+  aim: { reach: 2.8, cone: rad(30) }, // Zielhilfe; der Kegel liegt in jeder TV-Kachel im Bild
 };
 export const touch = 0.6;
 export const apart = 0.7; // Mindestabstand zweier Fänger
@@ -78,10 +95,10 @@ export const eventTicks = 3 * tps,
 // Tabelle 1.5: f = Zahl der Fänger dieser Runde. Meilenstein 3 hat die Startwerte mit der Bot-Simulation
 // (tests/hunt-sim.test.ts) neu justiert; Begründung und Quoten stehen in docs/lampionjagd-chase-spec.md, Kapitel 1.5.
 export const scaling = [
-  { runner: 4.3, chaser: 4.6, leap: 1.15 },
-  { runner: 4.5, chaser: 4.6, leap: 1.25 },
-  { runner: 4.6, chaser: 4.7, leap: 1.1 },
-  { runner: 4.5, chaser: 4.5, leap: 0.9 },
+  { runner: 4.3, chaser: 4.6, leap: 1 },
+  { runner: 4.5, chaser: 4.6, leap: 1.1 },
+  { runner: 4.6, chaser: 4.7, leap: 0.95 },
+  { runner: 4.5, chaser: 4.5, leap: 0.8 },
 ];
 // Letzte Stellschraube der Balance (Spec 1.5): Tempofaktor der Fänger je Arena. Das Moor liegt den Fängern (Turbo-Streifen
 // helfen dem Verfolger, Schlamm bremst die Flucht), also laufen sie dort etwas langsamer.

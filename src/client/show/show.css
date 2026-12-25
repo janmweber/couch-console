@@ -250,9 +250,13 @@
   font-size: 19px;
   font-weight: 800;
 }
-.show-me strong {
+.show-me strong,
+.show-note {
   flex: none;
   margin-left: auto;
+}
+.show-me .show-note + strong {
+  margin-left: 0;
 }
 .show-wait {
   flex: 1;

@@ -106,7 +106,8 @@ export function Face({ id, side = false }: { id: number; side?: boolean }) {
           fill={cream}
         />
       )}
-      <g transform={"translate(" + x + " 0)"}>
+      {/* Augen, Nase und Mund; „Look Away“ verschiebt sie per CSS zur Blickrichtung. */}
+      <g className="face-turn" transform={"translate(" + x + " 0)"}>
         {(id === 4 || id === 6 || id === 2) && (
           <ellipse cx="50" cy="70" rx="17" ry="12" fill={cream} stroke="none" />
         )}

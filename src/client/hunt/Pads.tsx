@@ -197,8 +197,9 @@ export function ChaserPad({
           <Mark mark={look.mark} />
         </div>
         <Message title={"Du bist Fänger " + look.name + "!"}>
-          <p>Schau auf die Kachel mit diesem Symbol. Links hoch laufen, seitlich lenken, zurück für die Kehrtwende.</p>
-          <p>Rechts ist der Hechtsprung. Ruft euch zu, wo der Läufer steckt!</p>
+          <p>Schau auf die Kachel mit diesem Symbol. Links den Daumen hochschieben und laufen, zur Seite neigen und abbiegen. Um Ecken lenkt die Figur mit.</p>
+          <p>Kurz zurückziehen dreht dich einmal um.</p>
+          <p>Rechts ist der Hechtsprung, er zielt auf den Läufer vor dir. Ruft euch zu, wo der Läufer steckt!</p>
           <p className="count">{text || "Start in " + game.seconds}</p>
         </Message>
       </div>
@@ -237,8 +238,8 @@ export function ChaserPad({
       <Stick send={steer} disabled={!usable}>
         <div className="hu-legend" aria-hidden>
           <span>↑ laufen</span>
-          <span>← lenken →</span>
-          <span>↓ Kehrtwende</span>
+          <span>← abbiegen →</span>
+          <span>↓ umdrehen</span>
         </div>
       </Stick>
       <div className="hu-distance">

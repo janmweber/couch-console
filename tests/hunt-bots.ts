@@ -3,6 +3,7 @@
 // den Läufer in Takten, in denen der Fernseher ihn zeigt (`seen.by`), die öffentlichen Zonen-Hinweise und ruft sich
 // den Läufer mit 1,2 s Verzögerung als Zone zu. Dazu kommen menschliche Schwächen: Reaktionsverzögerung, Lenkfehler.
 import { Hunt } from "../src/server/hunt.ts";
+import { toward } from "../src/server/huntSteer.ts";
 import {
   briefTicks,
   clearLine,
@@ -375,7 +376,8 @@ export function playRound(arena: HuntArena, f: number, seed: number, options: { 
     // Hechtsprung: nah, voraus, frei – und nicht aus dem Bild des Läufers heraus.
     if (info.known && direct && dist < 2.2 && Math.abs(theta) < 0.22 && h.pose === "run")
       game.command(h.seat, game.id, 1, { type: "leap" });
-    game.stick(h.seat, game.id, 1, Math.sin(theta), -Math.cos(theta));
+    const stick = toward(theta);
+    game.stick(h.seat, game.id, 1, stick.x, stick.y);
   };
 
   // --- Runde ----------------------------------------------------------------------------------

@@ -29,6 +29,11 @@ const fields = [
   "eyes",
   "potato",
   "pinpoint",
+  "stopwatch",
+  "blast",
+  "slice",
+  "flags",
+  "lookaway",
   "balloon",
 ] as const;
 const running = (view?: View) => fields.find((f) => view?.[f]);
@@ -95,6 +100,11 @@ test(
       ["eyes", 2],
       ["potato", 2],
       ["pinpoint", 2],
+      ["stopwatch", 2],
+      ["blast", 2],
+      ["slice", 2],
+      ["flags", 2],
+      ["lookaway", 2],
       ["balloon", 2],
     ];
     for (const [kind, count] of kinds) {

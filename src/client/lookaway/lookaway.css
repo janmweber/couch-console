@@ -1,0 +1,593 @@
+/* Look Away. Gemeinsame Bausteine stehen in show/show.css, alles Eigene trägt das Präfix la-. */
+.lookaway {
+  --from: #5b2a9d;
+  --desk: #341766;
+  --to: #150830;
+  --night: #170b2e;
+  --plate: #170b2ed9;
+  --soft: #e3cfff;
+  --line: #a47fd8;
+  --alarm: #ff3b4e;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.la-arrow {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Blickrichtung ---------- */
+/* Einheiten sind die der jeweiligen SVG-Zeichnung. */
+.lookaway .face-turn,
+.lookaway .la-pupil {
+  transform: translate(0, 0);
+  transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.lookaway [data-dir="up"] .face-turn {
+  transform: translate(0, -12px);
+}
+.lookaway [data-dir="down"] .face-turn {
+  transform: translate(0, 11px);
+}
+.lookaway [data-dir="left"] .face-turn {
+  transform: translate(-12px, 0);
+}
+.lookaway [data-dir="right"] .face-turn {
+  transform: translate(12px, 0);
+}
+.lookaway [data-dir="up"] .la-pupil {
+  transform: translate(0, -9px);
+}
+.lookaway [data-dir="down"] .la-pupil {
+  transform: translate(0, 9px);
+}
+.lookaway [data-dir="left"] .la-pupil {
+  transform: translate(-9px, 0);
+}
+.lookaway [data-dir="right"] .la-pupil {
+  transform: translate(9px, 0);
+}
+/* Der Kopf neigt sich mit. In den Boxen rückt er außerdem zur Seite, damit der Pfeil das Gesicht nicht verdeckt. */
+.lookaway :is(.la-door, .la-catcher) .avatar,
+.la-owl-head {
+  transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.la-owl-head {
+  transform-origin: 100px 140px;
+}
+[data-dir="left"] > .la-owl .la-owl-head,
+.lookaway [data-dir="left"] > .la-catcher .avatar {
+  transform: rotate(-8deg);
+}
+[data-dir="right"] > .la-owl .la-owl-head,
+.lookaway [data-dir="right"] > .la-catcher .avatar {
+  transform: rotate(8deg);
+}
+.lookaway [data-dir="up"] > .la-door .avatar {
+  transform: translateY(14%);
+}
+.lookaway [data-dir="down"] > .la-door .avatar {
+  transform: translateY(-16%);
+}
+.lookaway [data-dir="left"] > .la-door .avatar {
+  transform: translateX(15%) rotate(-8deg);
+}
+.lookaway [data-dir="right"] > .la-door .avatar {
+  transform: translateX(-15%) rotate(8deg);
+}
+
+/* ---------- Fernseher ---------- */
+.la-lights {
+  position: absolute;
+  z-index: -1; /* über dem Hintergrund, hinter allem anderen */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lookaway.show-tv {
+  --box: min(11vw, 21vh);
+  padding-bottom: 76px; /* unten links liegt das Zahnrad */
+}
+.lookaway.show-tv:is(.on-setup, .on-finished, .on-roundEnd) {
+  padding-bottom: 0;
+}
+.la-bar {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+  padding: 16px 32px 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+.lookaway .la-bar h1 {
+  margin-right: auto;
+  color: var(--sun);
+  font-size: 34px;
+  line-height: 1.1;
+}
+.la-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.la-caller {
+  position: relative;
+  height: min(38vh, 100%);
+  aspect-ratio: 1.5;
+}
+.la-owl {
+  position: absolute;
+  inset: 17% 0 0;
+  width: 100%;
+  height: 83%;
+}
+/* Fänger in seiner Platzfarbe, zwischen den Pfeilen für oben und unten */
+.la-catcher {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  height: 60%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  background: var(--hue);
+  animation: la-pop 0.25s ease-out;
+}
+.lookaway .la-catcher .avatar {
+  width: 76%;
+  height: 76%;
+}
+.la-way {
+  position: absolute;
+  width: min(9vh, 84px);
+  aspect-ratio: 1;
+  color: #ffffff38;
+}
+.la-way[data-way="up"] {
+  top: -2%;
+  left: 50%;
+  translate: -50% 0;
+}
+.la-way[data-way="down"] {
+  bottom: -2%;
+  left: 50%;
+  translate: -50% 0;
+}
+.la-way[data-way="left"] {
+  top: 50%;
+  left: 0;
+  translate: 0 -50%;
+}
+.la-way[data-way="right"] {
+  top: 50%;
+  right: 0;
+  translate: 0 -50%;
+}
+.la-way[data-on] {
+  z-index: 1;
+  color: var(--sun);
+  scale: 1.5;
+  transition: scale 0.18s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.la-way[data-blocked]::after,
+.la-cross [data-blocked]::after {
+  content: "✕";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--alarm);
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 1;
+}
+.la-count {
+  position: absolute;
+  top: 50%;
+  right: 12%;
+  translate: 50% -50%;
+}
+.la-count strong {
+  display: block;
+  color: #fff;
+  font-size: min(26vh, 210px);
+  font-weight: 950;
+  line-height: 1;
+  -webkit-text-stroke: 0.06em var(--night);
+  paint-order: stroke fill;
+  animation: la-pop 0.25s ease-out;
+}
+@keyframes la-pop {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+.lookaway .la-news {
+  flex: none;
+  min-height: 52px;
+  padding: 4px 32px 8px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 30px;
+  line-height: 40px;
+  font-weight: 800;
+}
+.la-boxes {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.lookaway .la-box {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch; /* global stehen Listeneinträge mittig, dann wäre die Box nur so breit wie ihr Inhalt */
+  gap: 0;
+  width: var(--box);
+}
+.la-door {
+  position: relative;
+  height: var(--box);
+  display: grid;
+  place-items: center;
+  border: 4px solid var(--hue);
+  border-radius: 16px 16px 0 0;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--hue) 45%, #fff 12%), color-mix(in srgb, var(--hue) 35%, var(--night)));
+  transform-origin: 50% 100%;
+}
+.lookaway .la-door .avatar {
+  width: 70%;
+  height: 70%;
+}
+/* Der Fänger steht auf der Bühne, seine Box bleibt solange leer. */
+.la-box[data-away] .la-door {
+  border-style: dashed;
+  background: var(--plate);
+}
+.la-role {
+  color: var(--sun);
+  font-size: min(24px, 3.4vh);
+  font-weight: 900;
+}
+.la-door .la-arrow {
+  position: absolute;
+  width: 38%;
+  height: 38%;
+  color: #fff;
+  animation: la-pop 0.18s ease-out;
+}
+[data-dir="up"] > .la-door .la-arrow {
+  top: -5%;
+}
+[data-dir="down"] > .la-door .la-arrow {
+  bottom: 1%;
+}
+[data-dir="left"] > .la-door .la-arrow {
+  left: -4%;
+}
+[data-dir="right"] > .la-door .la-arrow {
+  right: -4%;
+}
+.la-box[data-caught] .la-door {
+  border-color: var(--alarm);
+  background: var(--alarm);
+}
+/* Zweimal Aufleuchten in 0,7 s, also höchstens dreimal je Sekunde. Danach steht das Rot ruhig. */
+.la-box[data-caught] .la-door::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #ffb3bb;
+  opacity: 0;
+  animation: la-alarm 0.35s ease-out 2;
+}
+@keyframes la-alarm {
+  from {
+    opacity: 0.8;
+  }
+}
+.la-stamp {
+  position: absolute;
+  bottom: 8%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fff;
+  color: #b3122a;
+  font-size: min(24px, 3.4vh);
+  font-weight: 900;
+  white-space: nowrap;
+  rotate: -7deg;
+}
+.la-box[data-out] .la-door {
+  opacity: 0;
+  transform: perspective(600px) rotateX(88deg);
+  transition: transform 0.45s ease-in, opacity 0.1s 0.4s;
+}
+/* Die flache Klappe, die von der Box übrig bleibt */
+.la-place {
+  position: absolute;
+  inset: calc(var(--box) - 42px) 0 auto;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%);
+  background: color-mix(in srgb, var(--hue) 45%, var(--night));
+  font-size: 24px;
+  font-weight: 800;
+  animation: la-appear 0.15s 0.4s both;
+}
+@keyframes la-appear {
+  from {
+    opacity: 0;
+  }
+}
+.la-name {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 6px;
+  border-radius: 0 0 12px 12px;
+  background: var(--plate);
+  font-size: 24px;
+  font-weight: 800;
+}
+.la-box[data-out] .la-name,
+.la-box[data-out] .bot-tag,
+.la-box[data-off] .la-name {
+  opacity: 0.55;
+}
+.la-check,
+.la-box .bot-tag.bot-tag {
+  position: absolute;
+  top: 8px;
+}
+.la-check {
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2fbf71;
+  color: #06210f;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+.la-box .bot-tag.bot-tag {
+  left: 8px;
+  margin: 0;
+  background: var(--night);
+  font-size: 16px;
+}
+.la-final {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(760px, calc(100% - 200px));
+  margin: auto;
+  font-size: 24px;
+  font-weight: 800;
+}
+.lookaway .la-final h1 {
+  color: var(--sun);
+  text-align: center;
+  font-size: 48px;
+  line-height: 1.15;
+}
+.la-final .show-ranks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 24px;
+}
+.la-champions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.la-champions span {
+  padding: 10px;
+  border-radius: 50%;
+  background: var(--hue);
+}
+.lookaway .la-champions .avatar {
+  display: block;
+  width: 90px;
+  height: 90px;
+}
+/* Viele gemeinsame Sieger nach der Notbremse: Alle acht passen in eine Reihe. */
+.lookaway .la-champions:has(> :nth-child(5)) .avatar {
+  width: 62px;
+  height: 62px;
+}
+.lookaway .la-champions:has(> :nth-child(5)) + h1 {
+  font-size: 32px;
+}
+
+/* ---------- Handy ---------- */
+.lookaway.show-pad {
+  overflow: hidden;
+  touch-action: none;
+}
+/* Rangliste und Überlebende dürfen auf kleinen Geräten scrollen. */
+.lookaway.show-pad .show-wait {
+  min-height: 0;
+  overflow: auto;
+  touch-action: pan-y;
+}
+.lookaway.show-pad .show-wait > :first-child {
+  margin-top: auto;
+}
+.lookaway.show-pad .show-wait > :last-child {
+  margin-bottom: auto;
+}
+.lookaway.show-pad .show-wait {
+  justify-content: flex-start;
+}
+.la-hand {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.la-say {
+  flex: none;
+}
+/* Platz für zwei Zeilen, damit das Kreuz beim Wechsel zu „Gewählt“ stehen bleibt. */
+.la-say .show-status {
+  min-height: 56px;
+}
+.la-time {
+  height: 10px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #ffffff24;
+}
+.la-time span {
+  display: block;
+  height: 100%;
+  background: var(--sun);
+  transform-origin: 0 50%;
+  animation: la-drain linear both;
+}
+.la-time[data-halted] span {
+  animation-play-state: paused;
+}
+@keyframes la-drain {
+  to {
+    transform: scaleX(0);
+  }
+}
+.la-cross {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+  max-height: 460px;
+  margin: auto;
+}
+.show .la-cross button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 22px;
+  background: linear-gradient(170deg, #8a57d6, #5b2a9d);
+  box-shadow: inset 0 3px 0 #ffffff30;
+  color: #fff;
+  touch-action: none;
+}
+.la-cross .la-arrow {
+  width: min(64%, 84px);
+  height: min(64%, 84px);
+}
+.la-cross [data-way="up"] {
+  grid-area: 1 / 2;
+}
+.la-cross [data-way="left"] {
+  grid-area: 2 / 1;
+}
+.la-cross [data-way="right"] {
+  grid-area: 2 / 3;
+}
+.la-cross [data-way="down"] {
+  grid-area: 3 / 2;
+}
+/* Auf Touchgeräten bleibt :hover an der letzten Taste hängen. Die Aufhellung aus style.css verriete die Wahl. */
+.show .la-cross button:is(:hover, :active) {
+  filter: none;
+  box-shadow: inset 0 3px 0 #ffffff30;
+}
+/* Gesperrt oder gewählt: alle vier gleich dunkel. */
+.show .la-cross[data-dim] button {
+  opacity: 0.28;
+}
+.show .la-cross button[data-blocked] {
+  background: #ffffff14;
+  opacity: 0.45;
+}
+.la-watch {
+  font-weight: 800;
+}
+.la-mine {
+  width: 110px;
+  height: 110px;
+  color: #6ff0a6;
+}
+.la-mine[data-caught] {
+  color: var(--alarm);
+}
+/* Schmale Handys: Das Kreuz nutzt den Rand mit, damit jede Fläche 96 px behält. */
+@media (max-width: 340px) and (orientation: portrait) {
+  .la-cross {
+    width: auto;
+    margin-inline: -10px;
+  }
+}
+/* Querformat: Kopfzeile und Hinweis links, das Kreuz rechts über die ganze Höhe. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .lookaway.show-pad:has(.la-cross) {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) auto;
+    column-gap: 20px;
+  }
+  .la-hand {
+    display: contents;
+  }
+  .la-say {
+    grid-area: 2 / 1;
+    align-self: center;
+  }
+  .la-cross {
+    --side: min(
+      460px,
+      58vw,
+      100dvh - var(--remote, 0px) - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))
+    );
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    width: var(--side);
+    height: var(--side);
+    margin: 0;
+  }
+  .la-mine {
+    width: 72px;
+    height: 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lookaway *,
+  .lookaway *::after {
+    transition: none !important;
+  }
+  .la-count strong,
+  .la-catcher,
+  .la-place,
+  .la-box[data-caught] .la-door::before,
+  .la-door .la-arrow {
+    animation: none;
+  }
+  /* Ausblenden statt klappen */
+  .la-box[data-out] .la-door {
+    transform: none;
+    transition: opacity 0.3s !important;
+  }
+}
