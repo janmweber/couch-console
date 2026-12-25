@@ -4,6 +4,7 @@
 import { targets } from "../shared/cah.ts";
 import { credits, type TableKind } from "../shared/casino/types.ts";
 import { roundOptions as eyesRounds } from "../shared/eyes.ts";
+import { roundOptions as flagsRounds } from "../shared/flags.ts";
 import { gameCatalog, type GameKind } from "../shared/gameCatalog.ts";
 import { mapKeys as heistMaps, mapNames as heistNames } from "../shared/heistMaps.ts";
 import { maxPlayers as heistMax } from "../shared/heist.ts";
@@ -155,6 +156,27 @@ export function deskOf(view: HostView): Desk | undefined {
       ],
       problem,
       main: { label: "Los geht’s", off: !!problem, order: ["eyes", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.flags) {
+    const { id, step, phase, rounds } = view.flags;
+    if (phase === "finished") return desk(id, "flags", { over: true, main: again(id, "flags", "Revanche") });
+    if (phase !== "setup") return desk(id, "flags", {});
+    return desk(id, "flags", {
+      open: true,
+      groups: [
+        {
+          title: "Runden",
+          options: flagsRounds.map((n) => ({
+            label: String(n),
+            on: rounds === n,
+            order: ["flags", id, step, { type: "setup", rounds: n }],
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["flags", id, step, { type: "begin" }] },
     });
   }
 

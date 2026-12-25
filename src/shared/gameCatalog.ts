@@ -175,6 +175,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#8ec5ff",
   },
   {
+    kind: "flags",
+    title: "Shy Guy Says",
+    summary: "Rot oder blau? Hebe dieselbe Flagge wie der Ansager, und zwar schnell",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "1–5 Min.",
+    tags: ["2D", "Tempo", "Finten"],
+    accent: "#ff7a6b",
+  },
+  {
     kind: "ice",
     title: "Bumper Balls",
     summary: "3D · Rammen und schlittern: Wer zuletzt auf der Scholle steht, gewinnt",
@@ -291,6 +303,7 @@ export const allGameKinds: readonly GameKind[] = [
   "eyes",
   "potato",
   "pinpoint",
+  "flags",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {
