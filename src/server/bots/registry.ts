@@ -1,3 +1,4 @@
+import { blast } from "./games/blast.ts";
 import { bomb } from "./games/bomb.ts";
 import { cah } from "./games/cah.ts";
 import { casino } from "./games/casino.ts";
@@ -15,6 +16,8 @@ import { pinpoint } from "./games/pinpoint.ts";
 import { quiz } from "./games/quiz.ts";
 import { scale } from "./games/scale.ts";
 import { scribble } from "./games/scribble.ts";
+import { stopwatch } from "./games/stopwatch.ts";
+import { slice } from "./games/slice.ts";
 import { tavern } from "./games/tavern.ts";
 import type { BotAdapter, GameField, GameOf } from "./types.ts";
 
@@ -23,6 +26,7 @@ export type BotAdapters = { [F in GameField]?: BotAdapter<GameOf<F>, any> };
 
 // Fehlt ein Spiel, starten seine Partien trotzdem; die Bots tun dann nur nichts.
 export const adapters: BotAdapters = {
+  blast,
   bomb,
   cah,
   casino,
@@ -40,5 +44,7 @@ export const adapters: BotAdapters = {
   quiz,
   scale,
   scribble,
+  stopwatch,
+  slice,
   tavern,
 };

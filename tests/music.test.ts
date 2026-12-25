@@ -220,6 +220,20 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(potato("finished", 3), { track: "potato", intensity: "calm", active: true });
   assert.deepEqual(potato("aim", 3, "tv"), { track: "potato", intensity: "calm", active: false });
   // Punktlandung: drängt beim Tippen und schweigt beim Halten, sonst wäre der Takt eine Stoppuhr
+  const blast = (phase: string, open = 5, paused?: string) => {
+    const plungers = Array.from({ length: 5 }, (_, look) => ({ look, used: look >= open }));
+    return resolveMusic(hostView({ blast: { phase, plungers, paused } as unknown as View["blast"] }));
+  };
+  assert.deepEqual(blast("setup"), { track: "blast", intensity: "calm", active: true });
+  assert.deepEqual(blast("pick"), { track: "blast", intensity: "normal", active: true });
+  assert.deepEqual(blast("safe", 3), { track: "blast", intensity: "normal", active: true });
+  assert.deepEqual(blast("pick", 2), { track: "blast", intensity: "rush", active: true });
+  assert.deepEqual(blast("suspense", 4), { track: "blast", intensity: "rush", active: false });
+  assert.deepEqual(blast("explode", 4), { track: "blast", intensity: "rush", active: false });
+  assert.deepEqual(blast("roundEnd", 0), { track: "blast", intensity: "calm", active: true });
+  assert.deepEqual(blast("finished", 0), { track: "blast", intensity: "calm", active: true });
+  assert.deepEqual(blast("pick", 2, "tv"), { track: "blast", intensity: "calm", active: false });
+
   const pinpoint = (phase: string, discipline?: string, paused?: string) =>
     resolveMusic(hostView({ pinpoint: { phase, discipline, paused } as unknown as View["pinpoint"] }));
   assert.deepEqual(pinpoint("setup"), { track: "pinpoint", intensity: "calm", active: true });
@@ -231,6 +245,25 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(pinpoint("reveal", "glass"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("finished"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("reveal", "cliff", "tv"), { track: "pinpoint", intensity: "calm", active: false });
+  // Perfect Slice: drängt nur beim Schneiden und nur zum Schluss
+  const slice = (phase: string, left?: number, paused?: string) =>
+    resolveMusic(hostView({ slice: { phase, clock: left && { left, total: 10_000 }, paused } as unknown as View["slice"] }));
+  assert.deepEqual(slice("setup"), { track: "slice", intensity: "calm", active: true });
+  assert.deepEqual(slice("countdown", 3000), { track: "slice", intensity: "calm", active: true });
+  assert.deepEqual(slice("cut", 9000), { track: "slice", intensity: "normal", active: true });
+  assert.deepEqual(slice("cut", 3000), { track: "slice", intensity: "rush", active: true });
+  assert.deepEqual(slice("reveal"), { track: "slice", intensity: "calm", active: true });
+  assert.deepEqual(slice("cut", 9000, "tv"), { track: "slice", intensity: "calm", active: false });
+
+  // Blinde Stoppuhr: schweigt, solange gezählt wird
+  const stopwatch = (phase: string, paused?: string) =>
+    resolveMusic(hostView({ stopwatch: { phase, paused } as unknown as View["stopwatch"] }));
+  for (const phase of ["setup", "reveal", "finished"])
+    assert.deepEqual(stopwatch(phase), { track: "stopwatch", intensity: "calm", active: true });
+  assert.deepEqual(stopwatch("roundEnd"), { track: "stopwatch", intensity: "normal", active: true });
+  for (const phase of ["countdown", "run"])
+    assert.deepEqual(stopwatch(phase), { track: "stopwatch", intensity: "calm", active: false });
+  assert.deepEqual(stopwatch("reveal", "tv"), { track: "stopwatch", intensity: "calm", active: false });
 
   // Shy Guy Says: drängt ab Stufe 4 und im Stechen
   const flags = (phase: string, tempo = 1, sudden?: boolean, paused?: string) =>
@@ -314,6 +347,9 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "eyes",
     "potato",
     "pinpoint",
+    "stopwatch",
+    "blast",
+    "slice",
     "flags",
     "casino",
     "quiz",

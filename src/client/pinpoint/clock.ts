@@ -45,7 +45,13 @@ export function stampOf({ timeStamp }: { timeStamp: number }) {
   return timeStamp > now - 1000 && timeStamp <= now ? timeStamp : now;
 }
 
-export function useClock(socket: Socket<ServerEvents, ClientEvents>, id: string, online: boolean, busy: boolean): Clock {
+export function useClock(
+  socket: Socket<ServerEvents, ClientEvents>,
+  id: string,
+  online: boolean,
+  busy: boolean,
+  event: "pinpointSync" | "stopwatchSync" = "pinpointSync", // auch die Blinde Stoppuhr misst mit dieser Uhr
+): Clock {
   const [clock] = useState(createClock);
   const before = useRef(online);
   useEffect(() => {
@@ -55,7 +61,7 @@ export function useClock(socket: Socket<ServerEvents, ClientEvents>, id: string,
     let live = true;
     const ask = () => {
       const sent = performance.now();
-      socket.emit("pinpointSync", id, (server) => {
+      socket.emit(event, id, (server) => {
         if (live && typeof server === "number") clock.add(sent, server);
       });
     };
@@ -65,6 +71,6 @@ export function useClock(socket: Socket<ServerEvents, ClientEvents>, id: string,
       live = false;
       clearInterval(timer);
     };
-  }, [clock, socket, id, online, busy]);
+  }, [clock, socket, id, online, busy, event]);
   return clock;
 }

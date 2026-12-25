@@ -15,6 +15,7 @@ import {
   type HuntRunnerView,
   type HuntView,
 } from "../../../shared/hunt.ts";
+import { toward } from "../../huntSteer.ts";
 import type { Rng } from "../../tavern/rng.ts";
 import { far, gap, heading, Nav, navs, push, spread, type Spot } from "../nav.ts";
 import type { GameAction, LiveAdapter } from "../types.ts";
@@ -118,7 +119,8 @@ function chase(game: HuntChaserView, tv: HuntHostView, seat: number, memory: Mem
   const direct = clearLine(me.x, me.z, target.x, target.z, nav.solid);
   const next = direct ? target : nav.toward(me, nav.cell(target), 4);
   const theta = angleDiff(heading(me, next) + spread(rng, 0.08), me.yaw);
-  actions.push(["huntStick", game.id, game.round, Math.sin(theta), -Math.cos(theta)]);
+  const stick = toward(theta);
+  actions.push(["huntStick", game.id, game.round, stick.x, stick.y]);
   if (visible && direct && gap(me, visible) < 2.2 && Math.abs(theta) < 0.25 && game.self.pose === "run" && rng.int(3))
     actions.push(["hunt", game.id, game.round, { type: "leap" }]);
   if (visible?.by.includes(seat) && game.self.hereCool <= 0 && rng.int(20) === 0)

@@ -11,11 +11,14 @@ import type { HuntCommand, HuntView } from "./hunt.ts";
 import type { BombAction, BombMove, BombView } from "./bomb.ts";
 import type { HeistCommand, HeistView } from "./heist.ts";
 import type { MansionCommand, MansionView } from "./mansion.ts";
+import type { BlastAction, BlastView } from "./blast.ts";
 import type { CahAction, CahView } from "./cah.ts";
 import type { KniffelAction, KniffelView } from "./kniffel.ts";
 import type { DrawAction, DrawView } from "./draw.ts";
 import type { EyesAction, EyesView } from "./eyes.ts";
 import type { PinAction, PinView } from "./pinpoint.ts";
+import type { SwAction, SwView } from "./stopwatch.ts";
+import type { SliceAction, SliceView } from "./slice.ts";
 import type { FlagsAction, FlagsView } from "./flags.ts";
 import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
@@ -83,6 +86,9 @@ type OrderEvent =
   | "eyes"
   | "potato"
   | "pinpoint"
+  | "stopwatch"
+  | "blast"
+  | "slice"
   | "flags";
 export type HostOrder = { [K in OrderEvent]: [event: K, ...args: Parameters<ClientEvents[K]>] }[OrderEvent];
 
@@ -133,6 +139,9 @@ export type View = {
   eyes?: EyesView;
   potato?: PotatoView;
   pinpoint?: PinView;
+  stopwatch?: SwView;
+  blast?: BlastView;
+  slice?: SliceView;
   flags?: FlagsView;
 } & (
   | {
@@ -152,7 +161,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "flags" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "stopwatch" | "blast" | "slice" | "flags" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -184,9 +193,14 @@ export interface ClientEvents {
   eyes: (id: string, step: number, action: EyesAction) => void;
   potato: (id: string, step: number, action: PotatoAction) => void;
   pinpoint: (id: string, step: number, action: PinAction) => void;
+  blast: (id: string, step: number, action: BlastAction) => void;
+  slice: (id: string, step: number, action: SliceAction) => void;
   flags: (id: string, step: number, action: FlagsAction) => void;
   // Uhrenabgleich für Punktlandung: antwortet nur mit der Serverzeit in ms.
   pinpointSync: (id: string, reply: (now: number) => void) => void;
+  stopwatch: (id: string, step: number, action: SwAction) => void;
+  // Dasselbe für die Blinde Stoppuhr.
+  stopwatchSync: (id: string, reply: (now: number) => void) => void;
   scribble: (id: string, step: number, action: ScribbleAction) => void;
   ice: (id: string, round: number, cmd: IceCommand) => void;
   // Stick der Eisschollen-Arena: volatile, höchstens 20 Hz. x nach rechts, y nach unten.

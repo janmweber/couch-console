@@ -7,9 +7,11 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { cues, mood } from "../src/client/hunt/cues.ts";
 import {
+  angleDiff,
   briefTicks,
   distEvery,
   grid,
+  leap,
   mapKeys,
   meters,
   opaque,
@@ -158,13 +160,36 @@ test("Schema: Whitelist je Rolle, Meter nur beim Host und beim Eigentümer, Erei
   assert(events > 100);
 });
 
+// Zielhilfe (Spec 1.5): Springt ein Fänger ab, der den Läufer im Takt davor am Fernseher nah vor sich hatte, darf der
+// Sprung von ihm abhängen. Gerechnet wird nur mit der öffentlichen Host-Ansicht. Ab da sind zwei Läufe nicht mehr
+// vergleichbar; jede andere Abhängigkeit vom Läufer fällt weiter auf.
+function aimWatch() {
+  let last: HuntHostView | undefined;
+  return (host: HuntHostView) => {
+    const before = last;
+    last = host;
+    const p = before?.runner;
+    if (!before || !p) return false;
+    return host.chasers.some((c, i) => {
+      const o = before.chasers[i];
+      const dx = p.x - o.x,
+        dz = p.z - o.z;
+      const off = Math.abs(angleDiff(Math.atan2(dz, dx), o.yaw));
+      const close = Math.hypot(dx, dz) <= leap.aim.reach + 0.01 && off <= leap.aim.cone + 0.01;
+      return c.pose === "leap" && o.pose !== "leap" && p.by.includes(c.seat) && close;
+    });
+  };
+}
+
 test("Handys hängen nicht vom Läufer ab: andere Wege, bytegleiche Fänger- (ohne Meter) und Zuschauer-Payloads", () => {
-  const record = (prey: number) => {
+  const record = (team: number, prey: number) => {
     const out: { chasers: string; watch: string; m: string; seen: boolean }[] = [];
+    const aimed = aimWatch();
     let taken = false;
-    simulate({ f: 2, team: 3, prey, still: true, hints: false }, ({ game }) => {
+    simulate({ f: 2, team, prey, still: true, hints: false }, ({ game }) => {
       // Ab einer Stern-Aufnahme dürfen sich die Läufe unterscheiden: Sie ist bewusst öffentlich (Spec 1.7).
-      taken ||= game.star.state === "held";
+      const targeted = aimed(game.view(0) as HuntHostView);
+      taken ||= game.star.state === "held" || targeted;
       if (taken || (game.phase !== "chase" && game.phase !== "brief")) return;
       const pads = [2, 3].map((s) => wire(game.view(s)) as HuntChaserView);
       const m = pads.map((p) => p.self.meters).join();
@@ -174,18 +199,22 @@ test("Handys hängen nicht vom Läufer ab: andere Wege, bytegleiche Fänger- (oh
     });
     return out;
   };
-  const a = record(1),
-    b = record(2);
-  const n = Math.min(a.length, b.length);
-  assert(n > briefTicks + 200, "Takte bis zum ersten Fang: " + n);
   let differs = 0,
-    seen = 0;
-  for (let i = 0; i < n; i++) {
-    assert.equal(a[i].chasers, b[i].chasers, "Takt " + i);
-    assert.equal(a[i].watch, b[i].watch, "Takt " + i);
-    if (a[i].m !== b[i].m) differs++;
-    if (a[i].seen !== b[i].seen) seen++;
+    seen = 0,
+    chased = 0;
+  for (const team of [3, 4, 5, 6]) {
+    const a = record(team, 1),
+      b = record(team, 2);
+    const n = Math.min(a.length, b.length);
+    chased += n - briefTicks;
+    for (let i = 0; i < n; i++) {
+      assert.equal(a[i].chasers, b[i].chasers, `Team ${team} Takt ${i}`);
+      assert.equal(a[i].watch, b[i].watch, `Team ${team} Takt ${i}`);
+      if (a[i].m !== b[i].m) differs++;
+      if (a[i].seen !== b[i].seen) seen++;
+    }
   }
+  assert(chased > 800, "verglichene Takte der Jagd: " + chased);
   assert(differs > 50 && seen > 0, `die Läufe unterscheiden sich wirklich: ${differs} Takte, ${seen} mit anderer Sicht`);
 });
 
@@ -197,9 +226,11 @@ const plainHost = (g: HuntHostView) => {
 test("Host: Stern, Ruf und Ansagen sind ohne Sicht, Kontakt und Aufnahme bytegleich bei verschiedenen Läuferwegen", () => {
   const record = (prey: number) => {
     const out: { open: string; seen: boolean; stars: string }[] = [];
+    const aimed = aimWatch();
     let free = true;
     simulate({ f: 2, team: 9, prey, still: true, hints: false }, ({ game }) => {
       const g = game.view(0) as HuntHostView;
+      if (aimed(g)) free = false;
       if (g.star.state === "held" || g.phase === "result") free = false;
       if (free) out.push({ open: JSON.stringify(plainHost(g)).replaceAll(g.id, "ID"), seen: !!g.runner, stars: g.star.state });
     });
@@ -417,9 +448,11 @@ test("Nichtinterferenz auf allen Arenen: andere verdeckte Läuferwege, bytegleic
   type Row = { seen: boolean; plain: string; host: string; m: string; pads: string[]; padsM: string[]; padM: string; watch: string };
   const record = (arena: HuntArena, f: number, prey: number) => {
     const out: Row[] = [];
+    const aimed = aimWatch();
     let free = true;
     simulate({ f, team: 9, prey, still: true, hints: false, arena }, ({ game }) => {
       const host = wire(game.view(0)) as HuntHostView;
+      if (aimed(host)) free = false;
       // Ab Stern-Aufnahme und Fang dürfen sich die Läufe unterscheiden: Beides ist bewusst öffentlich oder Kontakt.
       if (host.star.state === "held" || host.phase === "result") free = false;
       if (!free) return;

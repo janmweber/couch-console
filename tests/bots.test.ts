@@ -16,13 +16,16 @@ import { Flags } from "../src/server/flags/flags.ts";
 import { Heist } from "../src/server/heist.ts";
 import { Hunt } from "../src/server/hunt.ts";
 import { Ice } from "../src/server/ice/ice.ts";
+import { Blast } from "../src/server/blast/blast.ts";
 import { Potato } from "../src/server/potato/potato.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
 import { Mansion } from "../src/server/mansion.ts";
 import { Pinpoint } from "../src/server/pinpoint/pinpoint.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
+import { Slice } from "../src/server/slice/slice.ts";
 import { Scribble } from "../src/server/scribble/scribble.ts";
+import { Stopwatch } from "../src/server/stopwatch/stopwatch.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
 import { Tavern } from "../src/server/tavern/tavern.ts";
 import { BotManager, type BotPort } from "../src/server/bots/manager.ts";
@@ -315,6 +318,21 @@ const cases: Case[] = [
     }),
   ),
   {
+    name: "Bowser's Big Blast",
+    field: "blast",
+    count: 5,
+    minutes: 10,
+    make: (tab, n) => new Blast(() => people(n), tab.notify, tab.online, 3, { rng: seeded(3) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check(game, tab) {
+      const { round, seats } = game.view(0);
+      assert.equal(round, 3);
+      // Je Runde 0 + 1 + 2 + 3 + 4 Punkte, und jede Explosion hat ein Bot selbst ausgelöst.
+      assert.equal(seats.reduce((sum: number, s: { points: number }) => sum + s.points, 0), 30);
+      assert(tab.actions.length >= 12);
+    },
+  },
+  {
     name: "Sofa-Casino",
     field: "casino",
     count: 2,
@@ -395,6 +413,18 @@ const cases: Case[] = [
     check: (game, tab) => assert.equal(tab.actions.length, 3 * game.rounds, "Jeder Bot antwortet je Runde genau einmal"),
   },
   {
+    name: "Blinde Stoppuhr",
+    field: "stopwatch",
+    count: 4,
+    minutes: 4,
+    make: (tab, n) => new Stopwatch(() => people(n), tab.notify, tab.online, { rounds: 5 }, { rng: seeded(9) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game, tab) => {
+      assert.equal(tab.actions.length, 4 * 5, "jeder stoppt je Runde genau einmal");
+      assert(game.view(0).seats.every((s: { points: number }) => s.points > 0));
+    },
+  },
+  {
     name: "Punktlandung",
     field: "pinpoint",
     count: 4,
@@ -405,6 +435,18 @@ const cases: Case[] = [
       // Zweimal Tippen, dreimal Drücken und Loslassen.
       assert.equal(tab.actions.length, 4 * (2 + 3 * 2));
       assert(game.view(0).seats.every((s: { points: number }) => s.points > 0));
+    },
+  },
+  {
+    name: "Perfect Slice",
+    field: "slice",
+    count: 4,
+    minutes: 3,
+    make: (tab, n) => new Slice(() => people(n), tab.notify, tab.online, { rounds: 3, bag: [] }, seeded(9)),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game, tab) => {
+      assert.equal(tab.actions.length, 4 * 3, "Jeder Bot schneidet je Runde genau einmal");
+      assert(game.view(0).results.every((r: { outcome: string }) => r.outcome === "cut"));
     },
   },
   {

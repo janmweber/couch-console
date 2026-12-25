@@ -48,6 +48,8 @@ test("Quiz: Vorphase mit Themenwahl nur vom Fernseher, Start ab zwei verbundenen
 
 test("Quiz: private und änderbare Auswahl, einmalige Wertung, fünf verschiedene Fragen und Revanche", (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  // Feste Uhr: Mit der echten rundet die Nachfrist manchmal knapp über 3000 ms, dann käme der Takt unten zu früh.
+  t.mock.method(performance, "now", () => 0);
   const quiz = start();
   const seen = new Set<string>();
   let points = [0, 0];
@@ -183,6 +185,7 @@ test("Der Fragenpool enthält je 40 eindeutige Fragen mit vier Antworten", () =>
 
 test("Alle Kategorien liefern zwei vollständige Partien ohne Wiederholung", (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  t.mock.method(performance, "now", () => 0); // feste Uhr, siehe oben
   const all = new Set<string>();
   for (const topic of categories) {
     const first = start([topic]);
@@ -208,6 +211,7 @@ test("Alle Kategorien liefern zwei vollständige Partien ohne Wiederholung", (t)
 });
 test("Mehrfachauswahl verteilt fünf Fragen gleichmäßig", (t) => {
   t.mock.timers.enable({ apis: ["setInterval", "setTimeout"] });
+  t.mock.method(performance, "now", () => 0); // feste Uhr, siehe oben
   const quiz = start(["Geografie", "Sport"]);
   const seen = [];
   for (let i = 1; i <= 5; i++) {
