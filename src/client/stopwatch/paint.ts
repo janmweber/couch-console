@@ -1,5 +1,6 @@
 // Blinde Stoppuhr: zeichnet Showbühne, Chronometer, Blende und Störfeuer. Alle Maße gelten für eine Bühne von 1280 × 720.
 import { cardMs, noiseTexts, nowText, timeText, visibleMs, type SwNoise } from "../../shared/stopwatch.ts";
+import { colors } from "../duel/Booths.tsx";
 import { backdrop, clamp, ease, glow, mix, paper, shade, shadow, stageW, sun, type C } from "../pinpoint/stage/craft.ts";
 import { paintBeam, type Beam } from "./beam.ts";
 import { swingAt } from "./cues.ts";
@@ -368,13 +369,15 @@ function disturb({ c, noise, t, calm }: Frame) {
   }
 }
 
+const colorOf = (seat: number) => colors[(seat - 1) % colors.length];
+
 export function createPainter() {
   const scenery = backdrop<Frame>();
   return (f: Frame) => {
     scenery(f, "hall", hall);
     lights(f);
     chronometer(f);
-    if (f.reveal) paintBeam(f.c, f.reveal.beam, f.reveal.since, f.calm);
+    if (f.reveal) paintBeam(f.c, f.reveal.beam, f.reveal.since, f.calm, colorOf);
     else if (f.noise.length && f.t >= visibleMs) disturb(f);
   };
 }

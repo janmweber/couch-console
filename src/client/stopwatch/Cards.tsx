@@ -54,7 +54,7 @@ export function Cards({ game }: { game: SwTvView }) {
             <Avatar id={s.character} />
             <span className="show-name">{s.name}</span>
             <span className="sw-line">
-              <strong>{(flying ? s.points - gain(s.seat) : s.points).toLocaleString("de-DE")}</strong>
+              <strong>{s.online ? (flying ? s.points - gain(s.seat) : s.points).toLocaleString("de-DE") : "offline"}</strong>
               <BotTag seat={s.seat} />
             </span>
             {/* Der Stempel sieht für alle gleich aus und verrät weder Zeit noch Reihenfolge. */}

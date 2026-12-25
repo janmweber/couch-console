@@ -22,6 +22,7 @@ import { Pinpoint } from "../src/server/pinpoint/pinpoint.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
 import { Scribble } from "../src/server/scribble/scribble.ts";
+import { Stopwatch } from "../src/server/stopwatch/stopwatch.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
 import { Tavern } from "../src/server/tavern/tavern.ts";
 import { BotManager, type BotPort } from "../src/server/bots/manager.ts";
@@ -392,6 +393,18 @@ const cases: Case[] = [
       else if (game.phase === "intro") step({ type: "ready" })(game);
     },
     check: (game, tab) => assert.equal(tab.actions.length, 3 * game.rounds, "Jeder Bot antwortet je Runde genau einmal"),
+  },
+  {
+    name: "Blinde Stoppuhr",
+    field: "stopwatch",
+    count: 4,
+    minutes: 4,
+    make: (tab, n) => new Stopwatch(() => people(n), tab.notify, tab.online, { rounds: 5 }, { rng: seeded(9) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game, tab) => {
+      assert.equal(tab.actions.length, 4 * 5, "jeder stoppt je Runde genau einmal");
+      assert(game.view(0).seats.every((s: { points: number }) => s.points > 0));
+    },
   },
   {
     name: "Punktlandung",

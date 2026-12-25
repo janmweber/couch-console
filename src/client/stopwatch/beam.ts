@@ -1,8 +1,6 @@
 // Blinde Stoppuhr: der Zeitstrahl der Auflösung (Spec 4.3). `beamOf` legt Skala, Plätze und Einsätze rein aus den
 // Ergebnissen fest, `paintBeam` zeichnet Strahl und Striche. Die Marker selbst liegen als DOM darüber (Stage.tsx).
-import type { SwResult } from "../../shared/stopwatch.ts";
-import { exactMs, offText } from "../../shared/stopwatch.ts";
-import { colors } from "../duel/Booths.tsx";
+import { exactMs, offText, type SwResult } from "../../shared/stopwatch.ts";
 import { clamp, ease, glow, grey, ink, mix, paper, shade, sun, type C } from "../pinpoint/stage/craft.ts";
 import { dropsOf, winnerAt } from "./cues.ts";
 
@@ -18,8 +16,8 @@ export type Beam = { left: number; right: number; scale: number; marks: Mark[] }
 
 const beamY = 322;
 const scales = [1_000, 1_500, 2_000, 2_500];
-const wide = 240; // Breite eines Markers
-const stampWide = 216; // so viel mehr braucht einer mit „Punktlandung!“
+export const wide = 240; // Breite eines Markers
+export const stampWide = 216; // so viel mehr braucht einer mit „Punktlandung!“
 const edge = 16;
 const asideX = 1_135; // Spalte „Nicht gestoppt“ rechts neben dem Strahl
 const rowGap = 52;
@@ -70,7 +68,7 @@ function write(c: C, text: string, x: number, y: number, color: string, align: C
   c.fillText(text, x, y);
 }
 
-export function paintBeam(c: C, { left, right, scale, marks }: Beam, since: number, calm: boolean) {
+export function paintBeam(c: C, { left, right, scale, marks }: Beam, since: number, calm: boolean, colorOf: (seat: number) => string) {
   const shown = clamp((since - 300) / 300);
   if (!shown) return;
   const mid = (left + right) / 2;
@@ -103,7 +101,7 @@ export function paintBeam(c: C, { left, right, scale, marks }: Beam, since: numb
 
   for (const mark of marks) {
     if (mark.point === undefined || landed(mark, since) < 1) continue;
-    const color = colors[(mark.result.seat - 1) % colors.length];
+    const color = colorOf(mark.result.seat);
     const { point, beyond } = mark;
     c.lineCap = "round";
     for (const [width, tint] of [[8, ink], [4, color]] as const) {

@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Blinde Stoppuhr, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -313,6 +313,22 @@ Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Pers
 - **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade ein Probelauf oder ein Versuch, beginnt die Disziplin danach mit neuen Werten von vorn. Auf ein einzelnes getrenntes Handy wartet eine Halte-Disziplin höchstens 3 Sekunden.
 - **Revanche** startet im Endstand sofort die nächste Partie mit derselben Zahl an Disziplinen.
 
+## Blinde Stoppuhr
+
+Im Kopf weiterzählen, wenn die Uhr verschwindet, für zwei bis acht Personen. Spec: [docs/blind-stopwatch-spec.md](docs/blind-stopwatch-spec.md).
+
+1. Am Laptop **Blinde Stoppuhr** wählen, bei Bedarf die Rundenzahl ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Der Fernseher nennt eine Zielzeit zwischen 5,5 und 11 Sekunden und zählt 3 – 2 – 1. Dann läuft die Uhr, nach genau 2 Sekunden klappt eine Blende darüber.
+3. Zählt im Kopf weiter und tippt am Handy einmal auf **STOPP!**. Der Fernseher stört dabei mit falschen Uhren, einem Metronom im falschen Takt und Sprüchen wie „JETZT!“.
+4. Auf dem Zeitstrahl fallen die Ergebnisse vom schlechtesten zum besten herein, danach fliegen die Punkte auf die Karten.
+
+- **Wertung:** 1000 Punkte für die genaue Zeit, 500 bei einer halben Sekunde daneben, ab 2 Sekunden nichts. Zu früh und zu spät zählen gleich, bei Gleichstand teilt ihr euch den Sieg. „Punktlandung!“ (unter 0,10 s daneben) ist ein Abzeichen ohne Extrapunkte.
+- **Ein Tipp, kein Zurück:** Solange die Uhr sichtbar ist, bleibt der Knopf gesperrt. Wer bis 4,5 Sekunden nach der Zielzeit nicht tippt, bekommt „Nicht gestoppt“ und 0 Punkte.
+- **Fairness im WLAN:** Es zählt der Moment der Berührung. Der Server gleicht höchstens 150 ms Verzögerung aus.
+- **Geheimhaltung:** Bis zur Auflösung ist nur zu sehen, wer schon gestoppt hat, nicht bei welcher Zeit. In Countdown und Lauf schweigt die Musik, sonst ließe sich nach ihr zählen.
+- **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade Countdown oder Uhr, beginnt die Runde danach mit neuer Zielzeit von vorn. Auf ein einzelnes getrenntes Handy wartet niemand; wer vor dem Ende zurück ist, darf noch stoppen.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -433,6 +449,15 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Blinde Stoppuhr (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/stopwatch.test.ts` (13 Tests), `tests/bots.test.ts` (34 Tests), `tests/leave.test.ts` (20 Tests) und `tests/music.test.ts` (3 Tests): alle bestanden.
+- `tests/stopwatch.test.ts` prüft Wertung, Eingaben und Zeitgrenzen, den Ablauf mit einer und fünf Runden, die Geheimhaltung bei verschiedenen Stoppzeiten, die Regeln des Störplans in 400 gelosten Runden, die Ableitung der Klänge, die Plätze von acht Markern auf dem Zeitstrahl, Ausfälle von Fernseher und Handys sowie `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Uhrabgleich, Wiederverbinden, den getrennten Fernseher und `leave` ab.
+- Nicht geprüft: Aussehen im Browser an TV und Handy, hörbarer Klang, Störwirkung, echte Handys und die komplette Testsuite.
 
 ### Host-Rechte am Handy und Kicken (25.12.2026)
 

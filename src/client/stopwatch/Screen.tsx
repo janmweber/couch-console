@@ -9,8 +9,7 @@ import { Stage } from "./Stage.tsx";
 const listed = new Intl.ListFormat("de", { type: "conjunction" });
 
 // Eine Zeile: was gerade zu tun ist oder, sobald die Punkte gebucht sind, wer am nächsten lag.
-function news({ phase, paused, blind, settled, results = [], seats }: SwTvView): string {
-  if (paused === "players") return "Warten auf Mitspieler …";
+function news({ phase, blind, settled, results = [], seats }: SwTvView): string {
   if (phase === "countdown") return "Merkt euch die Zielzeit!";
   if (phase === "run") return blind ? "Im Kopf weiterzählen und am Handy stoppen!" : "Zählt mit …";
   if (!settled) return "Wer war am nächsten dran?";
@@ -85,6 +84,12 @@ export function StopwatchScreen({
 
   return (
     <>
+      {game.paused === "players" && (
+        <div className="sw-pause" role="status">
+          <strong>Pause – kein Handy verbunden</strong>
+          {phase === "countdown" || phase === "run" ? "Danach beginnt die Runde neu." : "Danach geht es hier weiter."}
+        </div>
+      )}
       <div className="sw-bar">
         <span>{rounds > 1 && `Runde ${round}/${rounds}`}</span>
         {phase === "reveal" && (

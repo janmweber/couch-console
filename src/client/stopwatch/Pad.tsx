@@ -8,6 +8,12 @@ import type { Clock } from "../pinpoint/clock.ts";
 import { champions, hue, PadHead, Ranks, Wait } from "../show/parts.tsx";
 import { Results } from "./Results.tsx";
 
+// Warum gerade nichts läuft und wie es danach weitergeht.
+function haltText({ paused, phase }: SwPadView) {
+  const why = paused === "tv" ? "Der Fernseher ist getrennt." : "Kein Mitspieler ist verbunden.";
+  return `${why} ${phase === "countdown" || phase === "run" ? "Danach beginnt die Runde neu." : "Danach geht es hier weiter."}`;
+}
+
 const confirmMs = 1_000; // so lange wartet die Sperre auf die Bestätigung des Servers
 
 function Buzzer({
@@ -45,11 +51,23 @@ function Buzzer({
     if (!e.repeat) stop(e);
   };
   const over = phase === "reveal";
-  const label = stopped ? "GESTOPPT!" : over ? "ZEIT UM!" : phase === "countdown" ? "GLEICH …" : blind ? "STOPP!" : "MITZÄHLEN …";
+  const label = stopped
+    ? "GESTOPPT!"
+    : over
+      ? "ZEIT UM!"
+      : !online
+        ? "OFFLINE"
+        : paused
+          ? "PAUSE"
+          : phase === "countdown"
+            ? "GLEICH …"
+            : blind
+              ? "STOPP!"
+              : "MITZÄHLEN …";
   const hint = !online
     ? "Verbindung unterbrochen"
     : paused
-      ? over ? "Pause" : "Pause. Danach beginnt die Runde neu."
+      ? haltText(game)
       : stopped
         ? "Deine Zeit siehst du gleich am Fernseher."
         : over
@@ -174,6 +192,12 @@ export function StopwatchPad({
           </p>
         )}
       </div>
+      {/* Der Buzzer nennt den Grund selbst. */}
+      {game.paused && online && (!own || mine) && (
+        <p className="sw-halt" role="status">
+          {haltText(game)}
+        </p>
+      )}
       {face()}
     </div>
   );

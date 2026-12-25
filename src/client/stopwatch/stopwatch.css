@@ -66,6 +66,29 @@
   line-height: 1.2;
   font-weight: 800;
 }
+/* Liegt über allem, solange kein Handy verbunden ist. */
+.sw-pause {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 44%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 26) calc(var(--u) * 48);
+  border: calc(var(--u) * 4) solid var(--sun);
+  border-radius: calc(var(--u) * 24);
+  background: #120d26f2;
+  font-size: calc(var(--u) * 28);
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.sw-pause strong {
+  color: var(--sun);
+  font-size: calc(var(--u) * 44);
+}
 /* Deckt sich mit der Bühne des Canvas, damit die Marker genau auf ihren Strichen sitzen. */
 .sw-plane {
   position: absolute;
@@ -315,6 +338,17 @@
   font-size: 18px;
   line-height: 26px;
 }
+.show .sw-halt {
+  flex: none;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--sun);
+  color: var(--night);
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 800;
+}
 .sw-own {
   font-size: 30px;
   font-weight: 900;
@@ -386,6 +420,11 @@
     grid-area: 2 / 1;
     line-height: 22px;
     font-size: 16px;
+  }
+  .show .sw-halt {
+    grid-area: 2 / 1;
+    align-self: end;
+    font-size: 15px;
   }
   .sw-pad .show-wait {
     grid-area: 1 / 2 / span 2;

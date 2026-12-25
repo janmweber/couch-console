@@ -1,6 +1,6 @@
 # Spec: „Blinde Stoppuhr“ – im Kopf weiterzählen, wenn die Uhr verschwindet
 
-Stand: 25.12.2026 · Status: M1 bis M3 umgesetzt, M4 offen · Titel „Blinde Stoppuhr“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "stopwatch"`, Raumfeld `room.stopwatch`, Wurzelklasse `.stopwatch`, CSS-Präfix `sw-`
+Stand: 25.12.2026 · Status: M1 bis M4 umgesetzt, Sichtprüfung und Probespiel offen · Titel „Blinde Stoppuhr“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "stopwatch"`, Raumfeld `room.stopwatch`, Wurzelklasse `.stopwatch`, CSS-Präfix `sw-`
 
 Der Fernseher nennt eine Zielzeit und startet eine Stoppuhr. Nach 2,00 s klappt eine Blende darüber, ab dann zählen alle im Kopf, während der TV stört. Ein Tipp auf „STOPP!“, wer am nächsten liegt, gewinnt. 2–8 Personen, reines 2D.
 Technische Vorlage ist Punktlandung (`src/server/pinpoint/pinpoint.ts`: Takt, `#secret`, Uhrenabgleich, Neustart nach Ausfall). Eigene Festlegungen sind mit **[Annahme]** markiert.
@@ -305,7 +305,7 @@ Hochformat 390 × 844                 Querformat 844 × 390
 
 **M2 – Störfeuer und Ton**
 - Störplan in `plan.ts`, alle drei Störer am TV, „Punktlandung!“-Abzeichen, Klänge, Musik-Track.
-- **Stand 25.12.2026:** umgesetzt, geprüft nur mit `npm run typecheck`. Der Eintrag in `tests/music.test.ts` ist vorgezogen, aber noch nicht ausgeführt.
+- **Stand 25.12.2026:** umgesetzt, geprüft nur mit `npm run typecheck`. Der Eintrag in `tests/music.test.ts` kam schon hier dazu und lief erst in M4.
 - Bild und Klang der Auflösung teilen sich den Zeitplan aus 4.3 (`dropsOf` und `winnerAt` in `cues.ts`).
 
 **M3 – Feinschliff**
@@ -317,6 +317,8 @@ Hochformat 390 × 844                 Querformat 844 × 390
 
 **M4 – Robustheit**
 - Kapitel 3.7 vollständig samt Anzeige an TV und Handy, `tests/stopwatch.test.ts`, Einträge in den zentralen Tests, README und `CLAUDE.md`.
+- **Stand 25.12.2026:** umgesetzt. Typprüfung, Build und die vier Testdateien aus Kapitel 8 bestanden.
+- Bei der Pause nennt der TV den Grund groß über der Bühne, auch im Zwischenstand. Das Handy zeigt ihn am Buzzer oder über dem Ergebnis, dazu, ob die Runde neu beginnt. Auf der Karte eines getrennten Mitspielers steht „offline“.
 
 ## 8. Prüfung
 
@@ -334,7 +336,9 @@ Hochformat 390 × 844                 Querformat 844 × 390
 4. **Ablauf:** `rounds === 1` geht von `reveal` direkt nach `finished`, bei 3 liegt `roundEnd` dazwischen, Zielzeiten wiederholen sich nicht.
 5. **Zero-Leak:** Zwei Partien mit gleichem Seed und verschiedenen Stoppzeiten liefern in `run` für TV, eigenes und fremdes Handy bis auf die Partie-ID gleiche Ansichten. Handys erhalten Ergebnisse erst ab `settled`, nie `clock` oder `noise`.
 6. **Störplan:** Gleicher Seed, gleicher Plan; die Abstandsregeln aus 4.2 gelten.
-7. **Ausfälle:** Ein getrennter Spieler hält `run` nicht auf, TV-Ausfall beginnt die Runde neu, `reveal` friert ein, nach `finished` und `dispose()` läuft kein Takt mehr.
+7. **Ton und Zeitstrahl:** Stör-Ticks sitzen auf den Schlägen des Metronoms, jeder Übergang klingt genau einmal, acht Marker liegen ohne Überschneidung im Bild.
+8. **Socket:** Uhrabgleich, Wiederverbinden, getrennter Fernseher und `leave` über echte Verbindungen.
+9. **Ausfälle:** Ein getrennter Spieler hält `run` nicht auf, TV-Ausfall beginnt die Runde neu, `reveal` friert ein, nach `finished` und `dispose()` läuft kein Takt mehr.
 
 ## 9. Entschiedene Design-Fragen (25.12.2026)
 
