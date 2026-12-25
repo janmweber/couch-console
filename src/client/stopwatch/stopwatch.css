@@ -32,6 +32,26 @@
   font-size: calc(var(--u) * 28);
   font-weight: 800;
 }
+/* Links Runde, rechts Ziel, in der Auflösung dazwischen das Ergebnis. */
+.sw-bar > :first-child,
+.sw-goal {
+  flex: 1 0 auto;
+  min-width: calc(var(--u) * 250);
+}
+.sw-goal {
+  text-align: right;
+}
+.sw-verdict {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sun);
+  font-size: calc(var(--u) * 34);
+  line-height: 1.2;
+  font-weight: 900;
+}
 .sw-goal strong {
   margin-left: 0.3em;
   color: var(--sun);
@@ -40,11 +60,71 @@
 }
 .show .sw-news {
   position: absolute;
-  inset: auto 0 calc(var(--u) * 142);
+  inset: auto 0 calc(var(--u) * 146);
   text-align: center;
   font-size: calc(var(--u) * 28);
   line-height: 1.2;
   font-weight: 800;
+}
+/* Deckt sich mit der Bühne des Canvas, damit die Marker genau auf ihren Strichen sitzen. */
+.sw-plane {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--u) * 1280);
+  height: calc(var(--u) * 720);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.sw-mark {
+  position: absolute;
+  left: calc(var(--u) * var(--x));
+  top: calc(var(--u) * var(--y));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(var(--u) * 9);
+  min-width: calc(var(--u) * 200);
+  height: calc(var(--u) * 46);
+  box-sizing: border-box;
+  padding: 0 calc(var(--u) * 12) 0 calc(var(--u) * 5);
+  border: calc(var(--u) * 3) solid var(--hue);
+  border-radius: calc(var(--u) * 23);
+  background: #120d26;
+  box-shadow: 0 calc(var(--u) * 4) calc(var(--u) * 10) #0007;
+  font-size: calc(var(--u) * 24);
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  will-change: transform;
+}
+.show .sw-mark .avatar {
+  width: calc(var(--u) * 38);
+  height: calc(var(--u) * 38);
+}
+.sw-mark strong {
+  font-weight: 900;
+}
+.sw-mark[data-winner] {
+  z-index: 1;
+  background: var(--sun);
+  color: var(--night);
+  box-shadow: 0 0 calc(var(--u) * 26) #ffd23fa8;
+}
+.sw-flight {
+  position: fixed;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  color: var(--sun);
+  font-size: calc(var(--u) * 42);
+  line-height: 1;
+  font-weight: 950;
+  -webkit-text-stroke: 0.16em var(--night);
+  paint-order: stroke fill;
 }
 /* Links unten bleibt Platz für das Zahnrad. */
 .sw-cards {
@@ -78,22 +158,32 @@
 .sw-line {
   display: flex;
   align-items: center;
-  font-size: calc(var(--u) * 20);
+  max-width: 100%;
+  font-size: calc(var(--u) * 24);
   color: var(--sun);
 }
 .sw-stamp {
   position: absolute;
-  top: calc(var(--u) * 14);
+  top: calc(var(--u) * 16);
   left: 50%;
-  padding: 0.1em 0.45em;
+  padding: 0.08em 0.18em;
   border: calc(var(--u) * 3) solid;
   border-radius: calc(var(--u) * 8);
   background: #fff8e6;
   color: #b3202f;
-  font-size: calc(var(--u) * 21);
+  font-size: calc(var(--u) * 24);
+  line-height: 1.15;
   font-weight: 950;
+  letter-spacing: -0.02em;
   text-transform: uppercase;
-  transform: translateX(-50%) rotate(-7deg);
+  transform: translateX(-50%) rotate(-6deg);
+  animation: sw-stamp 0.18s ease-out;
+}
+@keyframes sw-stamp {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) rotate(-12deg) scale(1.7);
+  }
 }
 .sw-panel {
   position: relative;
@@ -105,10 +195,6 @@
   margin: auto;
   font-size: calc(var(--u) * 26);
   font-weight: 700;
-}
-.on-reveal .sw-panel {
-  margin-top: 0;
-  gap: calc(var(--u) * 10);
 }
 .sw-panel h1 {
   color: var(--sun);
@@ -160,7 +246,8 @@
 }
 
 /* ---------- Handy ---------- */
-.stopwatch.show-pad:is(.on-countdown, .on-run) {
+/* Zuschauer dürfen scrollen, mit Buzzer steht alles still. */
+.stopwatch.show-pad:is(.on-countdown, .on-run):has(.sw-buzzer) {
   overflow: hidden;
   touch-action: none;
 }
@@ -242,6 +329,16 @@
   font-weight: 950;
   font-variant-numeric: tabular-nums;
 }
+.sw-crew {
+  flex: none;
+  margin-left: auto;
+  color: var(--soft);
+}
+.sw-crew + strong {
+  min-width: 2.6em;
+  margin-left: 0;
+  text-align: right;
+}
 .stopwatch .sw-label {
   color: var(--soft);
   font-size: 18px;
@@ -264,6 +361,12 @@
 .show-pad .sw-results .sw-off {
   min-width: 0;
   margin-left: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .show .sw-exact,
+  .sw-stamp {
+    animation: none;
+  }
 }
 /* Quer: links Zielzeit und Hinweis, rechts der Buzzer. */
 @media (orientation: landscape) and (max-height: 600px) {
@@ -288,5 +391,10 @@
     grid-area: 1 / 2 / span 2;
     min-width: 0;
     gap: 8px;
+    overflow-y: auto;
+  }
+  .stopwatch .sw-gain {
+    padding: 8px 26px;
+    font-size: 46px;
   }
 }

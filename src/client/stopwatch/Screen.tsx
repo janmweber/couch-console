@@ -1,42 +1,23 @@
 import type { Player } from "../../shared/protocol.ts";
 import { offText, roundOptions, timeText, type SwAction, type SwTvView } from "../../shared/stopwatch.ts";
-import { BotTag } from "../BotTag.tsx";
-import { Avatar } from "../Character.tsx";
 import type { Clock } from "../pinpoint/clock.ts";
-import { Encore, hue, Ranks, Setup, verdict } from "../show/parts.tsx";
+import { Encore, Ranks, Setup, verdict } from "../show/parts.tsx";
+import { Cards } from "./Cards.tsx";
 import { Results } from "./Results.tsx";
 import { Stage } from "./Stage.tsx";
 
 const listed = new Intl.ListFormat("de", { type: "conjunction" });
 
-// Eine Zeile unter der Uhr: was gerade zu tun ist oder wer am nächsten lag.
-function news({ phase, paused, blind, results = [], seats }: SwTvView): string {
+// Eine Zeile: was gerade zu tun ist oder, sobald die Punkte gebucht sind, wer am nächsten lag.
+function news({ phase, paused, blind, settled, results = [], seats }: SwTvView): string {
   if (paused === "players") return "Warten auf Mitspieler …";
   if (phase === "countdown") return "Merkt euch die Zielzeit!";
   if (phase === "run") return blind ? "Im Kopf weiterzählen und am Handy stoppen!" : "Zählt mit …";
+  if (!settled) return "Wer war am nächsten dran?";
   const winners = results.filter((r) => r.winner);
   if (!winners.length) return "Niemand war nah genug dran.";
   const names = winners.map((r) => seats.find((s) => s.seat === r.seat)?.name ?? "");
   return `${listed.format(names)}: ${offText(winners[0])}`;
-}
-
-// Der Stempel sieht für alle gleich aus und verrät weder Zeit noch Reihenfolge.
-function Cards({ game }: { game: SwTvView }) {
-  return (
-    <ul className="sw-cards" aria-label="Mitspieler">
-      {game.seats.map((s) => (
-        <li key={s.seat} style={hue(s.seat)} data-off={!s.online || undefined}>
-          <Avatar id={s.character} />
-          <span className="show-name">{s.name}</span>
-          <span className="sw-line">
-            <strong>{s.points.toLocaleString("de-DE")}</strong>
-            <BotTag seat={s.seat} />
-          </span>
-          {game.phase === "run" && s.stopped && <span className="sw-stamp">Gestoppt!</span>}
-        </li>
-      ))}
-    </ul>
-  );
 }
 
 export function StopwatchScreen({
@@ -106,6 +87,11 @@ export function StopwatchScreen({
     <>
       <div className="sw-bar">
         <span>{rounds > 1 && `Runde ${round}/${rounds}`}</span>
+        {phase === "reveal" && (
+          <span className="sw-verdict" role="status">
+            {news(game)}
+          </span>
+        )}
         {targetMs !== undefined && (
           <span className="sw-goal">
             Ziel <strong>{timeText(targetMs)}</strong>
@@ -119,18 +105,11 @@ export function StopwatchScreen({
         </div>
       ) : (
         <>
-          {phase === "reveal" ? (
-            <div className="sw-panel">
-              <h1 role="status">{news(game)}</h1>
-              {results && <Results results={results} seats={seats} settled={!!game.settled} />}
-            </div>
-          ) : (
-            <>
-              <Stage game={game} clock={clock} online={online} />
-              <p className="sw-news" role="status">
-                {news(game)}
-              </p>
-            </>
+          <Stage game={game} clock={clock} online={online} />
+          {phase !== "reveal" && (
+            <p className="sw-news" role="status">
+              {news(game)}
+            </p>
           )}
           <Cards game={game} />
         </>

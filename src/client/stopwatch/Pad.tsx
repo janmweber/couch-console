@@ -3,8 +3,9 @@
 import { useEffect, useState, type KeyboardEvent, type SyntheticEvent } from "react";
 import type { Player } from "../../shared/protocol.ts";
 import { offText, timeText, type SwAction, type SwPadView } from "../../shared/stopwatch.ts";
+import { BotTag } from "../BotTag.tsx";
 import type { Clock } from "../pinpoint/clock.ts";
-import { champions, PadHead, Ranks, Wait } from "../show/parts.tsx";
+import { champions, hue, PadHead, Ranks, Wait } from "../show/parts.tsx";
 import { Results } from "./Results.tsx";
 
 const confirmMs = 1_000; // so lange wartet die Sperre auf die Bestätigung des Servers
@@ -76,9 +77,10 @@ function Buzzer({
   );
 }
 
-// Zuschauer: Zielzeit, wie viele schon gestoppt haben, und nach der Auflösung alle Ergebnisse.
+// Zuschauer: Zielzeit, wer schon gestoppt hat, der Punktestand und nach der Auflösung alle Ergebnisse. Bei einer
+// Einzelrunde ist der Stand vorher überall 0 und nachher gleich dem Ergebnis, er entfällt dann.
 function Watch({ game }: { game: SwPadView }) {
-  const { phase, seats, results, paused } = game;
+  const { phase, seats, results, paused, rounds } = game;
   const news = paused
     ? "Pause"
     : phase === "countdown"
@@ -90,9 +92,28 @@ function Watch({ game }: { game: SwPadView }) {
           : "Auflösung am Fernseher …";
   return (
     <Wait title={news} text="Du schaust zu und bist bei der nächsten Partie dabei.">
-      {results && <Results results={results} seats={seats} />}
-      <h2 className="sw-label">Gesamtstand</h2>
-      <Ranks scores={seats} />
+      {results ? (
+        <>
+          <Results results={results} seats={seats} />
+          {rounds > 1 && (
+            <>
+              <h2 className="sw-label">Gesamtstand</h2>
+              <Ranks scores={seats} />
+            </>
+          )}
+        </>
+      ) : (
+        <ul className="show-ranks" aria-label="Mitspieler">
+          {seats.map((s) => (
+            <li key={s.seat} style={hue(s.seat)}>
+              <span className="show-name">{s.name}</span>
+              <BotTag seat={s.seat} />
+              {phase === "run" && <span className="sw-crew">{s.stopped ? "gestoppt" : s.online ? "zählt …" : "offline"}</span>}
+              {rounds > 1 && <strong>{s.points}</strong>}
+            </li>
+          ))}
+        </ul>
+      )}
     </Wait>
   );
 }
@@ -134,7 +155,7 @@ export function StopwatchPad({
     return (
       <Wait
         title={mine.stoppedMs === undefined ? offText(mine) : timeText(mine.stoppedMs)}
-        text={mine.winner ? "Niemand war näher dran!" : mine.points ? `Platz ${place} in dieser Runde` : "Das gibt keine Punkte."}
+        text={mine.winner ? "Platz 1: Niemand war näher dran!" : mine.points ? `Platz ${place} in dieser Runde` : "Das gibt keine Punkte."}
       >
         {mine.stoppedMs !== undefined && <p className="sw-own">{offText(mine)}</p>}
         {mine.exact && <p className="sw-exact">Punktlandung!</p>}

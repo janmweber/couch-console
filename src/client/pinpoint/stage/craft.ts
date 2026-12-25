@@ -74,7 +74,7 @@ export function shadow(c: C, x: number, y: number, rx: number, ry = rx * 0.2, al
 }
 
 // Unbewegte Kulisse: einmal gemalt, danach nur noch kopiert. Neu entsteht sie, wenn sich `key` oder die Bildgröße ändert.
-export function backdrop(): (f: Frame, key: string, paint: (f: Frame) => void) => void {
+export function backdrop<F extends { c: C } = Frame>(): (f: F, key: string, paint: (f: F) => void) => void {
   let kept: { key: string; canvas: HTMLCanvasElement } | undefined;
   return (f, key, paint) => {
     const { canvas } = f.c;
