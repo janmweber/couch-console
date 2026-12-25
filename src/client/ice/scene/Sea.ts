@@ -4,8 +4,9 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export const seaY = -0.42;
-export const haze = "#a9d8ea";
+export const haze = "#ffd8cc"; // Abendlicht am Horizont
 const maxRings = 8,
+  maxIsles = 6,
   ringS = 2.2;
 
 const vertex = /* glsl */ `
@@ -28,21 +29,34 @@ const fragment = /* glsl */ `
   uniform vec3 light;
   uniform vec3 sky;
   uniform vec3 aurora;
+  uniform vec3 shallow;
+  uniform float dusk; // 0 = Tag, 1 = Nacht
+  uniform vec3 isles[${maxIsles}]; // x, z, Radius
   uniform vec4 rings[${maxRings}]; // x, z, Alter in s, Stärke
   varying vec3 world;
   varying float crest;
   void main() {
     float glint = sin(world.x * 2.3 + time * 1.3 + sin(world.z * 1.9 - time)) * sin(world.z * 2.9 - time * 1.1 + sin(world.x * 1.3));
     vec3 c = mix(deep, light, smoothstep(-0.9, 1.1, crest) * 0.75);
-    c = mix(c, sky, smoothstep(0.72, 0.98, glint) * 0.45);
+    c = mix(c, vec3(0.78, 0.96, 1.0), smoothstep(0.86, 1.0, glint) * 0.4);
+    // Feine Lichtadern
+    float vein = abs(sin(world.x * 1.1 + 1.7 * sin(world.z * 0.9 + time * 0.4)) + sin(world.z * 1.3 - time * 0.5 + 1.5 * sin(world.x * 0.7)));
+    c = mix(c, shallow, (1.0 - smoothstep(0.0, 0.22, vein)) * 0.22);
     // Polarlicht spiegelt sich im hinteren Wasser
     float veil = 0.5 + 0.5 * sin(world.x * 0.35 + 1.4 * sin(world.z * 0.6 + time * 0.25) + time * 0.15);
-    c = mix(c, aurora, veil * (1.0 - smoothstep(-15.0, -4.0, world.z)) * 0.2);
+    c = mix(c, aurora, veil * (1.0 - smoothstep(-15.0, -4.0, world.z)) * (0.16 + 0.4 * dusk));
     // Schaumsaum um die Scholle
     float r = length(world.xz);
+    c = mix(c, shallow, edge > 0.05 ? 0.6 * (1.0 - smoothstep(0.0, 2.4, r - edge)) : 0.0);
     float wobble = 0.12 * sin(atan(world.z, world.x) * 17.0 + time * 1.6);
     float foam = edge > 0.05 ? 1.0 - smoothstep(0.1, 0.75, r - edge + wobble) : 0.0;
+    for (int i = 0; i < ${maxIsles}; i++) {
+      float near = length(world.xz - isles[i].xy) - isles[i].z + wobble * 0.6;
+      c = mix(c, shallow, 0.55 * (1.0 - smoothstep(0.0, 1.3, near)));
+      foam = max(foam, 1.0 - smoothstep(0.05, 0.45, near));
+    }
     c = mix(c, vec3(0.93, 0.99, 1.0), foam * 0.6);
+    c = mix(c, c * vec3(0.42, 0.5, 0.78), dusk * 0.6);
     for (int i = 0; i < ${maxRings}; i++) {
       vec4 k = rings[i];
       if (k.w <= 0.0) continue;
@@ -124,7 +138,7 @@ function ribbon(radius: number, foot: number, height: number, turn: number, arc:
 }
 
 function berg(x: number, z: number, size: number, seed: number) {
-  const geo = new T.IcosahedronGeometry(1, 1);
+  const geo = new T.IcosahedronGeometry(1, 2);
   const p = geo.attributes.position;
   const v = new T.Vector3();
   for (let i = 0; i < p.count; i++) {
@@ -136,13 +150,23 @@ function berg(x: number, z: number, size: number, seed: number) {
   }
   geo.rotateY(seed);
   geo.translate(x, seaY + size * 0.15, z);
-  // Je weiter weg, desto mehr Dunst
-  const tint = new T.Color("#e6f6fd").lerp(new T.Color(haze), Math.min(0.75, Math.max(0, (Math.hypot(x, z) - 22) / 30)));
-  geo.setAttribute("color", new T.Float32BufferAttribute(Array.from({ length: p.count }, () => tint.toArray()).flat(), 3));
+  // Schneekappe oben, blaues Eis unten; je weiter weg, desto mehr Dunst
+  const far = Math.min(0.75, Math.max(0, (Math.hypot(x, z) - 22) / 30));
+  const cap = new T.Color("#fffdfa"),
+    foot = new T.Color("#7cc4e6"),
+    mist = new T.Color("#c9b6e6"),
+    tint = new T.Color();
+  const colors: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const high = (p.getY(i) - seaY) / size;
+    tint.copy(foot).lerp(cap, Math.min(1, Math.max(0, (high - 0.25) / 0.55))).lerp(mist, far);
+    colors.push(tint.r, tint.g, tint.b);
+  }
+  geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   return geo;
 }
 
-export function createSea() {
+export function createSea(isles: T.Vector3[]) {
   const root = new T.Group();
   const rings = Array.from({ length: maxRings }, () => new T.Vector4(0, 0, 0, 0));
   const water = new T.ShaderMaterial({
@@ -152,8 +176,11 @@ export function createSea() {
     uniforms: {
       time: { value: 0 },
       edge: { value: 0 },
-      deep: { value: new T.Color("#0c4a78") },
-      light: { value: new T.Color("#2f8fb8") },
+      deep: { value: new T.Color("#0d4384") },
+      light: { value: new T.Color("#259ac4") },
+      shallow: { value: new T.Color("#6fe3e6") },
+      dusk: { value: 0 },
+      isles: { value: isles },
       sky: { value: new T.Color(haze) },
       aurora: { value: new T.Color("#4fe3b0") },
       rings: { value: rings },
@@ -182,7 +209,7 @@ export function createSea() {
   ];
   const bergs = new T.Mesh(
     mergeGeometries(parts),
-    new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, toneMapped: false }),
+    new T.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: "#23456e", toneMapped: false }),
   );
   for (const p of parts) p.dispose();
   root.add(bergs);
@@ -197,8 +224,8 @@ export function createSea() {
       toneMapped: false,
       uniforms: {
         low: { value: new T.Color(haze) },
-        middle: { value: new T.Color("#4b86c4") },
-        high: { value: new T.Color("#152a63") },
+        middle: { value: new T.Color("#9a7fd0") },
+        high: { value: new T.Color("#1a2260") },
       },
     }),
   );
@@ -229,7 +256,8 @@ export function createSea() {
       rings[next].set(x, z, 0, strength);
       next = (next + 1) % maxRings;
     },
-    update(t: number, dt: number, edge: number, moving: boolean) {
+    update(t: number, dt: number, edge: number, moving: boolean, dusk: number) {
+      water.uniforms.dusk.value = dusk;
       if (moving) water.uniforms.time.value = veil.uniforms.time.value = t;
       water.uniforms.edge.value = edge;
       for (const r of rings) {

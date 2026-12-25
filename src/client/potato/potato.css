@@ -11,6 +11,56 @@
   user-select: none;
   -webkit-user-select: none;
 }
+/* Strahlen hinter Vorbereitung und Handy, in der Farbe der Hitze */
+.potato::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: repeating-conic-gradient(from 0deg at 50% 46%, var(--heat) 0 7.5deg, transparent 7.5deg 15deg);
+  opacity: 0.13;
+  -webkit-mask: radial-gradient(circle at 50% 46%, #000 10%, transparent 68%);
+  mask: radial-gradient(circle at 50% 46%, #000 10%, transparent 68%);
+  pointer-events: none;
+}
+:where(.potato > *) {
+  position: relative;
+}
+.pt-art {
+  display: block;
+  overflow: visible;
+}
+.pt-art-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: pt-breathe 2.4s ease-in-out infinite;
+}
+.potato[data-heat="2"] .pt-art-body {
+  animation: pt-shiver 0.34s linear infinite;
+}
+.potato[data-heat="3"] .pt-art-body {
+  animation: pt-shiver 0.16s linear infinite;
+}
+.pt-steam {
+  animation: pt-steam 1.6s ease-in-out infinite alternate;
+}
+@keyframes pt-breathe {
+  50% {
+    transform: scale(1.03, 0.96);
+  }
+}
+@keyframes pt-shiver {
+  25% {
+    transform: translateX(-1.4px) rotate(-1.6deg);
+  }
+  75% {
+    transform: translateX(1.4px) rotate(1.6deg);
+  }
+}
+@keyframes pt-steam {
+  to {
+    transform: translateY(-5px);
+  }
+}
 .potato[data-heat="1"] {
   --heat: #ff9a3c;
 }
@@ -28,13 +78,39 @@
   font-weight: 800;
 }
 .pt-heat span {
-  width: 1.5em;
-  height: 0.8em;
-  border-radius: 4px;
-  background: #ffffff30;
+  width: 1.25em;
+  height: 1.25em;
 }
-.pt-heat span[data-on] {
-  background: var(--heat);
+.pt-heat svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pt-flame {
+  fill: #ffffff1c;
+  stroke: #ffffff40;
+}
+.pt-ember {
+  fill: transparent;
+}
+.pt-heat [data-on] .pt-flame {
+  fill: var(--heat);
+  stroke: #2a1208;
+}
+.pt-heat [data-on] .pt-ember {
+  fill: #ffe08a;
+}
+.pt-heat [data-on] svg {
+  animation: pt-pop 0.45s;
+}
+@keyframes pt-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.35);
+  }
 }
 .pt-heat strong {
   min-width: 5.2em;
@@ -59,6 +135,26 @@
 }
 .pt-stage .pt-plan canvas {
   visibility: visible;
+}
+/* Je heißer, desto glühender der Bildrand. Die Farbe wechselt nur mit der Stufe. */
+.pt-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, var(--heat));
+  opacity: 0;
+  transition: opacity 0.8s;
+  pointer-events: none;
+}
+.potato[data-heat="2"] .pt-stage::after {
+  opacity: 0.4;
+}
+.potato[data-heat="3"] .pt-stage::after {
+  opacity: 0.68;
+}
+.potato:is(:has(.pt-gone), :has(.pt-end)) .pt-stage::after {
+  opacity: 0;
+  transition: none;
 }
 .pt-tags {
   overflow: hidden;
@@ -90,6 +186,7 @@
   border: 3px solid var(--hue);
   border-radius: 999px;
   background: var(--plate);
+  box-shadow: 0 3px 0 #2a120866;
   font-size: clamp(16px, 1.6vw, 30px);
   font-weight: 800;
   white-space: nowrap;
@@ -121,9 +218,13 @@
   height: calc(var(--s, 70px) * 8);
   transform: translate(-50%, -50%);
   box-sizing: border-box;
-  border: 10px solid #ff7a59;
+  border: 6px solid #fff3dc;
   border-radius: 50%;
-  background: radial-gradient(closest-side, #fff0d2 42%, #ffb84d 43% 46%, #e2b172 47%);
+  background:
+    radial-gradient(closest-side, #fff0d2 20%, #ffc93c 20.5% 22%, transparent 22.5% 42%, #ffc93c 42.5% 44%, #fff3dc 44.5% 47%, transparent 47.5%),
+    radial-gradient(closest-side, transparent 45%, #d9a263 45.5%),
+    repeating-conic-gradient(#de5b42 0 11.25deg, #cf4836 11.25deg 22.5deg);
+  box-shadow: 0 0 0 8px #e0483a, 0 16px 0 4px #7d2a1e;
 }
 .pt-chip {
   position: absolute;
@@ -162,7 +263,58 @@
   font-weight: 950;
   -webkit-text-stroke: 0.06em var(--night);
   paint-order: stroke fill;
+  filter: drop-shadow(0 10px 0 #2a120855);
+  animation: pt-count 0.9s both;
   pointer-events: none;
+}
+@keyframes pt-count {
+  0% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  22% {
+    transform: scale(0.94);
+    opacity: 1;
+  }
+  32%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+}
+/* Vorbereitung */
+.show.potato .show-setup {
+  position: relative;
+  border: 4px solid #2a1208;
+  background: linear-gradient(#4a1f0ef2, #2f1409f2);
+  box-shadow: 0 0 0 5px #ffd23f, 0 26px 70px #0009;
+}
+.potato .show-setup > :is(h1, .show-tagline, .show-group) {
+  max-width: calc(100% - 290px);
+}
+.potato .show-setup h1 {
+  font-size: 68px;
+  -webkit-text-stroke: 10px #2a1208;
+  paint-order: stroke fill;
+}
+.potato .show-setup > .pt-art {
+  position: absolute;
+  top: -46px;
+  right: 24px;
+  width: 270px;
+  filter: drop-shadow(0 12px 0 #2a120866);
+}
+.show.potato .show-go {
+  background: linear-gradient(#ffe168, #ffc21f);
+  box-shadow: 0 5px 0 #a8650a;
+}
+.show.potato .show-go:active:enabled {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #a8650a;
 }
 .pt-mode {
   align-self: center;
@@ -188,11 +340,25 @@
   inset: auto 40px 7vh;
   color: #fff;
   text-align: center;
+  animation: pt-slam 0.45s both;
   font-size: clamp(56px, 7vw, 130px);
   line-height: 1.1;
   font-weight: 950;
   -webkit-text-stroke: 0.1em var(--night);
   paint-order: stroke fill;
+}
+@keyframes pt-slam {
+  0% {
+    transform: scale(2.2) rotate(-7deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.94) rotate(-2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(-2deg);
+  }
 }
 .pt-guests {
   position: absolute;
@@ -222,10 +388,19 @@
   align-items: center;
   gap: 14px;
   min-width: 0;
-  padding: 6px 24px 6px 14px;
-  border-radius: 16px;
-  border-bottom: 6px solid var(--hue);
-  background: var(--plate);
+  padding: 6px 28px 6px 8px;
+  border: 4px solid #2a1208;
+  border-radius: 22px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--hue) 46%, #2a1208), #2a1208f2 62%);
+  box-shadow: 0 6px 0 #2a120866;
+}
+.show .pt-now .avatar {
+  box-sizing: border-box;
+  width: 2em;
+  height: 2em;
+  padding: 0.12em;
+  border-radius: 50%;
+  background: var(--hue);
 }
 .pt-now div {
   display: grid;
@@ -241,9 +416,11 @@
   white-space: nowrap;
 }
 .pt-hud .pt-heat {
-  padding: 10px 20px;
-  border-radius: 16px;
-  background: var(--plate);
+  padding: 10px 22px;
+  border: 4px solid #2a1208;
+  border-radius: 22px;
+  background: #2a1208f2;
+  box-shadow: 0 6px 0 #2a120866;
   font-size: clamp(26px, 2.4vw, 44px);
 }
 .pt-end {
@@ -259,8 +436,10 @@
   height: fit-content;
   margin: auto;
   padding: 28px 40px;
-  border-radius: 18px;
-  background: #2a1208eb;
+  border: 4px solid #2a1208;
+  border-radius: 26px;
+  background: linear-gradient(#4a1f0ef0, #2a1208f5);
+  box-shadow: 0 0 0 5px #ffd23f, 0 26px 70px #0009;
   text-align: center;
   font-size: 26px;
   font-weight: 700;
@@ -287,6 +466,71 @@
 .pt-end [data-caught] {
   background: #a32a16;
 }
+/* Davongekommen: Entwarnung statt Alarmfarbe */
+.show-pad.potato:has(.pt-hero[data-won]) {
+  --heat: #4fd39a;
+}
+/* Porträt mit Krone, bei Erwischten berußt */
+.pt-hero {
+  position: relative;
+  flex: none;
+  padding: 10px;
+  border: 5px solid #2a1208;
+  border-radius: 50%;
+  background: var(--hue);
+  box-shadow: 0 0 0 5px #8c8078;
+}
+.pt-hero[data-won] {
+  box-shadow: 0 0 0 5px #ffd23f;
+}
+.show .pt-hero .avatar {
+  display: block;
+  width: 104px;
+  height: 104px;
+}
+.pt-hero:not([data-won]) .avatar {
+  filter: sepia(0.7) brightness(0.45);
+}
+.pt-crown {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: -40px;
+  width: 84px;
+  transform: translateX(-50%) rotate(-5deg);
+}
+.pt-end .pt-hero {
+  margin-top: -84px;
+}
+/* Auf flachen Bildschirmen bleibt das Porträt samt Krone in der Karte. */
+@media (max-height: 640px) {
+  .pt-end {
+    gap: 10px;
+    padding-block: 18px;
+  }
+  .pt-end .pt-hero {
+    margin-top: 22px;
+  }
+  .show .pt-end .avatar {
+    width: 60px;
+    height: 60px;
+  }
+  .pt-end .pt-crown {
+    top: -34px;
+    width: 62px;
+  }
+  .show.potato .show-setup {
+    gap: 10px;
+    padding-block: 18px;
+  }
+  .potato .show-setup h1 {
+    font-size: 52px;
+  }
+  .potato .show-setup > .pt-art {
+    top: 4px;
+    width: 210px;
+  }
+}
 /* Erst die Explosion, dann die Karte. */
 .pt-end[data-late] {
   animation: pt-late 2.9s both;
@@ -307,32 +551,84 @@
 .potato.show-pad {
   overflow: hidden;
   touch-action: none;
-  border-top: 8px solid var(--heat);
-  transition: border-color 0.3s;
+  border-top: 10px solid var(--heat);
+  box-shadow: inset 0 26px 40px -22px var(--heat);
+  transition: border-color 0.3s, box-shadow 0.3s;
 }
 .show-pad .pt-heat {
   justify-content: center;
-  font-size: 18px;
+  font-size: 20px;
 }
 .show .pt-holder .avatar {
   width: 150px;
   height: 150px;
 }
 .pt-holder {
+  position: relative;
   padding: 14px;
+  border: 5px solid #2a1208;
   border-radius: 50%;
   background: var(--hue);
+  box-shadow: 0 0 0 5px #ffffff2e, 0 14px 30px #0006;
+}
+.pt-holder .pt-art {
+  position: absolute;
+  right: -46px;
+  bottom: -30px;
+  width: 128px;
+}
+.show-wait > .pt-art {
+  width: min(62vw, 38vh);
+}
+.potato .show-wait {
+  gap: 26px;
+}
+.potato .show-wait h1 {
+  font-size: 38px;
+  line-height: 1.1;
+}
+.show-pad .pt-hero {
+  margin-top: 64px;
+}
+.pt-burst {
+  position: absolute;
+  inset: -40%;
+  z-index: -1;
+  animation: pt-pop 0.45s;
+}
+.potato .show-wait {
+  isolation: isolate;
+}
+.show .show-wait .pt-hero .avatar {
+  width: 168px;
+  height: 168px;
+}
+.show-wait .pt-crown {
+  top: -62px;
+  width: 128px;
 }
 .pt-catch {
   position: fixed;
   inset: 0;
   z-index: 1;
   display: grid;
-  place-items: center;
-  background: var(--sun);
+  align-content: center;
+  justify-items: center;
+  gap: 3vh;
+  background: repeating-conic-gradient(from 4deg, #ffd23f 0 10deg, #ffbe1f 10deg 20deg);
   color: var(--night);
-  font-size: min(26vw, 50vh);
+  font-size: min(26vw, 34vh);
+  line-height: 1;
   font-weight: 950;
+}
+.pt-catch .pt-art {
+  width: min(64vw, 44vh);
+  animation: pt-incoming 0.4s ease-in both;
+}
+@keyframes pt-incoming {
+  from {
+    transform: translateY(-60vh) scale(0.3) rotate(-200deg);
+  }
 }
 .pt-task {
   flex: 1;
@@ -405,21 +701,24 @@
   justify-content: center;
   min-width: 0;
   min-height: 0;
-  border-radius: 18px;
-  background: #fff3df;
+  border-radius: 20px;
+  background: linear-gradient(#fffaf0, #ffecca);
+  box-shadow: inset 0 -7px 0 #2a120830, inset 0 0 0 3px #2a12081f, 0 4px 10px #0004;
   color: var(--night);
   font-size: clamp(34px, 12vw, 64px);
   font-weight: 900;
   touch-action: none;
 }
 .show .pt-tiles button:active:enabled {
-  filter: brightness(0.82);
+  filter: brightness(0.86);
+  transform: translateY(3px) scale(0.985);
 }
 .show .pt-targets button {
   flex-direction: column;
   gap: 2px;
   padding: 6px;
   border: 5px solid var(--hue);
+  background: linear-gradient(#fffaf0, color-mix(in srgb, var(--hue) 34%, #fff3df));
   font-size: 20px;
 }
 .show .pt-targets .avatar {
@@ -483,8 +782,8 @@
   align-items: center;
   justify-content: center;
   border: 4px dashed var(--line);
-  border-radius: 24px;
-  background: #ffffff12;
+  border-radius: 28px;
+  background: radial-gradient(circle, #ffd23f2e, #ffffff0d 65%);
   touch-action: none;
 }
 .pt-swipe:focus-visible {
@@ -506,6 +805,24 @@
   flex: 0 1 260px;
   width: min(70%, 260px);
   opacity: 1;
+  animation: pt-nudge 0.9s ease-in-out infinite;
+}
+.pt-swipe [data-dir="up"] {
+  --go: 0 -14px;
+}
+.pt-swipe [data-dir="down"] {
+  --go: 0 14px;
+}
+.pt-swipe [data-dir="left"] {
+  --go: -14px 0;
+}
+.pt-swipe [data-dir="right"] {
+  --go: 14px 0;
+}
+@keyframes pt-nudge {
+  50% {
+    translate: var(--go);
+  }
 }
 .pt-arrow {
   display: block;
@@ -528,21 +845,22 @@
 .pt-track {
   position: relative;
   flex: none;
-  height: 84px;
-  border-radius: 14px;
-  background: #fff3df;
+  height: 92px;
+  border-radius: 18px;
+  border: 5px solid #2a1208;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #2a120826 calc(10% - 2px) 10%), linear-gradient(#fffaf0, #ffe3b8);
 }
 .pt-zone {
   position: absolute;
   inset-block: 0;
-  background: #22b45f;
+  background: repeating-linear-gradient(115deg, #22b45f 0 14px, #35cb75 14px 28px);
 }
 .pt-marker {
   position: absolute;
-  inset-block: -8px;
-  width: 8px;
-  margin-left: -4px;
-  border-radius: 4px;
+  inset-block: -14px;
+  width: 10px;
+  margin-left: -5px;
+  border-radius: 5px;
   background: #b3140a;
   box-shadow: 0 0 0 2px #fff;
 }
@@ -551,15 +869,18 @@
   min-height: 0;
   display: grid;
   place-items: center;
-  border-radius: 22px;
-  background: #e5383b;
+  border: 6px solid #2a1208;
+  border-radius: 34px;
+  background: radial-gradient(circle at 50% 30%, #ff6a5c, #e5383b 45%, #c22529);
+  box-shadow: inset 0 -14px 0 #0003;
   color: #fff;
   font-size: clamp(40px, 15vw, 72px);
   font-weight: 950;
   touch-action: none;
 }
 .show .pt-stop:active:enabled {
-  background: #a81f22;
+  transform: translateY(4px);
+  filter: brightness(0.8);
 }
 .pt-task[data-miss] {
   animation: pt-miss-a 0.4s;
@@ -654,12 +975,36 @@
   .pt-bar {
     justify-content: center;
   }
-  .show .pt-holder .avatar {
-    width: 90px;
-    height: 90px;
+  .show .pt-holder .avatar,
+  .show .show-wait .pt-hero .avatar {
+    width: 84px;
+    height: 84px;
+  }
+  .pt-holder .pt-art {
+    right: -50px;
+    bottom: -18px;
+    width: 88px;
+  }
+  .show-wait .pt-crown {
+    top: -36px;
+    width: 70px;
+  }
+  .potato .show-wait {
+    gap: 14px;
+  }
+  .potato .show-wait h1 {
+    font-size: 30px;
+  }
+  .pt-catch {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 5vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .show.potato :is(.pt-burst, .pt-art, .pt-art-body, .pt-steam, .pt-heat svg, .pt-count, .pt-gone, .pt-swipe > span) {
+    animation: none;
+  }
   .pt-task[data-miss] {
     animation: none;
     outline: 4px solid #ff6b57;

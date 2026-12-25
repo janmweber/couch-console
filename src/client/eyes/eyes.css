@@ -552,8 +552,8 @@
 /* --- Handy ------------------------------------------------------------------------------------------- */
 .eyes.ey-pad {
   inset: 0 0 auto;
-  height: 100svh;
-  height: 100dvh;
+  height: calc(100svh - var(--remote, 0px));
+  height: calc(100dvh - var(--remote, 0px));
   background: #3a1526;
 }
 .ey-pad,

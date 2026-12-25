@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import {
   maxStrikes,
   moduleNames,
@@ -12,7 +12,8 @@ import { colors } from "../duel/Booths.tsx";
 import { useScene } from "../three/useScene.ts";
 import { BadgeCard, BadgeChip } from "./Badge.tsx";
 import { Device, Digits } from "./Device.tsx";
-import { boom, sounds } from "./sound.ts";
+import { gestured } from "../settings.ts";
+import { boom, sounds, unlock } from "./sound.ts";
 import { Confetti, describe, headline, Lamps, stars, useFlash, useFresh } from "./util.tsx";
 import { BotTag } from "../BotTag.tsx";
 
@@ -28,6 +29,9 @@ export function BombScreen({
   start: (kind: "bomb" | "lobby") => void;
 }) {
   const effect = useFlash(game);
+  useEffect(() => {
+    if (gestured()) unlock();
+  }, []);
   const canvas = useRef<HTMLCanvasElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const plates = useRef(new Map<number, HTMLElement>());

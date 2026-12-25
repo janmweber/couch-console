@@ -28,7 +28,7 @@ export function PinpointGame({
   };
   if (view.role === "player" && game.role === "pad")
     return (
-      <div className={"show pinpoint show-pad on-" + game.phase} onContextMenu={(e) => e.preventDefault()}>
+      <div className={"show pinpoint show-pad on-" + game.phase} data-kind={game.discipline} onContextMenu={(e) => e.preventDefault()}>
         <PinpointPad game={game} player={view.player} online={online} clock={clock} send={send} />
         {!online && <Lost />}
       </div>

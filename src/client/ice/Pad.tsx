@@ -16,6 +16,7 @@ import type { Player } from "../../shared/protocol.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { Stick } from "../mansion/Stick.tsx";
+import { Ringed } from "./IceArt.tsx";
 import { seatStyle } from "./Screen.tsx";
 
 function status(game: IcePadView, online: boolean, seat: number) {
@@ -90,11 +91,13 @@ function Board({ game, seat }: { game: IcePadView; seat: number }) {
 function Watch({
   game,
   seat,
+  character,
   usable,
   send,
 }: {
   game: IcePadView;
   seat: number;
+  character: number;
   usable: boolean;
   send: (cmd: IceCommand) => void;
 }) {
@@ -111,6 +114,9 @@ function Watch({
   return (
     <div className="ic-watch" data-bar={bar ? true : undefined}>
       <div className="ic-news">
+        <Ringed>
+          <Avatar id={character} />
+        </Ringed>
         <h1>{title}</h1>
         <p className={me || phase === "finished" ? undefined : "ic-soon"}>{text}</p>
         {phase !== "setup" && phase !== "finished" && rounds > 1 && (
@@ -227,7 +233,7 @@ export function IcePad({
           </div>
         </>
       ) : (
-        <Watch game={game} seat={player.seat} usable={usable} send={send} />
+        <Watch game={game} seat={player.seat} character={player.character} usable={usable} send={send} />
       )}
     </div>
   );

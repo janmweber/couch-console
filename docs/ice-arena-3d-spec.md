@@ -1,6 +1,6 @@
 # Spec: „Bumper Balls“ – rammen, schlittern, nicht baden gehen
 
-Stand: 24.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt (Regeln und Ausfälle getestet, Proberunde mit Bild, Ton und Handys steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
+Stand: 25.12.2026 · Status: freigegeben, M1 bis M4 umgesetzt (Regeln und Ausfälle getestet, Proberunde mit Bild, Ton und Handys steht aus) · intern `kind: "ice"`, Raumfeld `room.ice`
 
 Alle stehen gleichzeitig auf einer runden Eisscholle, die Ring für Ring abbricht. Gesteuert wird mit Stick und Ramm-Dash am Handy,
 gespielt wird auf dem gemeinsamen 3D-Bild am TV. Wer zuletzt auf dem Eis steht, gewinnt die Runde. 2–8 Personen, 1, 3 oder 5 Runden.
@@ -250,6 +250,8 @@ src/client/ice/ice.css           alles unter .ice
 src/client/ice/scene/scene.ts    mount(): Renderer, Kamera, Licht, Schleife, dispose
 src/client/ice/scene/Floe.ts     Ringe, Risse, Abbruch
 src/client/ice/scene/Sea.ts      Meer, Wellenringe, Eisberge, Himmel
+src/client/ice/scene/Shore.ts    Kulisse: Pinguine, Iglu, Robbe, Bojen, Treibeis, Schneefall
+src/client/ice/IceArt.tsx        Zeichnungen für Vorbereitung, Endstand und Handy
 src/client/ice/scene/Figures.ts  Cast-Figur mit Beinen, Positionsring, Posen
 src/client/ice/scene/Fx.ts       Spritzer, Splitter, Schnee, Kamerawackeln
 src/client/ice/scene/Mods.ts     Bumper, Kristall, Wind (M2)
@@ -288,13 +290,15 @@ tests/ice.test.ts
 | Element | Umsetzung |
 |---|---|
 | Renderer | `ACESFilmicToneMapping`, sRGB, `startLoop` mit `maxFps: 60` und Pixelverhältnis höchstens 1,5 |
-| Licht | Hemisphäre (Himmel/Wasser), warmes Hauptlicht schräg vorn, kühles Randlicht von hinten; weiche Schattenflecken als Decals statt Shadow-Map |
+| Licht | Hemisphäre (Himmel/Wasser), warmes Hauptlicht schräg vorn, kühles Randlicht von hinten; Shadow-Map 1024 für Figuren und Pfeiler, dazu ein schwacher Schattenfleck als Decal. Mit jedem Bruch wird es dämmriger (`dusk` in `scene.ts`) |
 | Scholle | Je Ring ein `InstancedMesh` aus 10–16 gleichen Segmenten, 0,7 m dick, mit Schneekante. Die Seitenfugen sind gezackt und passen nach Drehung ineinander. Der Außenrand weicht höchstens 5 cm vom Serverradius ab, damit das Bild nie über die Kante lügt. |
 | Eisstruktur | zwei `CanvasTexture` (Eis, Risse), einmal erzeugt und für alle Ringe und Runden benutzt |
 | Warnphase | Risse leuchten mit `crack` auf, der Ring zittert (höchstens 4 cm), eine gestrichelte Linie zeigt die künftige Kante |
 | Bruch (M3) | Segmente kippen, sinken leicht ein und treiben rund 6 s davon; in M1 blendet der Ring in 0,4 s nach unten aus |
 | Meer | Fläche mit Wellen im Vertex-Shader, Fresnel zur Himmelsfarbe, bis zu 8 Wellenringe für Platscher |
-| Kulisse | 6–8 Low-Poly-Eisberge, zu einem Mesh zusammengefasst; Himmelskuppel mit Verlauf und zwei Polarlicht-Bändern |
+| Kulisse | 6–8 Low-Poly-Eisberge, zu einem Mesh zusammengefasst; Himmelskuppel mit Verlauf und zwei Polarlicht-Bändern. `Shore.ts` ergänzt sechs Schollen mit Pinguinen, die bei Treffern und Platschern hüpfen, Iglu, Robbe, Bojen, Treibeis und Schneefall. Alles liegt außerhalb der Startscholle |
+| Spielfeld | Schneeflocke und Bahnen nur in zartem Blau: Rot gehört allein der Warnung |
+| Ausrufe | Comic-Sterne „BONK!“ (ab 7 m/s, höchstens alle 0,55 s) und „PLATSCH!“, Konfetti beim Jubel im Endstand |
 
 Boden, Positionsringe und Effekte tragen `toneMapped: false`, sonst verblassen die Platzfarben unter ACES. Gleiches gilt seit Mario Chase.
 
@@ -303,6 +307,7 @@ Boden, Positionsringe und Effekte tragen `toneMapped: false`, sonst verblassen d
 - `candidate(kit, character, 0, true)` aus `studio/Cast.ts` liefert die Figur ohne Stuhl. Beine kommen wie in `mansion/Figures.ts` aus dem Baukasten, Maßstab 0,7 (rund 1,9 m hoch, der Kopf fast so breit wie der Stoßkreis).
 - **Positionsring** auf dem Eis in der Platzfarbe `colors` aus `duel/Booths.tsx` mit dunkler Kontur, damit Gelb und Türkis auf hellem Eis lesbar bleiben. Der Ring füllt sich als
   Kreissegment, während der Dash abklingt, und ist voll, wenn er bereit ist. Dazu ein Namensschild über `three/anchors.ts`, denn zwei Personen können dieselbe Figur haben.
+- **Schwimmreifen** in Platzfarbe und Weiß, außen genau so breit wie der Stoßkreis am Server. Er federt nach jedem Stoß nach.
 - **Posen:** Neigung in Fahrtrichtung aus dem interpolierten Tempo, Dash mit starker Vorlage, Taumeln mit rudernden Armen (`edge`), Sturz mit Flugbogen und Platscher,
   Jubel für den Letzten. Schwergewicht: Figur 15 % größer, Kristallschimmer.
 

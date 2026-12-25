@@ -6,6 +6,7 @@ import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { Encore, Setup } from "../show/parts.tsx";
 import { HeatMeter, placeOf, seatOf, seatStyle, verdict, winnerOf } from "./parts.tsx";
+import { Crown, PotatoArt } from "./PotatoArt.tsx";
 import { Stage } from "./Stage.tsx";
 
 type Props = {
@@ -48,6 +49,7 @@ export function PotatoScreen(props: Props) {
         tagline="Aufgabe am Handy lösen, Kartoffel weiterwerfen. Wer sie hat, wenn es knallt, verliert."
         {...props}
       >
+        <PotatoArt heat={game.mode === "ko" ? 2 : 0} />
         <div className="show-group" role="group" aria-label="Modus">
           {modes.map((mode) => (
             <button
@@ -134,10 +136,18 @@ function Finale({ game, late, ...rest }: Props & { late: boolean }) {
   const order = [...game.seats].sort((a, b) => game.out.indexOf(b.seat) - game.out.indexOf(a.seat));
   if (order.some((s) => !game.out.includes(s.seat))) order.sort((a, b) => Number(game.out.includes(a.seat)) - Number(game.out.includes(b.seat)));
   const ranked = game.mode === "ko" && game.seats.length > 2;
+  const winner = winnerOf(game);
+  const hero = winner ?? seatOf(game, game.holder);
   return (
     <div className="pt-end" data-late={late || undefined} aria-live="polite">
+      {hero && (
+        <div className="pt-hero" data-won={!!winner || undefined} style={seatStyle(hero.seat)}>
+          {winner && <Crown />}
+          <Avatar id={hero.character} />
+        </div>
+      )}
       <h1>{verdict(game)}</h1>
-      <p>{winnerOf(game) ? "Zuletzt erwischt: " + seatOf(game, game.holder)?.name : "Alle anderen sind gerettet."}</p>
+      <p>{winner ? "Zuletzt erwischt: " + seatOf(game, game.holder)?.name : "Alle anderen sind gerettet."}</p>
       <ul>
         {order.map((s) => (
           <li key={s.seat} className="show-plate" style={seatStyle(s.seat)} data-caught={(!ranked && s.seat === game.holder) || undefined}>

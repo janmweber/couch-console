@@ -2,7 +2,7 @@
 // still und stimmen auch nach dem Neuladen. Bei weniger Bewegung ruft sie niemand auf (Spec 5.4).
 import { inputOf, revealTiming, type PinTvView } from "../../../shared/pinpoint.ts";
 import { colors } from "../../duel/Booths.tsx";
-import { clamp, ease, ink, paper, stroke, sun, write, type C } from "./craft.ts";
+import { clamp, ease, ink, paper, shade, stroke, sun, write, type C } from "./craft.ts";
 
 // Fester Zufall 0…1 je Nummer
 export const chaos = (n: number) => {
@@ -52,11 +52,15 @@ export function puff(c: C, x: number, y: number, age: number, life: number, size
   if (age < 0 || age >= life) return;
   const k = age / life;
   c.save();
-  c.globalAlpha *= 0.55 * (1 - k);
-  c.beginPath();
-  c.arc(x, y - 22 * k, size * (0.4 + 0.9 * k), 0, 7);
-  c.fillStyle = tint;
-  c.fill();
+  c.globalAlpha *= 0.75 * (1 - k);
+  const r = size * (0.45 + k);
+  c.translate(x, y - 22 * k);
+  const g = c.createRadialGradient(0, 0, r * 0.25, 0, 0, r);
+  g.addColorStop(0, tint);
+  g.addColorStop(0.55, tint + "b0");
+  g.addColorStop(1, tint + "00");
+  c.fillStyle = g;
+  c.fillRect(-r, -r, 2 * r, 2 * r);
   c.restore();
 }
 
@@ -96,10 +100,13 @@ export function stamp(c: C, x: number, y: number, age: number, calm: boolean, { 
   const width = Math.min(max === undefined ? Infinity : max - 18, c.measureText("Punktlandung!").width) + 18;
   c.beginPath();
   c.roundRect(-width / 2, -size * 0.78, width, size * 1.56, 7);
-  c.fillStyle = ink;
+  c.shadowColor = "#ffd23fb0";
+  c.shadowBlur = 18;
+  c.fillStyle = shade(c, -size, size, ["#4a2470", ink]);
   c.fill();
+  c.shadowBlur = 0;
   c.lineWidth = 4;
-  c.strokeStyle = sun;
+  c.strokeStyle = shade(c, -size, size, ["#fff3b8", sun, "#f0a11d"]);
   c.stroke();
   write(c, "Punktlandung!", 0, 1, { size, color: sun, max: width - 14 });
   c.restore();

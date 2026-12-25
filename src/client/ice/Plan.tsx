@@ -7,6 +7,7 @@ import {
   crystal,
   dash,
   radii,
+  startRadius,
   type IceFloe,
   type IceSeat,
   type IceTvView,
@@ -76,6 +77,22 @@ function drawFloe(c: C, { safe, next, crack = 0 }: IceFloe, slick: boolean, t: n
       c.stroke();
     }
   }
+  // Aufgemaltes Feld wie in Floe.ts: zarte Bahnen und eine Schneeflocke
+  arc(c, 0, 0, radii[3] - 0.5, 0.9, "#7fcdf050");
+  c.strokeStyle = "#4fb4e080";
+  c.lineWidth = 0.1;
+  c.beginPath();
+  for (let n = 0; n < 6; n++) {
+    const a = (n / 6) * full;
+    const to = (r: number, off: number) => [Math.cos(a + off) * r, Math.sin(a + off) * r] as const;
+    c.moveTo(0, 0);
+    c.lineTo(...to(0.85, 0));
+    c.moveTo(...to(0.78, 0.32));
+    c.lineTo(...to(0.48, 0));
+    c.lineTo(...to(0.78, -0.32));
+  }
+  c.stroke();
+  arc(c, 0, 0, 1.12, 0.08, "#4fb4e080");
   // Fugen der Ringe und Segmente
   c.strokeStyle = "#9ccfe3";
   c.lineWidth = 0.035;
@@ -122,6 +139,43 @@ function drawFloe(c: C, { safe, next, crack = 0 }: IceFloe, slick: boolean, t: n
   }
   c.restore();
   arc(c, 0, 0, safe - 0.05, 0.1, "#ffffff");
+}
+
+// Kulisse in der Aufsicht: flache Schollen mit Pinguinen, wie Shore.ts nur Zierde und außerhalb des Feldes
+const isles = [[-9.6, -4.6, 1.8, 3], [-8.8, 4.6, 1.5, 2], [9.4, 5.4, 1.6, 3], [8.8, -5.2, 1.3, 2]] as const;
+function drawIsles(c: C, start: number, t: number, moving: boolean) {
+  isles.forEach(([x, z, r, crew], i) => {
+    const pull = 1 - (radii[0] - start) / Math.hypot(x, z);
+    c.save();
+    c.translate(x * pull, z * pull + (moving ? 0.06 * Math.sin(t * 0.9 + i) : 0));
+    disc(c, 0, 0, r + 0.3, "#8fe6ef55");
+    disc(c, 0, 0.18, r, "#5fb0d0");
+    disc(c, 0, 0, r, "#f7fcff");
+    for (let n = 0; n < crew; n++) {
+      const px = (n - (crew - 1) / 2) * 0.85,
+        hop = moving ? 0.12 * Math.abs(Math.sin(t * 4 + n * 2 + i)) : 0;
+      disc(c, px, 0.12, 0.3, "#0b223630");
+      const y = -hop - 0.1;
+      const egg = (ex: number, ey: number, w: number, h: number, fill: string) => {
+        c.fillStyle = fill;
+        c.beginPath();
+        c.ellipse(px + ex, y + ey, w, h, 0, 0, full);
+        c.fill();
+      };
+      for (const s of [-1, 1]) {
+        egg(s * 0.29, 0.02, 0.07, 0.2, "#27345a");
+        egg(s * 0.12, 0.34, 0.12, 0.06, "#ff9a2e");
+      }
+      egg(0, -0.02, 0.28, 0.38, "#27345a");
+      egg(0, 0.12, 0.19, 0.22, "#fffaf0");
+      for (const s of [-1, 1]) {
+        egg(s * 0.09, -0.14, 0.1, 0.1, "#fffaf0");
+        egg(s * 0.09, -0.14, 0.035, 0.045, ink);
+      }
+      egg(0, -0.04, 0.065, 0.04, "#ff9a2e");
+    }
+    c.restore();
+  });
 }
 
 function drawWind(c: C, frame: Frame, t: number, moving: boolean) {
@@ -214,6 +268,9 @@ function drawFigure(c: C, b: Shown, online: boolean, cheer: boolean, t: number, 
   disc(c, x + 0.05, z + 0.14, r + 0.2, "#0b223650");
   disc(c, x, z, r + 0.21, ink);
   disc(c, x, z, r, "#f4fbff");
+  c.setLineDash([(full * r) / 8]);
+  arc(c, x, z, r - 0.04, 0.12, color); // Schwimmreifen
+  c.setLineDash([]);
   arc(c, x, z, r + 0.09, 0.15, color, 1 - b.cool / dash.cool);
   c.save();
   c.translate(x, z);
@@ -327,6 +384,7 @@ export function Plan({ seats, read, motion }: { seats: IceSeat[]; read: () => Ic
       c!.clearRect(0, 0, w, h);
       c!.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * cx, ratio * cy);
 
+      drawIsles(c!, startRadius(seats.length), t, moving);
       for (const m of marks) if (m.kind === "break") drawMark(c!, m, now, moving);
       if (frame.floe.safe > 0) disc(c!, 0, 0.1, frame.floe.safe + 0.4 + (moving ? 0.08 * Math.sin(t * 1.8) : 0), "#dff5ff55");
       drawFloe(c!, frame.floe, view.mod === "glatt", t, moving);

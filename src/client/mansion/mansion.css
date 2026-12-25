@@ -616,7 +616,7 @@
   position: absolute;
   inset: 0;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  height: 100dvh;
+  height: calc(100dvh - var(--remote, 0px));
 }
 .mv-pad.hunter {
   box-shadow: inset 0 0 0 6px var(--seat);

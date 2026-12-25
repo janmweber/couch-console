@@ -510,7 +510,7 @@
   gap: 8px;
   padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
     max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-  height: 100dvh;
+  height: calc(100dvh - var(--remote, 0px));
 }
 .heist-pad .plan {
   flex: 1;

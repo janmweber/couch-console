@@ -227,8 +227,8 @@
 /* ---------- Handy ---------- */
 .show-pad {
   inset: 0 0 auto;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - var(--remote, 0px));
+  height: calc(100dvh - var(--remote, 0px));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -250,9 +250,13 @@
   font-size: 19px;
   font-weight: 800;
 }
-.show-me strong {
+.show-me strong,
+.show-note {
   flex: none;
   margin-left: auto;
+}
+.show-me .show-note + strong {
+  margin-left: 0;
 }
 .show-wait {
   flex: 1;

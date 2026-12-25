@@ -177,7 +177,7 @@ function Swipe({
       onKeyDown={(e) => keys[e.key] && send(...keys[e.key])}
     >
       {want.map((dir, i) => (
-        <span key={i} data-now={i === done || undefined} data-done={i < done || undefined}>
+        <span key={i} data-dir={dir} data-now={i === done || undefined} data-done={i < done || undefined}>
           <Arrow dir={dir} />
         </span>
       ))}

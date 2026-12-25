@@ -1,10 +1,11 @@
 // Punktlandung am Handy: eine einzige große Fläche für einen Finger (Spec Kapitel 6). Sie zeigt nie an, wie lange schon
 // gehalten wird. „Gedrückt“ kommt vom eigenen Finger, alles andere vom Server.
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { inputOf, pinTexts, valueText, type PinAction, type PinPadView } from "../../shared/pinpoint.ts";
+import { inputOf, pinDisciplines, pinTexts, valueText, type PinAction, type PinPadView } from "../../shared/pinpoint.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { BotTag } from "../BotTag.tsx";
 import { champions, hue, PadHead, Ranks, Wait } from "../show/parts.tsx";
+import { Icon } from "./Icon.tsx";
 import { stampOf, type Clock } from "./clock.ts";
 
 type Press = { at: number; pointer?: number };
@@ -112,6 +113,7 @@ function Touch({
         onKeyDown={key}
         onKeyUp={key}
       >
+        <Icon kind={discipline} />
         <span>{label}</span>
         {game.phase === "intro" && !game.paused && <small>Gleich geht’s los. Schau auf den Fernseher!</small>}
       </button>
@@ -181,7 +183,15 @@ export function PinpointPad({
   const own = seats.find((s) => s.seat === player.seat);
   const face = () => {
     if (phase === "setup")
-      return <Wait title="Punktlandung" text="Ein Finger genügt. Sobald der Gastgeber startet, geht es los." />;
+      return (
+        <Wait title="Punktlandung" text="Ein Finger genügt. Sobald der Gastgeber startet, geht es los.">
+          <div className="pp-badges" aria-hidden="true">
+            {pinDisciplines.map((d) => (
+              <Icon key={d} kind={d} />
+            ))}
+          </div>
+        </Wait>
+      );
     if (phase === "finished") {
       const first = champions(seats);
       const won = first.some((s) => s.seat === player.seat);
@@ -216,6 +226,7 @@ export function PinpointPad({
         <PadHead player={player} points={me && phase !== "setup" ? own?.points : undefined} />
         {discipline && (
           <p className="pp-now">
+            <Icon kind={discipline} />
             {game.round}/{game.rounds} · {pinTexts[discipline].title}
           </p>
         )}

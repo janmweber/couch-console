@@ -100,6 +100,16 @@ export function cloudAt(i: number, s: number, moving: boolean) {
     opacity: moving ? 0.96 * (1 - smooth((k - 0.6) / 0.4)) : 0.9 * (1 - k),
   };
 }
+// Comic-Stern „BUMM!“: ploppt auf und verschwindet, bevor der Rauch sich lichtet.
+export function popAt(s: number, moving: boolean) {
+  const k = clamp(s / 0.2);
+  return { size: moving ? k * (1 + 0.9 * Math.sin(Math.PI * k) * (1 - k)) : 1, opacity: 1 - smooth((s - 0.75) / 0.35) };
+}
+// Druckwelle am Boden
+export function waveAt(s: number, moving: boolean) {
+  const k = clamp(s / 0.7);
+  return { size: 1 + 4.5 * (1 - (1 - k) ** 2), opacity: moving ? 0.7 * (1 - k) : 0 };
+}
 // Kamerawackeln: Stärke 0..1 in der ersten halben Sekunde.
 export const quakeAt = (s: number, moving: boolean) => (moving && s < 0.5 ? 1 - smooth(s / 0.5) : 0);
 // So tief ducken sich die anderen, danach jubeln sie.

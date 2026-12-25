@@ -1,7 +1,7 @@
 // Eisschollen-Arena: 3D-Diorama am TV (Spec 3.1 bis 3.5). Wird per import() geladen, nie auf Handys. Eine Szene
 // lebt für die ganze Partie; sie hält keinen Spielzustand, sondern liest Ansicht und Interpolation.
 import * as T from "three";
-import { countTicks, radii, tps, type IcePhase, type IceTvView } from "../../../shared/ice.ts";
+import { countTicks, radii, startRadius, tps, type IcePhase, type IceTvView } from "../../../shared/ice.ts";
 import { colors } from "../../duel/Booths.tsx";
 import { kit, texture } from "../../hunt/models.ts";
 import { place, project } from "../../three/anchors.ts";
@@ -13,6 +13,7 @@ import { createFloe } from "./Floe.ts";
 import { createFx } from "./Fx.ts";
 import { createMods } from "./Mods.ts";
 import { createSea, haze, seaY } from "./Sea.ts";
+import { createShore } from "./Shore.ts";
 
 const elevation = (50 * Math.PI) / 180,
   fov = 32,
@@ -28,6 +29,10 @@ const levels = [
   { maxFps: 30, maxPixelRatio: 0.8 },
 ];
 const budget = 1 / 45; // längste mittlere Bildzeit, bevor es eine Stufe hinuntergeht
+
+// Mit jedem gebrochenen Ring wird es später: vom hellen Nachmittag bis in die Dämmerung.
+const noon = { sun: "#fff0d8", sky: "#e6f3ff", sea: "#6fb4d0" },
+  night = { sun: "#ffcbb0", sky: "#d3dcff", sea: "#4f7dc0" };
 
 // Kameraabstand, bei dem eine Scholle mit Radius r samt Figuren zwischen HUD und Bildrändern Platz hat.
 function distance(r: number, aspect: number) {
@@ -90,20 +95,30 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
   const camera = new T.PerspectiveCamera(fov, 16 / 9, 0.5, 140);
 
   // Drei Lichter: Himmel, warme Sonne schräg von vorn, kühles Randlicht von hinten.
-  const sky = new T.HemisphereLight("#dcf1ff", "#5fa3c4", 1.25);
-  const sun = new T.DirectionalLight("#fff0d8", 1.9);
-  sun.position.set(-7, 13, 8);
-  const rim = new T.DirectionalLight("#9fc4ff", 0.9);
+  const sky = new T.HemisphereLight(noon.sky, noon.sea, 1.2);
+  const sun = new T.DirectionalLight(noon.sun, 2);
+  sun.position.set(-8, 12, 6);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.radius = 3;
+  sun.shadow.normalBias = 0.04;
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8, near: 1, far: 32 });
+  const rim = new T.DirectionalLight("#b9a8ff", 0.9);
   rim.position.set(6, 7, -11);
   scene.add(sky, sun, rim);
 
   const k = kit(true);
   const gray = grayMaterial();
   const floe = createFloe();
-  const sea = createSea();
+  const start = startRadius(read().seats.length);
+  const shore = createShore(start);
+  const sea = createSea(shore.isles);
   const mods = createMods();
   const fx = createFx();
-  scene.add(floe.root, sea.root, mods.root, fx.root);
+  scene.add(floe.root, sea.root, shore.root, mods.root, fx.root);
+  mods.root.traverse((o) => (o.castShadow = o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial));
   // Weicher Schatten als Decal, eine Textur für alle.
   const shade = texture(128, (c) => {
     const g = c.createRadialGradient(64, 64, 8, 64, 64, 62);
@@ -140,7 +155,10 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
   const tour = createTour();
   const v = new T.Vector3(),
     from = new T.Vector3(),
-    aim = new T.Quaternion();
+    aim = new T.Quaternion(),
+    tone = new T.Color(),
+    tone2 = new T.Color();
+  let dusk = 0;
   let fit = 0; // gezeigter Radius, 0 = noch keiner
   let round = -1;
 
@@ -162,6 +180,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
         if (e.by !== undefined) knocked(e.by, e.x, e.z, now);
       } else if (e.kind === "hit" || e.kind === "bump") {
         if (e.kind === "bump") mods.bump(e.post);
+        for (const c of cast) if (e.kind === "bump" ? c.seat === e.seat : c.seat === e.a || c.seat === e.b) c.figure.bounce();
+        shore.cheer(e.power / 14);
         fx.hit(e.x, e.z, e.power, moving);
         fx.jolt(e.power / 13);
         if (moving && e.power >= hitstopFrom) motion.hitstop(now);
@@ -172,6 +192,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
         const outer = Math.min(...radii.filter((r) => r > e.radius + 0.01));
         fx.shatter(e.radius, outer, moving);
         fx.jolt(0.6);
+        shore.cheer(0.7);
         if (moving)
           for (let n = 0; n < 3; n++) {
             const angle = ((n + Math.random() * 0.6) / 3) * 2 * Math.PI;
@@ -200,11 +221,20 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
         sea.ripple(wet.x, wet.z, 1);
         fx.splash(wet.x, wet.z, moving);
         fx.jolt(0.35);
+        shore.cheer(1);
       }
+      if (view.phase === "finished" && b.state === "in" && !view.paused) fx.party(b.x, b.z, dt, moving);
     }
     floe.update(frame.floe, frame.round, t, moving, view.mod === "glatt");
     mods.update(frame, { dt: view.paused ? 0 : dt, moving });
-    sea.update(t, dt, frame.floe.safe, moving);
+    const late = view.phase === "finished" ? 0.45 : 1 - Math.min(1, frame.floe.safe / start);
+    dusk += (late - dusk) * (moving ? 1 - Math.exp(-dt * 0.8) : 1);
+    sun.color.copy(tone.set(noon.sun)).lerp(tone2.set(night.sun), dusk);
+    sky.color.copy(tone.set(noon.sky)).lerp(tone2.set(night.sky), dusk);
+    sky.groundColor.copy(tone.set(noon.sea)).lerp(tone2.set(night.sea), dusk);
+    sun.intensity = 2 - 0.4 * dusk;
+    sea.update(t, dt, frame.floe.safe, moving, dusk);
+    shore.update(t, view.paused ? 0 : dt, moving, ended, height * renderer.getPixelRatio());
     fx.update(view.paused ? 0 : dt, frame.floe.safe);
 
     fit = fit && moving ? fit + (reach - fit) * (1 - Math.exp(-dt * 4)) : reach;
@@ -213,14 +243,14 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
     camera.aspect = aspect;
     camera.position.set(0, Math.sin(elevation) * d, Math.cos(elevation) * d);
     camera.lookAt(0, 0, 0);
-    const sky = tour(view, view.paused ? 0 : dt, moving);
-    if (sky > 0) {
+    const away = tour(view, view.paused ? 0 : dt, moving);
+    if (away > 0) {
       from.copy(camera.position);
       aim.copy(camera.quaternion);
       camera.position.set(-5, 2.3, 9 + fit);
       camera.lookAt(2, 6.4, fit - 37);
-      camera.position.lerp(from, 1 - sky);
-      camera.quaternion.slerp(aim, 1 - sky);
+      camera.position.lerp(from, 1 - away);
+      camera.quaternion.slerp(aim, 1 - away);
     }
     fx.sway(camera, t, dt, moving);
     camera.updateProjectionMatrix();
@@ -281,6 +311,6 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
     document.removeEventListener("visibilitychange", reset);
     for (const { tag } of cast) tag.remove();
     for (const { el } of popups) el.remove();
-    release(renderer, scene, [k, gray, floe, mods, fx], report);
+    release(renderer, scene, [k, gray, floe, mods, fx, shore], report);
   };
 }

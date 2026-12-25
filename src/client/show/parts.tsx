@@ -132,12 +132,13 @@ export function Encore({
   );
 }
 
-// Kopfzeile am Handy: Figur, Name, eigene Punkte.
-export function PadHead({ player, points }: { player: Player; points?: number }) {
+// Kopfzeile am Handy: Figur, Name, bei Bedarf eine Notiz und die eigenen Punkte.
+export function PadHead({ player, points, note }: { player: Player; points?: number; note?: string }) {
   return (
     <div className="show-me" style={hue(player.seat)}>
       <Avatar id={player.character} />
       <span className="show-name">{player.name}</span>
+      {note && <span className="show-note">{note}</span>}
       {points !== undefined && <strong>{countPoints(points)}</strong>}
     </div>
   );

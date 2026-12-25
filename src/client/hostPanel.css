@@ -1,0 +1,72 @@
+/* Spielerliste mit Host-Werkzeugen, am Fernseher und auf dem Handy mit den Host-Rechten. */
+.crown {
+  display: block;
+  width: 26px;
+  height: 22px;
+  flex: none;
+}
+.roster li {
+  min-height: 69px;
+}
+.roster-deputy {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.roster .roster-tool {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 24px;
+  background: white;
+}
+.roster .roster-crown .crown path {
+  fill: transparent;
+}
+.roster .roster-crown[aria-pressed="true"] {
+  background: #c9b8ff;
+}
+.roster .roster-crown[aria-pressed="true"] .crown path {
+  fill: #ffca53;
+}
+.roster .roster-ask button {
+  width: auto;
+  min-height: 48px;
+  padding: 8px 14px;
+  font-size: 16px;
+  background: white;
+}
+.roster .roster-ask .roster-kick {
+  background: #ffac98;
+}
+.roster-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  text-align: left;
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  .roster li {
+    gap: 8px;
+  }
+  /* Neben den Knöpfen reicht der Platz nur für den Punkt; vorgelesen wird der Status weiterhin. */
+  .roster em {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    gap: 14px;
+    background: none;
+    white-space: nowrap;
+  }
+  .roster em:before {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+}

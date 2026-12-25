@@ -1020,7 +1020,7 @@
 .hu-pad {
   position: absolute;
   inset: 0;
-  height: 100dvh;
+  height: calc(100dvh - var(--remote, 0px));
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   display: grid;
   background: #110c18;

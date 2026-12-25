@@ -15,7 +15,7 @@ const snow = new T.Color("#ffffff"),
   ice = new T.Color("#d9f1fb"),
   deep = new T.Color("#4fb3d6"),
   whole = new T.Color("#ffffff"),
-  adrift = new T.Color("#74b4d2"); // dunkler als die Scholle, damit niemand Bruchstücke für sicheres Eis hält
+  adrift = new T.Color("#5f9fc4"); // dunkler als die Scholle, damit niemand Bruchstücke für sicheres Eis hält
 
 // Seitenversatz der Fugen je Radiusschritt. Beide Seiten eines Segments nutzen ihn gleich, so passen sie ineinander.
 const jag = [0, 0.16, -0.1, 0.13, 0];
@@ -156,6 +156,36 @@ function glossTexture() {
   return map;
 }
 
+// Schneeflocke in der Mitte des Feldes
+function emblemTexture() {
+  return texture(512, (c) => {
+    c.translate(256, 256);
+    c.lineCap = "round";
+    c.strokeStyle = "#4fb4e0";
+    c.lineWidth = 16;
+    c.beginPath();
+    c.arc(0, 0, 236, 0, 2 * Math.PI);
+    c.stroke();
+    c.lineWidth = 6;
+    c.beginPath();
+    c.arc(0, 0, 210, 0, 2 * Math.PI);
+    c.stroke();
+    c.lineWidth = 20;
+    for (let i = 0; i < 6; i++) {
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(0, -172);
+      for (const [y, l] of [[-78, 44], [-126, 34]]) {
+        c.moveTo(-l, y - l * 0.75);
+        c.lineTo(0, y);
+        c.lineTo(l, y - l * 0.75);
+      }
+      c.stroke();
+      c.rotate(Math.PI / 3);
+    }
+  });
+}
+
 // Ring in der Ebene mit weltweiten Texturkoordinaten.
 function flat(inner: number, outer: number) {
   const geo = inner > 0 ? new T.RingGeometry(inner, outer, 72) : new T.CircleGeometry(outer, 48);
@@ -183,6 +213,7 @@ export function createFloe() {
     map: iceTexture(),
     vertexColors: true,
     flatShading: true,
+    emissive: "#1c2a33",
     side: T.DoubleSide,
     toneMapped: false,
   });
@@ -195,6 +226,10 @@ export function createFloe() {
   const glow = new T.MeshBasicMaterial({ color: "#ff5a3c", transparent: true, depthWrite: false, toneMapped: false });
   const shine = glossTexture();
   const gloss = new T.MeshBasicMaterial({ map: shine, transparent: true, opacity: 0.75, depthWrite: false, toneMapped: false });
+  // Aufgemaltes Spielfeld, bewusst nur zart blau: Rot ist den Rissen vorbehalten.
+  const paint = (options: T.MeshBasicMaterialParameters) => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, ...options });
+  const emblem = paint({ map: emblemTexture(), opacity: 0.6 }),
+    lane = paint({ color: "#7fcdf0", opacity: 0.34 });
   const line = new T.MeshBasicMaterial({ color: "#e8391d", transparent: true, depthWrite: false, toneMapped: false });
   const matrix = new T.Matrix4(),
     turn = new T.Quaternion(),
@@ -212,6 +247,7 @@ export function createFloe() {
     const width = (2 * Math.PI) / count;
     const mesh = new T.InstancedMesh(segment(inner, outer, width), material, count);
     mesh.frustumCulled = false;
+    mesh.receiveShadow = true;
     const patch = flat(inner, outer - 0.06);
     const crack = new T.Mesh(patch, cracks),
       heat = new T.Mesh(patch, glow),
@@ -231,6 +267,15 @@ export function createFloe() {
     // Der Ring trägt seine Risse; so gehen sie beim Bruch mit unter.
     const group = new T.Group();
     group.add(mesh, sheen, heat, crack);
+    const art = !inner
+      ? new T.Mesh(new T.CircleGeometry(1.24, 48).rotateX(-Math.PI / 2), emblem)
+      : i % 2
+        ? new T.Mesh(new T.RingGeometry(inner + 0.12, inner + (i === 3 ? 1.02 : 0.24), 72).rotateX(-Math.PI / 2), lane)
+        : undefined;
+    if (art) {
+      art.position.y = 0.004;
+      group.add(art);
+    }
     root.add(group);
     const place = (shake: number, t: number) => {
       for (let n = 0; n < count; n++) {
@@ -277,7 +322,7 @@ export function createFloe() {
       mesh.instanceMatrix.needsUpdate = true;
       dye(tint.copy(whole).lerp(adrift, Math.min(1, s / 0.8)));
     };
-    return { outer, inner, mesh, group, crack, heat, sheen, mark, place, drift, dye, sunk: Infinity, shaking: false, loose: false };
+    return { outer, inner, mesh, group, crack, heat, sheen, art, mark, place, drift, dye, sunk: Infinity, shaking: false, loose: false };
   });
   let round = -1;
 
@@ -304,6 +349,7 @@ export function createFloe() {
         const gone = there ? 0 : moving ? Math.min(1, (t - r.sunk) / (last ? sinkS : driftS)) : 1;
         r.group.visible = gone < 1;
         r.sheen.visible = slick && there;
+        if (r.art) r.art.visible = there || last;
         r.group.position.y = last ? -1.3 * gone * gone : 0;
         if (!last && !there && gone < 1) {
           r.drift(t - r.sunk);

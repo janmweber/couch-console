@@ -296,7 +296,9 @@ Aus `demo`, `target` und `taps` berechnet der TV jede Bahn selbst. Eine eigene �
 
 - Ein Canvas in Geräteauflösung (höchstens Faktor 2), gezeichnet per `requestAnimationFrame`. Avatare, Namen, `<BotTag seat />` und Punktestände liegen als DOM darüber (Muster `ice/Plan.tsx`), Messlinien und Messwerte zeichnet der Canvas.
 - Unten links bleiben 72 × 72 px für das Zahnrad frei. Schrift mindestens 24 px, Messwerte 40 px.
-- Stil: kräftige Flächen, dunkle Konturen, je Disziplin eine eigene Himmelsfarbe. Farbe nie allein, der Avatar steht immer dabei.
+- Stil: illustrierte Kulissen mit Licht, Schatten und dunklen Konturen. Klippe am Abendhimmel (bei Nässe Regenwetter), Bar, Felder von oben, Neonhalle und Turnierwiese vor der Burg. Farbe nie allein, der Avatar steht immer dabei.
+- Die Kulisse ist unbewegt und wird nur einmal gemalt (`backdrop()`), danach kopiert. Auch der Windsack steht still (3.4).
+- Jede Disziplin hat ein Zeichen (`Icon.tsx`), gleich in Vorbereitung, Kopfzeile, Regelkarte und am Handy. Am Handy wechselt dazu die Hintergrundfarbe.
 - Figuren sind größer als maßstäblich. Gemessen wird an einem festen Punkt: Stoßstange, Fußsohle, Kugelmitte, Einschlag.
 
 ### 5.2 Anordnung je Disziplin

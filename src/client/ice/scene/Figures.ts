@@ -1,5 +1,6 @@
 // Eisschollen-Arena: Spielerfigur aus Cast.ts mit Beinen, Positionsring und Posen (Spec 3.3).
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bodyRadius, crystal, dash } from "../../../shared/ice.ts";
 import type { Kit } from "../../hunt/models.ts";
 import { candidate } from "../../studio/Cast.ts";
@@ -30,21 +31,44 @@ export function grayMaterial() {
   return material;
 }
 
+// Schwimmreifen in Platzfarbe mit weißen Feldern. Außen genau so breit wie der Stoßkreis am Server.
+function swimRing(color: string) {
+  const tube = 0.2,
+    fields = 8,
+    arcOf = (2 * Math.PI) / fields;
+  const parts = Array.from({ length: fields }, (_, i) => {
+    const geo = new T.TorusGeometry(bodyRadius / scale - tube, tube, 12, 5, arcOf).rotateZ(i * arcOf);
+    const { r, g, b } = new T.Color(i % 2 ? "#fffaf0" : color);
+    geo.setAttribute("color", new T.Float32BufferAttribute(Array.from({ length: geo.attributes.position.count }, () => [r, g, b]).flat(), 3));
+    return geo;
+  });
+  const geo = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  return geo.rotateX(Math.PI / 2);
+}
+
 export function iceFigure(k: Kit, character: number, color: string, shade: T.Texture, gray: T.Material) {
   const fig = candidate(k, character, 0, true);
   const legs = [-1, 1].map((side) => {
     const leg = new T.Group();
     k.tube(leg, ink, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
-    k.ball(leg, ink, 0, -0.82, 0.07, 0.16, 0.09, 0.24);
+    k.ball(leg, "#fff6e6", 0, -0.87, 0.08, 0.19, 0.06, 0.27);
+    k.ball(leg, color, 0, -0.79, 0.08, 0.185, 0.115, 0.26);
     k.batch(leg);
     leg.position.set(side * 0.19, 0.9, 0);
     fig.root.add(leg);
     return leg;
   });
+  const ring = new T.Mesh(swimRing(color), new T.MeshLambertMaterial({ vertexColors: true }));
+  ring.position.y = 1.06;
+  fig.root.add(ring);
   fig.root.scale.setScalar(scale);
   const solid: { mesh: T.Mesh; own: T.Material }[] = [];
   fig.root.traverse((o) => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) solid.push({ mesh: o, own: o.material });
+    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) {
+      o.castShadow = o.receiveShadow = true;
+      solid.push({ mesh: o, own: o.material });
+    }
   });
   const tilt = new T.Group(); // kippt um die Füße
   tilt.add(fig.root);
@@ -63,7 +87,7 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
   };
   const flat = (options: T.MeshBasicMaterialParameters) =>
     new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, ...options });
-  decal(new T.PlaneGeometry(1.7, 1.7), flat({ map: shade, opacity: 0.5 }), 0.022, 3);
+  decal(new T.PlaneGeometry(1.7, 1.7), flat({ map: shade, opacity: 0.34 }), 0.022, 3);
   decal(new T.RingGeometry(bodyRadius - 0.05, bodyRadius + 0.21, arc), flat({ color: "#10263c", opacity: 0.75 }), 0.028, 4);
   const charge = new T.RingGeometry(bodyRadius, bodyRadius + 0.16, arc, 1);
   const chargeMat = flat({ color });
@@ -88,7 +112,8 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
     ahead = 0, // geglättete Neigung nach vorn und zur Seite
     side = 0,
     size = 1,
-    colored = true;
+    colored = true,
+    dent = 1; // Sekunden seit dem letzten Stoß, der Reifen federt nach
   let fall: { x: number; z: number; vx: number; vz: number; t: number; wet: boolean } | undefined;
 
   return {
@@ -103,6 +128,9 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
       const push = Math.max(0, minOut - (vx * x + vz * z) / d);
       fall = { x, z, vx: vx + (x / d) * push, vz: vz + (z / d) * push, t: 0, wet: false };
     },
+    bounce() {
+      dent = 0;
+    },
     reset() {
       fall = undefined;
       ahead = side = 0;
@@ -112,6 +140,9 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
     // Liefert den Ort des Eintauchens genau in dem Bild, in dem die Figur das Wasser trifft.
     update(b: Shown, { t, dt, moving, cheer, online }: Pose): { x: number; z: number } | undefined {
       const { body, head, arms } = fig.parts;
+      dent += dt;
+      const jelly = moving ? 0.22 * Math.exp(-dent * 6) * Math.cos(dent * 26) : 0;
+      ring.scale.set(1 + jelly, 1 - jelly, 1 + jelly);
       if (online !== colored) {
         colored = online;
         for (const { mesh, own } of solid) mesh.material = online ? own : gray;
@@ -171,7 +202,7 @@ export function iceFigure(k: Kit, character: number, color: string, shade: T.Tex
       arms.forEach((arm, i) => {
         const out = i ? 1 : -1;
         if (b.dash) arm.rotation.set(-1.45, 0, -out * 0.25); // Schulter voran, Fäuste vorn
-        else arm.rotation.set(out * swing, 0, out * (0.25 + 0.5 * run)); // Arme zum Balancieren
+        else arm.rotation.set(out * swing, 0, out * (0.5 + 0.4 * run)); // Arme zum Balancieren
       });
       if (b.state === "edge") {
         // Taumeln: rudernde Arme, Oberkörper pendelt.

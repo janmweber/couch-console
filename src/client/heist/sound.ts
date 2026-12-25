@@ -1,4 +1,4 @@
-import { output } from "../settings.ts";
+import { gestured, output } from "../settings.ts";
 // Prozedurales Heist-Audio (Web Audio) für den TV. Nutzt ausschließlich öffentliche Daten
 // (Spec 2.6.6): Herzschlag-Tempo aus Restzeit und Alarm, Lautstärke aus den Tarnladungen –
 // nie aus der Nähe des verborgenen Diebs zu einem Licht. Handys spielen keine Töne.
@@ -295,6 +295,7 @@ export function useHeistAudio(game: HeistPublic) {
       unlock();
       ensure();
     };
+    if (gestured()) unlock();
     ensure();
     window.addEventListener("pointerdown", gesture);
     window.addEventListener("keydown", gesture);

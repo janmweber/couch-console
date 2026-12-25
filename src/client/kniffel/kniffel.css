@@ -507,7 +507,7 @@
 
 /* ---------- Handy ---------- */
 .kn-play {
-  height: 100svh;
+  height: calc(100svh - var(--remote, 0px));
   max-width: 560px;
   margin: 0 auto;
   display: flex;
@@ -704,7 +704,7 @@
   color: #d3bd9a;
 }
 .kn-wait {
-  height: 100svh;
+  height: calc(100svh - var(--remote, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
