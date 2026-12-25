@@ -231,6 +231,15 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(pinpoint("reveal", "glass"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("finished"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("reveal", "cliff", "tv"), { track: "pinpoint", intensity: "calm", active: false });
+  // Perfect Slice: drängt nur beim Schneiden und nur zum Schluss
+  const slice = (phase: string, left?: number, paused?: string) =>
+    resolveMusic(hostView({ slice: { phase, clock: left && { left, total: 10_000 }, paused } as unknown as View["slice"] }));
+  assert.deepEqual(slice("setup"), { track: "slice", intensity: "calm", active: true });
+  assert.deepEqual(slice("countdown", 3000), { track: "slice", intensity: "calm", active: true });
+  assert.deepEqual(slice("cut", 9000), { track: "slice", intensity: "normal", active: true });
+  assert.deepEqual(slice("cut", 3000), { track: "slice", intensity: "rush", active: true });
+  assert.deepEqual(slice("reveal"), { track: "slice", intensity: "calm", active: true });
+  assert.deepEqual(slice("cut", 9000, "tv"), { track: "slice", intensity: "calm", active: false });
 
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
@@ -302,6 +311,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "eyes",
     "potato",
     "pinpoint",
+    "slice",
     "casino",
     "quiz",
     "estimate",

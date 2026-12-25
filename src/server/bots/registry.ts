@@ -14,6 +14,7 @@ import { pinpoint } from "./games/pinpoint.ts";
 import { quiz } from "./games/quiz.ts";
 import { scale } from "./games/scale.ts";
 import { scribble } from "./games/scribble.ts";
+import { slice } from "./games/slice.ts";
 import { tavern } from "./games/tavern.ts";
 import type { BotAdapter, GameField, GameOf } from "./types.ts";
 
@@ -38,5 +39,6 @@ export const adapters: BotAdapters = {
   quiz,
   scale,
   scribble,
+  slice,
   tavern,
 };

@@ -7,6 +7,7 @@ import { rushMs as eyesRushMs } from "../shared/eyes.ts";
 import { rushMs as scribbleRush } from "../shared/scribble.ts";
 import { core as iceCore } from "../shared/ice.ts";
 import { inputOf } from "../shared/pinpoint.ts";
+import { rushMs as sliceRush } from "../shared/slice.ts";
 import type { View } from "../shared/protocol.ts";
 import {
   getMusicMuted,
@@ -30,6 +31,7 @@ export type MusicTrackId =
   | "eyes"
   | "potato"
   | "pinpoint"
+  | "slice"
   | "casino"
   | "quiz"
   | "estimate"
@@ -179,6 +181,14 @@ export function resolveMusic(view?: View): MusicState | null {
     if (paused || holding) return { track: "pinpoint", intensity: "calm", active: false };
     if (phase === "play") return { track: "pinpoint", intensity: "rush", active: true };
     return { track: "pinpoint", intensity: phase === "intro" ? "normal" : "calm", active: true };
+  }
+
+  if (view.slice) {
+    // Perfect Slice: zupft beim Schneiden mit, drängt in den letzten drei Sekunden und lässt der Klinge den Vortritt.
+    const { phase, clock, paused } = view.slice;
+    if (paused) return { track: "slice", intensity: "calm", active: false };
+    if (phase === "cut") return { track: "slice", intensity: clock && clock.left <= sliceRush ? "rush" : "normal", active: true };
+    return { track: "slice", intensity: "calm", active: true };
   }
 
   if (view.kniffel) {
@@ -718,6 +728,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [1, 2, 3, 5, 6, 7],
+  },
+
+  // Quirliger Atelier-Loop für Perfect Slice: G-Dur, hüpfendes Pizzicato mit viel Luft und schreitendem Bass
+  slice: {
+    bpm: 118,
+    rushBpm: 140,
+    calmBpm: 104,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 2200,
+    leadGain: 0.078,
+    bassGain: 0.13,
+    chordGain: 0.018,
+    hatGain: 0.014,
+    kickGain: 0.08,
+    lead: [
+      79, 0, 74, 0, 71, 74, 79, 0,
+      76, 0, 72, 0, 69, 72, 76, 0,
+      78, 0, 74, 76, 78, 0, 81, 78,
+      79, 0, 83, 79, 74, 0, 67, 0,
+    ],
+    bass: [
+      43, 0, 50, 0, 47, 0, 50, 0,
+      45, 0, 52, 0, 48, 0, 52, 0,
+      50, 0, 45, 0, 42, 0, 45, 0,
+      43, 0, 47, 0, 50, 0, 43, 0,
+    ],
+    chords: [
+      [55, 59, 62],
+      [57, 60, 64],
+      [54, 57, 60],
+      [55, 59, 62],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 6, 7],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell
