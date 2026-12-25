@@ -15,7 +15,7 @@ export type ThemeContext = {
   palette: Palette;
   lighting: Lighting;
   boardStyle: BoardStyle;
-  images: { center?: Texture; table?: Texture; frame?: Texture; logo?: Texture };
+  images: { center?: Texture; table?: Texture; frame?: Texture; logo?: Texture }; // eigene Bilder, `image` ist ein Canvas; nie selbst freigeben
   layout: typeof layout; // Maße und tilePose(i)
   keepOut: typeof layout.keepOut; // hier nichts über 0,05 Höhe bauen
   own<R extends { dispose(): void }>(resource: R): R; // wird beim Abbau automatisch freigegeben

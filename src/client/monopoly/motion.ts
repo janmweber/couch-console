@@ -1,6 +1,6 @@
 // Monopoly: Bewegungen als reine Funktionen der Phasenzeit, ohne `three`.
-import { boardSize, type MonopolyView, type Move } from "../../shared/monopoly.ts";
-import { tilePose, type Spot } from "./layout.ts";
+import { boardSize, type MonopolyView, type Move, type Seat } from "../../shared/monopoly.ts";
+import { standAt, tilePose, type Spot } from "./layout.ts";
 
 export const clamp = (x: number, min = 0, max = 1) => Math.max(min, Math.min(max, x));
 export const smooth = (x: number) => ((x = clamp(x)), x * x * (3 - 2 * x));
@@ -55,6 +55,18 @@ export function strideAt({ from, to, kind }: Move, start: Spot, end: Spot, p: nu
     // Rückwärts bleibt der Blick nach vorn.
     yaw: heading(a, b) + (back ? Math.PI : 0),
   };
+}
+
+// Wo eine Figur steht oder hinzieht, für 3D-Brett und 2D-Ersatz gleich. `going`: ihr laufender Zug.
+export function standing(game: MonopolyView, s: Seat): { spot: Spot; count: number; going?: Move } {
+  const travel = game.phase === "moving" ? game.move : undefined;
+  // Beim Ziehen steht schon das Ziel in der Ansicht, die Strafe aber erst nach der Ankunft.
+  const jailed = (one: Seat) => one.jail !== undefined || (travel?.seat === one.seat && travel.kind === "jail");
+  const mine = jailed(s);
+  const mates = game.seats.filter((one) => one.out === undefined && one.tile === s.tile && jailed(one) === mine);
+  const count = Math.max(1, mates.length);
+  const place = Math.max(0, mates.findIndex((one) => one.seat === s.seat));
+  return { spot: standAt(s.tile, place, count, mine), count, going: travel?.seat === s.seat ? travel : undefined };
 }
 
 // Kritisch gedämpfte Feder, exakt gerechnet und damit unabhängig von der Bildrate. `half`: Halbwertszeit in s.

@@ -16,6 +16,7 @@ import {
   type Move,
   type PublicEdition,
   type Seat,
+  type TokenChoice,
   type Trade,
 } from "../../shared/monopoly.ts";
 import type { Edition } from "./editions.ts";
@@ -31,6 +32,7 @@ export type Snapshot = {
   editions: readonly Edition[];
   edition: Edition;
   assets: AssetManifest;
+  picks: ReadonlyMap<number, string>; // gewählte Figur je Platz
   round: number;
   rounds?: number;
   actor?: number;
@@ -61,6 +63,23 @@ function publicEdition(edition: Edition): PublicEdition {
   return face;
 }
 
+// Kacheln der Figurenwahl. Mit nur einer Figur oder fester Verteilung gibt es nichts zu wählen.
+function choices({ edition: { tokens }, assets, picks }: Snapshot, seat: number): TokenChoice[] | undefined {
+  if (tokens === "cast" || tokens.assign === "seat" || tokens.list.length < 2) return;
+  return tokens.list.map((token) => {
+    const { id, name, type } = token;
+    return {
+      id,
+      name,
+      cast: type === "cast" ? true : undefined,
+      image: type === "standee" ? assets.tokens[id] : undefined,
+      icon: type === "glb" ? token.icon : undefined,
+      takenBy: type === "cast" ? undefined : [...picks].find(([, picked]) => picked === id)?.[0],
+      mine: picks.get(seat) === id ? true : undefined,
+    };
+  });
+}
+
 // Wer noch spielt, steht nach Vermögen vorn; danach die Ausgeschiedenen, zuletzt gefallene zuerst.
 function ranking(seats: readonly Seat[]) {
   const ahead = (a: Seat, b: Seat) =>
@@ -86,6 +105,7 @@ export function project(state: Snapshot, seat: number): MonopolyView {
     phase,
     setup: { edition: edition.id, mode: state.mode },
     editions: setup ? state.editions.map(({ id, title, note }) => ({ id, title, note })) : undefined,
+    tokens: setup ? choices(state, seat) : undefined,
     edition: publicEdition(edition),
     assets: seat === 0 ? state.assets : undefined,
     round,

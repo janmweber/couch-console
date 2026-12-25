@@ -13,14 +13,14 @@ export function Dialogs({ game }: { game: MonopolyView }) {
   if (phase === "buy" && actor) {
     const tile = edition.tiles[actor.tile];
     return isProperty(tile) ? (
-      <div key={game.step} className="mp-dialog">
+      <div key={game.step} className="mp-dialog mp-high">
         <DeedCard edition={edition} tile={tile} />
       </div>
     ) : null;
   }
   if (phase === "card" && card)
     return (
-      <div key={card.n} className="mp-dialog" role="status">
+      <div key={card.n} className="mp-dialog mp-reveal" role="status">
         <div className="mp-draw" data-deck={card.deck}>
           <h2>{edition.labels[card.deck]}</h2>
           <p>{card.text}</p>
@@ -34,7 +34,7 @@ export function Dialogs({ game }: { game: MonopolyView }) {
   if (phase === "notice" && notice) {
     const { title, sub } = logText(game, notice);
     return (
-      <div key={notice.n} className="mp-dialog" role="status">
+      <div key={notice.n} className="mp-dialog mp-high" role="status">
         <div className="mp-notice" style={seatStyle(notice.seat)}>
           <strong>{title}</strong>
           {sub && <span>{sub}</span>}
@@ -93,7 +93,7 @@ function AuctionBoard({ game }: { game: MonopolyView }) {
   const tile = edition.tiles[index];
   const first = seatOf(game, leader);
   return (
-    <div className="mp-dialog">
+    <div className="mp-dialog mp-high">
       <div className="mp-panel mp-auction">
         {isProperty(tile) && <DeedCard edition={edition} tile={tile} />}
         <div className="mp-bidding">

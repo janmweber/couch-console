@@ -104,7 +104,8 @@
 
 /* ---------- Fernseher: alle Maße für 1280 × 720, --u ist dort 1 px ---------- */
 .monopoly.show-tv {
-  --u: min(0.078125vw, 0.138889vh);
+  --base: min(0.078125vw, 0.138889vh);
+  --u: var(--base);
 }
 .mp-stage,
 .mp-stage canvas {
@@ -397,6 +398,331 @@
   color: var(--soft);
   font-size: calc(var(--u) * 25);
   font-weight: 700;
+}
+
+/* Mit 3D-Brett: Die Kamera stellt das Feld in die untere Bildhälfte, das Overlay bleibt darüber. */
+.mp-stage[data-scene="ready"] ~ .mp-high {
+  place-items: start center;
+}
+/* Die 3D-Karte fliegt zuerst heran, dann liegt der scharfe Text deckungsgleich darüber. */
+.mp-stage[data-scene="ready"] ~ .mp-reveal {
+  animation: mp-fade 0.18s 0.5s linear backwards;
+}
+.mp-stage[data-scene="ready"] ~ .mp-reveal .mp-draw {
+  align-content: center;
+  min-height: calc(var(--u) * 419);
+}
+@keyframes mp-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- 2D-Brett ohne WebGL: 11 × 11 Zellen in den Maßen des 3D-Bretts ---------- */
+.mp-stage[data-scene="fallback"] canvas {
+  display: none;
+}
+.mp-plan {
+  --unit: calc(var(--base) * 608 / 12.2); /* eine Feldbreite */
+  position: absolute;
+  top: calc(var(--base) * 102);
+  left: 50%;
+  width: calc(var(--base) * 608);
+  height: calc(var(--base) * 608);
+  transform: translateX(-50%);
+  border-radius: calc(var(--base) * 5);
+  background: var(--print);
+  box-shadow:
+    0 0 0 calc(var(--base) * 7) var(--rim),
+    0 calc(var(--base) * 12) calc(var(--base) * 40) calc(var(--base) * 6) #0008;
+}
+.monopoly .mp-grid {
+  display: grid;
+  grid-template: 1.6fr repeat(9, minmax(0, 1fr)) 1.6fr / 1.6fr repeat(9, minmax(0, 1fr)) 1.6fr;
+  width: 100%;
+  height: 100%;
+}
+.monopoly .mp-cell {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  margin: calc(var(--base) * 0.75);
+  background: var(--paper);
+  color: var(--print);
+  font-size: calc(var(--base) * 9.6);
+  line-height: 1.05;
+}
+.monopoly .mp-cell[data-owned] {
+  background: color-mix(in srgb, var(--hue) 26%, var(--paper));
+}
+.monopoly .mp-cell[data-pledged] {
+  background: repeating-linear-gradient(45deg, #8f8c98 0 4px, #a3a0ab 4px 8px);
+  color: #17141f;
+}
+.monopoly .mp-cell[data-focus] {
+  z-index: 1;
+  overflow: visible;
+  box-shadow: 0 0 0 calc(var(--base) * 4) var(--sun);
+}
+/* Farbleiste innen, Besitzstreifen außen: je Brettseite an einer anderen Kante */
+.mp-cell-bar,
+.mp-cell-own {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--base) * 1.5);
+}
+.mp-cell-bar {
+  display: none;
+}
+.mp-cell[data-street] .mp-cell-bar {
+  display: flex;
+  background: var(--pip);
+}
+.mp-cell-own {
+  background: var(--hue);
+}
+.monopoly .mp-cell-own .avatar {
+  width: calc(var(--base) * 15);
+  height: calc(var(--base) * 15);
+  margin: calc(var(--base) * -4);
+}
+.mp-cell:is([data-side="0"], [data-side="2"]) > :is(.mp-cell-bar, .mp-cell-own) {
+  left: 0;
+  right: 0;
+  height: calc(var(--base) * 14);
+}
+.mp-cell:is([data-side="1"], [data-side="3"]) > :is(.mp-cell-bar, .mp-cell-own) {
+  top: 0;
+  bottom: 0;
+  flex-direction: column;
+  width: calc(var(--base) * 14);
+}
+.mp-cell > .mp-cell-own.mp-cell-own {
+  --thick: calc(var(--base) * 9);
+}
+.mp-cell:is([data-side="0"], [data-side="2"]) > .mp-cell-own {
+  height: var(--thick);
+}
+.mp-cell:is([data-side="1"], [data-side="3"]) > .mp-cell-own {
+  width: var(--thick);
+}
+.mp-cell[data-side="0"] > .mp-cell-bar,
+.mp-cell[data-side="2"] > .mp-cell-own {
+  top: 0;
+}
+.mp-cell[data-side="2"] > .mp-cell-bar,
+.mp-cell[data-side="0"] > .mp-cell-own {
+  bottom: 0;
+}
+.mp-cell[data-side="1"] > .mp-cell-bar,
+.mp-cell[data-side="3"] > .mp-cell-own {
+  right: 0;
+}
+.mp-cell[data-side="3"] > .mp-cell-bar,
+.mp-cell[data-side="1"] > .mp-cell-own {
+  left: 0;
+}
+.mp-cell-face {
+  position: absolute;
+  inset: calc(var(--base) * 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--base) * 2);
+  text-align: center;
+  font-weight: 700;
+}
+.mp-cell[data-street][data-side="0"] .mp-cell-face {
+  top: calc(var(--base) * 15);
+}
+.mp-cell[data-street][data-side="1"] .mp-cell-face {
+  right: calc(var(--base) * 15);
+}
+.mp-cell[data-street][data-side="2"] .mp-cell-face {
+  bottom: calc(var(--base) * 15);
+}
+.mp-cell[data-street][data-side="3"] .mp-cell-face {
+  left: calc(var(--base) * 15);
+}
+.mp-cell-name {
+  max-width: 100%;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.mp-cell[data-side="corner"] .mp-cell-name {
+  font-size: calc(var(--base) * 12);
+}
+.mp-cell-face img {
+  min-height: 0;
+  max-width: 100%;
+  max-height: calc(var(--base) * 26);
+  object-fit: contain;
+}
+.mp-cell-icon {
+  font-size: calc(var(--base) * 20);
+  font-weight: 900;
+  line-height: 1;
+}
+.mp-cell[data-side="corner"] .mp-cell-icon {
+  font-size: calc(var(--base) * 28);
+}
+.mp-cell-pledge {
+  padding: 0.15em 0.3em;
+  border-radius: 0.25em;
+  background: #c62f25;
+  color: #fff3e0;
+  font-size: calc(var(--base) * 8.2);
+  font-weight: 900;
+  rotate: -8deg;
+}
+.monopoly .mp-cell small {
+  font-size: calc(var(--base) * 9);
+}
+.mp-cell-house,
+.mp-cell-hotel {
+  box-sizing: border-box;
+  width: calc(var(--base) * 9);
+  height: calc(var(--base) * 9);
+  border: calc(var(--base) * 1.4) solid #fff;
+  border-radius: calc(var(--base) * 2);
+  background: #1f8a42;
+}
+.mp-cell-hotel {
+  width: calc(var(--base) * 22);
+  background: #d8281c;
+}
+.mp-cell:is([data-side="1"], [data-side="3"]) .mp-cell-hotel {
+  width: calc(var(--base) * 9);
+  height: calc(var(--base) * 22);
+}
+.mp-mid {
+  position: absolute;
+  inset: calc(1.6 / 12.2 * 100%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: center / cover radial-gradient(circle at 50% 38%, #ffffff30, #0000 62%), var(--green);
+  background-color: var(--green);
+}
+.mp-plan[data-light="sunset"] .mp-mid {
+  box-shadow: inset 0 0 calc(var(--base) * 120) #ff8a4c88;
+}
+.mp-plan[data-light="night"] .mp-mid {
+  box-shadow: inset 0 0 calc(var(--base) * 140) #0b1140dd;
+}
+.mp-mid > img,
+.mp-mid-title {
+  position: absolute;
+  top: 12%;
+  max-width: 78%;
+  max-height: 30%;
+  object-fit: contain;
+}
+.mp-mid-title {
+  padding: 0.2em 0.6em;
+  border-radius: 0.3em;
+  border: calc(var(--base) * 4) solid var(--accent);
+  background: var(--rim);
+  color: #fff6e0;
+  font-size: calc(var(--base) * 42);
+  line-height: 1.1;
+  text-align: center;
+}
+.mp-pile {
+  position: absolute;
+  bottom: 13%;
+  left: 7%;
+  display: grid;
+  place-items: center;
+  width: 27%;
+  aspect-ratio: 3 / 2;
+  rotate: -16deg;
+  border-radius: calc(var(--base) * 6);
+  border: calc(var(--base) * 3) solid #fffaf0;
+  background: center / cover var(--accent);
+  box-shadow: 0 calc(var(--base) * 5) 0 #0004;
+  color: #2b2135;
+  font-size: calc(var(--base) * 15);
+  font-weight: 800;
+}
+.mp-pile[data-deck="chest"] {
+  left: auto;
+  right: 7%;
+  rotate: 16deg;
+  background-color: #6fb7e0;
+}
+.mp-roll {
+  position: absolute;
+  bottom: 34%;
+  font-size: calc(var(--base) * 62);
+  animation: mp-shake 0.16s linear infinite alternate;
+}
+.mp-roll[data-landed] {
+  animation: none;
+}
+@keyframes mp-shake {
+  from {
+    transform: rotate(-7deg) translateY(-6%);
+  }
+  to {
+    transform: rotate(7deg) translateY(6%);
+  }
+}
+.mp-pieces {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.mp-piece {
+  position: absolute;
+  display: grid;
+  width: calc(var(--unit) * 0.56 * var(--size));
+  height: calc(var(--unit) * 0.56 * var(--size));
+  border-radius: 50%;
+  border: calc(var(--base) * 2.5) solid var(--hue);
+  background: #fff;
+  box-shadow: 0 calc(var(--base) * 2) calc(var(--base) * 5) #000a;
+  transition:
+    left 0.2s,
+    top 0.2s;
+}
+.mp-piece[data-moving] {
+  z-index: 1;
+  transition: none;
+}
+.mp-piece[data-active] {
+  box-shadow:
+    0 0 0 calc(var(--base) * 2.5) #fff,
+    0 0 calc(var(--base) * 14) calc(var(--base) * 5) var(--hue);
+}
+.mp-piece[data-off] {
+  filter: grayscale(0.8);
+}
+.mp-piece[data-jailed]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-linear-gradient(90deg, #2b2f3acc 0 12%, #0000 12% 30%);
+}
+.monopoly .mp-piece .avatar {
+  width: 100%;
+  height: 100%;
+}
+/* Overlays bleiben kleiner und über der Brettmitte, damit die Felder ringsum sichtbar sind. */
+.mp-stage[data-scene="fallback"] ~ .mp-dialog {
+  --u: calc(var(--base) * 0.78);
+  inset: calc(var(--base) * 102) calc(var(--base) * 244) calc(var(--base) * 10);
+}
+.mp-stage[data-scene="fallback"] ~ .mp-dialog .mp-draw {
+  width: calc(var(--u) * 550);
+}
+.mp-stage[data-scene="fallback"] ~ .mp-dialog .mp-notice {
+  max-width: calc(var(--u) * 480);
 }
 
 /* Endstand unten in der Mitte, darüber bleibt die Stadt zu sehen */
@@ -1082,6 +1408,21 @@
   flex: none;
   font-size: 15px;
 }
+.mp-trade-pick,
+.mp-trade-sum {
+  display: contents;
+}
+/* Blättern und Frei-Karte teilen sich eine Zeile */
+.mp-extras {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.mp-extras:empty {
+  display: none;
+}
 .mp-pages {
   flex: none;
   display: grid;
@@ -1135,7 +1476,260 @@
   min-height: 58px;
   font-size: 21px;
 }
+/* Figurenwahl vor dem Start */
+.mp-figures {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 460px);
+}
+.mp-figure-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.monopoly .mp-figure {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 6px 4px;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--plate);
+  font-size: 14px;
+  line-height: 1.15;
+}
+.monopoly .mp-figure[aria-pressed="true"] {
+  border-color: var(--sun);
+}
+.monopoly.show-pad .mp-figure:disabled {
+  opacity: 0.45;
+}
+.monopoly.show-pad .mp-figure small {
+  color: var(--soft);
+  font-size: 12px;
+}
+.mp-figure .show-name {
+  max-width: 100%;
+}
+.mp-figure-face {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  font-size: 34px;
+  line-height: 1;
+}
+.mp-figure-face img {
+  max-width: 64px;
+  height: 44px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.monopoly .mp-figure-face .avatar {
+  width: 44px;
+  height: 44px;
+}
+
+/* Mitspieler in einer Zeile: Figur und Bargeld. Der Name bleibt für Vorleseprogramme. */
+.monopoly .mp-others[data-compact] {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.monopoly .mp-others[data-compact] li {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: 3px 2px;
+  border-left: 0;
+  border-bottom: 4px solid var(--hue);
+}
+.monopoly .mp-others[data-compact] .avatar {
+  width: 26px;
+  height: 26px;
+}
+.mp-others[data-compact] .mp-other-name {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.mp-others[data-compact] .mp-other-cash {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Zuschauer */
+.mp-watch {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mp-watch .mp-say {
+  flex: 1 1 auto;
+  align-content: center;
+  min-height: 0;
+  font-size: 16px;
+}
+.monopoly .mp-watch .mp-say h1 {
+  font-size: 23px;
+}
+.mp-watch .mp-note {
+  font-size: 14px;
+}
+.mp-watch-seats {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.monopoly .mp-watch-seat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  border-bottom: 4px solid var(--hue);
+  background: var(--plate);
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: left;
+}
+.monopoly .mp-watch-seat[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--hue);
+}
+.monopoly .mp-watch-seat .avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.mp-watch-seat > span {
+  min-width: 0;
+}
+.mp-watch-seat .show-name {
+  display: block;
+  max-width: 100%;
+}
+.monopoly.show-pad .mp-watch-seat small {
+  color: var(--soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.monopoly .mp-holdings {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border-top: 5px solid var(--hue);
+  background: var(--plate);
+  text-align: left;
+}
+.monopoly .mp-holdings h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.mp-holdings h2 > span:last-child {
+  flex: none;
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 14px;
+}
+.mp-holding-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+.mp-holding {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  height: 22px;
+}
+.mp-holding-name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mp-holding-lot {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 20px;
+  border: 2px solid var(--pip);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+.mp-holding-lot[data-own] {
+  background: var(--pip);
+  color: var(--ink);
+}
+.mp-holding-lot[data-pledged] {
+  background: none;
+  color: var(--light);
+}
+.mp-holdings > p {
+  color: var(--soft);
+  font-size: 12px;
+}
+.monopoly .mp-watch-log {
+  flex: none;
+  display: grid;
+  gap: 3px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.monopoly .mp-watch-log li {
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.show-pad .mp-swap[data-many] {
+  font-size: 12.5px;
+}
+
 @media (max-height: 700px) {
+  .mp-own[data-compact] {
+    display: none;
+  }
+  .mp-act {
+    gap: 8px;
+  }
+  .monopoly .mp-say h1 {
+    font-size: 24px;
+  }
+  .monopoly .mp-figure {
+    min-height: 80px;
+  }
+  .mp-watch {
+    gap: 7px;
+  }
+  .monopoly .mp-watch-log li:nth-child(n + 3) {
+    display: none;
+  }
   .monopoly .mp-tab {
     min-height: 44px;
   }
@@ -1173,31 +1767,236 @@
     font-size: 18px;
   }
 }
-/* Querformat: links die Aktion, rechts alles andere */
+/* Querformat: links der Bereich des Reiters, rechts Kopfzeile, Mitspieler und Reiter */
 @media (orientation: landscape) and (max-height: 600px) {
-  .monopoly.show-pad:has(.mp-act) {
+  .monopoly.show-pad:has(.mp-tabs) {
     display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 33%);
+    grid-template-rows: repeat(3, auto) minmax(0, 1fr);
     align-items: start;
-    gap: 8px 14px;
+    gap: 6px 12px;
   }
-  .mp-act {
+  .show-pad > :is(.mp-act, .mp-estate, .mp-lots, .mp-trade) {
     grid-column: 1;
     grid-row: 1 / -1;
     align-self: stretch;
   }
-  .show-pad:has(.mp-act) > :not(.mp-act, .show-lost) {
+  .show-pad:has(.mp-tabs) > :is(.show-me, .mp-own, .mp-others) {
     grid-column: 2;
+  }
+  .show-pad > .mp-tabs {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: end;
+    gap: 4px;
+  }
+  .monopoly .mp-tab {
+    padding: 0 2px;
+    font-size: 13px;
+  }
+  .monopoly .show-me {
+    font-size: 16px;
+  }
+  .monopoly .mp-others {
+    gap: 4px;
+  }
+  .monopoly .mp-others:not([data-compact]) li {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .monopoly .mp-others .avatar {
+    width: 26px;
+    height: 26px;
+  }
+  .mp-own .mp-pips {
+    font-size: 15px;
+  }
+  .mp-say {
+    gap: 3px;
+    font-size: 16px;
+  }
+  .monopoly .mp-say h1 {
+    font-size: 22px;
+  }
+  /* Karte links, Knöpfe rechts daneben */
+  .mp-act:has(> .mp-deed) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    align-items: center;
+  }
+  .mp-act:has(> .mp-deed) > :is(.mp-say, .mp-note) {
+    grid-column: 1 / -1;
+  }
+  .mp-act:has(> .mp-deed) > .mp-deed {
+    grid-column: 1;
+    font-size: 14px;
+  }
+  .mp-act > .mp-deed + .mp-buttons[data-pair] {
+    grid-template-columns: 1fr;
+  }
+  .monopoly .mp-buttons .mp-big {
+    min-height: 56px;
+    font-size: 20px;
+  }
+  .monopoly .mp-buttons .mp-quiet {
+    min-height: 46px;
+    font-size: 17px;
   }
   .mp-estate {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-content: center;
+  }
+  .mp-group-head {
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+  .mp-group strong {
+    padding: 0 2px 0 6px;
+    font-size: 17px;
+  }
+  .monopoly.show-pad .mp-group small {
+    padding-right: 5px;
+    font-size: 11px;
+  }
+  .mp-lots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  .monopoly .mp-back {
+    grid-column: 1 / -1;
+  }
+  .mp-lot-head {
+    font-size: 14px;
+  }
+  .monopoly .mp-lot-tap {
+    padding: 3px 2px;
+    font-size: 13px;
+  }
+  .monopoly.show-pad .mp-lot-tap small {
+    font-size: 11px;
+  }
+  .mp-trade {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .mp-trade-pick,
+  .mp-trade-sum {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .mp-cash-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .mp-cash-row strong {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+  .monopoly .mp-cash-row .mp-step {
+    padding: 0;
+    font-size: 14px;
+  }
+  .mp-deal > p > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .monopoly .mp-deal .mp-big {
+    padding: 4px;
+    font-size: 18px;
+  }
+  /* Vorbereitung: Text links, Figuren rechts */
+  .show-wait:has(.mp-figures) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-content: center;
+    font-size: 16px;
+  }
+  .show-wait:has(.mp-figures) h1 {
+    font-size: 24px;
+  }
+  .show-wait > .mp-figures {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    gap: 5px;
+  }
+  .mp-figure-grid {
+    gap: 5px;
+  }
+  .monopoly .mp-figure {
+    min-height: 66px;
+    padding: 2px;
+    font-size: 12px;
+  }
+  .mp-figure-face,
+  .mp-figure-face img {
+    height: 30px;
+  }
+  .mp-figure-face {
+    font-size: 24px;
+  }
+  .monopoly .mp-figure-face .avatar {
+    width: 30px;
+    height: 30px;
+  }
+  .mp-watch {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 6px 12px;
+  }
+  .mp-watch > .mp-say,
+  .mp-watch > .mp-watch-log {
+    grid-column: 1;
+  }
+  .mp-watch > .mp-say {
+    grid-row: 1;
+  }
+  .mp-watch > .mp-watch-log {
+    grid-row: 2;
+    align-self: end;
+  }
+  .mp-watch > :is(.mp-watch-seats, .mp-holdings) {
+    grid-column: 2;
+  }
+  .mp-watch > .mp-watch-seats {
+    grid-row: 1;
+  }
+  .mp-watch > .mp-holdings {
+    grid-row: 2;
+    align-self: start;
+    gap: 3px;
+    padding: 4px 8px;
+  }
+  .monopoly .mp-watch-seat {
+    min-height: 40px;
+  }
+  .mp-holding-grid {
+    gap: 1px 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .mp-dialog,
-  .mp-top-bid {
+  .mp-top-bid,
+  .mp-roll,
+  .mp-stage[data-scene="ready"] ~ .mp-reveal {
     animation: none;
+  }
+  /* Die Kamera bleibt in der Übersicht, also liegen Overlays wieder über der Stadt. */
+  .mp-stage[data-scene="ready"] ~ .mp-high {
+    place-items: center;
+  }
+  .mp-piece,
+  .mp-stage canvas,
+  .monopoly .mp-card,
+  .mp-count > span > span {
+    transition: none;
   }
   .mp-ticker,
   .mp-change {

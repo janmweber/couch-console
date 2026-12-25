@@ -45,6 +45,12 @@ export function onTile(index: number, u: number, v: number): Spot {
 // Zelle in der inneren Ecke des Gefängnisfelds. Besuch steht auf dem Streifen außen herum.
 export const cell = { u: -0.27, v: -0.27, size: 1.05 };
 
+export const jailCorner = tilePose(jailTile);
+
+// Siegerehrung vorn auf dem Würfelplatz, bei geteiltem Sieg nebeneinander.
+export const podium = (place: number, count: number): Spot => ({ x: (place - (count - 1) / 2) * 1.7, z: keepOut.dice.z });
+export const podiumScale = 0.72;
+
 // Stellplätze für 1 bis 6 Figuren auf einem Feld.
 const places: readonly (readonly [u: number, v: number])[][] = [
   [[0, 0.05]],

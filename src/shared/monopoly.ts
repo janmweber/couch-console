@@ -95,6 +95,8 @@ export type Token = { id: string; name: string } & (
   | { type: "standee"; file: string; height?: number }
 );
 export type TokenSetup = { assign?: "choose" | "seat"; list: Token[] };
+// Eine Kachel der Figurenwahl am Handy. `cast` ist die eigene Figur, nur sie ist mehrfach frei.
+export type TokenChoice = { id: string; name: string; cast?: true; image?: string; icon?: string; takenBy?: number; mine?: true };
 
 export type Palette = Record<"board" | "tile" | "ink" | "frame" | "accent" | "table", Hex>;
 export type Lighting = "day" | "sunset" | "night";
@@ -166,6 +168,7 @@ export type MonopolyAction =
   | { type: "setup"; edition: string; mode: MonopolyMode } // Host, setup
   | { type: "begin" } // Host, setup
   | { type: "evaluate" } // Host, jederzeit
+  | { type: "token"; token: string } // Handy, setup
   | { type: "roll" } // turn
   | { type: "bail" } // turn, im Gefängnis
   | { type: "pardon" } // turn, im Gefängnis
@@ -222,6 +225,7 @@ export type Seat = {
   seat: number;
   name: string;
   character: number;
+  token?: string; // Figur aus edition.tokens, fehlt bei der eigenen Figur
   online: boolean;
   tile: number; // beim Ziehen schon das Ziel
   cash: number;
@@ -271,6 +275,7 @@ export type MonopolyView = {
   phase: MonopolyPhase;
   setup: { edition: string; mode: MonopolyMode };
   editions?: { id: string; title: string; note: string }[]; // nur setup
+  tokens?: TokenChoice[]; // nur setup, nur wenn es etwas zu wählen gibt
   edition: PublicEdition;
   assets?: AssetManifest; // nur Fernseher
   round: number;

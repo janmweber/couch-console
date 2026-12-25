@@ -1,5 +1,5 @@
-// classic-city: Holztisch mit kleiner Spielzeugstadt in der Brettmitte. Standard-Theme und Ersatz für alle anderen.
-// Meilenstein 1 kennt nur das Tageslicht; `lighting` wirkt ab Meilenstein 3.
+// classic-city: Holztisch mit lebendiger Spielzeugstadt in der Brettmitte. Standard-Theme und Ersatz für alle anderen.
+// `lighting`, `palette` und `boardStyle` der Edition wirken über moods.ts und room.ts.
 import { drawTile } from "./classic-city/faces.ts";
 import { boardFrame, environment } from "./classic-city/room.ts";
 import { gameBuilding, town } from "./classic-city/town.ts";

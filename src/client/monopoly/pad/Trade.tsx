@@ -1,5 +1,5 @@
 // Monopoly: Reiter „Handel“. Der Entwurf liegt nur auf diesem Handy, erst „Anbieten“ schickt ihn ab.
-import { useState, type CSSProperties } from "react";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   isProperty,
   money,
@@ -12,13 +12,19 @@ import {
 } from "../../../shared/monopoly.ts";
 import { Avatar } from "../../Character.tsx";
 import { bundleRows, colorOf, seatStyle } from "../util.ts";
+import { Pager } from "./Figures.tsx";
 import { Tap, type Send } from "./Tap.tsx";
 
 const empty: Bundle = { tiles: [], cash: 0, pardons: 0 };
 export type Draft = { to?: number; give: Bundle; get: Bundle };
 export const noDraft: Draft = { give: empty, get: empty };
 
-const pageSize = 9;
+// Auf niedrigen Displays zwei statt drei Zeilen Grundstücke
+const low = matchMedia("(max-height: 750px)");
+const watchLow = (changed: () => void) => {
+  low.addEventListener("change", changed);
+  return () => low.removeEventListener("change", changed);
+};
 
 // Was inzwischen den Besitzer gewechselt hat oder nicht mehr reicht, fällt aus dem Entwurf.
 function clean({ edition, deeds }: MonopolyView, side: Seat | undefined, { tiles, cash, pardons }: Bundle): Bundle {
@@ -48,6 +54,7 @@ export function TradeTab({
   const { edition, deeds, seats } = game;
   const [side, setSide] = useState<"give" | "get">("give");
   const [page, setPage] = useState(0);
+  const pageSize = useSyncExternalStore(watchLow, () => low.matches) ? 6 : 9;
   const others = seats.filter((s) => s.seat !== self.seat && s.out === undefined);
   const partner = others.find((s) => s.seat === draft.to) ?? (others.length === 1 ? others[0] : undefined);
   const give = clean(game, self, draft.give);
@@ -90,103 +97,97 @@ export function TradeTab({
   const line = (one: Bundle) => bundleRows(game, one).map(({ text }) => text).join(", ") || "nichts";
   return (
     <div className="mp-trade">
-      <div className="mp-partners" role="group" aria-label="Mitspieler">
-        {others.map((s) => (
+      <div className="mp-trade-pick">
+        <div className="mp-partners" role="group" aria-label="Mitspieler">
+          {others.map((s) => (
+            <Tap
+              key={s.seat}
+              className="mp-partner"
+              style={seatStyle(s.seat)}
+              pressed={s === partner}
+              tap={() => {
+                if (s === partner) return;
+                setPage(0);
+                setDraft({ to: s.seat, give, get: empty });
+              }}
+            >
+              <Avatar id={s.character} />
+              <span className="show-name">{s.name}</span>
+            </Tap>
+          ))}
+        </div>
+        <div className="mp-sides" role="group" aria-label="Seite">
+          {(["give", "get"] as const).map((key) => (
+            <Tap
+              key={key}
+              className="mp-side-tab"
+              pressed={side === key}
+              disabled={key === "get" && !partner}
+              tap={() => {
+                setSide(key);
+                setPage(0);
+              }}
+            >
+              {key === "give" ? "Du gibst" : "Du bekommst"}
+            </Tap>
+          ))}
+        </div>
+        <div className="mp-lot-chips">
+          {lots.slice(at * pageSize, (at + 1) * pageSize).map((index) => {
+            const tile = edition.tiles[index];
+            const on = bundle.tiles.includes(index);
+            return (
+              isProperty(tile) && (
+                <Tap
+                  key={index}
+                  className="mp-chip"
+                  style={{ "--pip": colorOf(edition, tile) } as CSSProperties}
+                  pressed={on}
+                  tap={() => change({ tiles: on ? bundle.tiles.filter((i) => i !== index) : [...bundle.tiles, index] })}
+                >
+                  {tile.short}
+                  {deeds[index].mortgaged && <small>{edition.labels.mortgage}</small>}
+                </Tap>
+              )
+            );
+          })}
+          {!lots.length && <p className="mp-note mp-center">Keine Grundstücke zum Tauschen</p>}
+        </div>
+        <div className="mp-extras">
+          <Pager at={at} pages={pages} turn={setPage} />
+          {!!holder?.pardons && (
+            <Tap
+              className="mp-chip mp-pardon"
+              pressed={bundle.pardons > 0}
+              tap={() => change({ pardons: (bundle.pardons + 1) % (holder.pardons + 1) })}
+            >
+              {edition.labels.pardon} {bundle.pardons}/{holder.pardons}
+            </Tap>
+          )}
+        </div>
+      </div>
+      <div className="mp-trade-sum">
+        <div className="mp-cash-row">
+          {large > small && stepper(-large)}
+          {stepper(-small)}
+          <strong>{money(edition, bundle.cash)}</strong>
+          {stepper(small)}
+          {large > small && stepper(large)}
+        </div>
+        <div className="mp-deal">
+          <p>
+            <span>Du gibst: {line(give)}</span>
+            <span>Du bekommst: {line(get)}</span>
+          </p>
           <Tap
-            key={s.seat}
-            className="mp-partner"
-            style={seatStyle(s.seat)}
-            pressed={s === partner}
-            tap={() => {
-              if (s === partner) return;
-              setPage(0);
-              setDraft({ to: s.seat, give, get: empty });
-            }}
+            className="mp-big"
+            disabled={!online || !!problem}
+            tap={() => partner && send({ type: "offer", to: partner.seat, give, get })}
           >
-            <Avatar id={s.character} />
-            <span className="show-name">{s.name}</span>
-          </Tap>
-        ))}
-      </div>
-      <div className="mp-sides" role="group" aria-label="Seite">
-        {(["give", "get"] as const).map((key) => (
-          <Tap
-            key={key}
-            className="mp-side-tab"
-            pressed={side === key}
-            disabled={key === "get" && !partner}
-            tap={() => {
-              setSide(key);
-              setPage(0);
-            }}
-          >
-            {key === "give" ? "Du gibst" : "Du bekommst"}
-          </Tap>
-        ))}
-      </div>
-      <div className="mp-lot-chips">
-        {lots.slice(at * pageSize, (at + 1) * pageSize).map((index) => {
-          const tile = edition.tiles[index];
-          const on = bundle.tiles.includes(index);
-          return (
-            isProperty(tile) && (
-              <Tap
-                key={index}
-                className="mp-chip"
-                style={{ "--pip": colorOf(edition, tile) } as CSSProperties}
-                pressed={on}
-                tap={() => change({ tiles: on ? bundle.tiles.filter((i) => i !== index) : [...bundle.tiles, index] })}
-              >
-                {tile.short}
-                {deeds[index].mortgaged && <small>{edition.labels.mortgage}</small>}
-              </Tap>
-            )
-          );
-        })}
-        {!lots.length && <p className="mp-note mp-center">Keine Grundstücke zum Tauschen</p>}
-      </div>
-      {pages > 1 && (
-        <div className="mp-pages">
-          <Tap className="mp-step" disabled={!at} label="Vorherige Seite" tap={() => setPage(at - 1)}>
-            ‹
-          </Tap>
-          <span>
-            {at + 1}/{pages}
-          </span>
-          <Tap className="mp-step" disabled={at === pages - 1} label="Nächste Seite" tap={() => setPage(at + 1)}>
-            ›
+            Anbieten
+            {problem && <small>{problem}</small>}
           </Tap>
         </div>
-      )}
-      <div className="mp-cash-row">
-        {large > small && stepper(-large)}
-        {stepper(-small)}
-        <strong>{money(edition, bundle.cash)}</strong>
-        {stepper(small)}
-        {large > small && stepper(large)}
-      </div>
-      {!!holder?.pardons && (
-        <Tap
-          className="mp-chip mp-pardon"
-          pressed={bundle.pardons > 0}
-          tap={() => change({ pardons: (bundle.pardons + 1) % (holder.pardons + 1) })}
-        >
-          {edition.labels.pardon} {bundle.pardons}/{holder.pardons}
-        </Tap>
-      )}
-      <div className="mp-deal">
-        <p>
-          <span>Du gibst: {line(give)}</span>
-          <span>Du bekommst: {line(get)}</span>
-        </p>
-        <Tap
-          className="mp-big"
-          disabled={!online || !!problem}
-          tap={() => partner && send({ type: "offer", to: partner.seat, give, get })}
-        >
-          Anbieten
-          {problem && <small>{problem}</small>}
-        </Tap>
       </div>
     </div>
   );

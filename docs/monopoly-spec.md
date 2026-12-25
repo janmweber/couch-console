@@ -1,6 +1,6 @@
 # Spec: „Monopoly“ – 3D-Brett mit lebendiger Mittelstadt und austauschbaren Editionen
 
-Stand: 25.12.2026 · Status: Meilensteine 1 und 2 umgesetzt, M3–M4 offen (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: Meilensteine 1 bis 3 umgesetzt, M4 offen (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
 
 2–6 Personen spielen das vollständige Brettspiel: 3D-Brett am TV im Stil von *Monopoly Plus*, reines 2D am Handy. Weitere Personen schauen zu.
 Inhalte, Bilder, Figuren, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -86,7 +86,7 @@ type TokenSetup = {
   assign?: "choose" | "seat";    // Vorgabe "choose": am Handy im Setup wählbar; "seat": Liste nach Platz
   list: ({ id: string; name: string } & (
     | { type: "cast" }           // die eigene couch-console-Figur
-    | { type: "glb"; file: string; height?: number; yaw?: number; base?: boolean; icon?: string }
+    | { type: "glb"; file: string; height?: number; yaw?: number /* Grad */; base?: boolean; icon?: string }
     | { type: "standee"; file: string; height?: number }
   ))[];
 };
@@ -494,13 +494,13 @@ export type MonopolyView = {
   phase: "setup" | "intro" | "turn" | "rolling" | "moving" | "card" | "notice" | "buy" | "auction" | "trade" | "debt" | "manage" | "finished";
   setup: { edition: string; mode: "turbo" | "classic" };
   editions?: { id: string; title: string; note: string }[];             // nur setup
-  tokens?: { id: string; name: string; image?: string; takenBy?: number }[]; // nur setup, nur bei Auswahl
+  tokens?: { id: string; name: string; cast?: true; image?: string; icon?: string; takenBy?: number; mine?: true }[]; // nur setup, nur bei Auswahl
   edition: PublicEdition;                                               // ohne Kartentexte
   assets?: AssetManifest;                                               // nur TV
   round: number; rounds?: number; lastRound?: boolean; actor?: number; doubles: number; again: boolean;
   dice?: [number, number] | null;                                       // rolling: am Handy null
   clock?: { left: number; total: number }; autopilot?: boolean;
-  seats: { seat: number; name: string; character: number; online: boolean; token: string; tile: number;
+  seats: { seat: number; name: string; character: number; online: boolean; token?: string; tile: number;
            cash: number; worth: number; pardons: number; jail?: number; out?: number }[];
   deeds: Record<number, { owner: number; level: number; mortgaged?: true }>;
   move?: { n: number; seat: number; from: number; to: number; kind: "walk" | "back" | "jail"; ms: number };
@@ -689,6 +689,16 @@ Nur `scene/` und `themes/` importieren `three`. Vorphase, Endstand und Kopfzeile
 - `GLTFLoader` mit `Box3`, Standees, Figurenwahl, eigene Texturen und Modelle, Ersatzkette
 - lebendige Mittelstadt, drei Lichtstimmungen, Kamera, Karten-Flip, Reduced Motion, 2D-Brett, Querformat, Zuschaueransicht
 - **`docs/monopoly-customization.md`**, höchstens zwei Seiten: 20-Zeilen-JSON, Ordnerbaum mit Größenangaben, Theme in einer Datei Schritt für Schritt, häufige Fehlermeldungen. Als Beweis entsteht das Beispiel daraus einmal lokal und wird nicht eingecheckt.
+
+**Stand M3 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. Tests, Build und Browser sind nicht gelaufen, Bildwirkung, Bildrate, freier Blick auf die hintere Reihe und `window.__couch3d` sind also noch ungesehen. Abweichungen und Ergänzungen:
+- `Seat.token` fehlt bei der eigenen Figur, statt immer gesetzt zu sein. Die Wahl läuft über die Aktion `{ type: "token" }` vom Handy, eine Revanche mit derselben Edition behält sie.
+- `assets.ts` prüft bei `.gltf` auch die Nachbardateien (`.bin`, Bilder). Fehlt eine, entfällt das Modell mit Meldung, sonst gäbe es doch eine 404.
+- Der Kopf auf den Besitzstreifen ist immer die Lobby-Figur der Person, auch wenn sie mit einem Modell oder Aufsteller spielt.
+- Kamera: zusätzliche Einstellung `finale` mit Siegerpodest auf dem Würfelplatz. Feld- und Ereignis-Overlays liegen am 3D-Brett oben, das Feld darunter; bei reduzierter Bewegung wieder in der Mitte.
+- Die gezogene 3D-Karte hebt ab und dreht sich, danach blendet der gestochen scharfe Text darüber ein.
+- `diorama.glb` ersetzt die ganze Stadt. Würfelplatz und Kartenstapel frei zu halten, ist Sache des Modells.
+- Handy: `pad/Figures.tsx` (Figurenwahl) und `pad/Watch.tsx` (Zuschauer und Bankrotte, folgt ohne Auswahl der Person am Zug). Bei Kauf, Auktion, Handel und Schulden rücken die Mitspieler in eine Zeile.
+- Das Theme-Beispiel aus `docs/monopoly-customization.md` lief durch die Typprüfung, das JSON-Beispiel wurde noch nicht geladen.
 
 **M4 – Robustheit**
 - Pause, Autopilot für Zug, Auktion, Handel und Schulden, nahtlose Rückkehr

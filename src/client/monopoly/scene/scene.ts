@@ -1,35 +1,52 @@
 // Monopoly: 3D-Brett am Fernseher. Wird per import() geladen, nie auf Handys. Hält keinen Spielzustand, sondern liest die
 // Ansicht und spielt innerhalb einer Phase nur die Zeit weiter.
 import * as T from "three";
-import type { MonopolyView } from "../../../shared/monopoly.ts";
+import type { LogKind, MonopolyView } from "../../../shared/monopoly.ts";
 import { kit } from "../../hunt/models.ts";
 import { release, track } from "../../three/dispose.ts";
 import { startLoop, type Frame } from "../../three/loop.ts";
 import type { Mount } from "../../three/useScene.ts";
-import { follow, minShotS, overview, shotKind, type Shot, type ShotKind } from "../camera.ts";
+import { aim, drift, halfLifeS, minShotS, overview, type Aim, type Shot } from "../camera.ts";
 import * as layout from "../layout.ts";
-import { progress, spring, strideAt, type Stride } from "../motion.ts";
+import { progress, spring, standing, strideAt, type Stride } from "../motion.ts";
 import { loadThemes } from "../themes/registry.ts";
 import { paletteOf, type ThemeContext, type ThemeFactory, type ThemePart, type ThemeState } from "../themes/types.ts";
 import { seatColor } from "../util.ts";
 import { createBoard } from "./board.ts";
+import { createCards } from "./cards.ts";
 import { createDice } from "./dice.ts";
 import { disposeModel } from "./models.ts";
-import { castToken } from "./tokens.ts";
+import { loadResources, type Resources } from "./resources.ts";
+import { createToken, headOf } from "./tokens.ts";
 
 export type Reading = { game: MonopolyView; at: number }; // at: Ankunft der Ansicht, performance.now()
 type World = ReturnType<typeof build>;
 
 const shotKeys = ["x", "y", "z", "distance", "elevation", "azimuth"] as const;
+const asideS = 2.2; // so lange schaut die Kamera auf einen Neubau
+const asideKinds: ReadonlySet<LogKind> = new Set(["build", "sell", "mortgage", "redeem"]);
 
-// Lädt das Theme vor dem Aufbau. Scheitert es, übernimmt classic-city, danach der Ersatz ohne 3D.
-export async function prepare(plugin: string | undefined, read: () => Reading): Promise<Mount> {
-  const themes = await loadThemes(plugin);
-  return (canvas) => mount(canvas, themes, read);
+// Lädt Theme, Bilder und Modelle vor dem Aufbau. Scheitert das Theme, übernimmt classic-city, danach das 2D-Brett.
+// `signal` meldet das Verlassen: Was dann noch eintrifft oder nie eingebaut wurde, wird sofort freigegeben.
+export async function prepare(plugin: string | undefined, read: () => Reading, signal: AbortSignal): Promise<Mount> {
+  const [themes, resources] = await Promise.all([loadThemes(plugin), loadResources(read().game, signal)]);
+  const drop = () => resources.dispose();
+  if (signal.aborted) drop();
+  signal.addEventListener("abort", drop, { once: true });
+  return (canvas) => {
+    signal.removeEventListener("abort", drop); // ab hier räumt die Szene auf
+    return mount(canvas, themes, resources, read);
+  };
 }
 
-function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Reading) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Resources, read: () => Reading) {
+  let renderer: T.WebGLRenderer;
+  try {
+    renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  } catch (error) {
+    resources.dispose(); // kein WebGL
+    throw error;
+  }
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -38,7 +55,7 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Re
   let problem: unknown = Error("Kein Theme gefunden");
   for (const theme of themes) {
     try {
-      world = build(renderer, theme, read().game);
+      world = build(renderer, theme, read().game, resources);
       break;
     } catch (error) {
       console.warn("Monopoly-Theme lässt sich nicht aufbauen", error);
@@ -46,6 +63,7 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Re
     }
   }
   if (!world) {
+    resources.dispose();
     renderer.dispose();
     throw problem;
   }
@@ -54,25 +72,32 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Re
   return () => {
     stop();
     dispose();
+    resources.dispose();
     release(renderer, scene, [], report);
   };
 }
 
-function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyView) {
+function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyView, resources: Resources) {
   const { edition } = first;
   const scene = new T.Scene();
   const k = kit(true);
   const theme = make();
   const owned: { dispose(): void }[] = [];
   let sun: T.DirectionalLight | undefined;
+  let mixer: T.AnimationMixer | undefined;
   // Schleife steht schon. Reihenfolge nach Spec 3.5: Theme, dann der ganze Baum, Baukasten und die Schattenkarte.
+  // Eigene Bilder und Modelle bleiben hier verschont: Scheitert ein Theme, braucht sie der nächste Versuch noch.
   function dispose() {
     try {
       theme.dispose();
     } catch (error) {
       console.warn("Monopoly-Theme ließ sich nicht sauber abbauen", error);
     }
-    const seen = disposeModel(scene);
+    if (mixer) {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(mixer.getRoot());
+    }
+    const seen = disposeModel(scene, new Set<unknown>(resources.owned));
     for (const resource of owned) if (!seen.has(resource)) resource.dispose();
     k.dispose();
     sun?.dispose();
@@ -89,7 +114,7 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
       palette: paletteOf(edition),
       lighting: edition.theme.lighting,
       boardStyle: edition.theme.boardStyle,
-      images: {}, // eigene Bilder ab Meilenstein 3
+      images: resources.images,
       layout,
       keepOut: layout.keepOut,
       own(resource) {
@@ -105,17 +130,32 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
     };
     sun = add(theme.buildEnvironment(ctx)).sun;
     add(theme.buildBoardFrame(ctx));
-    add(theme.buildCenterpiece(ctx));
+    const { diorama } = resources.models;
+    if (diorama) {
+      scene.add(diorama.root);
+      if (diorama.clips.length) {
+        mixer = new T.AnimationMixer(diorama.root);
+        for (const clip of diorama.clips) mixer.clipAction(clip).play();
+      }
+    } else add(theme.buildCenterpiece(ctx));
 
-    const cast = first.seats.map(({ seat, character }) => {
-      const figure = castToken(k, character, seatColor(seat));
+    // Köpfe für die Besitzstreifen. Die Muster hängen unsichtbar im Baum und werden mit ihm freigegeben.
+    const heads = new Map(first.seats.map(({ seat, character }) => [seat, headOf(k, character)]));
+    const patterns = new T.Group();
+    patterns.visible = false;
+    patterns.add(...heads.values());
+    scene.add(patterns);
+
+    const cast = first.seats.map(({ seat, character, token }) => {
+      const figure = createToken(k, character, seatColor(seat), token === undefined ? undefined : resources.tokens.get(token));
       scene.add(figure.root);
       const at = { x: 0, z: 0, yaw: 0 };
       return { seat, figure, at, start: { x: 0, z: 0 }, move: 0, scale: layout.figureScale(1), placed: false };
     });
-    const board = createBoard(ctx, theme, new Map(cast.map((c) => [c.seat, c.figure.head])));
+    const board = createBoard(ctx, theme, heads, resources);
+    const cards = createCards(ctx, resources.cards);
     const dice = createDice();
-    scene.add(board.root, dice.root);
+    scene.add(board.root, cards.root, dice.root);
     owned.push(board);
 
     const camera = new T.PerspectiveCamera(30, 16 / 9, 1, 160);
@@ -123,34 +163,27 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
       keyof Shot,
       { x: number; v: number }
     >;
-    let kind: ShotKind = "overview";
+    let view: Aim = { kind: "overview", key: "", shot: overview };
     let since = Infinity; // s seit dem letzten Wechsel der Einstellung
+    let heard = first.log.at(-1)?.n ?? 0;
+    let aside: { tile: number; left: number } | undefined; // Bau oder Hypothek neben dem Zug her
     let time = 0; // steht in der Pause
 
     function draw({ now, dt, width, height, moving }: Frame, { game, at }: Reading) {
       const pace = game.paused ? 0 : dt;
       time += pace;
       const p = moving ? progress(game, at, now) : 1;
-      const travel = game.phase === "moving" ? game.move : undefined;
+      const winners = game.phase === "finished" ? (game.results ?? []).filter((r) => r.rank === 1).map((r) => r.seat) : [];
       let chased: { x: number; z: number } | undefined;
 
       for (const c of cast) {
         const s = game.seats.find((one) => one.seat === c.seat);
         if (!s) continue;
         const out = s.out !== undefined;
-        const going = travel?.seat === c.seat ? travel : undefined;
-        // Beim Ziehen steht schon das Ziel in der Ansicht, die Strafe aber erst nach der Ankunft.
-        const jailed = s.jail !== undefined || going?.kind === "jail";
-        const mates = game.seats.filter(
-          (one) =>
-            one.out === undefined &&
-            one.tile === s.tile &&
-            (one.jail !== undefined || (travel?.seat === one.seat && travel.kind === "jail")) === jailed,
-        );
-        const count = Math.max(1, mates.length);
-        const place = Math.max(0, mates.findIndex((one) => one.seat === c.seat));
-        const spot = layout.standAt(s.tile, place, count, jailed);
-        const drift = moving ? 1 - Math.exp(-pace * 12) : 1;
+        const { count, going, ...stood } = standing(game, s);
+        const won = winners.indexOf(c.seat);
+        const spot = won < 0 ? stood.spot : layout.podium(won, winners.length);
+        const pull = moving ? 1 - Math.exp(-pace * (won < 0 ? 12 : 4)) : 1;
         let stride: Stride | undefined;
         if (going) {
           if (c.move !== going.n) {
@@ -166,25 +199,24 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
           c.at.z = stride.z;
           chased = c.at;
         } else if (!out) {
-          const pull = c.placed ? drift : 1;
-          c.at.x += (spot.x - c.at.x) * pull;
-          c.at.z += (spot.z - c.at.z) * pull;
+          const near = c.placed ? pull : 1;
+          c.at.x += (spot.x - c.at.x) * near;
+          c.at.z += (spot.z - c.at.z) * near;
         }
         c.placed = true;
         // Unterwegs in Zugrichtung, sonst zum Fernseher hin: So bleiben alle Gesichter sichtbar.
         const wanted = stride?.yaw ?? 0;
         const turn = Math.atan2(Math.sin(wanted - c.at.yaw), Math.cos(wanted - c.at.yaw));
         c.at.yaw += turn * (moving ? 1 - Math.exp(-pace * 14) : 1);
-        c.scale += (layout.figureScale(count) - c.scale) * drift;
+        c.scale += ((won < 0 ? layout.figureScale(count) : layout.podiumScale) - c.scale) * pull;
         const { root } = c.figure;
         root.position.set(c.at.x, layout.tileHeight + (stride?.y ?? 0), c.at.z);
-        root.rotation.y = c.at.yaw;
         root.scale.setScalar(c.scale);
-        const winner = game.phase === "finished" && game.results?.some((r) => r.seat === c.seat && r.rank === 1);
         c.figure.update(time, pace, {
-          mood: out ? "broke" : winner ? "cheer" : stride ? "hop" : s.jail !== undefined ? "jail" : "idle",
+          mood: out ? "broke" : won >= 0 ? "cheer" : stride ? "hop" : s.jail !== undefined ? "jail" : "idle",
           hop: stride?.hop ?? 0,
           squash: stride?.squash ?? 0,
+          yaw: c.at.yaw,
           active: game.actor === c.seat,
           online: s.online,
           moving: moving && !game.paused,
@@ -193,6 +225,8 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
 
       board.update(game, pace, moving);
       dice.update(game.dice, game.phase === "rolling" && moving ? p : undefined);
+      dice.root.visible = !winners.length;
+      if (moving) mixer?.update(pace);
 
       const state: ThemeState = {
         t: time,
@@ -211,19 +245,27 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
         }
       }
 
+      // Neubau oder Hypothek: kurzer Blick auf das Feld, sofern gerade nichts Wichtigeres läuft.
+      for (const { n, kind, tile } of game.log) {
+        if (n <= heard) continue;
+        heard = n;
+        if (asideKinds.has(kind) && tile !== undefined) aside = { tile, left: asideS };
+      }
+      if (aside && (aside.left -= pace) <= 0) aside = undefined;
+
       // Kamera: höchstens alle 1,2 s eine neue Einstellung, damit schnelle Züge der Bots das Bild nicht reißen.
       since += dt;
-      const next = moving ? shotKind(game.phase) : "overview";
-      if (next !== kind && since >= minShotS) {
-        kind = next;
+      const next: Aim = moving ? aim(game, chased, aside?.tile) : { kind: "overview", key: "overview", shot: overview };
+      if (next.key === view.key) view = next;
+      else if (since >= minShotS) {
+        view = next;
         since = 0;
       }
-      const target = cast.find((c) => c.seat === game.move?.seat)?.at;
-      const shot = kind === "follow" && (chased ?? target) ? follow((chased ?? target)!) : overview;
+      const shot = view.kind === "overview" && moving ? drift(view.shot, since) : view.shot;
       const aspect = width / height;
       const room = Math.max(1, 16 / 9 / aspect); // schmalere Bilder: weiter weg
       for (const key of shotKeys)
-        if (moving) spring(rig[key], shot[key], dt, 0.35);
+        if (moving) spring(rig[key], shot[key], dt, halfLifeS[view.kind]);
         else Object.assign(rig[key], { x: shot[key], v: 0 });
       const d = rig.distance.x * room;
       const flat = Math.cos(rig.elevation.x) * d;
@@ -235,6 +277,8 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
       );
       camera.lookAt(rig.x.x, rig.y.x, rig.z.x);
       camera.updateProjectionMatrix();
+      // Hängt vor der Kamera, deshalb zuletzt
+      cards.update(game, (p * (game.clock?.total ?? 0)) / 1000, camera, pace, moving);
       renderer.render(scene, camera);
     }
     return { scene, draw, dispose };

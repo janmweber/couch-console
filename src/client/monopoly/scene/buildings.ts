@@ -1,10 +1,12 @@
 // Monopoly: Häuser und Hotels auf den Straßen. Sie wachsen mit Überschwinger aus dem Boden und schrumpfen beim Verkauf.
-// Das Muster liefert das Theme, alle Kopien teilen Geometrie und Material.
+// Das Muster ist ein eigenes Modell der Edition oder kommt vom Theme, alle Kopien teilen Geometrie und Material.
 import * as T from "three";
 import { hotelLevel, type Deeds } from "../../../shared/monopoly.ts";
 import { tileDepth, tileHeight, tilePose, tileWidth } from "../layout.ts";
 import { clamp, smooth } from "../motion.ts";
 import type { MonopolyThemePlugin, ThemeContext } from "../themes/types.ts";
+import { copyModel } from "./models.ts";
+import type { Resources } from "./resources.ts";
 
 const growS = 0.35;
 const puffS = 0.5;
@@ -15,12 +17,13 @@ const pop = (x: number) => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
 
 type Item = { root: T.Object3D; hotel: boolean; size: number; goal: 0 | 1; wait: number };
 
-export function createBuildings(ctx: ThemeContext, theme: MonopolyThemePlugin) {
+export function createBuildings(ctx: ThemeContext, theme: MonopolyThemePlugin, models: Resources["models"]) {
   const root = new T.Group();
   // Die Muster bleiben unsichtbar im Baum und werden mit ihm freigegeben, auch wenn nie jemand baut.
   const [house, hotel] = (["house", "hotel"] as const).map((kind) => {
-    const pattern = theme.buildBuilding(kind, ctx);
-    pattern.traverse((o) => (o.castShadow = o.receiveShadow = true));
+    const own = models[kind];
+    const pattern = own ? copyModel(own.root) : theme.buildBuilding(kind, ctx);
+    if (!own) pattern.traverse((o) => (o.castShadow = o.receiveShadow = true));
     pattern.visible = false;
     root.add(pattern);
     return pattern;
@@ -50,7 +53,7 @@ export function createBuildings(ctx: ThemeContext, theme: MonopolyThemePlugin) {
     group.rotation.y = yaw;
     const items = Array.from({ length: hotelLevel }, (_, i): Item => {
       const big = i === hotelLevel - 1;
-      const copy = (big ? hotel : house).clone();
+      const copy = copyModel(big ? hotel : house);
       copy.position.set(big ? 0 : (i - 1.5) * tileWidth * 0.225, 0, strip);
       copy.visible = false;
       group.add(copy);

@@ -162,7 +162,7 @@ function Answer({ game, self, online, send }: Props) {
   const [gives, gets] = trade.from === self.seat ? [trade.give, trade.get] : [trade.get, trade.give];
   return (
     <>
-      <div className="mp-swap">
+      <div className="mp-swap" data-many={Math.max(gives.tiles.length, gets.tiles.length) > 4 || undefined}>
         <div>
           <h2>Du bekommst</h2>
           <BundleList game={game} bundle={gets} />

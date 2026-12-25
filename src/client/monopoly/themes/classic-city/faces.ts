@@ -36,6 +36,15 @@ export function write(c: Context, text: string, x: number, y: number, width: num
   lines.forEach((line, i) => c.fillText(line, x, y + (i - (lines.length - 1) / 2) * px * 1.1));
 }
 
+// Bild füllt das Rechteck, überstehende Ränder fallen weg.
+export function cover(c: Context, image: CanvasImageSource, x: number, y: number, w: number, h: number) {
+  const { naturalWidth, naturalHeight, width, height } = image as HTMLImageElement;
+  const [iw, ih] = [naturalWidth || width, naturalHeight || height];
+  const scale = Math.max(w / iw, h / ih);
+  const [cw, ch] = [w / scale, h / scale];
+  c.drawImage(image, (iw - cw) / 2, (ih - ch) / 2, cw, ch, x, y, w, h);
+}
+
 // Kleine Häuserzeile in der Gruppenfarbe
 function skyline(c: Context, x: number, y: number, color: string, ink: string) {
   const houses = [
@@ -88,16 +97,14 @@ export function drawTile(canvas: HTMLCanvasElement, tile: PublicTile, edition: P
   c.fillStyle = paper;
   c.fillRect(0, 0, w, h);
 
-  // Bild der Edition oder Zeichen in der Mitte
+  const { image } = extra;
+  // Zeichen in der Mitte
   const picture = (x: number, y: number, size: number) => {
-    if (extra.image) c.drawImage(extra.image, x - size / 2, y - size / 2, size, size);
-    else {
-      c.font = `${size * 0.8}px ${family}`;
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillStyle = ink;
-      c.fillText(tile.icon ?? icons[tile.type] ?? "", x, y);
-    }
+    c.font = `${size * 0.8}px ${family}`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillStyle = ink;
+    c.fillText(tile.icon ?? icons[tile.type] ?? "", x, y);
   };
 
   if (tile.type === "jail") {
@@ -108,21 +115,28 @@ export function drawTile(canvas: HTMLCanvasElement, tile: PublicTile, edition: P
     c.fillStyle = accent;
     c.fillRect(middle - size / 2, middle - size / 2, size, size);
     c.fillStyle = "#6d7687";
-    c.fillRect(middle - size * 0.3, middle - size * 0.18, size * 0.6, size * 0.5);
+    if (image) cover(c, image, middle - size * 0.42, middle - size * 0.18, size * 0.84, size * 0.6);
+    else c.fillRect(middle - size * 0.3, middle - size * 0.18, size * 0.6, size * 0.5);
     c.strokeStyle = ink;
     c.lineWidth = 9;
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; !image && i < 5; i++) {
       const x = middle - size * 0.24 + i * size * 0.12;
       c.beginPath();
       c.moveTo(x, middle - size * 0.18);
       c.lineTo(x, middle + size * 0.32);
       c.stroke();
     }
-    c.strokeRect(middle - size * 0.3, middle - size * 0.18, size * 0.6, size * 0.5);
+    if (!image) c.strokeRect(middle - size * 0.3, middle - size * 0.18, size * 0.6, size * 0.5);
     c.fillStyle = "#2b2135";
     write(c, tile.name, middle, middle - size * 0.33, size * 0.9, 46);
     c.fillStyle = ink;
     write(c, edition.labels.visit, middle, h - (h - middle - size / 2) / 2, size * 0.95, 44);
+  } else if (w === h && image) {
+    // Eckfeld mit eigenem Bild: Name und Betrag stehen auf einem Band darunter
+    const band = h * 0.24;
+    cover(c, image, 0, 0, w, h - band);
+    c.fillStyle = ink;
+    write(c, extra.price ? `${tile.name} · +${extra.price}` : tile.name, w / 2, h - band / 2, w * 0.9, 58);
   } else if (tile.type === "go") {
     c.fillStyle = "#d9f0c9";
     c.fillRect(0, 0, w, h);
@@ -145,7 +159,11 @@ export function drawTile(canvas: HTMLCanvasElement, tile: PublicTile, edition: P
     }
     c.fillStyle = ink;
     write(c, tile.short, w / 2, top + 58, w * 0.9, 50);
-    if (tile.type === "chance") {
+    if (image) {
+      // Bildfläche zwischen Name und Preis
+      const from = top + 116;
+      cover(c, image, 14, from, w - 28, (extra.price ? h * 0.83 : h - 14) - from);
+    } else if (tile.type === "chance") {
       c.fillStyle = accent;
       c.font = `900 ${h * 0.44}px ${family}`;
       c.textAlign = "center";
@@ -154,7 +172,7 @@ export function drawTile(canvas: HTMLCanvasElement, tile: PublicTile, edition: P
       c.lineWidth = 7;
       c.strokeStyle = ink;
       c.strokeText("?", w / 2, h * 0.6);
-    } else if (extra.group && !extra.image && !tile.icon) skyline(c, w / 2, h * 0.79, extra.group.color, ink);
+    } else if (extra.group && !tile.icon) skyline(c, w / 2, h * 0.79, extra.group.color, ink);
     else picture(w / 2, h * (extra.group ? 0.6 : 0.5), w * 0.62);
     if (extra.price) {
       c.fillStyle = ink;

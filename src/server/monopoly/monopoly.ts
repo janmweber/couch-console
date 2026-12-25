@@ -53,7 +53,7 @@ import { project } from "./view.ts";
 
 export type Person = { seat: number; name: string; character: number };
 type Pardon = { deck: DeckId; card: Card };
-type Player = Person & { tile: number; pardons: Pardon[]; jail?: number; out?: number };
+type Player = Person & { token?: string; tile: number; pardons: Pardon[]; jail?: number; out?: number };
 type Timed = keyof typeof phaseMs;
 type Claim = { seat: number; to: Payee; amount: number; kind: LogEntry["kind"]; tile?: number }; // offene Schuld
 type Paused = { phase: MonopolyPhase; total: number; elapsed: number; then?: () => void }; // Phase, die ein Handel unterbricht
@@ -74,7 +74,7 @@ function bundleOf(value: unknown): Bundle | undefined {
 }
 
 // Was eine Revanche übernimmt. `seats` hat zuletzt gespielt: Wer zusah, kommt zuerst dran.
-export type Carry = { edition: string; mode: MonopolyMode; seats: number[] };
+export type Carry = { edition: string; mode: MonopolyMode; seats: number[]; tokens?: ReadonlyMap<number, string> };
 export type Options = {
   rng?: Rng;
   editions?: readonly Edition[];
@@ -93,6 +93,7 @@ export class Monopoly {
   private edition: Edition;
   private assets: AssetManifest;
   private readonly watched: readonly number[]; // Plätze der letzten Partie
+  private readonly picks = new Map<number, string>(); // Platz → gewählte Figur
   private players: Player[] = [];
   private bank: Bank;
   // Gemischte Kartenstapel. Den nächsten Wurf gibt es nirgends: Gewürfelt wird erst bei „roll“.
@@ -143,11 +144,14 @@ export class Monopoly {
     this.watched = previous?.seats ?? [];
     this.edition = editions.find((e) => e.id === previous?.edition) ?? editions[0];
     this.assets = assets(this.edition);
+    if (this.edition.id === previous?.edition) this.picks = new Map(previous.tokens);
     this.bank = new Bank(this.edition, []);
   }
 
   carry(): Carry {
-    return { edition: this.edition.id, mode: this.mode, seats: this.players.map((p) => p.seat) };
+    const tokens = new Map(this.picks);
+    for (const { seat, token } of this.players) if (token) tokens.set(seat, token);
+    return { edition: this.edition.id, mode: this.mode, seats: this.players.map((p) => p.seat), tokens };
   }
 
   dispose() {
@@ -204,6 +208,7 @@ export class Monopoly {
         return whole(a.tile) && can[a.type].includes(a.tile) ? this.manage(seat, a.type, a.tile, a.to) : undefined;
     }
     if (step !== this.step) return;
+    if (a.type === "token") return this.choose(seat, a.token);
     if (a.type === "roll" && can.roll) this.roll();
     else if (a.type === "bail" && can.bail) this.bail();
     else if (a.type === "pardon" && can.pardon) this.pardon();
@@ -283,10 +288,50 @@ export class Monopoly {
   private configure({ edition: id, mode }: Record<string, unknown>) {
     const edition = this.editions.find((e) => e.id === id);
     if (!edition || !modes.includes(mode as MonopolyMode)) return;
-    if (edition !== this.edition) this.assets = this.assetsOf(edition);
+    if (edition !== this.edition) {
+      this.assets = this.assetsOf(edition);
+      this.picks.clear();
+    }
     this.edition = edition;
     this.mode = mode as MonopolyMode;
     this.notify();
+  }
+
+  // Figurenwahl am Handy: Wer zuerst tippt, hat sie. Nur wer getrennt ist, verliert sie wieder.
+  private choose(seat: number, id: unknown) {
+    const { tokens } = this.edition;
+    if (this.phase !== "setup" || tokens === "cast" || tokens.assign === "seat") return;
+    const token = tokens.list.find((one) => one.id === id);
+    if (!token || this.picks.get(seat) === token.id) return;
+    if (token.type !== "cast") {
+      const holder = [...this.picks].find(([, picked]) => picked === token.id)?.[0];
+      if (holder !== undefined && this.online(holder)) return;
+      if (holder !== undefined) this.picks.delete(holder);
+    }
+    this.picks.set(seat, token.id);
+    this.notify();
+  }
+
+  // Wer welche Figur bekommt: erst die eigene Wahl, dann die nächste freie der Liste. Ohne Eintrag bleibt die eigene Figur.
+  private handOut(seats: readonly number[]): Map<number, string> {
+    const { tokens } = this.edition;
+    const given = new Map<number, string>();
+    if (tokens === "cast") return given;
+    const { list, assign } = tokens;
+    if (assign === "seat") {
+      for (const seat of seats) if (list[seat - 1]) given.set(seat, list[seat - 1].id);
+      return given;
+    }
+    const taken = new Set<string>();
+    for (const chosen of [true, false])
+      for (const seat of seats) {
+        if (given.has(seat)) continue;
+        const token = list.find((t) => (t.type === "cast" || !taken.has(t.id)) && (!chosen || t.id === this.picks.get(seat)));
+        if (!token) continue;
+        given.set(seat, token.id);
+        taken.add(token.id);
+      }
+    return given;
   }
 
   private begin() {
@@ -295,9 +340,9 @@ export class Monopoly {
     // Höchstens sechs spielen mit; wer bei der letzten Partie nur zusah, hat Vorrang.
     const waited = (p: Person) => this.watched.length > 0 && !this.watched.includes(p.seat);
     const cast = [...ready.filter(waited), ...ready.filter((p) => !waited(p))].slice(0, maxPlayers);
-    this.players = cast
-      .sort((a, b) => a.seat - b.seat)
-      .map(({ seat, name, character }) => ({ seat, name, character, tile: 0, pardons: [] }));
+    cast.sort((a, b) => a.seat - b.seat);
+    const tokens = this.handOut(cast.map((p) => p.seat));
+    this.players = cast.map(({ seat, name, character }) => ({ seat, name, character, token: tokens.get(seat), tile: 0, pardons: [] }));
     this.bank = new Bank(
       this.edition,
       this.players.map((p) => p.seat),
@@ -787,6 +832,7 @@ export class Monopoly {
         editions: this.editions,
         edition: this.edition,
         assets: this.assets,
+        picks: this.picks,
         round: this.round,
         rounds: this.limit,
         actor: live ? this.actor.seat : undefined,

@@ -72,6 +72,7 @@ export function MonopolySetup({
         ))}
         <p className="mp-note">{texts[setup.mode].text}</p>
       </div>
+      {game.tokens && <p className="mp-note">Eure Spielfiguren wählt ihr am Handy.</p>}
       {players.length > maxPlayers && <p className="mp-note">Die ersten sechs spielen, alle anderen schauen zu.</p>}
     </Setup>
   );

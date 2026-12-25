@@ -1,6 +1,6 @@
 // Monopoly: Dateiliste der eigenen Bilder, Modelle und Töne (Spec 3.1). Gelesen wird nur, was Express wirklich ausliefert.
 // Der Client lädt ausschließlich, was hier steht, deshalb gibt es keine 404.
-import { readdirSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { audioSlots, boardSize, boardSlots, modelSlots, type AssetManifest } from "../../shared/monopoly.ts";
 import type { Edition } from "./editions.ts";
@@ -17,6 +17,26 @@ function read(path: string): Folder {
     return new Map(readdirSync(path).map((name) => [name.toLowerCase(), name]));
   } catch {
     return new Map(); // Ordner gibt es nicht
+  }
+}
+
+// Eine .gltf verweist auf Nachbardateien (.bin, Bilder). Fehlt eine davon, gäbe es beim Laden doch eine 404.
+// Liefert, was gegen die Datei spricht.
+function brokenParts(folder: string, name: string): string | undefined {
+  try {
+    const { buffers = [], images = [] } = JSON.parse(readFileSync(join(folder, name), "utf8")) as Record<string, { uri?: unknown }[]>;
+    let bytes = statSync(join(folder, name)).size;
+    for (const { uri } of [...buffers, ...images]) {
+      if (typeof uri !== "string" || uri.startsWith("data:")) continue;
+      const part = decodeURIComponent(uri);
+      if (/^[a-z]+:|^[/\\]|(^|[/\\])\.\.([/\\]|$)/i.test(part)) return `verweist auf ${part} außerhalb des Ordners`;
+      const stat = statSync(join(folder, part), { throwIfNoEntry: false });
+      if (!stat?.isFile()) return `${part} fehlt daneben`;
+      bytes += stat.size;
+    }
+    if (bytes > maxBytes) return "mit allen Teilen größer als 25 MB";
+  } catch {
+    return "ist keine lesbare .gltf-Datei";
   }
 }
 
@@ -54,6 +74,11 @@ export function listAssets(
       if (!stat?.isFile()) continue;
       if (stat.size > maxBytes) {
         warn(`Monopoly-Datei ${[...parts, name].join("/")} ausgelassen: größer als 25 MB`);
+        continue;
+      }
+      const broken = name.toLowerCase().endsWith(".gltf") ? brokenParts(join(root, ...parts), name) : undefined;
+      if (broken) {
+        warn(`Monopoly-Datei ${[...parts, name].join("/")} ausgelassen: ${broken}`);
         continue;
       }
       return "/assets/monopoly/" + [...parts, name].map(encodeURIComponent).join("/");
