@@ -34,6 +34,7 @@ export function partyFigure(k: Kit, character: number, color: string, shade: T.T
     return leg;
   });
   fig.root.scale.setScalar(scale);
+  fig.root.traverse((o) => (o.castShadow = true));
   const root = new T.Group();
   root.add(fig.root);
   const flat = (geometry: T.BufferGeometry, options: T.MeshBasicMaterialParameters, y: number) => {
@@ -43,7 +44,7 @@ export function partyFigure(k: Kit, character: number, color: string, shade: T.T
     root.add(mesh);
     return mesh;
   };
-  const shadow = flat(new T.PlaneGeometry(1.2, 1.2), { map: shade, opacity: 0.5 }, 0.012);
+  const shadow = flat(new T.PlaneGeometry(1.2, 1.2), { map: shade, opacity: 0.34 }, 0.012);
   flat(new T.RingGeometry(0.36, 0.46, 40), { color }, 0.018);
 
   let turn = 0;

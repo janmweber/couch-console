@@ -2,7 +2,6 @@
 // sondern liest die Ansicht und spielt zwischen zwei Schritten nur die Zeit weiter.
 import * as T from "three";
 import { fieldOf, nextOf, rollMs, type PartyView } from "../../../shared/party.ts";
-import { applyLook, lookFor } from "../../hunt/looks.ts";
 import { kit, texture } from "../../hunt/models.ts";
 import { place, project } from "../../three/anchors.ts";
 import { release, track } from "../../three/dispose.ts";
@@ -10,20 +9,19 @@ import { startLoop, type Frame } from "../../three/loop.ts";
 import { clamp, createTimeline, groundOf, pearlAt, smooth, standOf, walkerAt } from "../motion.ts";
 import { seatColor } from "../parts.tsx";
 import { figureHeight, partyFigure } from "./Figures.ts";
-import { createBarrel, createShell } from "./Props.ts";
+import { createLight } from "./light.ts";
+import { createBarrel, createShrine } from "./Props.ts";
+import { heightAt } from "./terrain.ts";
 import { createWorld } from "./World.ts";
 
 const elevation = (47 * Math.PI) / 180;
-const wide = { x: 0, z: -0.6, d: 27.5 }; // ganze Insel
+const wide = { x: 0, z: -1.1, d: 30.8 }; // ganze Insel
 
 export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PartyView) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.outputColorSpace = T.SRGBColorSpace;
   const report = track("party");
   const scene = new T.Scene();
-  const look = { ...lookFor("garten"), fog: { near: 38, far: 110 } };
-  applyLook(renderer, scene, look);
-  scene.background = new T.Color(look.sky.low);
+  const light = createLight(renderer, scene);
   const camera = new T.PerspectiveCamera(35, 16 / 9, 0.5, 160);
 
   const k = kit(true);
@@ -34,13 +32,13 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
   });
-  const world = createWorld(k);
+  const world = createWorld(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const barrel = createBarrel();
-  const shell = createShell();
+  const shrine = createShrine();
   const ringLook = new T.MeshBasicMaterial({ color: "#ffd23f", toneMapped: false });
   const ringShape = new T.RingGeometry(0.84, 1.04, 44).rotateX(-Math.PI / 2);
   const choices = [0, 1].map(() => new T.Mesh(ringShape, ringLook)); // mögliche Wege an einer Abzweigung
-  scene.add(world.root, barrel.root, shell.root, ...choices);
+  scene.add(world.root, barrel.root, shrine.root, ...choices);
 
   // Die Mitspieler stehen ab „Los geht’s“ fest, erst danach wird die Szene gemountet.
   const cast = read().seats.map(({ seat, character }) => {
@@ -119,14 +117,14 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
       else barrel.update(goal, game.roll!, moving ? 1 - (1 - spun) ** 3 : 1, moving ? 0.35 * Math.abs(Math.sin(spun * 9)) * (1 - spun) : 0);
     }
 
-    // Beim Kauf klappt die Muschel zu, taucht ab und öffnet sich am neuen Platz.
+    // Beim Kauf erlischt die Perle, das Podest versinkt und taucht am neuen Platz wieder auf.
     const move = phase === "pearl" && effect?.kind === "pearl" && moving ? effect : undefined;
     const spot = move && since < 1_250 ? move.from : game.pearl;
     if (spot) {
       const { x, z } = pearlAt(spot);
       const open = !move ? 1 : since < 1_250 ? 1 - smooth((since - 300) / 400) : smooth((since - 1_750) / 450);
       const up = !move ? 1 : since < 1_250 ? 1 - smooth((since - 750) / 450) : smooth((since - 1_300) / 450);
-      shell.update(x, z, open, up, t, live);
+      shrine.update(x, heightAt(x, z), z, open, up, t, live);
     }
 
     const ways = game.asking === "path" && active ? nextOf(game.seats.find((s) => s.seat === game.active)!.at, game.tide) : [];
@@ -138,7 +136,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
       ring.scale.setScalar(live ? 1 + 0.07 * Math.sin(t * 5) : 1);
     });
 
-    world.update(t, game.paused ? 0 : dt, game.tide, game.toll, live, fresh || !moving);
+    world.update(t, game.paused ? 0 : dt, game.tide, game.toll, live, fresh || !moving, cast.map((c) => c.at));
 
     const aspect = width / height;
     const aim = moving ? focus(game, since) : wide;
@@ -174,6 +172,6 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const stop = startLoop(renderer, draw, { maxFps: 60 });
   return () => {
     stop();
-    release(renderer, scene, [k, shade], report);
+    release(renderer, scene, [k, shade, world, light], report);
   };
 }

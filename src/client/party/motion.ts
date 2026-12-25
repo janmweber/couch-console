@@ -22,7 +22,7 @@ export function createTimeline() {
 
 // Höhe der Felder. Die Sandbank liegt zwischen dem Wasserstand bei Ebbe und bei Flut.
 export const waterLevel = { ebb: -0.55, flood: -0.08 } as const;
-export const groundOf = (id: PartyNode) => (isSand(id) ? -0.17 : isBridge(id) ? 0.2 : 0.06);
+export const groundOf = (id: PartyNode) => (isSand(id) ? -0.17 : isBridge(id) ? 0.36 : 0.06);
 
 export type Spot = { x: number; y: number; z: number };
 

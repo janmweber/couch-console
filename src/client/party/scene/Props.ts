@@ -1,4 +1,4 @@
-// Ebbe & Flut: Zahlenfass und Perlmuschel.
+// Ebbe & Flut: Zahlenfass und Podest der Leuchtperle.
 import * as T from "three";
 import { barrelMax } from "../../../shared/party.ts";
 import { texture } from "../../hunt/models.ts";
@@ -34,6 +34,7 @@ export function createBarrel() {
     lid,
     lid,
   ]);
+  mesh.castShadow = mesh.receiveShadow = true;
   const root = new T.Group();
   root.add(mesh);
   root.visible = false;
@@ -48,54 +49,136 @@ export function createBarrel() {
   };
 }
 
-function ribbed() {
-  const g = new T.SphereGeometry(0.72, 60, 12, 0, 2 * Math.PI, 0, Math.PI / 2);
-  const p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const a = Math.atan2(p.getX(i), p.getZ(i));
-    const r = 1 + 0.07 * Math.cos(a * 12);
-    p.setXYZ(i, p.getX(i) * r, p.getY(i) * 0.5, p.getZ(i) * r);
-  }
+// Offene Jakobsmuschel: ein gewölbter, gerippter Fächer mit welliger Kante
+function scallop() {
+  const across = 48,
+    along = 10;
+  const at: number[] = [],
+    index: number[] = [];
+  for (let j = 0; j <= along; j++)
+    for (let i = 0; i <= across; i++) {
+      const a = (i / across - 0.5) * 2.5,
+        s = j / along;
+      const rib = Math.cos((i / across) * 2 * Math.PI * 9);
+      const r = 0.74 * s * (1 + 0.035 * rib * s) * (1 - 0.1 * a * a);
+      at.push(Math.sin(a) * r, Math.cos(a) * r, -0.26 * Math.sin(Math.PI * 0.62 * s) + 0.2 * s * s + 0.022 * rib * s);
+    }
+  for (let j = 0; j < along; j++)
+    for (let i = 0; i < across; i++) {
+      const a = j * (across + 1) + i,
+        b = a + across + 1;
+      index.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(at, 3));
+  g.setIndex(index);
   g.computeVertexNormals();
   return g;
 }
 
-// Riesenmuschel mit Leuchtperle. Der Deckel klappt nach hinten auf, die Kamera schaut von vorn hinein.
-export function createShell() {
+const sparkles = 12;
+
+// Podest der Leuchtperle: Steinstufen mit Goldrand, dahinter eine goldene Muschel, davor schwebt die Perle.
+export function createShrine() {
   const root = new T.Group();
-  const skin = new T.MeshLambertMaterial({ color: "#f59ab5", side: T.DoubleSide });
-  const shape = ribbed();
-  const base = new T.Mesh(shape, skin);
-  base.rotation.x = Math.PI;
-  base.position.y = 0.36;
-  const hinge = new T.Group();
-  hinge.position.set(0, 0.36, -0.66);
-  const lid = new T.Mesh(shape, skin);
-  lid.position.z = 0.66;
-  hinge.add(lid);
-  const pearl = new T.Mesh(new T.SphereGeometry(0.3, 28, 20), new T.MeshBasicMaterial({ color: "#e9fffb", toneMapped: false }));
-  pearl.position.y = 0.46;
-  const glow = { transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false } as const;
-  const halo = new T.Mesh(new T.SphereGeometry(0.46, 24, 16), new T.MeshBasicMaterial({ color: "#58e6d8", opacity: 0.35, ...glow }));
-  halo.position.copy(pearl.position);
-  const beam = new T.Mesh(
-    new T.CylinderGeometry(0.34, 0.16, 5, 24, 1, true),
-    new T.MeshBasicMaterial({ color: "#8ff5e6", opacity: 0.3, side: T.DoubleSide, ...glow }),
+  const stone = new T.MeshStandardMaterial({ color: "#ffe9bf", roughness: 0.6 });
+  const gold = new T.MeshStandardMaterial({ color: "#ffbf3a", roughness: 0.28, metalness: 0.55, emissive: "#c46a00", emissiveIntensity: 0.12, side: T.DoubleSide });
+  const solid = (geometry: T.BufferGeometry, material: T.Material, y: number) => {
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.y = y;
+    mesh.castShadow = mesh.receiveShadow = true;
+    root.add(mesh);
+    return mesh;
+  };
+  const step = (r: number, h: number) =>
+    new T.LatheGeometry([[r + 0.03, -0.3], [r, h - 0.05], [r - 0.02, h - 0.015], [r - 0.06, h], [0, h]].map(([x, y]) => new T.Vector2(x, y)), 40);
+  solid(step(0.64, 0.14), stone, 0);
+  solid(new T.TorusGeometry(0.585, 0.032, 10, 48).rotateX(Math.PI / 2), gold, 0.145);
+  solid(step(0.45, 0.17), stone, 0.12);
+  solid(new T.TorusGeometry(0.4, 0.03, 10, 44).rotateX(Math.PI / 2), gold, 0.295);
+  solid(new T.CylinderGeometry(0.15, 0.24, 0.16, 24), gold, 0.36);
+  const shell = solid(scallop(), gold, 0.36);
+  shell.position.z = -0.12;
+  shell.rotation.x = -0.38;
+
+  // Perlmutt: warm, mit leichtem Farbspiel. Ein Band aus Glanzflecken macht die Drehung sichtbar.
+  const sheen = texture(256, (c) => {
+    c.fillStyle = "#fff4dc";
+    c.fillRect(0, 0, 256, 256);
+    c.filter = "blur(14px)";
+    ["#ffb9d2", "#fff6e2", "#b9e6ff", "#ffcf74", "#fff6e2", "#ffb39c", "#cdf0cf", "#ffd98c"].forEach((tone, i) => {
+      c.fillStyle = tone;
+      c.beginPath();
+      c.ellipse(16 + i * 32, 128 + 50 * Math.sin(i * 2.1), 22, 74, 0.5, 0, 2 * Math.PI);
+      c.fill();
+    });
+  });
+  const pearl = new T.Mesh(
+    new T.SphereGeometry(0.3, 36, 24),
+    new T.MeshStandardMaterial({ map: sheen, roughness: 0.16, emissive: "#ff9f3a", emissiveIntensity: 0.16 }),
   );
-  beam.position.y = 3;
-  root.add(base, hinge, pearl, halo, beam);
+  pearl.castShadow = true;
+
+  const soft = (stops: [number, string][]) =>
+    texture(128, (c) => {
+      const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+      for (const [at, tone] of stops) g.addColorStop(at, tone);
+      c.fillStyle = g;
+      c.fillRect(0, 0, 128, 128);
+    });
+  const add = { transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false } as const;
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: soft([[0, "#ffdc82"], [0.4, "#ffb63c88"], [0.7, "#ff9d1e22"], [1, "#ff9d1e00"]]), opacity: 0.4, ...add }));
+  const pool = new T.Mesh(
+    new T.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ map: soft([[0, "#ffc24a"], [0.45, "#ffae3266"], [1, "#ff9d1e00"]]), opacity: 0.26, ...add }),
+  );
+  pool.position.y = 0.05;
+  const orbit = new T.Mesh(new T.TorusGeometry(0.4, 0.014, 8, 56), new T.MeshBasicMaterial({ color: "#ffd766", toneMapped: false }));
+
+  const star = texture(64, (c) => {
+    c.fillStyle = "#fff3c4";
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 2 * Math.PI,
+        r = i % 2 ? 7 : 30;
+      c.lineTo(32 + Math.sin(a) * r, 32 + Math.cos(a) * r);
+    }
+    c.fill();
+  });
+  const dust = new T.Group();
+  const flakes = Array.from({ length: sparkles }, () => {
+    const s = new T.Sprite(new T.SpriteMaterial({ map: star, ...add }));
+    dust.add(s);
+    return s;
+  });
+  root.add(pearl, halo, pool, orbit, dust);
   return {
     root,
-    // open: 0 zu bis 1 offen, up: 0 abgetaucht bis 1 am Platz
-    update(x: number, z: number, open: number, up: number, t: number, moving: boolean) {
+    // open: Perle 0 verborgen bis 1 schwebend, up: 0 im Boden versunken bis 1 am Platz
+    update(x: number, y: number, z: number, open: number, up: number, t: number, moving: boolean) {
       root.visible = up > 0.01;
-      root.position.set(x, 0.1 - (1 - up) * 1.1, z);
-      root.scale.setScalar(0.4 + 0.6 * up);
-      hinge.rotation.x = -1.75 * open;
-      pearl.visible = halo.visible = beam.visible = open > 0.3;
-      const pulse = moving ? 1 + 0.08 * Math.sin(t * 2.4) : 1;
-      halo.scale.setScalar(pulse);
-      beam.scale.set(open * pulse, 1, open * pulse);
+      root.position.set(x, y - (1 - up) * 1.3, z);
+      root.scale.setScalar(0.5 + 0.5 * up);
+      const lit = open > 0.02;
+      pearl.visible = halo.visible = pool.visible = orbit.visible = dust.visible = lit;
+      if (!lit) return;
+      const time = moving ? t : 0;
+      pearl.position.set(0, 0.5 + 0.3 * open + 0.035 * Math.sin(time * 1.7), 0.08);
+      pearl.scale.setScalar(open);
+      pearl.rotation.set(0.35, time * 0.9, 0);
+      halo.position.copy(pearl.position);
+      halo.scale.setScalar(open * (1.45 + 0.1 * Math.sin(time * 2.1)));
+      pool.scale.setScalar(open);
+      orbit.position.copy(pearl.position);
+      orbit.scale.setScalar(open);
+      orbit.rotation.set(Math.PI / 2 - 0.35 + 0.12 * Math.sin(time * 0.9), 0.16 * Math.cos(time * 0.9), 0);
+      flakes.forEach((s, i) => {
+        const age = (time * 0.24 + i * 0.618) % 1,
+          a = i * 2.4 + time * 0.35;
+        const r = 0.3 + 0.3 * ((i * 0.37) % 1);
+        s.position.set(Math.sin(a) * r, 0.25 + age * 1.25, Math.cos(a) * r);
+        s.scale.setScalar(open * 0.15 * Math.sin(Math.PI * age) * (0.7 + 0.3 * Math.sin(time * 5 + i * 2)));
+      });
     },
   };
 }

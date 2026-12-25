@@ -9,13 +9,13 @@ export const seatOf = (game: PartyView, seat?: number) => game.seats.find((s) =>
 
 // Jeder Feldtyp hat Farbe und Zeichen. Pfade liegen in einem Quadrat von 100 × 100, gezeichnet als Linie.
 export const fieldLooks: Record<FieldKind, { color: string; text?: string; path?: string }> = {
-  blue: { color: "#2f7df0", path: "M18 44q16-18 32 0t32 0M18 64q16-18 32 0t32 0" },
-  red: { color: "#ee4b4b", path: "M32 62a18 14 0 0 0 36 0a18 14 0 0 0-36 0M34 52L22 40m0 0q-6-14 8-16m36 28 12-12m0 0q6-14-8-16M36 74l-8 8m36-8 8 8" },
-  event: { color: "#22a866", text: "?" },
-  shop: { color: "#ff9a1f", path: "M26 42h48l-5 38H31zM38 42q0-20 12-20t12 20" },
-  steal: { color: "#7d4bd8", text: "K" },
-  versus: { color: "#d63f9b", text: "VS" },
-  bank: { color: "#f2c230", path: "M50 78L20 46q2-22 30-24 28 2 30 24zM50 78V24M50 78L34 27M50 78l16-51" },
+  blue: { color: "#2a78dc", path: "M18 44q16-18 32 0t32 0M18 64q16-18 32 0t32 0" },
+  red: { color: "#e2463f", path: "M32 62a18 14 0 0 0 36 0a18 14 0 0 0-36 0M34 52L22 40m0 0q-6-14 8-16m36 28 12-12m0 0q6-14-8-16M36 74l-8 8m36-8 8 8" },
+  event: { color: "#2a9d57", text: "?" },
+  shop: { color: "#f5901c", path: "M26 42h48l-5 38H31zM38 42q0-20 12-20t12 20" },
+  steal: { color: "#7646c4", text: "K" },
+  versus: { color: "#cf3f8c", text: "VS" },
+  bank: { color: "#ecb524", path: "M50 78L20 46q2-22 30-24 28 2 30 24zM50 78V24M50 78L34 27M50 78l16-51" },
 };
 
 const listed = new Intl.ListFormat("de", { type: "conjunction" });

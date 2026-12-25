@@ -38,6 +38,8 @@ export function PartyScreen(props: Props) {
   if (game.phase === "setup") return <Prepare {...props} />;
   const { phase, round, rounds, tide, tideLeft, toll } = game;
   const over = phase === "finished";
+  // Die Runde steht schon oben, unten nur Meldungen zum Geschehen.
+  const news = phase === "round" && round < rounds ? "" : headline(game);
   return (
     <>
       <Stage game={game} />
@@ -60,7 +62,7 @@ export function PartyScreen(props: Props) {
                 {game.roll}
               </strong>
             )}
-            <span>{headline(game)}</span>
+            {news && <span>{news}</span>}
           </div>
         </>
       )}

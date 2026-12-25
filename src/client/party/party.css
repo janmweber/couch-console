@@ -136,7 +136,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  width: clamp(210px, 19vw, 360px);
+  width: clamp(236px, 22vw, 420px);
   margin: 0;
   padding: 8px 14px 8px 10px;
   border: 0;
@@ -211,6 +211,9 @@
   font-size: clamp(28px, 2.8vw, 54px);
   line-height: 1.15;
   font-weight: 900;
+}
+.mp-banner:empty {
+  display: none;
 }
 /* Erst steht das Fass still, dann kommt die Zahl. */
 .mp-roll {

@@ -1,279 +1,178 @@
-// Ebbe & Flut: die Sonnen-Insel mit Meer, Sandbank, Zollbrücke, Feldern und Wahrzeichen, alles prozedural (Spec 4.1).
+// Ebbe & Flut: setzt die Sonnen-Insel zusammen (Spec 4.1). Gelände, Wasser, Felder, Natur und Bauten liegen in eigenen
+// Dateien, hier steht nur, was wo steht. Alles prozedural und bei jedem Aufbau gleich.
 import * as T from "three";
-import { board, fieldOf, isSand, type FieldKind, type PartyTide } from "../../../shared/party.ts";
-import { texture, type Kit } from "../../hunt/models.ts";
-import { groundOf, waterLevel } from "../motion.ts";
-import { fieldLooks } from "../parts.tsx";
+import { board, pearlSpots, type PartyTide } from "../../../shared/party.ts";
+import { pearlAt, waterLevel } from "../motion.ts";
+import * as build from "./buildings.ts";
+import { builder, hash, meshOf } from "./craft.ts";
+import { createFields } from "./fields.ts";
+import { bush, coral, createPalms, flower, rock, rocks, starfish, tuft, type Palm } from "./nature.ts";
+import { beacon, createTerrain, heightAt, survey } from "./terrain.ts";
+import { createWater } from "./water.ts";
 
-const centers = [-7.6, 7.6];
-const fields = [...board.values()];
-const wave = (i: number, k: number) => Math.sin(i * k) * 0.5 + 0.5; // 0..1, feste Streuung ohne Zufall
+// Südlich der Felder steht nichts Hohes, dort würde es Figuren verdecken.
+const palms: readonly Palm[] = [
+  [-13.1, -4.5, 2.7, -0.75, 0.1, 1.15],
+  [-12.3, -5.3, 3.1, 0.25, -0.35, 1.2],
+  [-13.8, -3.9, 2.0, -0.6, 0.25, 0.95],
+  [-7.6, -6.05, 2.2, -0.45, -0.3, 1],
+  [-14.55, 0.2, 2.3, -0.4, 0, 1],
+  [-14.4, 1.05, 1.6, -0.5, 0.2, 0.85],
+  [-13.4, 4.3, 1.5, -0.6, 0.2, 0.85],
+  [-10.1, 1.75, 1.4, 0.3, 0, 0.74],
+  [-5.35, -0.75, 1.6, 0.25, 0.1, 0.8],
+  [14.5, 0.55, 2.4, 0.45, 0, 1],
+  [14.4, 1.45, 1.6, 0.55, 0.25, 0.85],
+  [13.2, 4.5, 1.6, 0.6, 0.2, 0.85],
+];
+const shops = [[-10.5, -0.1, 0.12], [5.3, -0.7, -0.08]] as const;
+const dens = [[-5.55, 1.95, -0.1], [10.65, 0.2, 0.1]] as const;
+// Felsen im Flachwasser, die Brandung schäumt daran
+const reefs = [
+  [-15.9, 3.4, 0.55], [-11.6, 7.2, 0.5], [-2.5, 6.4, 0.55], [2.9, 6.9, 0.42], [11.2, 7.3, 0.55], [15.9, 3.9, 0.5],
+  [-10.2, -7.7, 0.55], [-4.2, -8.4, 0.5], [1.4, -9.3, 0.55], [2.6, -3.7, 0.36], [-1.2, -3.5, 0.32], [8.4, -9.4, 0.45], [16.3, -2.6, 0.5],
+] as const;
 
-function speckled(base: string, tones: string[], count: number, size: number) {
-  return texture(512, (c) => {
-    c.fillStyle = base;
-    c.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < count; i++) {
-      c.fillStyle = tones[i % tones.length];
-      c.beginPath();
-      c.arc(wave(i, 12.9898) * 512, wave(i, 78.233) * 512, size * (0.5 + wave(i, 3.7)), 0, 2 * Math.PI);
-      c.fill();
-    }
-  });
-}
-
-function ripples() {
-  const t = texture(256, (c) => {
-    c.fillStyle = "#35c3cf";
-    c.fillRect(0, 0, 256, 256);
-    c.lineWidth = 4;
-    c.lineCap = "round";
-    for (let i = 0; i < 14; i++) {
-      const x = (i * 97) % 256,
-        y = 10 + i * 18;
-      c.strokeStyle = i % 3 ? "#5cd6dc" : "#a5eeee";
-      // Beidseitig wiederholt, damit die Kachel nahtlos bleibt
-      for (const at of [x - 256, x]) {
-        c.beginPath();
-        c.moveTo(at, y);
-        c.quadraticCurveTo(at + 22, y - 9, at + 44, y);
-        c.stroke();
-      }
-    }
-  });
-  t.wrapS = t.wrapT = T.RepeatWrapping;
-  t.repeat.set(26, 26);
-  return t;
-}
-
-function tile(kind: FieldKind) {
-  const { color, text, path } = fieldLooks[kind];
-  return texture(256, (c) => {
-    c.fillStyle = "#fffaf0";
-    c.fillRect(0, 0, 256, 256);
-    c.fillStyle = color;
-    c.beginPath();
-    c.arc(128, 128, 112, 0, 2 * Math.PI);
-    c.fill();
-    c.fillStyle = c.strokeStyle = "#ffffff";
-    if (text) {
-      c.font = `900 ${text.length > 1 ? 104 : 150}px system-ui, sans-serif`;
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText(text, 128, 138);
-    } else {
-      c.translate(38, 38);
-      c.scale(1.8, 1.8);
-      c.lineWidth = 9;
-      c.lineCap = c.lineJoin = "round";
-      c.stroke(new Path2D(path));
-    }
-  });
-}
-
-const priceSign = (toll: number) =>
-  texture(256, (c) => {
-    c.fillStyle = "#fff3d6";
-    c.fillRect(0, 0, 256, 256);
-    c.fillStyle = "#6b3f1d";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.font = "900 62px system-ui, sans-serif";
-    c.fillText("ZOLL", 128, 60);
-    c.font = "900 150px system-ui, sans-serif";
-    c.fillText(String(toll), 128, 168);
-  });
-
-function palm(k: Kit, x: number, z: number, height: number, turn: number) {
-  const g = new T.Group();
-  for (let i = 0; i < 5; i++) {
-    const h = height / 5;
-    k.tube(g, i % 2 ? "#a9753f" : "#b98549", 0.035 * i * i, h * (i + 0.5), 0, 0.11 - i * 0.008, h * 1.06, 0.095 - i * 0.008, 9);
-  }
-  const top = 0.035 * 16;
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * 2 * Math.PI;
-    const leaf = k.ball(g, i % 2 ? "#3f9f45" : "#55b84e", top + Math.sin(a) * 0.5, height - 0.06, Math.cos(a) * 0.5, 0.15, 0.045, 0.58);
-    leaf.rotation.set(0.42, a, 0, "YXZ");
-  }
-  for (const s of [-1, 1]) k.ball(g, "#7a4a24", top + 0.1 * s, height - 0.16, 0.08, 0.09);
-  g.rotation.y = turn;
+export function createWorld(sharp: number) {
   const root = new T.Group();
-  root.add(k.batch(g));
-  root.position.set(x, 0.1, z);
-  return root;
-}
+  const toy = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
+  const b = builder();
 
-function stall(k: Kit, x: number, z: number, stripe: string) {
-  const g = new T.Group();
-  k.box(g, "#b9824a", 0, 0.32, 0.2, 1.3, 0.5, 0.45);
-  k.box(g, "#e0b275", 0, 0.6, 0.22, 1.42, 0.08, 0.56);
-  for (const sx of [-0.62, 0.62]) for (const sz of [-0.35, 0.4]) k.box(g, "#8a5a2c", sx, 0.6, sz, 0.07, 1.2, 0.07);
-  for (let i = 0; i < 6; i++) k.box(g, i % 2 ? "#fff6e2" : stripe, -0.65 + i * 0.26, 1.25, 0.05, 0.26, 0.07, 1.15).rotation.x = 0.28;
-  ["#ff5d6c", "#ffd23f", "#5ad1a0"].forEach((c, i) => k.ball(g, c, -0.4 + i * 0.4, 0.74, 0.24, 0.12));
-  const root = k.batch(g);
-  root.position.set(x, 0.1, z);
-  return root;
-}
+  for (const [x, z, turn] of shops) build.buildShop(b, x, z, turn);
+  for (const [x, z, turn] of dens) build.buildDen(b, x, z, turn);
+  build.buildBridge(b);
+  build.buildLighthouse(b);
+  const caps = build.buildHill(b);
+  build.buildJetty(b, -7.6, 5.15, 0, 2.7, 1.25, 0.05); // Steg am Start
+  build.buildJetty(b, -8.75, 1.75, 2.75, 1.35, 0.6, 0.2); // Stege in der Lagune
+  build.buildJetty(b, -6.1, -1.75, -0.35, 1.2, 0.55, 0.22);
+  const forest = createPalms(b, palms);
 
-function lighthouse(k: Kit) {
-  const g = new T.Group();
-  for (const [x, z, r] of [[0, 0, 1.3], [-0.9, 0.5, 0.75], [0.9, 0.4, 0.8], [0.3, 0.9, 0.6]]) k.ball(g, "#8f8b94", x, -0.5, z, r, r * 0.75, r);
-  for (let i = 0; i < 5; i++) k.tube(g, i % 2 ? "#fff6e6" : "#e8683a", 0, 0.75 + i * 0.62, 0, 0.66 - i * 0.07, 0.62, 0.59 - i * 0.07, 24);
-  k.tube(g, "#3b4a63", 0, 3.6, 0, 0.55, 0.1, 0.55, 24);
-  k.tube(g, "#fff2a8", 0, 3.88, 0, 0.27, 0.48, 0.27, 16);
-  k.tube(g, "#3b4a63", 0, 4.32, 0, 0.42, 0.42, 0.02, 20);
-  const root = k.batch(g);
-  root.position.set(12.4, 0, -6.9);
-  return root;
-}
+  reefs.forEach(([x, z, s], i) => rocks(b, x, z, s * 1.25, i * 3 + 2, -0.3));
+  // Felsige Uferkante der Lagune, Steine um den Teich und am Strand
+  for (let i = 0; i < 15; i++) {
+    const a = 0.35 + (i / 15) * 2 * Math.PI + 0.16 * hash(i);
+    const x = -7.7 + 2.5 * Math.cos(a),
+      z = -0.15 + 1.62 * Math.sin(a);
+    if (Math.hypot(x + 8.75, z - 1.55) < 0.6 || Math.hypot(x + 6.2, z + 1.6) < 0.55) continue; // Platz für die Stege
+    const s = 0.15 + 0.19 * hash(i + 30);
+    rock(b, x, heightAt(x, z) + s * 0.15, z, s, i + 40, 0.75);
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = -0.4 + (i / 8) * (Math.PI + 0.8);
+    const x = 8.35 + 1.2 * Math.cos(a),
+      z = 1.5 + 0.76 * Math.sin(a),
+      s = 0.1 + 0.1 * hash(i + 60);
+    rock(b, x, heightAt(x, z) + s * 0.2, z, s, i + 70, 0.75);
+  }
+  for (const [x, z, s, seed] of [[-14.3, -2.6, 0.3, 3], [-3.0, 5.0, 0.26, 5], [3.4, 5.1, 0.3, 8], [-13.0, 5.0, 0.2, 9], [12.7, -3.9, 0.3, 12], [-5.0, -5.4, 0.24, 14], [14.6, 2.9, 0.24, 17]] as const)
+    rock(b, x, heightAt(x, z) + s * 0.25, z, s, seed);
 
-export function createWorld(k: Kit) {
-  const root = new T.Group();
-  const add = (geometry: T.BufferGeometry, material: T.Material | T.Material[], x = 0, y = 0, z = 0) => {
-    const mesh = new T.Mesh(geometry, material);
-    mesh.position.set(x, y, z);
+  for (const [x, z, s] of [
+    [-13.4, -5.2, 0.42], [-12.1, -4.6, 0.3], [-14.9, 0.9, 0.3], [-9.7, -1.75, 0.25], [-10.75, 1.2, 0.27], [-4.95, -1.45, 0.32], [-6.9, 2.35, 0.24], [-4.7, 1.6, 0.2], [-8.3, -2.2, 0.26],
+    [6.0, -0.35, 0.34], [6.5, -1.55, 0.3], [9.55, -1.6, 0.32], [10.1, 0.65, 0.27], [7.0, 0.95, 0.27], [9.7, 1.75, 0.24], [14.9, 0.3, 0.32], [13.5, 4.1, 0.28], [4.55, 0.75, 0.3], [5.3, 1.55, 0.22],
+  ] as const) bush(b, x, z, s, x * 3 + z);
+
+  // Blumen und Halme auf freiem Rasen: feste Streuung, abseits von Perlplätzen, Ständen und Wasser
+  const clear = [...pearlSpots.map(pearlAt).map(({ x, z }) => [x, z, 0.85]), ...shops.map(([x, z]) => [x, z, 1]), ...dens.map(([x, z]) => [x, z, 1])];
+  for (let i = 0, placed = 0; i < 900 && placed < 130; i++) {
+    const x = (i % 2 ? 7.6 : -7.6) + (hash(i) - 0.5) * 8.4,
+      z = (hash(i + 0.37) - 0.5) * 6.4;
+    if (survey(x, z).grass < 0.14 || clear.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r)) continue;
+    if (((x - build.hill.x) / 2.2) ** 2 + ((z - build.hill.z) / 1.45) ** 2 < 1) continue;
+    placed++;
+    if (i % 5 < 3) flower(b, x, z, i);
+    else tuft(b, x, z, i);
+  }
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * 2 * Math.PI;
+    flower(b, build.hill.x + 1.62 * Math.cos(a), build.hill.z + 1.0 * Math.sin(a), i + 300, build.hill.low);
+  }
+
+  for (const [x, z, s, tone, turn] of [
+    [-10.9, 5.95, 0.2, "#ff7a45", 0.4], [-4.3, 5.55, 0.17, "#ff9d3c", 1.2], [5.0, 5.8, 0.2, "#ff6f61", 0.2], [9.8, 6.1, 0.16, "#ffb13d", 0.9], [-2.9, -7.0, 0.17, "#ff7a45", 0.6], [14.9, -1.4, 0.18, "#ff6f61", 1.5], [6.2, -7.9, 0.16, "#ff9d3c", 0.1],
+  ] as const) starfish(b, x, z, s, tone, turn);
+  for (const [x, z, s, tone, seed] of [
+    [-12.6, 6.35, 0.34, "#ff7d8e", 1], [-3.6, 6.5, 0.3, "#ff9a66", 2], [4.6, 6.75, 0.34, "#ff7d8e", 3], [12.6, 6.2, 0.3, "#c67bff", 4], [-0.6, -4.3, 0.28, "#ff9a66", 5], [4.6, -4.95, 0.26, "#ff7d8e", 6], [-15.9, -1.3, 0.3, "#c67bff", 7],
+  ] as const) coral(b, x, z, s, tone, seed);
+
+  const shades = [
+    ...palms.map(([x, z, , , , s = 1]) => ({ x, z, r: 0.55 * s })),
+    ...[...shops, ...dens].map(([x, z]) => ({ x, z: z + 0.1, r: 1.15 })),
+    ...reefs.map(([x, z, s]) => ({ x, z, r: s * 2 })),
+    ...[...board.values()].map(({ x, z }) => ({ x, z, r: 1.12 })), // unter der Platte dunkel, außen bleibt ein weicher Saum
+    { x: build.hill.x, z: build.hill.z + 0.1, r: 2.4 },
+    { x: beacon.x, z: beacon.z + 0.3, r: 2.2 },
+  ];
+  const stones = [...reefs.map(([x, z, s]) => ({ x, z, r: s * 0.7 })), { x: beacon.x, z: beacon.z + 0.2, r: 1.25 }];
+  const terrain = createTerrain(stones, shades);
+  const water = createWater(terrain);
+  water.cascade(build.cascade, 0.5);
+  const fields = createFields(toy, sharp);
+  const gates = build.createGates(toy);
+  const lamp = build.createLamp();
+  const turf = new T.Mesh(caps, terrain.mesh.material);
+  turf.receiveShadow = true;
+  root.add(terrain.mesh, turf, water.root, meshOf(b.build(), toy), forest.root, fields.root, gates.root, lamp.root);
+
+  const plate = (map: T.Texture | null, w: number, h: number) => {
+    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: 0.7 }));
+    mesh.receiveShadow = true;
     root.add(mesh);
     return mesh;
   };
-  const floor = (mesh: T.Mesh) => {
-    mesh.rotation.x = -Math.PI / 2;
-    return mesh;
-  };
-
-  // Meer: Grund, flacher Saum und eine durchscheinende Oberfläche, die mit den Gezeiten steigt und fällt
-  floor(add(new T.PlaneGeometry(240, 240), new T.MeshBasicMaterial({ color: "#1899b4", toneMapped: false }), 0, -1.32));
-  const shallow = new T.MeshBasicMaterial({ color: "#6fdcd6", toneMapped: false });
-  for (const x of centers) floor(add(new T.CircleGeometry(1, 72), shallow, x, -1.28)).scale.set(7.6, 6.7, 1);
-  const water = ripples();
-  const sea = floor(
-    add(
-      new T.PlaneGeometry(240, 240),
-      new T.MeshBasicMaterial({ map: water, transparent: true, opacity: 0.74, depthWrite: false, toneMapped: false }),
-      0,
-      waterLevel.ebb,
-    ),
-  );
-  const foamLook = new T.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false });
-  const foam = centers.map((x) => floor(add(new T.RingGeometry(1, 1.035, 96), foamLook, x)));
-
-  // Zwei Inseln mit Sandrand und Rasenhügel
-  const sand = new T.MeshLambertMaterial({ map: speckled("#e6c78e", ["#dcb97c", "#edd3a0", "#d3ad6e"], 900, 3) });
-  const shore = new T.MeshLambertMaterial({ color: "#cfa869" });
-  const grass = new T.MeshLambertMaterial({ map: speckled("#69b94c", ["#5cab42", "#79c859", "#549f3d"], 1200, 4) });
-  const turf = new T.MeshLambertMaterial({ color: "#4f9a3c" });
-  const isle = new T.CylinderGeometry(1, 1.05, 1.3, 80),
-    mound = new T.CylinderGeometry(1, 1.05, 0.14, 64);
-  for (const x of centers) {
-    add(isle, [shore, sand, shore], x, -0.65).scale.set(6.3, 1, 5.4);
-    add(mound, [turf, grass, turf], x, 0.05).scale.set(3.9, 1, 2.9);
+  const price = plate(null, 1.2, 0.7);
+  price.position.set(0, 1.216, -2.0);
+  price.rotation.x = -0.3;
+  // Runde Schilder an den Ständen
+  const badges = [
+    { at: shops, sign: build.shopSign, map: build.shopBadge() },
+    { at: dens, sign: build.denSign, map: build.stealBadge() },
+  ];
+  for (const { at, sign, map } of badges) {
+    map.anisotropy = sharp;
+    const face = new T.MeshStandardMaterial({ map, roughness: 0.6 }),
+      rim = new T.MeshStandardMaterial({ color: "#8a5529", roughness: 0.7 });
+    const disc = new T.CylinderGeometry(sign.size * 0.56, sign.size * 0.56, 0.05, 32).rotateX(Math.PI / 2),
+      front = new T.CircleGeometry(sign.size * 0.5, 32);
+    for (const [x, z, turn] of at) {
+      const g = new T.Group();
+      const back = meshOf(disc, rim),
+        paint = new T.Mesh(front, face);
+      paint.position.z = 0.028;
+      g.add(back, paint);
+      g.position.set(x + Math.sin(turn) * sign.z, heightAt(x, z) + sign.y, z + Math.cos(turn) * sign.z);
+      g.rotation.set(-0.35, turn, 0, "YXZ");
+      root.add(g);
+    }
   }
 
-  // Sandbank als Kette flacher Hügel von w8 bis e6. Die Höhen weichen minimal ab, sonst flimmern die Überlappungen.
-  const bank = new T.CylinderGeometry(1.3, 1.75, 1.1, 32),
-    wet = new T.MeshLambertMaterial({ color: "#dcbd85" });
-  const chain = ["w8", "s1", "s2", "s3", "s4", "e6"].map(fieldOf);
-  chain.slice(1).forEach((b, i) => {
-    const a = chain[i];
-    for (const s of i ? [0, 1 / 3, 2 / 3] : [1 / 3, 2 / 3])
-      add(bank, wet, a.x + (b.x - a.x) * s, -0.8 + 0.003 * (i * 3 + s * 3), a.z + (b.z - a.z) * s);
-  });
-
-  // Felder: weißer Rand, farbige Fläche mit Zeichen
-  const matrix = new T.Matrix4(),
-    still = new T.Quaternion(),
-    one = new T.Vector3(1, 1, 1);
-  const rims = new T.InstancedMesh(new T.CylinderGeometry(0.82, 0.86, 0.1, 40), new T.MeshLambertMaterial({ color: "#f3e6cf" }), fields.length);
-  fields.forEach((f, i) => rims.setMatrixAt(i, matrix.compose(new T.Vector3(f.x, groundOf(f.id) - 0.06, f.z), still, one)));
-  rims.frustumCulled = false;
-  root.add(rims);
-  const top = new T.CircleGeometry(0.76, 40);
-  const faces = new Map<FieldKind, T.Material>();
-  for (const f of fields) {
-    let face = faces.get(f.kind);
-    if (!face) faces.set(f.kind, (face = new T.MeshBasicMaterial({ map: tile(f.kind), toneMapped: false })));
-    floor(add(top, face, f.x, groundOf(f.id), f.z));
-  }
-
-  // Pfeile zwischen den Feldern zeigen die Laufrichtung
-  const links = fields.flatMap((f) => f.next.map((to) => [f, fieldOf(to)] as const));
-  const tip = new T.Shape([new T.Vector2(-0.17, -0.13), new T.Vector2(0, 0.17), new T.Vector2(0.17, -0.13)]);
-  const arrows = new T.InstancedMesh(
-    new T.ShapeGeometry(tip).rotateX(-Math.PI / 2), // Spitze zeigt nach −z
-    new T.MeshBasicMaterial({ color: "#ffffff", toneMapped: false }),
-    links.length,
-  );
-  const up = new T.Vector3(0, 1, 0);
-  links.forEach(([a, b], i) => {
-    const onSand = isSand(a.id) || isSand(b.id);
-    const y = onSand ? -0.2 : 0.03 + Math.max(0, groundOf(a.id) - 0.06, groundOf(b.id) - 0.06);
-    const spin = new T.Quaternion().setFromAxisAngle(up, Math.atan2(a.x - b.x, a.z - b.z));
-    arrows.setMatrixAt(i, matrix.compose(new T.Vector3((a.x + b.x) / 2, y, (a.z + b.z) / 2), spin, one));
-  });
-  arrows.frustumCulled = false;
-  root.add(arrows);
-
-  // Zollbrücke mit zwei Spuren und Preisschild dahinter
-  const bridge = new T.Group();
-  for (let i = 0; i < 11; i++) k.box(bridge, i % 2 ? "#b27a44" : "#c08a52", -1.9 + i * 0.38, 0.07, 0, 0.36, 0.14, 3.7);
-  for (const z of [-1.8, 1.8]) {
-    k.box(bridge, "#8a5a2c", 0, 0.42, z, 3.9, 0.08, 0.08);
-    for (const x of [-1.8, -0.6, 0.6, 1.8]) k.box(bridge, "#7a4c24", x, -0.2, z, 0.13, 1.36, 0.13);
-  }
-  for (const x of [-0.55, 0.55]) k.box(bridge, "#7a4c24", x, 0.3, -2.25, 0.12, 2.6, 0.12);
-  k.box(bridge, "#8a5a2c", 0, 1.45, -2.25, 1.5, 0.95, 0.1);
-  // Steg im Süden am Start
-  for (let i = 0; i < 6; i++) k.box(bridge, i % 2 ? "#b27a44" : "#c08a52", -7.6, 0.02, 5.3 + i * 0.36, 1.3, 0.1, 0.33);
-  for (const x of [-8.2, -7]) for (const z of [5.7, 7]) k.tube(bridge, "#7a4c24", x, -0.35, z, 0.08, 1.2, 0.08, 8);
-  root.add(k.batch(bridge));
   let toll = -1;
-  const board3d = new T.MeshBasicMaterial({ toneMapped: false });
-  add(new T.PlaneGeometry(1.36, 0.82), board3d, 0, 1.45, -2.19);
-
-  root.add(
-    lighthouse(k),
-    stall(k, -10.7, -1.2, "#ff7a59"),
-    stall(k, 5.8, -1.6, "#3fa7ff"),
-    palm(k, -8.4, 0.9, 1.9, 0.4),
-    palm(k, -6.1, -0.3, 1.6, 2.6),
-    palm(k, 8.6, 0.8, 1.9, 1.1),
-    palm(k, 9.9, -0.6, 1.5, 3.4),
-  );
-  const rocks = new T.Group();
-  for (let i = 0; i < 16; i++) {
-    const west = i % 2 === 0,
-      a = 0.5 + i * 0.77,
-      r = 1.28 + 0.16 * wave(i, 2.1);
-    const x = (west ? centers[0] : centers[1]) + Math.sin(a) * 6.3 * r,
-      z = Math.cos(a) * 5.4 * r;
-    // Nicht vor der Brücke und nicht auf der Sandbank
-    if (Math.abs(x) < 4 || z < -4) continue;
-    const s = 0.28 + 0.24 * wave(i, 4.3);
-    k.ball(rocks, i % 3 ? "#8f8b94" : "#a39ea6", x, -0.55, z, s, s * 1.1, s);
-  }
-  root.add(k.batch(rocks));
-
   let level: number = waterLevel.ebb;
   return {
     root,
     // `snap`: beim ersten Bild und bei weniger Bewegung sofort der richtige Stand
-    update(t: number, dt: number, tide: PartyTide, price: number, moving: boolean, snap: boolean) {
+    update(t: number, dt: number, tide: PartyTide, cost: number, moving: boolean, snap: boolean, guests: readonly { x: number; z: number }[]) {
       const goal = waterLevel[tide];
       level = snap ? goal : level + Math.sign(goal - level) * Math.min(Math.abs(goal - level), dt * 0.27);
-      const swell = moving ? 0.018 * Math.sin(t * 1.1) : 0;
-      sea.position.y = level + swell;
-      if (moving) water.offset.set(t * 0.012, Math.sin(t * 0.25) * 0.05);
-      foam.forEach((f, i) => {
-        const s = 1.012 + (moving ? 0.01 * Math.sin(t * 1.1 + i) : 0);
-        f.position.y = sea.position.y + 0.012;
-        f.scale.set(6.36 * s, 5.46 * s, 1);
-      });
-      if (price !== toll) {
-        toll = price;
-        board3d.map?.dispose();
-        board3d.map = priceSign(price);
-        board3d.needsUpdate = true;
+      terrain.tide.value = water.update(t, level, moving);
+      if (moving || snap) {
+        forest.update(moving ? t : 0);
+        lamp.update(moving ? t : 0);
       }
+      gates.update(snap ? 1 : dt, guests);
+      if (cost !== toll) {
+        toll = cost;
+        price.material.map?.dispose();
+        price.material.map = build.priceSign(cost);
+        price.material.map.anisotropy = sharp;
+        price.material.needsUpdate = true;
+      }
+    },
+    // Was nicht als Geometrie, Material oder `map` im Szenenbaum hängt
+    dispose() {
+      terrain.map.dispose();
+      fields.dispose();
     },
   };
 }
