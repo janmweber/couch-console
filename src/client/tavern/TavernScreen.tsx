@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { BeatKind, TavernView } from "../../shared/tavern/types.ts";
 import { Hud } from "./Hud.tsx";
-import { sounds } from "./sound.ts";
+import { gestured } from "../settings.ts";
+import { sounds, unlock } from "./sound.ts";
 import { useFresh } from "./util.ts";
 
 export type SceneInput = { game: TavernView; at: number };
@@ -25,6 +26,10 @@ export function TavernScreen({
   const plates = useRef(new Map<number, HTMLDivElement>());
   const input = useRef<SceneInput>({ game, at: performance.now() });
   if (input.current.game !== game) input.current = { game, at: performance.now() };
+
+  useEffect(() => {
+    if (gestured()) unlock();
+  }, []);
 
   useEffect(() => {
     let stopped = false;

@@ -20,7 +20,7 @@ Commit-Messages auf Deutsch.
 ## Architektur in Kürze
 - `src/server/index.ts`: Express liefert `dist/` und `/join/:code`, `/host/:code`; Socket.IO auf demselben Port.
 - `src/server/lobby.ts`: gesamte Raum-/Sitzungsverwaltung und Dispatch aller Socket-Events.
-  `Room.members[0]` ist der Host (seat 0), Spieler sind `members.slice(1)`, `seat` = Index, Plätze werden nie frei.
+  `Room.members[0]` ist der Host (seat 0), Spieler sind `members.slice(1)`, `seat` = Index. Plätze werden nur durch Kicken in der Lobby frei, dann rücken die übrigen auf.
   `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
 - Anzeigetitel stehen in `src/shared/gameCatalog.ts` und in den Spielansichten. Sie weichen von den internen Namen ab, die unverändert bleiben (`kind`, Dateien, Events,
   Musik-Keys, CSS-Präfixe, Spec-Dateinamen): `hunt` = Mario Chase, `ghost-mansion`/`mansion` = Luigi's Ghost Mansion, `bomb` = Keep Talking and Nobody Explodes,
@@ -101,6 +101,11 @@ Commit-Messages auf Deutsch.
   und `games/<feld>.ts`. Bots sind normale `members` mit `bot: true` ohne Verbindung und Token; „online“ heißt in `lobby.ts` deshalb immer `present(member)`, nie `!!connection`. Ohne laufendes Spiel sitzen sie hinter den Menschen (`arrange`).
   Adapter sehen nur fertige Ansichten (`view(seat)`, in den Spielen aus `tvFields` auch `view(0)`), nie eine Spielinstanz, und handeln über `dispatch` wie ein Handy. Zug-Spiele: `cue`/`act`; Echtzeitspiele: `every`/`act` mit einem Intervall je Raum,
   Wegsuche in `nav.ts`. Wirft ein Adapter, ruht der Bot bis zur nächsten Partie. Am Client steht `<BotTag seat />` neben Namen. `BOTS=off` schaltet alles ab.
+- Host-Rechte am Handy: höchstens eine Person je Raum (`room.deputy`, hängt an der Sitzung). Ihr Handy schickt Host-Befehle als `remote(order)`; `command(by, order)` in `lobby.ts` ist die einzige Stelle, die sie ausführt, für TV und Handy gleich.
+  Neue Host-Events gehören in `hostEvents` (`protocol.ts`) und dorthin. `src/server/desk.ts` (`deskOf`) stellt je Spiel die Knöpfe zusammen (Setup, nächster Schritt, Beenden) und gibt nur Beschriftungen und Befehle heraus, nie Spieldaten, denn die TV-Ansicht kann Geheimes enthalten.
+  Client: `HostPanel.tsx` (Spielerliste und Spielauswahl für TV und Handy), `Remote.tsx` (Lobby-Teil, Leiste, Bedienfeld), `tvSound.ts` (Ton am TV vom Handy aus). Die Leiste ist 52 px hoch: Controller rechnen ihre Höhe mit `calc(100dvh - var(--remote, 0px))`.
+  Startet das Handy ein Spiel, klickt am TV niemand; Ton deshalb beim Einhängen freischalten, wenn `gestured()` (`settings.ts`) zutrifft.
+  Kicken (`kick`) nur ohne laufendes Spiel, weil Spiele sich Plätze merken: Token weg, Verbindung bleibt, Event `kicked`.
 - Einstellungsmenü (TV, jedes Spiel): `src/client/GameMenu.tsx` + `gameMenu.css`, in `main.tsx` für den Host eingebunden,
   sobald ein Spiel läuft. Lautstärke und Stummschaltung (`couch:volume`, `couch:muted`) zentral in `src/client/settings.ts`; die Spiele haben keine eigenen Ton-Knöpfe mehr: Web-Audio-Code
   verbindet mit `output(ctx)` statt `ctx.destination`, sonst wirkt der Regler nicht. „Spiel beenden“ = Event `leave(id)`
@@ -147,9 +152,10 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
    `available` und Aktions-Callbacks). In `main.tsx` routen und in der Spielliste von `Host` eintragen.
 5. **Tests** `tests/<spiel>.test.ts`: Regeln mit `t.mock.timers` und ggf. gemocktem `performance.now`;
    Socket-Ablauf nach Muster `tests/lobby.test.ts` / `tests/hunt-socket.test.ts`.
-6. **Bots**: Adapter `src/server/bots/games/<feld>.ts`, Eintrag in `registry.ts`, eine Zeile in `cases` von `tests/bots.test.ts` (Durchlauf bis zum Endstand)
+6. **Handy mit Host-Rechten**: Fall in `src/server/desk.ts` (jede Option und jeder Knopf, den der TV dem Host zeigt); `tests/remote.test.ts` geht den ganzen Katalog durch.
+7. **Bots**: Adapter `src/server/bots/games/<feld>.ts`, Eintrag in `registry.ts`, eine Zeile in `cases` von `tests/bots.test.ts` (Durchlauf bis zum Endstand)
    und `<BotTag>` an den Namen. Ohne Adapter startet das Spiel trotzdem, die Bots tun dann nichts.
-7. **README**: Spielregeln-Abschnitt und tatsächlich ausgeführte Prüfungen ergänzen.
+8. **README**: Spielregeln-Abschnitt und tatsächlich ausgeführte Prüfungen ergänzen.
 
 ## Mobile-/UI-Regeln
 - Deutschsprachig, große Touchflächen, lesbar auf ~390 × 844 (Handy) und 1280 × 720 (TV). Beide prüfen.
@@ -175,7 +181,7 @@ Referenz für ein einfaches Rundenspiel: Reaktionsduell (`src/server/duel.ts`, `
 - `start` hat den Default-`kind` `"duel"`; nur `tests/lobby.test.ts` nutzt ihn noch.
 - Quiz und Schätzspiel teilen sich `Quiz` (`mode`), Hunt hat mit `hunt` und
   `huntStick` zwei eigene Events.
-- Räume/Sitzungen werden nie aufgeräumt; Plätze verlassener Spieler bleiben belegt.
+- Räume/Sitzungen werden nie aufgeräumt; Plätze verlassener Spieler bleiben belegt, bis der Host sie kickt.
 - Geht der Host-Token im Browser verloren, ist der Raum verwaist (nur der ursprüngliche Host-Browser kann fortsetzen).
 - `update(room)` sendet stets alle Views an alle; Mario Chase und Luigi's Ghost Mansion tun das mit
   20 Hz. Für Echtzeitspiele Payload klein halten.

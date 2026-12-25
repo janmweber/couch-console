@@ -1,4 +1,4 @@
-import { output } from "../settings.ts";
+import { gestured, output } from "../settings.ts";
 // Spukvilla: prozedurales Spuk-Audio (Web Audio) für den TV (Spec 3.4). Handys spielen keine Töne.
 // Alle Auslöser sind öffentliche Daten (Ereignisse, `ghost`, Zustände, Restzeit). Der Herzschlag folgt dem Spielstand
 // (ohnmächtige Jäger, Restzeit) und nie der Nähe des Geists – sie ist am TV gar nicht bekannt.
@@ -372,6 +372,7 @@ export function useMansionAudio(game: MansionPublic) {
       if (document.hidden) void audio.suspend().catch(() => undefined);
       else void audio.resume().catch(() => undefined);
     };
+    if (gestured()) unlock();
     ensure();
     window.addEventListener("pointerdown", gesture);
     window.addEventListener("keydown", gesture);

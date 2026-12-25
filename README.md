@@ -29,7 +29,14 @@ Der Start baut die Oberfläche mit Vite und startet einen Node-Prozess für die 
 4. Auf Handy B die Basisadresse aus dem Terminal öffnen, etwa `http://192.168.1.42:3000`. Raumcode und „Ben“ eingeben und beitreten. Alternativ den kopierten Link öffnen. Beide Namen sollten genau einmal erscheinen.
 5. Beide Handyseiten und anschließend die Laptopseite neu laden. Raumcode, Gastgeberrolle, Plätze und Namen müssen erhalten bleiben. WLAN auf einem Handy kurz ausschalten und nach der Offline-Anzeige wieder einschalten. Der bisherige Platz sollte wieder online gehen.
 
-Jede Sitzung verwendet einen zufälligen Schlüssel im lokalen Browserspeicher. Zum Wiederverbinden denselben Browser und dieselbe Adresse verwenden. Die neueste Verbindung derselben Sitzung übernimmt den Platz. Offline-Plätze bleiben reserviert. Räume liegen nur im Arbeitsspeicher und verfallen beim Serverneustart. Über das Logo gelangt man zurück zur Startseite.
+Jede Sitzung verwendet einen zufälligen Schlüssel im lokalen Browserspeicher. Zum Wiederverbinden denselben Browser und dieselbe Adresse verwenden. Die neueste Verbindung derselben Sitzung übernimmt den Platz. Offline-Plätze bleiben reserviert, bis der Host sie in der Lobby entfernt. Räume liegen nur im Arbeitsspeicher und verfallen beim Serverneustart. Über das Logo gelangt man zurück zur Startseite.
+
+### Host-Rechte ans Handy geben und Leute entfernen
+
+In der Lobby stehen hinter jedem Namen zwei Knöpfe:
+
+- **Krone:** gibt diesem Handy die Host-Rechte. Es kann dann alles, was der Host am Laptop kann: Spiele auswählen, einstellen und starten, nächste Runde, Revanche, Spiel beenden, Bots verwalten, Leute entfernen und den Ton am Fernseher regeln. Im Spiel sitzt dafür oben eine Leiste mit **Steuerung**. Der Laptop behält seine Rechte. Es gibt immer nur ein Handy mit Krone, sie lässt sich jederzeit weitergeben oder abgeben und übersteht das Neuladen.
+- **×:** entfernt die Person nach einer Rückfrage aus der Runde, ihr Platz wird frei. Mit dem Raumcode kann sie wieder beitreten. Während eines Spiels geht das nicht, dafür zuerst das Spiel beenden.
 
 ### Falls der QR-Code nicht funktioniert
 
@@ -426,6 +433,16 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Host-Rechte am Handy und Kicken (25.12.2026)
+
+Lokal unter Windows ausgeführt:
+
+- `npm test`: 609 Tests, 607 bestanden, 0 fehlgeschlagen, 2 übersprungen. Typprüfung und `npm run build` bestanden.
+- `tests/remote.test.ts` (22 Tests, echte Socket.IO-Clients): Kicken und Wiederbeitritt, Vergabe, Weitergabe und Entzug der Rechte, Ton am Fernseher sowie für jedes Spiel im Katalog alle Einstellungen, Start und Beenden vom Handy aus.
+- In Chrome headless mit Fernseher (1280 × 720) und zwei Handys (390 × 844): Krone vergeben, kicken, neu beitreten, sechs Spiele vom Handy starten und beenden. Der Ton am Fernseher startete ohne Klick am Laptop. Dabei fiel auf, dass der alte Controller nach dem Beenden über der Lobby stehen blieb; das ist behoben.
+- Leiste und Bedienfeld in allen 18 Spielen bei 390 × 844 angesehen, eine Auswahl auch bei 844 × 390 und 360 × 640.
+- Nicht geprüft: echte Handys und der hörbare Klang.
 
 ### Heiße Kartoffel (24.12.2026)
 

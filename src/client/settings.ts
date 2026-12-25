@@ -112,6 +112,10 @@ export const gainOf = (value: number) => value * value;
 const level = () => (muted ? 0 : gainOf(volume));
 const musicLevel = () => (musicMuted ? 0 : gainOf(musicVolume));
 
+// Wurde in diesem Fenster schon einmal geklickt? Dann darf Ton auch ohne neuen Klick starten. Nötig, wenn ein Handy mit
+// Host-Rechten das Spiel startet und am Fernseher niemand etwas drückt.
+export const gestured = () => typeof navigator !== "undefined" && !!navigator.userActivation?.hasBeenActive;
+
 const outputs = new WeakMap<AudioContext, GainNode>();
 const musicOutputs = new WeakMap<AudioContext, GainNode>();
 

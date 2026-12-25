@@ -1,4 +1,4 @@
-import { musicOutput, output } from "../settings.ts";
+import { gestured, musicOutput, output } from "../settings.ts";
 // Lampionjagd: prozedurales Audio für den TV (Web Audio, Spec 3.7). Handys spielen keine Töne. Alle Auslöser kommen aus
 // cues.ts und damit allein aus der Host-Ansicht. Freigeschaltet über unlock() nach einem Klick; beim Verlassen wird
 // alles gestoppt und der Context geschlossen.
@@ -289,6 +289,7 @@ export function useHuntAudio(game: HuntHostView) {
       if (document.hidden) void audio?.suspend().catch(() => undefined);
       else void audio?.resume().catch(() => undefined);
     };
+    if (gestured()) unlock();
     ensure();
     window.addEventListener("pointerdown", gesture);
     window.addEventListener("keydown", gesture);

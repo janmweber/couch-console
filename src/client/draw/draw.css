@@ -1049,8 +1049,8 @@
   --bottom-room: max(12px, env(safe-area-inset-bottom));
   --left-room: max(16px, env(safe-area-inset-left));
   inset: 0 0 auto;
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - var(--remote, 0px));
+  height: calc(100dvh - var(--remote, 0px));
   overflow: auto;
   overscroll-behavior: none;
   padding: var(--top-room) var(--right-room) var(--bottom-room) var(--left-room);
@@ -1138,7 +1138,7 @@
 .draw-lie {
   position: fixed;
   inset: var(--top, 0) 0 auto;
-  height: var(--room, 100dvh);
+  height: calc(var(--room, 100dvh) - var(--remote, 0px));
   overflow: auto;
   overscroll-behavior: none;
   padding: var(--top-room) var(--right-room) var(--bottom-room) var(--left-room);
