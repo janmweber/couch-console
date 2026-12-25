@@ -313,7 +313,7 @@ Klänge für eine einzelne Wahl gibt es nicht. **Musik:** eigener Track `lookawa
 **M4 – Robustheit:** Kapitel 3.4 vollständig, `tests/lookaway.test.ts`, README und `CLAUDE.md`.
 
 > **Stand M4 (25.12.2026):** umgesetzt. Typprüfung, Build und die vier Testdateien aus 7.3 bestanden. `tests/bots.test.ts` spielt zusätzlich eine Partie `1 vs. Alle`.
-> Offen bleiben ein Probespiel am echten TV mit Handys und die komplette Suite `npm test` vor dem Merge.
+> Offen bleibt ein Probespiel am echten TV mit Handys.
 
 ### 7.3 Prüfung
 
@@ -322,6 +322,7 @@ Klänge für eine einzelne Wahl gibt es nicht. **Musik:** eigener Track `lookawa
 - Am Ende von M4 einmal `npm run typecheck`, `npm run build` und
   `node --test tests/lookaway.test.ts tests/leave.test.ts tests/bots.test.ts tests/music.test.ts`.
 - Kein Browser-Skript, keine Simulationen oder Fuzz-Tests, kein Vitest. Aussehen, Ton und Spielgefühl am echten TV bleiben damit bis zu einem Probespiel ungeprüft.
+- Nachtrag 25.12.2026: Auf Wunsch liefen danach die komplette Suite und ein Browserdurchlauf (Ergebnisse in der README). Ein Skript dafür liegt nicht im Projekt.
 
 **`tests/lookaway.test.ts`** (`node:test`, eigene Uhr über `now`, `timer: false`, fester Zufall über `rng`):
 

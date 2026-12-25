@@ -458,7 +458,9 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `npm run typecheck` und `npm run build` bestanden.
 - `node --test` für `tests/lookaway.test.ts` (16 Tests), `tests/leave.test.ts` (20), `tests/bots.test.ts` (35) und `tests/music.test.ts` (3): alle bestanden.
 - `tests/lookaway.test.ts` prüft Wertung, Stechen und Notbremse, den Wechsel der Fänger, die gesperrten Richtungen, Übergänge und Revanche, die Geheimhaltung bis „3!“, ungültige Eingaben, Ausfälle von Fernseher, Handys und Fänger sowie `dispose()`. In `tests/bots.test.ts` spielen Bots je eine Partie in beiden Modi bis zum Endstand.
-- Nicht geprüft: die Oberfläche im Browser, Ton, Bildrate und echte Geräte. Die komplette Suite `npm test` lief nicht.
+- `npm test`: 629 Tests, 627 bestanden, 0 fehlgeschlagen, 2 übersprungen.
+- Durchlauf in Chrome headless mit TV (1280 × 720), fünf Handys (390 × 844, 320 × 568, 844 × 390, 667 × 375) und drei Bots, beide Modi: Tippen, gesperrte Richtungen, Endstand, Zwischenstand, Neuladen eines Handys, Ausfall von TV und Fänger, Beenden mitten im Takt. Keine Richtung stand vor „3!“ in einer Ansicht, keine Konsolenfehler. Bildrate am TV mit acht Boxen rund 60 Bilder je Sekunde. Ton kam nur vom TV und übersteuerte nicht (Spitze 0,43). Dabei behoben: Die Boxen waren zu schmal, lange Namen ragten über die Nachbarn.
+- Nicht geprüft: wie der Ton klingt, echte Handys und ein echter Fernseher.
 
 ### Host-Rechte am Handy und Kicken (25.12.2026)
 
