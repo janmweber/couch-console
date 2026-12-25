@@ -99,7 +99,7 @@ export function Stage({ game, online }: { game: BalloonTvView; online: boolean }
                 {status(game, s)}
               </span>
               <span className="bl-sum">
-                {game.rounds > 1 && <strong>{s.points.toLocaleString("de-DE")}</strong>}
+                {game.rounds > 1 && <strong>{s.points}</strong>}
                 <BotTag seat={s.seat} />
               </span>
             </div>

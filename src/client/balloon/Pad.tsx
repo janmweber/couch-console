@@ -86,6 +86,10 @@ function Pump({ game, online, send }: { game: BalloonPadView; online: boolean; s
     stop();
     setReleased(false);
   }, [live]);
+  // Nach einer Trennung braucht es eine neue Berührung, auch wenn der Finger liegen geblieben ist.
+  useEffect(() => {
+    if (!online) finger.current = undefined;
+  }, [online]);
   // Hält der Server einen Finger für gedrückt, den es hier nicht mehr gibt (Seite neu geladen), wird der Versuch frei.
   useEffect(() => {
     if (live && state === "holding" && press.current === undefined) send({ type: "cancel" });

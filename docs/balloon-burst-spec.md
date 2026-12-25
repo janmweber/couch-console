@@ -1,6 +1,6 @@
 # Spec: „Balloon Burst“ – pumpen, bis kurz vor dem Knall
 
-Stand: 25.12.2026 · Status: Design-Fragen entschieden (Kapitel 8), M1 bis M3 umgesetzt, bisher nur mit der Typprüfung geprüft (kein Test, kein Browser, Ton noch nicht angehört) · intern `kind: "balloon"`, Raumfeld `room.balloon`, Wurzelklasse `.balloon`, CSS-Präfix `bl-`
+Stand: 25.12.2026 · Status: Design-Fragen entschieden (Kapitel 8), M1 bis M4 umgesetzt; Typprüfung, Build und die Tests aus Kapitel 7 bestanden, eine Partie im Browser durchgespielt; Ton und Spielgefühl noch nicht an echten Geräten geprüft · intern `kind: "balloon"`, Raumfeld `room.balloon`, Wurzelklasse `.balloon`, CSS-Präfix `bl-`
 
 Alle halten gleichzeitig den Pumpen-Knopf am Handy gedrückt. Der Ballon platzt bei einer geheimen Grenze, die für alle dieselbe ist. Wer am knappsten darunter loslässt, gewinnt. Wer platzt, bekommt nichts.
 2–8 Personen, reines 2D an TV und Handy.
@@ -100,7 +100,7 @@ src/client/balloon/draw.ts           Zeichner für Kulisse, Pumpe, Schlauch, Bal
 src/client/balloon/Pad.tsx           Handy: Knopf, Ergebnis, Zuschauer
 src/client/balloon/sound.ts          Klänge, nur TV (M2)
 src/client/balloon/balloon.css
-tests/balloon.test.ts                (M4)
+tests/balloon.test.ts
 ```
 
 Wiederverwendet werden `Setup`, `Ranks`, `Encore`, `PadHead`, `Wait`, `Lost` und `hue` aus `src/client/show/parts.tsx` (Platzfarben aus `duel/Booths.tsx`), `Avatar`, `BotTag` sowie die reinen Helfer `tone`, `shade`, `glow`, `shadow`, `ease` aus `pinpoint/stage/craft.ts` und `chaos`, `spray` aus `pinpoint/stage/fx.ts`. An Punktlandung selbst ändert sich nichts.
@@ -319,7 +319,7 @@ Hochformat 390 × 844             Querformat 844 × 390
 
 **M2 – Vielfalt und Ton**
 - `mega` und `thin` mit Folge und Aussehen, Bot-Temperamente, `sound.ts`, Musik-Track, Eintrag in `music.test.ts`.
-- Stand 25.12.2026: umgesetzt. Bei fünf Runden bringen die ersten drei jeden Typ einmal, danach folgt nie derselbe zweimal hintereinander. Die Einträge in `music.test.ts` sind geschrieben, aber noch nicht ausgeführt.
+- Stand 25.12.2026: umgesetzt. Bei fünf Runden bringen die ersten drei jeden Typ einmal, danach folgt nie derselbe zweimal hintereinander. Die Einträge in `music.test.ts` bestehen seit M4.
 - Prüfung: nur `npm run typecheck`.
 
 **M3 – Feinschliff**
@@ -329,6 +329,7 @@ Hochformat 390 × 844             Querformat 844 × 390
 
 **M4 – Ausfälle und Tests**
 - Kapitel 4.7 vollständig, `tests/balloon.test.ts`, README und `CLAUDE.md`.
+- Stand 25.12.2026: umgesetzt, die Prüfungen unten sind bestanden. Bleibt ein Finger über eine Trennung hinweg auf dem Knopf, zählt er danach nicht mehr. Die falsche Partie-ID prüft der Raum, dafür enthält die Testdatei einen kurzen Ablauf mit echten Verbindungen.
 - Prüfung einmalig am Ende:
 
 ```powershell

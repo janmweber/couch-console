@@ -412,7 +412,7 @@ export function drawStage({ c, game, elapsed, calm }: Frame) {
   // Schrift liegt über allen Ballons.
   for (const { spot, end, popped, stopped, pct, result, first } of each) {
     const max = Math.min(spot.width * 1.5, 250);
-    if (result?.outcome === "none") write(c, "Nicht gepumpt", spot.x, spot.neck - spot.radius, { size: 26, max });
+    if (result?.outcome === "none") write(c, "Nicht gepumpt", spot.x, spot.neck - spot.radius, { size: 26, max: Math.min(spot.width - 8, max) });
     if (!result || (!popped && !stopped)) continue;
     const k = calm || !Number.isFinite(t) ? 1 : ease((t - end) / 220);
     const crest = crestOf(spot, look, pct);

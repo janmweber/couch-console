@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Balloon Burst, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -313,6 +313,27 @@ Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Pers
 - **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade ein Probelauf oder ein Versuch, beginnt die Disziplin danach mit neuen Werten von vorn. Auf ein einzelnes getrenntes Handy wartet eine Halte-Disziplin höchstens 3 Sekunden.
 - **Revanche** startet im Endstand sofort die nächste Partie mit derselben Zahl an Disziplinen.
 
+## Balloon Burst
+
+Pumpen, bis kurz vor dem Knall, für zwei bis acht Personen. Spec: [docs/balloon-burst-spec.md](docs/balloon-burst-spec.md).
+
+1. Am Laptop **Balloon Burst** wählen, bei Bedarf die Rundenzahl ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Der Fernseher nennt den Ballon-Typ und die Spanne, in der er platzt. Die genaue Grenze ist geheim, für alle gleich und jede Runde neu.
+3. Alle halten gleichzeitig den Knopf am Handy gedrückt und lassen los, wenn sie sich nicht mehr trauen. Jeder hat einen Versuch.
+4. Danach bläst der Fernseher alle Ballons gemeinsam auf. Wer losgelassen hat, bleibt bei seinem Prozentwert stehen, die übrigen platzen.
+
+| Ballon | platzt zwischen |
+| --- | --- |
+| **Klassik** | 4 und 9 Sekunden |
+| **Mega-Kugel** | 6 und 14 Sekunden |
+| **Dünnhaut** | 2 und 6 Sekunden |
+
+- **Wertung:** Es zählt, wie nah du an der Grenze warst, und zwar hoch drei: 50 % bringen 125 Punkte, 90 % schon 729. Wer platzt oder nicht pumpt, bekommt nichts. Hat niemand Punkte geholt, gewinnt der Ballon.
+- **Geheimhaltung:** Beim Pumpen zeigt der Fernseher nur „Pumpt…“ oder „Gestoppt!“. Auch wer schon über der Grenze ist, merkt davon bis zur Auflösung nichts.
+- **Fairness im WLAN:** Es zählt die Haltedauer am Handy. Der Server gleicht höchstens 150 ms Verzögerung aus.
+- **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Wurde gerade gepumpt, beginnt die Runde danach mit neuer Grenze von vorn. Auf ein einzelnes getrenntes Handy wartet die Runde höchstens 3 Sekunden, sein angefangener Versuch verfällt.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -433,6 +454,16 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Balloon Burst (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/balloon.test.ts` (14 Tests), `tests/bots.test.ts` (34 Tests) sowie `tests/leave.test.ts` und `tests/music.test.ts` (zusammen 23 Tests), `tests/catalog.test.ts` (3 Tests) und `tests/remote.test.ts` (23 Tests): alle bestanden.
+- `tests/balloon.test.ts` prüft Wertung, Haltedauer, die drei Ballon-Typen, den Ablauf mit einer und drei Runden, Geheimhaltung, Ausfälle von Fernseher und Handys sowie `dispose()`. Ein kurzer Ablauf mit echten Socket.IO-Verbindungen deckt falsche Partie-ID, Wiederverbinden und `leave` ab.
+- Im Browser gespielt (TV 1280 × 720, Handy 390 × 844, dazu Bots): drei Runden mit allen Ballon-Typen, Loslassen, Überziehen, Finger schon im Countdown, zu kurzes Tippen, Revanche, Neuladen am Handy und Ausfall des Fernsehers beim Pumpen sowie eine Runde mit acht Personen. Das Fenster war dabei verdeckt, Animationsframes und langes Halten waren simuliert. Nach „Spiel beenden“ startete kein Klang mehr.
+- Nicht geprüft: wie Ton und Vibration wirken, flüssige Bewegung und Spielgefühl auf echtem Fernseher und echten Handys. Die komplette Testsuite steht noch aus.
 
 ### Host-Rechte am Handy und Kicken (25.12.2026)
 
