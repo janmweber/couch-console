@@ -22,6 +22,7 @@ import { Ice } from "./ice/ice.ts";
 import { Eyes } from "./eyes/eyes.ts";
 import { Potato } from "./potato/potato.ts";
 import { Pinpoint } from "./pinpoint/pinpoint.ts";
+import { Party } from "./party/party.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -58,6 +59,7 @@ type Room = {
   eyes?: Eyes;
   potato?: Potato;
   pinpoint?: Pinpoint;
+  party?: Party;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -84,6 +86,7 @@ const gameFields = [
   "eyes",
   "potato",
   "pinpoint",
+  "party",
 ] as const satisfies readonly GameField[];
 
 // Das laufende Spiel. Der Endstand zählt dazu, bis der Host in die Lobby zurückkehrt.
@@ -227,6 +230,7 @@ export function attachLobby(
           eyes: room.eyes?.view(seat),
           potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
+          party: room.party?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -253,6 +257,7 @@ export function attachLobby(
           eyes: room.eyes?.view(seat),
           potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
+          party: room.party?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -434,6 +439,11 @@ export function attachLobby(
         if (room.pinpoint?.id === id) room.pinpoint.act(seat, step, move);
         return;
       }
+      case "party": {
+        const [, id, step, move] = action;
+        if (room.party?.id === id) room.party.act(seat, step, move);
+        return;
+      }
       case "iceStick": {
         const [, id, round, x, y] = action;
         if (seat) room.ice?.stick(seat, id, round, x, y);
@@ -531,6 +541,8 @@ export function attachLobby(
         delete room.potato;
         room.pinpoint?.dispose();
         delete room.pinpoint;
+        room.party?.dispose();
+        delete room.party;
         room.eyes?.dispose();
         delete room.eyes;
         room.ice?.dispose();
@@ -579,7 +591,8 @@ export function attachLobby(
         kind !== "ice" &&
         kind !== "eyes" &&
         kind !== "potato" &&
-        kind !== "pinpoint"
+        kind !== "pinpoint" &&
+        kind !== "party"
       )
         return;
       const players = room.members.slice(1).filter(present);
@@ -624,6 +637,29 @@ export function attachLobby(
       const previousPinpoint = room.pinpoint;
       previousPinpoint?.dispose();
       delete room.pinpoint;
+      const previousParty = room.party;
+      previousParty?.dispose();
+      delete room.party;
+      if (kind === "party") {
+        delete room.tavern;
+        delete room.bomb;
+        delete room.quiz;
+        delete room.duel;
+        const carry = previousParty?.carry();
+        room.party = new Party(
+          () =>
+            room.members
+              .slice(1)
+              .map(({ seat, name, character }) => ({ seat, name, character })),
+          () => update(room),
+          (seat) => present(room.members[seat]),
+          carry,
+        );
+        // „Nochmal“ geht mit denselben Leuten ohne Umweg über das Setup weiter.
+        if (carry) room.party.again(carry);
+        update(room);
+        return;
+      }
       if (kind === "potato") {
         delete room.tavern;
         delete room.bomb;
@@ -948,6 +984,8 @@ export function attachLobby(
       room.ice?.dispose();
       room.pinpoint?.dispose();
       delete room.pinpoint;
+      room.party?.dispose();
+      delete room.party;
       room.eyes?.dispose();
       delete room.eyes;
       room.potato?.dispose();

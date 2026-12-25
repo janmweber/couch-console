@@ -1,0 +1,407 @@
+/* Ebbe & Flut. Gemeinsame Bausteine stehen in show/show.css, eigene Klassen beginnen mit mp-. */
+.party {
+  --from: #1aa7b8;
+  --desk: #0d6f8f;
+  --to: #0a3f63;
+  --night: #08304d;
+  --plate: #08304de0;
+  --soft: #c5eef0;
+  --line: #7fd3d8;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.show .mp-icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+  vertical-align: -0.2em;
+}
+.show .mp-purse {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.mp-purse > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+/* ---------- Karte ---------- */
+.mp-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  background: radial-gradient(#4fd3d6, #1aa0bd);
+}
+.mp-token {
+  transition: transform 0.24s ease-out;
+}
+
+/* ---------- Fernseher ---------- */
+.mp-stage,
+.mp-stage canvas,
+.mp-tags {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.mp-stage canvas {
+  display: block;
+}
+.mp-stage[data-scene="fallback"] canvas,
+.mp-stage:not([data-scene="ready"]) .mp-tags {
+  visibility: hidden;
+}
+.mp-stage .mp-map {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.mp-tags {
+  overflow: hidden;
+  pointer-events: none;
+}
+.mp-tags[hidden] {
+  display: none;
+}
+.mp-tag,
+.mp-steps {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(calc(var(--x, -400px) - 50%), calc(var(--y, -400px) - 100%));
+}
+.mp-tag {
+  max-width: 200px;
+  overflow: hidden;
+  padding: 1px 12px;
+  border: 3px solid var(--hue);
+  border-radius: 999px;
+  background: var(--plate);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(14px, 1.3vw, 24px);
+  font-weight: 800;
+}
+.mp-tag[data-active] {
+  z-index: 1;
+  background: var(--hue);
+  color: var(--night);
+}
+.mp-steps {
+  margin-top: -44px;
+  color: var(--sun);
+  font-size: clamp(44px, 5vw, 90px);
+  line-height: 1;
+  font-weight: 950;
+  -webkit-text-stroke: 0.14em var(--night);
+  paint-order: stroke fill;
+}
+.mp-steps:empty {
+  display: none;
+}
+.show .mp-top {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  padding: 8px 26px 10px;
+  transform: translateX(-50%);
+  border: 0;
+  border-radius: 16px;
+  background: var(--plate);
+  white-space: nowrap;
+}
+.mp-top strong {
+  color: var(--sun);
+  font-size: clamp(22px, 2vw, 38px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+.mp-top span {
+  color: var(--soft);
+  font-size: clamp(18px, 1.5vw, 28px);
+  font-weight: 700;
+}
+/* Unten bleibt links Platz für das Zahnrad, beide unteren Karten sitzen deshalb gleich hoch. */
+.show .mp-card {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: clamp(210px, 19vw, 360px);
+  margin: 0;
+  padding: 8px 14px 8px 10px;
+  border: 0;
+  border-left: 8px solid var(--hue);
+  border-radius: 16px;
+  background: var(--plate);
+  box-shadow: none;
+  font-size: clamp(18px, 1.6vw, 30px);
+  transition: scale 0.25s;
+}
+.mp-card[data-corner="0"] {
+  top: 16px;
+  left: 16px;
+  transform-origin: 0 0;
+}
+.mp-card[data-corner="1"] {
+  top: 16px;
+  right: 16px;
+  transform-origin: 100% 0;
+}
+.mp-card[data-corner="2"] {
+  bottom: 80px;
+  left: 16px;
+  transform-origin: 0 100%;
+}
+.mp-card[data-corner="3"] {
+  bottom: 80px;
+  right: 16px;
+  transform-origin: 100% 100%;
+}
+.show .mp-card[data-active] {
+  scale: 1.1;
+  outline: 4px solid var(--hue);
+}
+.mp-card[data-off] {
+  opacity: 0.65;
+}
+.show .mp-card .avatar {
+  width: 2.5em;
+  height: 2.5em;
+}
+.mp-card > div {
+  flex: 1;
+  min-width: 0;
+}
+.show .mp-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+.show .mp-card .mp-purse {
+  font-size: 1.15em;
+}
+.mp-card small {
+  align-self: flex-start;
+  color: var(--soft);
+}
+.mp-banner {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  max-width: calc(100% - 180px);
+  padding: 10px 30px;
+  transform: translateX(-50%);
+  border-radius: 18px;
+  background: var(--plate);
+  text-align: center;
+  font-size: clamp(28px, 2.8vw, 54px);
+  line-height: 1.15;
+  font-weight: 900;
+}
+/* Erst steht das Fass still, dann kommt die Zahl. */
+.mp-roll {
+  color: var(--sun);
+  font-size: 1.7em;
+  line-height: 1;
+  animation: mp-pop 0.3s 0.95s both;
+}
+@keyframes mp-pop {
+  from {
+    scale: 0;
+  }
+  70% {
+    scale: 1.3;
+  }
+}
+.show .mp-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-end {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: min(820px, calc(100% - 180px));
+  height: fit-content;
+  margin: auto;
+  padding: 28px 40px;
+  border-radius: 20px;
+  background: #08304df0;
+  text-align: center;
+  font-size: 28px;
+  font-weight: 700;
+}
+.mp-end h1 {
+  max-width: 100%;
+  color: var(--sun);
+  font-size: clamp(44px, 5vw, 84px);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.mp-end ol {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+.show .mp-end li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 18px 6px 12px;
+  border-left: 8px solid var(--hue);
+  border-radius: 12px;
+  background: #ffffff18;
+}
+.show .mp-end li[data-first] {
+  background: var(--sun);
+  color: var(--night);
+}
+.mp-end .mp-purse {
+  margin-left: auto;
+}
+
+/* ---------- Handy ---------- */
+.party.show-pad {
+  overflow: hidden;
+  touch-action: none;
+}
+.show .mp-own {
+  flex: none;
+  justify-content: center;
+  font-size: 21px;
+}
+.mp-watch,
+.mp-ask {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+}
+.mp-watch {
+  justify-content: center;
+}
+.mp-watch h1,
+.mp-ask h1 {
+  flex: none;
+  font-size: clamp(26px, 7.5vw, 38px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.mp-watch .mp-map {
+  flex: 0 1 auto;
+  min-height: 0;
+  height: auto;
+}
+.mp-clock {
+  flex: none;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--sun);
+  transform-origin: 0 50%;
+  animation: mp-clock var(--total) var(--gone) linear both;
+}
+.mp-clock[data-still] {
+  animation-play-state: paused;
+}
+@keyframes mp-clock {
+  to {
+    transform: scaleX(0);
+  }
+}
+.show .mp-go,
+.show .mp-way {
+  flex: 1;
+  min-height: 64px;
+  min-width: 0;
+  border-radius: 24px;
+  color: var(--night);
+  touch-action: none;
+}
+.show .mp-go {
+  display: grid;
+  place-items: center;
+  background: var(--sun);
+  font-size: clamp(36px, 12vw, 60px);
+  line-height: 1.1;
+  font-weight: 950;
+}
+.mp-ways {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.show .mp-way {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  background: #e9fbfa;
+  font-size: 19px;
+}
+.mp-way strong {
+  font-size: 1.45em;
+  line-height: 1.1;
+}
+.show .mp-buy {
+  background: var(--sun);
+}
+.show .mp-buy .mp-icon {
+  width: 72px;
+  height: 72px;
+}
+.mp-arrow {
+  flex: 0 1 96px;
+  min-height: 0;
+  width: 96px;
+  color: #1588a8;
+}
+.show :is(.mp-go, .mp-way):active:enabled {
+  filter: brightness(0.85);
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .mp-ways {
+    flex-direction: row;
+  }
+  .mp-watch h1,
+  .mp-ask h1 {
+    font-size: 24px;
+  }
+  .mp-watch .mp-map {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-token,
+  .show .mp-card {
+    transition: none;
+  }
+  .mp-roll {
+    animation-duration: 1ms;
+  }
+}

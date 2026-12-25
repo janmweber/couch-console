@@ -223,6 +223,19 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#ffa94d",
   },
   {
+    kind: "party",
+    title: "Ebbe & Flut",
+    summary: "Brettspiel auf der Sonnen-Insel · Münzen sammeln, Leuchtperlen kaufen, auf das Meer achten",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 4,
+    supportsSpectators: true,
+    playersLabel: "2–4 aktiv",
+    duration: "ca. 2–10 Min.",
+    tags: ["3D", "Brettspiel"],
+    accent: "#4fd0c8",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -291,6 +304,7 @@ export const allGameKinds: readonly GameKind[] = [
   "eyes",
   "potato",
   "pinpoint",
+  "party",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

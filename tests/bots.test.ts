@@ -19,6 +19,7 @@ import { Potato } from "../src/server/potato/potato.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
 import { Mansion } from "../src/server/mansion.ts";
 import { Pinpoint } from "../src/server/pinpoint/pinpoint.ts";
+import { Party } from "../src/server/party/party.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
 import { Scribble } from "../src/server/scribble/scribble.ts";
@@ -405,6 +406,15 @@ const cases: Case[] = [
       assert.equal(tab.actions.length, 4 * (2 + 3 * 2));
       assert(game.view(0).seats.every((s: { points: number }) => s.points > 0));
     },
+  },
+  {
+    name: "Ebbe & Flut",
+    field: "party",
+    count: 4,
+    minutes: 20,
+    make: (tab, n) => new Party(() => people(n), tab.notify, tab.online, { rounds: 5, seats: [1, 2, 3, 4] }, seeded(4)),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game, tab) => assert(tab.actions.length >= 5 * 4, "Jeder Bot würfelt in jeder Runde"),
   },
 ];
 

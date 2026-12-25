@@ -25,6 +25,7 @@ import { IceGame } from "./ice/IceGame.tsx";
 import { EyesGame } from "./eyes/EyesGame.tsx";
 import { PotatoGame } from "./potato/PotatoGame.tsx";
 import { PinpointGame } from "./pinpoint/PinpointGame.tsx";
+import { PartyGame } from "./party/PartyGame.tsx";
 import { unlockMusic, useHostMusic } from "./music.ts";
 import { GameMenu } from "./GameMenu.tsx";
 import { BotSeats, BotTag } from "./BotTag.tsx";
@@ -415,6 +416,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.eyes?.id ??
     view?.potato?.id ??
     view?.pinpoint?.id ??
+    view?.party?.id ??
     view?.bomb?.id ??
     view?.heist?.id ??
     view?.mansion?.id ??
@@ -561,6 +563,19 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         <PinpointGame
           key={view.pinpoint.id}
           game={view.pinpoint}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.party)
+    return (
+      <>
+        <PartyGame
+          key={view.party.id}
+          game={view.party}
           view={view}
           socket={socket}
           online={available}
