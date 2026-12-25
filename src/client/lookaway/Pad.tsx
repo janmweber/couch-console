@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { chooseMs, dirs, leadOf, type LookAction, type LookDir, type LookView } from "../../shared/lookaway.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { BotTag } from "../BotTag.tsx";
+import { Avatar } from "../Character.tsx";
 import { hue, PadHead, Ranks, Wait } from "../show/parts.tsx";
 import { Arrow } from "./Arrow.tsx";
-import { dirNames, rules, task, title, verdict } from "./text.ts";
+import { dirNames, news, rules, task, title, verdict } from "./text.ts";
 import type { Beat } from "./timeline.ts";
 
 const keys: Record<string, LookDir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -33,6 +34,7 @@ function Cross({
   const choose = (dir: LookDir, button?: HTMLElement) => {
     if (!live || game.blocked.includes(dir)) return;
     setSent(true);
+    button?.blur(); // sonst bliebe nach Tastaturbedienung der Fokusrahmen an der gewählten Taste
     navigator.vibrate?.(20);
     button?.animate([{ transform: "scale(0.94)" }, { transform: "none" }], 120);
     send({ type: "look", dir });
@@ -98,6 +100,15 @@ function Cross({
   );
 }
 
+// Die Ansicht zählt Punkte schon ab „3!“. Bis zu den Treffern steht oben der alte Stand, sonst verriete er das Ergebnis.
+function pointsOf({ look, seats, catcher }: LookView, beat: Beat, seat: number) {
+  const points = seats.find((s) => s.seat === seat)?.points;
+  if (points === undefined || !look || beat !== "snap" || look.spared) return points;
+  if (!look.seats.some((l) => l.seat === seat && l.caught)) return points;
+  const standing = look.seats.length + (catcher === undefined ? 0 : 1);
+  return points - (seats.length - standing);
+}
+
 function Standing({ game }: { game: LookView }) {
   return (
     <ul className="show-ranks" aria-label="Noch dabei">
@@ -105,8 +116,10 @@ function Standing({ game }: { game: LookView }) {
         .filter((s) => s.alive)
         .map((s) => (
           <li key={s.seat} style={hue(s.seat)}>
+            <Avatar id={s.character} />
             <span className="show-name">{s.name}</span>
             <BotTag seat={s.seat} />
+            {s.seat === game.catcher && <strong>Fänger</strong>}
           </li>
         ))}
     </ul>
@@ -172,14 +185,19 @@ export function LookPad({
         <Cross key={game.step} game={game} beat={beat} seat={me.seat} locked={me.locked} online={online} send={send} />
       );
     return (
-      <Wait title={me ? `Raus – Platz ${me.place}` : "Du schaust zu"} text={me ? "Noch dabei:" : next}>
+      <Wait title={me ? `Raus – Platz ${me.place}` : "Du schaust zu"} text={me ? "Drück den anderen die Daumen!" : next}>
+        <p className="la-watch">{game.paused ? "Pause" : look ? news(game, beat) : "Noch dabei:"}</p>
         <Standing game={game} />
       </Wait>
     );
   };
   return (
     <>
-      <PadHead player={player} points={me && rounds > 1 && phase !== "setup" ? me.points : undefined} />
+      <PadHead
+        player={player}
+        note={phase === "choose" || phase === "reveal" ? "Takt " + game.takt : undefined}
+        points={rounds > 1 && phase !== "setup" ? pointsOf(game, beat, player.seat) : undefined}
+      />
       {face()}
     </>
   );

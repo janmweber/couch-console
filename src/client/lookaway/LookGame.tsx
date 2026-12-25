@@ -23,7 +23,7 @@ export function LookGame({
   socket: Socket<ServerEvents, ClientEvents>;
   online: boolean;
 }) {
-  const beat = useBeat(game, online);
+  const { beat, time } = useBeat(game, online);
   const moment = useMemo(() => ({ game, beat }), [game, beat]);
   useShowSound(moment, view.role === "host", online, lookCues, lookSounds); // Handys bleiben stumm
   const send = (action: LookAction) => {
@@ -42,6 +42,7 @@ export function LookGame({
       <LookScreen
         game={game}
         beat={beat}
+        time={time}
         players={view.players}
         online={online}
         send={send}

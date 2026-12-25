@@ -5,6 +5,7 @@ import { Avatar } from "../Character.tsx";
 import { Encore, hue, Ranks, Setup } from "../show/parts.tsx";
 import { Arrow } from "./Arrow.tsx";
 import { Catcher, Owl } from "./Caller.tsx";
+import { Lights } from "./Lights.tsx";
 import { dirNames, news, rules, title, verdict } from "./text.ts";
 import type { Beat } from "./timeline.ts";
 
@@ -20,6 +21,7 @@ function Box({ game, seat, beat }: { game: LookView; seat: LookSeat; beat: Beat 
   return (
     <li
       className="la-box"
+      data-seat={seat.seat}
       style={hue(seat.seat)}
       data-dir={look?.dir}
       data-caught={caught || undefined}
@@ -35,13 +37,14 @@ function Box({ game, seat, beat }: { game: LookView; seat: LookSeat; beat: Beat 
       {out && <span className="la-place">Platz {seat.place}</span>}
       <div className="la-name">
         <span className="show-name">{seat.name}</span>
-        <BotTag seat={seat.seat} />
-        {seat.locked && (
-          <span className="la-check" role="img" aria-label="hat gewählt">
-            ✓
-          </span>
-        )}
       </div>
+      {/* In den Ecken statt auf dem Schild, damit bei acht Boxen genug Platz für den Namen bleibt. */}
+      <BotTag seat={seat.seat} />
+      {seat.locked && (
+        <span className="la-check" role="img" aria-label="hat gewählt">
+          ✓
+        </span>
+      )}
     </li>
   );
 }
@@ -81,6 +84,7 @@ function Champions({ game }: { game: LookView }) {
 export function LookScreen({
   game,
   beat,
+  time,
   players,
   online,
   send,
@@ -90,6 +94,7 @@ export function LookScreen({
 }: {
   game: LookView;
   beat: Beat;
+  time: () => number;
   players: Player[];
   online: boolean;
   send: (action: LookAction) => void;
@@ -144,6 +149,7 @@ export function LookScreen({
     );
   return (
     <>
+      <Lights game={game} time={time} />
       <div className="la-bar">
         <h1>{title}</h1>
         <span>Takt {game.takt}</span>

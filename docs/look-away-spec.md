@@ -1,6 +1,6 @@
 # Spec: „Look Away“ – schau bloß nicht in dieselbe Richtung
 
-Stand: 25.12.2026 · Status: in Arbeit, M1 und M2 umgesetzt · Titel „Look Away“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "lookaway"`, Raumfeld `room.lookaway`, Wurzelklasse `.lookaway`, CSS-Präfix `la-`
+Stand: 25.12.2026 · Status: in Arbeit, M1 bis M3 umgesetzt · Titel „Look Away“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "lookaway"`, Raumfeld `room.lookaway`, Wurzelklasse `.lookaway`, CSS-Präfix `la-`
 
 In jedem Takt wählen alle geheim eine von vier Blickrichtungen. Bei „1 – 2 – 3!“ drehen sich am Fernseher alle Köpfe gleichzeitig. Wer in dieselbe Richtung schaut wie der Ansager oder der Fänger, ist raus. 2–8 Personen, reines 2D.
 Technische Vorlagen sind Punktlandung (Takt mit ersetzbarer Uhr, Neustart nach Ausfall) und das Reaktionsduell (Bausteine aus `show/`). Eigene Festlegungen sind mit **[Annahme]** markiert, die Entscheidungen vom 25.12.2026 mit **[Entscheidung n]**, siehe Kapitel 8.
@@ -306,6 +306,10 @@ Klänge für eine einzelne Wahl gibt es nicht. **Musik:** eigener Track `lookawa
 > Offen für M4: Ein Fänger, der schon vor dem Takt getrennt ist, wird noch nicht übersprungen (3.4). Er bleibt dran und bekommt `auto`.
 
 **M3 – Feinschliff:** Kapitel 5.4, Klappen und Schwenks, TV mit acht Boxen, Hoch- und Querformat, Anti-Spicken, Ausgeschiedene und Zuschauer.
+
+> **Stand M3 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. Aussehen, Bildrate, acht Boxen am TV sowie Hoch- und Querformat sind an keinem Gerät geprüft.
+> Haken und BOT-Schild sitzen in den Ecken der Box statt auf dem Namensschild, damit bei acht Boxen Platz für den Namen bleibt. Den Takt zeigt die Kopfzeile am Handy über das neue `note` von `PadHead`.
+> TV und Handy greifen den Treffern bei 900 ms nicht vor: Bis dahin leuchten immer zwei Scheinwerfer, und das Handy zeigt den alten Punktestand.
 
 **M4 – Robustheit:** Kapitel 3.4 vollständig, `tests/lookaway.test.ts`, README und `CLAUDE.md`.
 

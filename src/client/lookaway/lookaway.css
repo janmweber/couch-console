@@ -48,8 +48,43 @@
 .lookaway [data-dir="right"] .la-pupil {
   transform: translate(9px, 0);
 }
+/* Der Kopf neigt sich mit. In den Boxen rückt er außerdem zur Seite, damit der Pfeil das Gesicht nicht verdeckt. */
+.lookaway :is(.la-door, .la-catcher) .avatar,
+.la-owl-head {
+  transition: transform 0.18s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.la-owl-head {
+  transform-origin: 100px 140px;
+}
+[data-dir="left"] > .la-owl .la-owl-head,
+.lookaway [data-dir="left"] > .la-catcher .avatar {
+  transform: rotate(-8deg);
+}
+[data-dir="right"] > .la-owl .la-owl-head,
+.lookaway [data-dir="right"] > .la-catcher .avatar {
+  transform: rotate(8deg);
+}
+.lookaway [data-dir="up"] > .la-door .avatar {
+  transform: translateY(14%);
+}
+.lookaway [data-dir="down"] > .la-door .avatar {
+  transform: translateY(-16%);
+}
+.lookaway [data-dir="left"] > .la-door .avatar {
+  transform: translateX(15%) rotate(-8deg);
+}
+.lookaway [data-dir="right"] > .la-door .avatar {
+  transform: translateX(-15%) rotate(8deg);
+}
 
 /* ---------- Fernseher ---------- */
+.la-lights {
+  position: absolute;
+  z-index: -1; /* über dem Hintergrund, hinter allem anderen */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .lookaway.show-tv {
   --box: min(11vw, 21vh);
   padding-bottom: 76px; /* unten links liegt das Zahnrad */
@@ -72,16 +107,12 @@
   font-size: 34px;
   line-height: 1.1;
 }
-/* Bühne mit Scheinwerferkegel von oben */
 .la-stage {
   position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(ellipse 30% 13% at 50% 93%, #ffe9a866, #0000 100%),
-    conic-gradient(from 163deg at 50% -8%, #ffe9a800 0, #ffe9a83d 17deg, #ffe9a800 34deg, #0000 34deg);
 }
 .la-caller {
   position: relative;
@@ -228,26 +259,41 @@
 }
 .la-door .la-arrow {
   position: absolute;
-  width: 46%;
-  height: 46%;
+  width: 38%;
+  height: 38%;
   color: #fff;
   animation: la-pop 0.18s ease-out;
 }
 [data-dir="up"] > .la-door .la-arrow {
-  top: -26%;
+  top: -5%;
 }
 [data-dir="down"] > .la-door .la-arrow {
-  bottom: -8%;
+  bottom: 1%;
 }
 [data-dir="left"] > .la-door .la-arrow {
-  left: -8%;
+  left: -4%;
 }
 [data-dir="right"] > .la-door .la-arrow {
-  right: -8%;
+  right: -4%;
 }
 .la-box[data-caught] .la-door {
   border-color: var(--alarm);
   background: var(--alarm);
+}
+/* Zweimal Aufleuchten in 0,7 s, also höchstens dreimal je Sekunde. Danach steht das Rot ruhig. */
+.la-box[data-caught] .la-door::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #ffb3bb;
+  opacity: 0;
+  animation: la-alarm 0.35s ease-out 2;
+}
+@keyframes la-alarm {
+  from {
+    opacity: 0.8;
+  }
 }
 .la-stamp {
   position: absolute;
@@ -263,24 +309,31 @@
 }
 .la-box[data-out] .la-door {
   opacity: 0;
-  transform: perspective(600px) rotateX(-88deg);
+  transform: perspective(600px) rotateX(88deg);
   transition: transform 0.45s ease-in, opacity 0.1s 0.4s;
 }
+/* Die flache Klappe, die von der Box übrig bleibt */
 .la-place {
   position: absolute;
-  inset: 0 0 auto;
-  height: var(--box);
+  inset: calc(var(--box) - 42px) 0 auto;
+  height: 42px;
   display: grid;
   place-items: center;
+  clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%);
+  background: color-mix(in srgb, var(--hue) 45%, var(--night));
   font-size: 24px;
   font-weight: 800;
-  opacity: 0.75;
+  animation: la-appear 0.15s 0.4s both;
+}
+@keyframes la-appear {
+  from {
+    opacity: 0;
+  }
 }
 .la-name {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
   height: 40px;
   padding: 0 6px;
   border-radius: 0 0 12px 12px;
@@ -289,12 +342,33 @@
   font-weight: 800;
 }
 .la-box[data-out] .la-name,
+.la-box[data-out] .bot-tag,
 .la-box[data-off] .la-name {
   opacity: 0.55;
 }
+.la-check,
+.la-box .bot-tag.bot-tag {
+  position: absolute;
+  top: 8px;
+}
 .la-check {
-  flex: none;
-  color: #6ff0a6;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #2fbf71;
+  color: #06210f;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+}
+.la-box .bot-tag.bot-tag {
+  left: 8px;
+  margin: 0;
+  background: var(--night);
+  font-size: 16px;
 }
 .la-final {
   display: flex;
@@ -330,6 +404,14 @@
   display: block;
   width: 90px;
   height: 90px;
+}
+/* Viele gemeinsame Sieger nach der Notbremse: Alle acht passen in eine Reihe. */
+.lookaway .la-champions:has(> :nth-child(5)) .avatar {
+  width: 62px;
+  height: 62px;
+}
+.lookaway .la-champions:has(> :nth-child(5)) + h1 {
+  font-size: 32px;
 }
 
 /* ---------- Handy ---------- */
@@ -440,6 +522,9 @@
   background: #ffffff14;
   opacity: 0.45;
 }
+.la-watch {
+  font-weight: 800;
+}
 .la-mine {
   width: 110px;
   height: 110px;
@@ -448,17 +533,37 @@
 .la-mine[data-caught] {
   color: var(--alarm);
 }
+/* Schmale Handys: Das Kreuz nutzt den Rand mit, damit jede Fläche 96 px behält. */
+@media (max-width: 340px) and (orientation: portrait) {
+  .la-cross {
+    width: auto;
+    margin-inline: -10px;
+  }
+}
+/* Querformat: Kopfzeile und Hinweis links, das Kreuz rechts über die ganze Höhe. */
 @media (orientation: landscape) and (max-height: 600px) {
+  .lookaway.show-pad:has(.la-cross) {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) auto;
+    column-gap: 20px;
+  }
   .la-hand {
-    flex-direction: row;
-    align-items: stretch;
+    display: contents;
   }
   .la-say {
-    flex: 1;
+    grid-area: 2 / 1;
     align-self: center;
   }
   .la-cross {
-    flex: 0 1 460px;
+    --side: min(
+      460px,
+      58vw,
+      100dvh - var(--remote, 0px) - max(12px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))
+    );
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    width: var(--side);
+    height: var(--side);
     margin: 0;
   }
   .la-mine {
@@ -473,7 +578,14 @@
   }
   .la-count strong,
   .la-catcher,
+  .la-place,
+  .la-box[data-caught] .la-door::before,
   .la-door .la-arrow {
     animation: none;
+  }
+  /* Ausblenden statt klappen */
+  .la-box[data-out] .la-door {
+    transform: none;
+    transition: opacity 0.3s !important;
   }
 }
