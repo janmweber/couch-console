@@ -1,17 +1,17 @@
 // Ebbe & Flut: Gelände der Sonnen-Insel als ein Höhenfeld (Spec 4.1). `heightAt` ist die einzige Stelle, die sagt, wie
 // hoch der Boden liegt: Deko, Pfeile und Perlpodest stehen darauf, und das Wasser liest daraus seine Tiefe.
-import * as T from "three";
-import { board, fieldOf, isBridge, isSand } from "../../../shared/party.ts";
-import { clamp, groundOf, smooth } from "../motion.ts";
-import { mix, noise, noiseGlsl, profile } from "./craft.ts";
+import { fieldOf } from "../../../../shared/party.ts";
+import { island } from "../../../../shared/partyBoards/island.ts";
+import { clamp, smooth } from "../../motion.ts";
+import { mix, noise, profile } from "../craft.ts";
+import { createRelief, type Patch } from "../relief.ts";
 
 export const centers = [-7.6, 7.6] as const;
 export const lagoonLevel = 0.08;
 export const beacon = { x: 13.1, z: -5.7 }; // Felsen des Leuchtturms
 
-type Spot = { x: number; z: number; r: number };
 // Grasflecken am Strand, dort wachsen Palmen und Büsche
-export const groves: readonly Spot[] = [
+export const groves: readonly Patch[] = [
   { x: -12.9, z: -4.75, r: 1.35 },
   { x: -14.7, z: 0.6, r: 1.0 },
   { x: -7.4, z: -6.0, r: 0.75 },
@@ -54,14 +54,15 @@ function toLine(x: number, z: number, [ax, az, bx, bz]: Line) {
   const k = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz));
   return Math.hypot(x - ax - ux * k, z - az - uz * k);
 }
-const lines = [...board.values()].flatMap((f) =>
+const fields = [...island.fields.values()];
+const lines = fields.flatMap((f) =>
   f.next.map((to) => {
-    const b = fieldOf(to);
-    return { a: f.id, b: to, line: [f.x, f.z, b.x, b.z] as Line };
+    const b = fieldOf("island", to);
+    return { a: f.zone, b: b.zone, line: [f.x, f.z, b.x, b.z] as Line };
   }),
 );
-const ways = lines.filter(({ a, b }) => a[0] === b[0] && !isSand(a)).map(({ line }) => line); // die beiden Ringe
-const spit = lines.filter(({ a, b }) => isSand(a) || isSand(b)).map(({ line }) => line);
+const ways = lines.filter(({ a, b }) => !a && !b).map(({ line }) => line); // die beiden Ringe
+const spit = lines.filter(({ a, b }) => a === "sand" || b === "sand").map(({ line }) => line);
 
 const near = (x: number, z: number, all: readonly Line[]) => {
   let best = 99;
@@ -99,9 +100,9 @@ export function survey(x: number, z: number) {
   height += (0.15 + 0.1 * noise(x * 0.7 + 3, z * 0.7)) * smooth((grass + 0.05) / 0.32);
   height -= 0.035 * smooth(path / 0.2) * smooth(isle / 0.3);
   // Unter jeder Platte liegt eine flache Mulde, sonst sticht der Boden durch die vertiefte Mitte.
-  for (const f of board.values()) {
+  for (const f of fields) {
     const d = Math.hypot(x - f.x, z - f.z);
-    if (d < 1.2 && !isBridge(f.id)) height = Math.min(height, groundOf(f.id) - 0.11 + 0.5 * smooth((d - 0.82) / 0.5));
+    if (d < 1.2 && f.zone !== "bridge") height = Math.min(height, f.y - 0.11 + 0.5 * smooth((d - 0.82) / 0.5));
   }
   // Die Lagune ist ins Land gegraben. Das Meer kennt sie nicht, sonst stünde sein Spiegel darin.
   const bed = lagoon > -0.3 ? mix(Math.max(height, lagoon > -0.16 ? 0.1 : height), -0.42, smooth((lagoon + 0.12) / 0.62)) : height;
@@ -109,67 +110,19 @@ export function survey(x: number, z: number) {
 }
 export const heightAt = (x: number, z: number) => survey(x, z).bed;
 
-const area = { x: -21, z: -14.5, w: 42, d: 26.6 };
-const cells = { x: 280, z: 178 };
-
-// `stones` ragen aus dem Wasser: Sie bekommen Schaum, obwohl sie nicht zum Gelände gehören. `shades` sind weiche
-// Kontaktschatten unter allem, was steht.
-export function createTerrain(stones: readonly Spot[], shades: readonly Spot[]) {
-  const count = (cells.x + 1) * (cells.z + 1);
-  const position = new Float32Array(count * 3),
-    zone = new Float32Array(count * 3),
-    depth = new Uint16Array(count * 4);
-  const half = T.DataUtils.toHalfFloat;
-  let i = 0;
-  for (let row = 0; row <= cells.z; row++)
-    for (let col = 0; col <= cells.x; col++, i++) {
-      const x = area.x + (col / cells.x) * area.w,
-        z = area.z + (row / cells.z) * area.d;
+export const createTerrain = (stones: readonly Patch[], shades: readonly Patch[]) =>
+  createRelief({
+    area: { x: -21, z: -14.5, w: 42, d: 26.6 },
+    cells: { x: 280, z: 178 },
+    sample(x, z) {
       const { height, bed, grass, path } = survey(x, z);
-      position.set([x, bed, z], i * 3);
-      let shade = 0;
-      for (const s of shades) {
-        const d = Math.hypot(x - s.x, z - s.z) / s.r;
-        if (d < 1) shade = Math.max(shade, (1 - d * d) ** 2);
-      }
-      zone.set([grass, path, shade], i * 3);
-      let sea = height;
-      for (const s of stones) sea = Math.max(sea, 0.3 - Math.max(0, Math.hypot(x - s.x, z - s.z) - s.r) * 5);
-      depth.set([half(sea), half(bed), 0, half(1)], i * 4);
-    }
-  const index: number[] = [];
-  const line = cells.x + 1;
-  for (let row = 0; row < cells.z; row++)
-    for (let col = 0; col < cells.x; col++) {
-      const a = row * line + col;
-      index.push(a, a + line, a + 1, a + 1, a + line, a + line + 1);
-    }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute("position", new T.BufferAttribute(position, 3));
-  geometry.setAttribute("zone", new T.BufferAttribute(zone, 3));
-  geometry.setIndex(index);
-  geometry.computeVertexNormals();
-
-  const tide = { value: 0 }; // Wasserstand, darüber liegt ein nasser Saum
-  const material = new T.MeshLambertMaterial();
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.tide = tide;
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec3 zone;\nvarying vec3 vZone;\nvarying vec3 vGround;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvZone = zone;\nvGround = position;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float tide;\nvarying vec3 vZone;\nvarying vec3 vGround;\n" + noiseGlsl)
-      .replace("#include <color_fragment>", ground);
-  };
-  const mesh = new T.Mesh(geometry, material);
-  mesh.receiveShadow = true;
-
-  const map = new T.DataTexture(depth, cells.x + 1, cells.z + 1, T.RGBAFormat, T.HalfFloatType);
-  map.minFilter = map.magFilter = T.LinearFilter;
-  map.needsUpdate = true;
-  return { mesh, map, area, tide };
-}
-export type Terrain = ReturnType<typeof createTerrain>;
+      return { height, bed, zone: [grass, path] };
+    },
+    zones: 2,
+    stones,
+    shades,
+    paint: ground,
+  });
 
 // Farben sind linear gerechnet, das erledigt `srgb`.
 const ground = /* glsl */ `

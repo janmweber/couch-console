@@ -1,6 +1,8 @@
-// Ebbe & Flut: Fernseher mit Vorbereitung, HUD über der Insel und Endstand (Spec 4.3).
+// Ebbe & Flut: Fernseher mit Vorbereitung, HUD über dem Brett und Endstand (Spec 4.3).
 import { useEffect } from "react";
 import {
+  boardIds,
+  boards,
   maxPlayers,
   minPlayers,
   ranking,
@@ -15,8 +17,8 @@ import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { Encore, Setup } from "../show/parts.tsx";
 import { useAutoSeats } from "../useAutoSeats.ts";
-import { Coin, headline, Pearl, seatStyle, tideName } from "./parts.tsx";
-import { Stage } from "./Stage.tsx";
+import { BoardStatus, boardTaglines, Coin, headline, Pearl, seatStyle } from "./parts.tsx";
+import { loadScene, Stage } from "./Stage.tsx";
 
 type Props = {
   game: PartyView;
@@ -32,11 +34,12 @@ const lengths: Record<PartyRounds, string> = { 5: "Kurz", 10: "Standard", 15: "L
 
 export function PartyScreen(props: Props) {
   const { game } = props;
+  const board = game.board.id;
   useEffect(() => {
-    void import("./scene/scene.ts").catch(() => undefined); // schon laden, während sich alle verbinden
-  }, []);
+    void loadScene(board).catch(() => undefined); // schon laden, während sich alle verbinden
+  }, [board]);
   if (game.phase === "setup") return <Prepare {...props} />;
-  const { phase, round, rounds, tide, tideLeft, toll } = game;
+  const { phase, round, rounds } = game;
   const over = phase === "finished";
   // Die Runde steht schon oben, unten nur Meldungen zum Geschehen.
   const news = phase === "round" && round < rounds ? "" : headline(game);
@@ -46,12 +49,7 @@ export function PartyScreen(props: Props) {
       {!over && (
         <>
           <header className="mp-top">
-            <strong>
-              SONNEN-INSEL · RUNDE {round}/{rounds} · {tideName[tide].toUpperCase()}
-            </strong>
-            <span>
-              {tideLeft === 1 ? "wechselt nach dieser Runde" : `hält noch ${tideLeft} Runden`} · Zoll {toll}
-            </span>
+            <BoardStatus game={game} />
           </header>
           {game.seats.map((s, i) => (
             <Card key={s.seat} seat={s} corner={i} active={s.seat === game.active} turn={game.order.indexOf(s.seat) + 1} />
@@ -87,12 +85,25 @@ function Prepare({ game, players, online, send, back }: Props) {
   return (
     <Setup
       title="Ebbe & Flut"
-      tagline="Lauft über die Sonnen-Insel, sammelt Münzen und kauft Leuchtperlen. Das Meer ändert die Wege."
+      tagline={boardTaglines[game.board.id]}
       players={crowded ? players.filter((p) => picked.includes(p.seat)) : players}
       online={online}
       back={back}
       begin={() => send({ type: "begin" })}
     >
+      <div className="show-group" role="group" aria-label="Brett">
+        {boardIds.map((board) => (
+          <button
+            key={board}
+            className="show-chip"
+            aria-pressed={game.board.id === board}
+            disabled={!online}
+            onClick={() => send({ type: "setup", board })}
+          >
+            {boards[board].name}
+          </button>
+        ))}
+      </div>
       <div className="show-group" role="group" aria-label="Rundenanzahl">
         {roundOptions.map((rounds) => (
           <button

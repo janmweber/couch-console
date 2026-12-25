@@ -2,7 +2,8 @@ import type { PartyView } from "../../../shared/party.ts";
 import { suggest } from "../../party/auto.ts";
 import type { TurnAdapter } from "../types.ts";
 
-// Ebbe & Flut: würfelt zügig, läuft auf dem kürzeren Weg zur Perle und kauft sie immer.
+// Ebbe & Flut: würfelt zügig, nimmt den günstigeren Weg zur Perle und kauft sie immer. Zoll, Risiko-Pfad und Gipfel-Preis
+// wägt `suggest` ab.
 export const party: TurnAdapter<PartyView> = {
   memory: () => undefined,
   cue({ game }) {

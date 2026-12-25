@@ -1,9 +1,20 @@
-// Ebbe & Flut: Tropenmeer. Ein Shader liest die Tiefe aus dem Gelände: durchsichtiges Türkis über Untiefen, sattes Blau
-// draußen, Schaum genau an der Uferlinie, auch wenn der Pegel steigt. Lagune und Wasserfall gehören dazu.
+// Ebbe & Flut: Meer für alle Bretter. Ein Shader liest die Tiefe aus dem Gelände: durchsichtig über Untiefen, sattes Blau
+// draußen, Schaum genau an der Uferlinie, auch wenn der Pegel steigt. Teiche und Wasserfall gehören dazu.
 import * as T from "three";
-import { waterLevel } from "../motion.ts";
 import { noiseGlsl } from "./craft.ts";
-import { lagoonLevel, type Terrain } from "./terrain.ts";
+import type { Depths } from "./relief.ts";
+
+// Farben von der Uferlinie hinaus aufs Meer, Glanz der Sonne und Dunst zum oberen Bildrand hin
+export type SeaLook = Record<"edge" | "shoal" | "mid" | "blue" | "deep" | "glint" | "haze", string>;
+export const tropics: SeaLook = {
+  edge: "#96f6e2",
+  shoal: "#3ad6d0",
+  mid: "#14a4c8",
+  blue: "#0d6ab0",
+  deep: "#094e96",
+  glint: "#ffe8b0",
+  haze: "#5cbee2",
+};
 
 const vertex = /* glsl */ `
 varying vec3 vAt;
@@ -18,7 +29,8 @@ uniform sampler2D map;
 uniform vec4 area;
 uniform vec2 texel;
 uniform float time;
-uniform float pond; // 1: Lagune, 0: Meer
+uniform float pond; // 1: Teich, 0: Meer
+uniform vec3 edge, shoal, mid, blue, deep, glint, haze;
 varying vec3 vAt;
 ${noiseGlsl}
 #define srgb(r, g, b) pow(vec3(r, g, b) / 255.0, vec3(2.2))
@@ -35,13 +47,13 @@ void main() {
   if (depth < 0.0) discard;
   float slope = length(vec2(bed(uv + vec2(texel.x, 0)) - bed(uv - vec2(texel.x, 0)), bed(uv + vec2(0, texel.y)) - bed(uv - vec2(0, texel.y)))) / 0.3;
   float shore = depth / max(slope, 0.13); // ungefähr Meter bis zur Uferlinie
-  float slow = noise2(at * 0.32 + time * 0.03), mid = noise2(at * 1.1 - time * 0.09);
-  float d = depth * (0.9 + 0.2 * slow) + 0.08 * (mid - 0.5) * smoothstep(0.3, 1.2, depth);
+  float slow = noise2(at * 0.32 + time * 0.03), ruffle = noise2(at * 1.1 - time * 0.09);
+  float d = depth * (0.9 + 0.2 * slow) + 0.08 * (ruffle - 0.5) * smoothstep(0.3, 1.2, depth);
 
-  vec3 color = mix(srgb(150.0, 246.0, 226.0), srgb(58.0, 214.0, 208.0), smoothstep(0.02, 0.55, d));
-  color = mix(color, srgb(20.0, 164.0, 200.0), smoothstep(0.5, 1.35, d));
-  color = mix(color, srgb(13.0, 106.0, 176.0), smoothstep(1.2, 2.3, d));
-  color = mix(color, srgb(9.0, 78.0, 150.0), smoothstep(2.2, 3.0, d) * (0.55 + 0.45 * slow));
+  vec3 color = mix(edge, shoal, smoothstep(0.02, 0.55, d));
+  color = mix(color, mid, smoothstep(0.5, 1.35, d));
+  color = mix(color, blue, smoothstep(1.2, 2.3, d));
+  color = mix(color, deep, smoothstep(2.2, 3.0, d) * (0.55 + 0.45 * slow));
   float alpha = mix(0.3, 0.6, smoothstep(0.0, 0.5, d));
   alpha = mix(alpha, 0.97, smoothstep(0.45, 1.5, d));
 
@@ -54,16 +66,16 @@ void main() {
 
   // Sonne: warme Glanzpunkte auf den Wellenkämmen
   float a = noise2(at * vec2(1.3, 3.2) + vec2(time * 0.5, -time * 0.42)), b = noise2(at * vec2(1.7, 4.1) - vec2(time * 0.36, time * 0.3) + 21.0);
-  float glint = smoothstep(0.62, 0.86, a * b * 1.2) * smoothstep(0.52, 0.78, noise2(at * 0.24 - time * 0.05 + 3.0));
-  color += srgb(255.0, 232.0, 176.0) * glint * mix(0.42, 0.25, pond) * smoothstep(0.15, 0.6, depth);
+  float spark = smoothstep(0.62, 0.86, a * b * 1.2) * smoothstep(0.52, 0.78, noise2(at * 0.24 - time * 0.05 + 3.0));
+  color += glint * spark * mix(0.42, 0.25, pond) * smoothstep(0.15, 0.6, depth);
 
   // Brandung: fester Saum am Ufer und eine Welle, die atmend hinausläuft
   float wobble = 0.16 * (noise2(at * 2.4 + time * 0.12) - 0.5) + 0.07 * (noise2(at * 7.0 - time * 0.2) - 0.5);
   float beat = 0.5 + 0.5 * sin(time * 0.95 + 2.6 * noise2(at * 0.35));
-  float edge = shore + wobble;
-  float surf = 1.0 - smoothstep(0.1 + 0.1 * beat, 0.2 + 0.12 * beat, edge);
+  float line = shore + wobble;
+  float surf = 1.0 - smoothstep(0.1 + 0.1 * beat, 0.2 + 0.12 * beat, line);
   float run = 0.36 + 0.42 * beat;
-  float trail = smoothstep(run - 0.1, run, edge) * (1.0 - smoothstep(run + 0.02, run + 0.1, edge)) * (0.75 - 0.5 * beat);
+  float trail = smoothstep(run - 0.1, run, line) * (1.0 - smoothstep(run + 0.02, run + 0.1, line)) * (0.75 - 0.5 * beat);
   float lace = smoothstep(0.42, 0.62, noise2(at * 5.0 + time * 0.1));
   float foam = max(surf, trail * (0.55 + 0.45 * lace));
   // Dünne Schaumschleier treiben über die überflutete Sandbank
@@ -72,7 +84,7 @@ void main() {
   color = mix(color, srgb(255.0, 253.0, 244.0), foam * 0.94);
   alpha = max(alpha, foam * 0.95) * smoothstep(0.0, 0.02, depth);
   // Zum oberen Bildrand hin wird es dunstig heller.
-  color = mix(color, srgb(92.0, 190.0, 226.0), 0.45 * smoothstep(9.0, 40.0, -at.y));
+  color = mix(color, haze, 0.45 * smoothstep(9.0, 40.0, -at.y));
   gl_FragColor = vec4(color, alpha);
   #include <colorspace_fragment>
 }`;
@@ -91,9 +103,10 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function createWater({ map, area }: Terrain) {
+export function createWater({ map, area }: Depths, look: SeaLook, level: number) {
   const root = new T.Group();
   const time = { value: 0 };
+  const tones = Object.fromEntries(Object.entries(look).map(([name, tone]) => [name, { value: new T.Color(tone) }]));
   const surface = (pond: number) =>
     new T.ShaderMaterial({
       uniforms: {
@@ -102,6 +115,7 @@ export function createWater({ map, area }: Terrain) {
         texel: { value: new T.Vector2(0.15 / area.w, 0.15 / area.d) },
         time,
         pond: { value: pond },
+        ...tones,
       },
       vertexShader: vertex,
       fragmentShader: fragment,
@@ -115,10 +129,8 @@ export function createWater({ map, area }: Terrain) {
     root.add(mesh);
     return mesh;
   };
-  const sea = sheet(220, 160, surface(0), 0, waterLevel.ebb, -30, -3);
-  const pond = surface(1);
-  sheet(5.6, 3.8, pond, -7.7, lagoonLevel, -0.15, -2);
-  sheet(2.8, 1.9, pond, 8.35, lagoonLevel, 1.5, -2);
+  const sea = sheet(220, 160, surface(0), 0, level, -30, -3);
+  let still: T.Material | undefined;
   const fall = new T.ShaderMaterial({
     uniforms: { time },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -129,7 +141,9 @@ export function createWater({ map, area }: Terrain) {
   });
   return {
     root,
-    sea,
+    pond(x: number, y: number, z: number, w: number, d: number) {
+      sheet(w, d, (still ??= surface(1)), x, y, z, -2);
+    },
     // Band aus Wasser entlang einer Linie von oben nach unten
     cascade(points: readonly (readonly [number, number, number])[], width: number) {
       const steps = 14;
@@ -144,9 +158,9 @@ export function createWater({ map, area }: Terrain) {
       mesh.renderOrder = -1;
       root.add(mesh);
     },
-    update(t: number, level: number, moving: boolean) {
+    update(t: number, height: number, moving: boolean) {
       if (moving) time.value = t % 3600;
-      sea.position.y = level + (moving ? 0.018 * Math.sin(t * 1.1) : 0);
+      sea.position.y = height + (moving ? 0.018 * Math.sin(t * 1.1) : 0);
       return sea.position.y;
     },
   };

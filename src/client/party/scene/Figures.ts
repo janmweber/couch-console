@@ -16,6 +16,7 @@ export type Pose = {
   turn: number;
   hop: number; // 0..1 im Sprung, sonst 0
   push: number; // 0..1, stößt das Fass an
+  flying: boolean; // hängt in der Luft, ohne Schatten und Ring am Boden
   cheer: boolean;
   sad: boolean;
 };
@@ -45,12 +46,12 @@ export function partyFigure(k: Kit, character: number, color: string, shade: T.T
     return mesh;
   };
   const shadow = flat(new T.PlaneGeometry(1.2, 1.2), { map: shade, opacity: 0.34 }, 0.012);
-  flat(new T.RingGeometry(0.36, 0.46, 40), { color }, 0.018);
+  const ring = flat(new T.RingGeometry(0.36, 0.46, 40), { color }, 0.018);
 
   let turn = 0;
   return {
     root,
-    update({ t, dt, moving, at, lift, turn: wanted, hop, push, cheer, sad }: Pose) {
+    update({ t, dt, moving, at, lift, turn: wanted, hop, push, flying, cheer, sad }: Pose) {
       root.position.copy(at);
       // Immer den kurzen Weg herum
       const gap = Math.atan2(Math.sin(wanted - turn), Math.cos(wanted - turn));
@@ -59,6 +60,7 @@ export function partyFigure(k: Kit, character: number, color: string, shade: T.T
       const jump = cheer && moving ? Math.abs(Math.sin(own * 6)) * 0.3 : lift;
       fig.root.position.y = jump;
       fig.root.rotation.y = turn;
+      shadow.visible = ring.visible = !flying;
       shadow.scale.setScalar(1 - Math.min(0.4, jump * 0.45));
       // In der Luft gestreckt, bei der Landung kurz gestaucht
       const stretch = hop ? 0.1 * Math.sin(Math.PI * hop) - 0.08 * Math.max(0, 1 - hop * 6) : 0;
@@ -69,10 +71,12 @@ export function partyFigure(k: Kit, character: number, color: string, shade: T.T
       head.rotation.set(sad ? 0.32 : 0, 0, moving ? 0.04 * Math.sin(own) : 0);
       gaze.scale.y = sad || (moving && own % 4.3 < 0.14) ? 0.2 : 1;
       const swing = hop ? Math.sin(Math.PI * hop) : 0;
-      legs.forEach((leg, i) => (leg.rotation.x = (i ? 0.7 : -0.9) * swing));
+      const dangle = flying && moving ? 0.35 * Math.sin(own * 7) : 0;
+      legs.forEach((leg, i) => (leg.rotation.x = (i ? 0.7 : -0.9) * swing + (i ? dangle : -dangle)));
       arms.forEach((arm, i) => {
         const side = i ? 1 : -1;
-        if (cheer) arm.rotation.set(-2.75, 0, side * (0.25 + (moving ? 0.2 * Math.sin(own * 13) : 0)));
+        if (flying) arm.rotation.set(-2.9, 0, side * 0.2); // hält sich am Schirm fest
+        else if (cheer) arm.rotation.set(-2.75, 0, side * (0.25 + (moving ? 0.2 * Math.sin(own * 13) : 0)));
         else arm.rotation.set(-0.15 - 1.3 * push - 1.2 * swing, 0, side * (0.22 + 0.5 * swing));
       });
     },

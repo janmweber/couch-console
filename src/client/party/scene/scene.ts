@@ -1,28 +1,25 @@
-// Ebbe & Flut: 3D-Insel am TV (Spec 4.1 und 4.2). Wird per import() geladen, nie auf Handys. Hält keinen Spielzustand,
-// sondern liest die Ansicht und spielt zwischen zwei Schritten nur die Zeit weiter.
+// Ebbe & Flut: 3D-Brett am TV (Spec 4.1 und 4.2). Wird per import() geladen, nie auf Handys. Hält keinen Spielzustand,
+// sondern liest die Ansicht und spielt zwischen zwei Schritten nur die Zeit weiter. Figuren, Fass, Perle, Kamera und Schilder
+// sind für alle Bretter gleich, die Kulisse kommt über `CreateStage`.
 import * as T from "three";
 import { fieldOf, nextOf, rollMs, type PartyView } from "../../../shared/party.ts";
 import { kit, texture } from "../../hunt/models.ts";
 import { place, project } from "../../three/anchors.ts";
 import { release, track } from "../../three/dispose.ts";
 import { startLoop, type Frame } from "../../three/loop.ts";
-import { clamp, createTimeline, groundOf, pearlAt, smooth, standOf, walkerAt } from "../motion.ts";
+import { clamp, createTimeline, driftAt, groundOf, smooth, standOf, walkerAt } from "../motion.ts";
 import { seatColor } from "../parts.tsx";
 import { figureHeight, partyFigure } from "./Figures.ts";
-import { createLight } from "./light.ts";
 import { createBarrel, createShrine } from "./Props.ts";
-import { heightAt } from "./terrain.ts";
-import { createWorld } from "./World.ts";
+import type { CreateStage } from "./stage.ts";
 
-const elevation = (47 * Math.PI) / 180;
-const wide = { x: 0, z: -1.1, d: 30.8 }; // ganze Insel
-
-export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PartyView) {
+export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PartyView, createStage: CreateStage) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   const report = track("party");
   const scene = new T.Scene();
-  const light = createLight(renderer, scene);
-  const camera = new T.PerspectiveCamera(35, 16 / 9, 0.5, 160);
+  const stage = createStage(renderer, scene, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+  const elevation = (stage.lens.elevation * Math.PI) / 180;
+  const camera = new T.PerspectiveCamera(stage.lens.fov, 16 / 9, 0.5, 160);
 
   const k = kit(true);
   const shade = texture(128, (c) => {
@@ -32,13 +29,12 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     c.fillStyle = g;
     c.fillRect(0, 0, 128, 128);
   });
-  const world = createWorld(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const barrel = createBarrel();
   const shrine = createShrine();
   const ringLook = new T.MeshBasicMaterial({ color: "#ffd23f", toneMapped: false });
   const ringShape = new T.RingGeometry(0.84, 1.04, 44).rotateX(-Math.PI / 2);
   const choices = [0, 1].map(() => new T.Mesh(ringShape, ringLook)); // mögliche Wege an einer Abzweigung
-  scene.add(world.root, barrel.root, shrine.root, ...choices);
+  scene.add(stage.root, barrel.root, shrine.root, ...choices);
 
   // Die Mitspieler stehen ab „Los geht’s“ fest, erst danach wird die Szene gemountet.
   const cast = read().seats.map(({ seat, character }) => {
@@ -51,21 +47,16 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const clock = createTimeline();
   const goal = new T.Vector3(),
     v = new T.Vector3();
-  const eye = { ...wide };
+  const eye = { ...stage.wide };
   let fresh = true;
 
   // Worauf die Kamera schaut.
-  function focus(game: PartyView, t: number) {
-    const { phase, effect } = game;
-    const near = (x: number, z: number, d: number) => ({ x: clamp(x, -9.5, 9.5), z: clamp(z, -4, 3.2), d });
-    if (phase === "tide") return near(3.5, -4, 20);
-    if (phase === "pearl" && effect?.kind === "pearl") {
-      const { x, z } = pearlAt(t < 1_300 ? effect.from : effect.to);
-      return near(x, z, 12);
-    }
-    const own = cast.find((c) => c.seat === game.active);
-    if (!own || phase === "round" || phase === "finished" || game.asking === "path") return wide;
-    return near(own.at.x, own.at.z, 15);
+  function focus(game: PartyView, since: number) {
+    const own = cast.find((c) => c.seat === game.active)?.at;
+    const special = stage.shot(game, since, own);
+    if (special) return special;
+    if (!own || game.phase === "round" || game.phase === "finished" || game.asking === "path") return stage.wide;
+    return stage.follow(own);
   }
 
   function draw({ now, dt, width, height, moving }: Frame) {
@@ -74,36 +65,38 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     const live = moving && !game.paused;
     const since = clock(game, now); // ms in dieser Phase
     const { phase, effect } = game;
+    const board = game.board.id;
     let walking: { left: number } | undefined;
 
     for (const c of cast) {
       const who = game.seats.find((s) => s.seat === c.seat)!;
       const walker = walkerAt(game, who, since);
-      const washed = phase === "tide" && effect?.kind === "tide" ? effect.washed.find((w) => w.seat === c.seat) : undefined;
+      const drift = moving ? driftAt(game, who, since) : undefined;
       const stand = standOf(game, who, false);
-      let sink = 0;
       if (walker) {
         c.at.set(walker.x, walker.y, walker.z);
         walking = walker;
-      } else if (washed && moving) {
-        const s = smooth(since / 1_800);
-        const from = fieldOf(washed.from);
-        c.at.set(from.x + (stand.x - from.x) * s, groundOf(washed.from) * (1 - s) + stand.y * s, from.z + (stand.z - from.z) * s);
-        sink = 0.55 * Math.sin(Math.PI * s);
-      } else c.at.lerp(goal.set(stand.x, stand.y, stand.z), fresh || !moving ? 1 : 1 - Math.exp(-dt * 9));
+      } else {
+        const { x, y, z } = drift ?? stand;
+        c.at.lerp(goal.set(x, y, z), fresh || !moving ? 1 : 1 - Math.exp(-dt * (drift ? 20 : 9)));
+      }
       const active = c.seat === game.active;
       const push = active && phase === "roll" && moving ? Math.sin(Math.PI * clamp(since / 320)) : 0;
+      const rolls = active && (phase === "turn" || phase === "roll");
       c.figure.update({
         t,
         dt,
         moving: live,
         at: c.at,
-        lift: walker && moving ? walker.lift : -sink,
-        turn: walker ? walker.turn : active && (phase === "turn" || phase === "roll") ? 1.1 : 0,
+        lift: walker && moving ? walker.lift : (drift?.lift ?? 0),
+        turn: walker?.turn ?? drift?.turn ?? (rolls ? stage.barrel(who.at).turn : 0),
         hop: walker && moving ? walker.hop : 0,
         push,
+        flying: drift?.flying ?? false,
         cheer: active && phase === "pearl",
-        sad: active && phase === "field" && effect?.kind === "coins" && effect.amount < 0,
+        sad:
+          (active && phase === "field" && effect?.kind === "coins" && effect.amount < 0) ||
+          (!!drift && effect?.kind === "rumble"),
       });
     }
 
@@ -111,43 +104,44 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     barrel.root.visible = !!active && (phase === "turn" || phase === "roll");
     if (active && barrel.root.visible) {
       const spun = phase === "roll" ? clamp((since - 120) / (rollMs - 420)) : 0;
-      goal.set(active.at.x + 0.95, active.at.y, active.at.z + 0.15);
+      const beside = stage.barrel(game.seats.find((s) => s.seat === game.active)!.at);
+      goal.set(active.at.x + beside.x, active.at.y, active.at.z + beside.z);
       // Vor dem Wurf liegt immer dieselbe Zahl oben, das Ergebnis kennt der Fernseher erst danach.
       if (phase === "turn") barrel.update(goal, 1, 1, live ? 0.05 * Math.abs(Math.sin(t * 3)) : 0);
       else barrel.update(goal, game.roll!, moving ? 1 - (1 - spun) ** 3 : 1, moving ? 0.35 * Math.abs(Math.sin(spun * 9)) * (1 - spun) : 0);
     }
 
-    // Beim Kauf erlischt die Perle, das Podest versinkt und taucht am neuen Platz wieder auf.
-    const move = phase === "pearl" && effect?.kind === "pearl" && moving ? effect : undefined;
-    const spot = move && since < 1_250 ? move.from : game.pearl;
-    if (spot) {
-      const { x, z } = pearlAt(spot);
-      const open = !move ? 1 : since < 1_250 ? 1 - smooth((since - 300) / 400) : smooth((since - 1_750) / 450);
-      const up = !move ? 1 : since < 1_250 ? 1 - smooth((since - 750) / 450) : smooth((since - 1_300) / 450);
-      shrine.update(x, heightAt(x, z), z, open, up, t, live);
-    }
+    // Beim Kauf erlischt die Perle. Hat sie einen neuen Platz, versinkt das Podest und taucht dort wieder auf, sonst
+    // leuchtet sie an derselben Stelle neu auf.
+    const sale = phase === "pearl" && effect?.kind === "pearl" && moving ? effect : undefined;
+    const gone = !!sale && since < 1_250;
+    const { x, y, z } = stage.shrine(gone ? sale.from : game.pearl);
+    const open = !sale ? 1 : gone ? 1 - smooth((since - 300) / 400) : smooth((since - 1_750) / 450);
+    const up = !sale || sale.from === sale.to ? 1 : gone ? 1 - smooth((since - 750) / 450) : smooth((since - 1_300) / 450);
+    shrine.update(x, y, z, open, up, t, live);
 
-    const ways = game.asking === "path" && active ? nextOf(game.seats.find((s) => s.seat === game.active)!.at, game.tide) : [];
+    const ways = game.asking === "path" && active ? nextOf(game.board, game.seats.find((s) => s.seat === game.active)!.at) : [];
     choices.forEach((ring, i) => {
       ring.visible = !!ways[i];
       if (!ways[i]) return;
-      const { x, z } = fieldOf(ways[i]);
-      ring.position.set(x, groundOf(ways[i]) + 0.03, z);
+      const { x, z } = fieldOf(board, ways[i]);
+      ring.position.set(x, groundOf(board, ways[i]) + 0.03, z);
       ring.scale.setScalar(live ? 1 + 0.07 * Math.sin(t * 5) : 1);
     });
 
-    world.update(t, game.paused ? 0 : dt, game.tide, game.toll, live, fresh || !moving, cast.map((c) => c.at));
+    stage.update(game, { t, dt: game.paused ? 0 : dt, since, moving: live, snap: fresh || !moving, guests: cast.map((c) => c.at) });
 
     const aspect = width / height;
-    const aim = moving ? focus(game, since) : wide;
+    const aim = moving ? focus(game, since) : stage.wide;
     const pull = fresh || !moving ? 1 : 1 - Math.exp(-dt * 3.2);
-    eye.x += (aim.x - eye.x) * pull;
-    eye.z += (aim.z - eye.z) * pull;
-    eye.d += (aim.d - eye.d) * pull;
+    for (const axis of ["x", "y", "z", "d"] as const) eye[axis] += (aim[axis] - eye[axis]) * pull;
     const d = eye.d * Math.max(1, 16 / 9 / aspect);
     camera.aspect = aspect;
-    camera.position.set(eye.x, Math.sin(elevation) * d, eye.z + Math.cos(elevation) * d);
-    camera.lookAt(eye.x, 0, eye.z);
+    const shake = live ? stage.shake(game, since) : 0;
+    const sway = shake * Math.sin(now * 0.071),
+      bob = shake * Math.sin(now * 0.093 + 1);
+    camera.position.set(eye.x + sway, eye.y + bob + Math.sin(elevation) * d, eye.z + Math.cos(elevation) * d);
+    camera.lookAt(eye.x + sway, eye.y + bob, eye.z);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     renderer.render(scene, camera);
@@ -172,6 +166,6 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const stop = startLoop(renderer, draw, { maxFps: 60 });
   return () => {
     stop();
-    release(renderer, scene, [k, shade, world, light], report);
+    release(renderer, scene, [k, shade, stage], report);
   };
 }

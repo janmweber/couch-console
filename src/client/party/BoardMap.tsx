@@ -1,0 +1,109 @@
+// Ebbe & Flut: das Brett als 2D-Karte. Am Handy zur Übersicht, am Fernseher als Ersatz ohne WebGL. Felder, Wege und
+// Figuren sind für alle Bretter gleich, nur der Untergrund kommt aus grounds.tsx.
+import { useEffect, useState } from "react";
+import { boards, fieldOf, hopMs, nextOf, zoneOf, type PartyNode, type PartyView } from "../../shared/party.ts";
+import { Face } from "../Character.tsx";
+import { grounds } from "./grounds.tsx";
+import { flatOf, flatten, groundOf, pearlAt, shift } from "./motion.ts";
+import { fieldLooks, seatColor } from "./parts.tsx";
+
+// Feld, auf dem eine Figur gerade zu sehen ist. Laufende Figuren rücken Feld für Feld vor.
+function useSpots(game: PartyView) {
+  const { walk, step, paused } = game;
+  const [seen, setSeen] = useState({ step: -1, i: 0 });
+  useEffect(() => {
+    if (!walk || paused) return;
+    const from = performance.now() - game.elapsed;
+    const tick = () => setSeen({ step, i: Math.max(0, Math.floor((performance.now() - from) / hopMs)) });
+    tick();
+    const timer = setInterval(tick, 100);
+    return () => clearInterval(timer);
+  }, [step, paused]);
+  const i = seen.step === step ? seen.i : 0;
+  return (seat: { seat: number; at: PartyNode }) =>
+    walk?.seat === seat.seat ? walk.path[Math.min(i, walk.path.length - 1)] : seat.at;
+}
+
+export function BoardMap({ game }: { game: PartyView }) {
+  const { board } = game;
+  const spot = useSpots(game);
+  const { box, label, Ground, Top } = grounds[board.id];
+  // Was weiter vorn liegt, wird später gezeichnet.
+  const fields = [...boards[board.id].fields.values()].map((f) => ({ ...f, at: flatOf(board.id, f.id) })).sort((a, b) => a.z - b.z);
+  const open = (from: PartyNode, to: PartyNode) => nextOf(board, from).includes(to);
+  const reachable = (id: PartyNode) => fieldOf(board.id, id).zone !== "sand" || board.id !== "island" || board.tide === "ebb";
+  const figures = game.seats.map((s) => ({ ...s, on: spot(s) }));
+  const ways = game.asking === "path" ? nextOf(board, figures.find((f) => f.seat === game.active)!.on) : [];
+  const pearl = flatten({ ...pearlAt(board.id, game.pearl), y: groundOf(board.id, game.pearl) });
+  return (
+    <svg className="mp-map" data-board={board.id} viewBox={box} role="img" aria-label={label(game)}>
+      <Ground game={game} />
+      {fields.flatMap((f) =>
+        f.next.map((to) => {
+          const b = flatOf(board.id, to);
+          const risk = f.zone === "risk" || zoneOf(board.id, to) === "risk";
+          return (
+            <line
+              key={f.id + to}
+              x1={f.at.x}
+              y1={f.at.y}
+              x2={b.x}
+              y2={b.y}
+              stroke={risk ? "#ffcf3f" : "#fff"}
+              strokeWidth={risk ? 0.3 : 0.22}
+              strokeDasharray={risk ? "0.45 0.3" : undefined}
+              opacity={open(f.id, to) && reachable(to) ? 0.8 : 0.2}
+            />
+          );
+        }),
+      )}
+      {fields.map(({ id, at, kind, zone }) => {
+        const look = fieldLooks[kind];
+        const way = ways.includes(id);
+        return (
+          <g key={id} transform={`translate(${at.x} ${at.y})`} opacity={reachable(id) ? 1 : 0.35}>
+            <circle
+              r="0.76"
+              fill={look.color}
+              stroke={way ? "#ffd23f" : zone === "risk" ? "#ff7a2a" : "#fff"}
+              strokeWidth={way ? 0.34 : zone === "risk" ? 0.24 : 0.14}
+            />
+            {look.text ? (
+              <text y="0.32" textAnchor="middle" fontSize={look.text.length > 1 ? 0.72 : 0.94} fontWeight="900" fill="#fff">
+                {look.text}
+              </text>
+            ) : (
+              <path
+                transform="translate(-.56 -.56) scale(.0112)"
+                d={look.path}
+                fill="none"
+                stroke="#fff"
+                strokeWidth="9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+          </g>
+        );
+      })}
+      <g transform={`translate(${pearl.x} ${pearl.y})`}>
+        <circle r="0.95" fill="#ff9fb8" stroke="#b34468" strokeWidth="0.14" />
+        <circle r="0.55" fill="#f2fffd" stroke="#4fbfb8" strokeWidth="0.12" />
+      </g>
+      {Top && <Top game={game} />}
+      {figures.map((f) => {
+        const at = flatOf(board.id, f.on);
+        const here = figures.filter((o) => o.on === f.on);
+        const d = shift(here.indexOf(f), here.length);
+        return (
+          <g key={f.seat} className="mp-token" style={{ transform: `translate(${at.x + d.x * 1.5}px, ${at.y + d.z * 1.5 - 0.3}px)` }}>
+            <circle r="0.98" fill="#fffaf0" stroke={seatColor(f.seat)} strokeWidth={f.seat === game.active ? 0.34 : 0.2} />
+            <g transform="translate(-.8 -.84) scale(.016)">
+              <Face id={f.character} />
+            </g>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

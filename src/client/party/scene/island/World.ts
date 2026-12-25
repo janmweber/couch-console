@@ -1,14 +1,19 @@
 // Ebbe & Flut: setzt die Sonnen-Insel zusammen (Spec 4.1). Gelände, Wasser, Felder, Natur und Bauten liegen in eigenen
 // Dateien, hier steht nur, was wo steht. Alles prozedural und bei jedem Aufbau gleich.
 import * as T from "three";
-import { board, pearlSpots, type PartyTide } from "../../../shared/party.ts";
-import { pearlAt, waterLevel } from "../motion.ts";
+import { island, pearlSpots } from "../../../../shared/partyBoards/island.ts";
+import { clamp, pearlAt, waterLevel } from "../../motion.ts";
+import { builder, hash, meshOf } from "../craft.ts";
+import { createFields, marksOf, type Mark, type Pebble } from "../fields.ts";
+import { afternoon, createLight } from "../light.ts";
+import { bush, coral, createPalms, flower, rock, rocks, starfish, tuft, type Palm } from "../nature.ts";
+import type { CreateStage, Eye } from "../stage.ts";
+import { buildDen, buildShop, createBadges, createNumberBoard, type StandAt } from "../stalls.ts";
+import { createWater, tropics } from "../water.ts";
 import * as build from "./buildings.ts";
-import { builder, hash, meshOf } from "./craft.ts";
-import { createFields } from "./fields.ts";
-import { bush, coral, createPalms, flower, rock, rocks, starfish, tuft, type Palm } from "./nature.ts";
-import { beacon, createTerrain, heightAt, survey } from "./terrain.ts";
-import { createWater } from "./water.ts";
+import { beacon, createTerrain, heightAt, lagoonLevel, survey } from "./terrain.ts";
+
+const fields = [...island.fields.values()];
 
 // Südlich der Felder steht nichts Hohes, dort würde es Figuren verdecken.
 const palms: readonly Palm[] = [
@@ -25,21 +30,52 @@ const palms: readonly Palm[] = [
   [14.4, 1.45, 1.6, 0.55, 0.25, 0.85],
   [13.2, 4.5, 1.6, 0.6, 0.2, 0.85],
 ];
-const shops = [[-10.5, -0.1, 0.12], [5.3, -0.7, -0.08]] as const;
-const dens = [[-5.55, 1.95, -0.1], [10.65, 0.2, 0.1]] as const;
+const shops: readonly StandAt[] = [[-10.5, -0.1, 0.12], [5.3, -0.7, -0.08]];
+const dens: readonly StandAt[] = [[-5.55, 1.95, -0.1], [10.65, 0.2, 0.1]];
 // Felsen im Flachwasser, die Brandung schäumt daran
 const reefs = [
   [-15.9, 3.4, 0.55], [-11.6, 7.2, 0.5], [-2.5, 6.4, 0.55], [2.9, 6.9, 0.42], [11.2, 7.3, 0.55], [15.9, 3.9, 0.5],
   [-10.2, -7.7, 0.55], [-4.2, -8.4, 0.5], [1.4, -9.3, 0.55], [2.6, -3.7, 0.36], [-1.2, -3.5, 0.32], [8.4, -9.4, 0.45], [16.3, -2.6, 0.5],
 ] as const;
 
-export function createWorld(sharp: number) {
+// Boden unter den Pfeilen: über der Brücke die Bohlen, sonst das Gelände
+function floor({ a, b, x, z, dx, dz }: Mark) {
+  const wood = (a.zone === "bridge" || b.zone === "bridge") && Math.abs(x) < build.half;
+  const ground = (px: number, pz: number) => (wood ? build.deckAt(px) : heightAt(px, pz));
+  const rise = ground(x + dx * 0.12, z + dz * 0.12) - ground(x - dx * 0.12, z - dz * 0.12);
+  return { y: ground(x, z), tilt: Math.atan2(rise, 0.24), tone: wood ? "#fff0cf" : "#c4672f" };
+}
+
+// Trittsteine säumen den Weg über die Sandbank.
+function trail(): Pebble[] {
+  const stones: Pebble[] = [];
+  for (const a of fields)
+    for (const to of a.next) {
+      const b = island.fields.get(to)!;
+      if (a.zone !== "sand" && b.zone !== "sand") continue;
+      const long = Math.hypot(b.x - a.x, b.z - a.z),
+        dx = (b.x - a.x) / long,
+        dz = (b.z - a.z) / long;
+      for (let s = 1.05, i = 0; s < long - 0.9; s += 0.42, i++) {
+        const side = (i % 2 ? 1 : -1) * (0.52 + 0.08 * hash(i + a.x));
+        const x = a.x + dx * s - dz * side,
+          z = a.z + dz * s + dx * side;
+        stones.push({ x, y: heightAt(x, z), z, s: 0.09 + 0.05 * hash(i * 3 + b.x) });
+      }
+    }
+  return stones;
+}
+
+const near = (x: number, z: number, d: number): Eye => ({ x: clamp(x, -9.5, 9.5), y: 0, z: clamp(z, -4, 3.2), d });
+
+export const createStage: CreateStage = (renderer, scene, sharp) => {
+  const light = createLight(renderer, scene, afternoon);
   const root = new T.Group();
   const toy = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 });
-  const b = builder();
+  const b = builder(heightAt);
 
-  for (const [x, z, turn] of shops) build.buildShop(b, x, z, turn);
-  for (const [x, z, turn] of dens) build.buildDen(b, x, z, turn);
+  for (const [x, z, turn] of shops) buildShop(b, x, z, turn);
+  for (const [x, z, turn] of dens) buildDen(b, x, z, turn);
   build.buildBridge(b);
   build.buildLighthouse(b);
   const caps = build.buildHill(b);
@@ -74,7 +110,7 @@ export function createWorld(sharp: number) {
   ] as const) bush(b, x, z, s, x * 3 + z);
 
   // Blumen und Halme auf freiem Rasen: feste Streuung, abseits von Perlplätzen, Ständen und Wasser
-  const clear = [...pearlSpots.map(pearlAt).map(({ x, z }) => [x, z, 0.85]), ...shops.map(([x, z]) => [x, z, 1]), ...dens.map(([x, z]) => [x, z, 1])];
+  const clear = [...pearlSpots.map((id) => pearlAt("island", id)).map(({ x, z }) => [x, z, 0.85]), ...shops.map(([x, z]) => [x, z, 1]), ...dens.map(([x, z]) => [x, z, 1])];
   for (let i = 0, placed = 0; i < 900 && placed < 130; i++) {
     const x = (i % 2 ? 7.6 : -7.6) + (hash(i) - 0.5) * 8.4,
       z = (hash(i + 0.37) - 0.5) * 6.4;
@@ -100,60 +136,49 @@ export function createWorld(sharp: number) {
     ...palms.map(([x, z, , , , s = 1]) => ({ x, z, r: 0.55 * s })),
     ...[...shops, ...dens].map(([x, z]) => ({ x, z: z + 0.1, r: 1.15 })),
     ...reefs.map(([x, z, s]) => ({ x, z, r: s * 2 })),
-    ...[...board.values()].map(({ x, z }) => ({ x, z, r: 1.12 })), // unter der Platte dunkel, außen bleibt ein weicher Saum
+    ...fields.map(({ x, z }) => ({ x, z, r: 1.12 })), // unter der Platte dunkel, außen bleibt ein weicher Saum
     { x: build.hill.x, z: build.hill.z + 0.1, r: 2.4 },
     { x: beacon.x, z: beacon.z + 0.3, r: 2.2 },
   ];
   const stones = [...reefs.map(([x, z, s]) => ({ x, z, r: s * 0.7 })), { x: beacon.x, z: beacon.z + 0.2, r: 1.25 }];
   const terrain = createTerrain(stones, shades);
-  const water = createWater(terrain);
+  const water = createWater(terrain, tropics, waterLevel.ebb);
+  water.pond(-7.7, lagoonLevel, -0.15, 5.6, 3.8);
+  water.pond(8.35, lagoonLevel, 1.5, 2.8, 1.9);
   water.cascade(build.cascade, 0.5);
-  const fields = createFields(toy, sharp);
+  const plates = createFields({ fields, marks: marksOf(island.fields), floor, rim: () => "#f6e3bd", pebbles: trail(), toy, sharp });
   const gates = build.createGates(toy);
   const lamp = build.createLamp();
   const turf = new T.Mesh(caps, terrain.mesh.material);
   turf.receiveShadow = true;
-  root.add(terrain.mesh, turf, water.root, meshOf(b.build(), toy), forest.root, fields.root, gates.root, lamp.root);
+  root.add(terrain.mesh, turf, water.root, meshOf(b.build(), toy), forest.root, plates.root, gates.root, lamp.root);
 
-  const plate = (map: T.Texture | null, w: number, h: number) => {
-    const mesh = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: 0.7 }));
-    mesh.receiveShadow = true;
-    root.add(mesh);
-    return mesh;
-  };
-  const price = plate(null, 1.2, 0.7);
-  price.position.set(0, 1.216, -2.0);
-  price.rotation.x = -0.3;
-  // Runde Schilder an den Ständen
-  const badges = [
-    { at: shops, sign: build.shopSign, map: build.shopBadge() },
-    { at: dens, sign: build.denSign, map: build.stealBadge() },
-  ];
-  for (const { at, sign, map } of badges) {
-    map.anisotropy = sharp;
-    const face = new T.MeshStandardMaterial({ map, roughness: 0.6 }),
-      rim = new T.MeshStandardMaterial({ color: "#8a5529", roughness: 0.7 });
-    const disc = new T.CylinderGeometry(sign.size * 0.56, sign.size * 0.56, 0.05, 32).rotateX(Math.PI / 2),
-      front = new T.CircleGeometry(sign.size * 0.5, 32);
-    for (const [x, z, turn] of at) {
-      const g = new T.Group();
-      const back = meshOf(disc, rim),
-        paint = new T.Mesh(front, face);
-      paint.position.z = 0.028;
-      g.add(back, paint);
-      g.position.set(x + Math.sin(turn) * sign.z, heightAt(x, z) + sign.y, z + Math.cos(turn) * sign.z);
-      g.rotation.set(-0.35, turn, 0, "YXZ");
-      root.add(g);
-    }
-  }
+  const price = createNumberBoard("ZOLL", 1.2, 0.7, sharp);
+  price.mesh.position.set(0, 1.216, -2.0);
+  price.mesh.rotation.x = -0.3;
+  root.add(price.mesh, createBadges(shops, dens, heightAt, sharp));
 
-  let toll = -1;
   let level: number = waterLevel.ebb;
   return {
     root,
-    // `snap`: beim ersten Bild und bei weniger Bewegung sofort der richtige Stand
-    update(t: number, dt: number, tide: PartyTide, cost: number, moving: boolean, snap: boolean, guests: readonly { x: number; z: number }[]) {
-      const goal = waterLevel[tide];
+    lens: { fov: 35, elevation: 47 },
+    wide: { x: 0, y: 0, z: -1.1, d: 30.8 },
+    follow: ({ x, z }) => near(x, z, 15),
+    shot({ phase, effect }, since) {
+      if (phase === "shift") return near(3.5, -4, 20); // Sandbank und Leuchtturm
+      if (phase !== "pearl" || effect?.kind !== "pearl") return;
+      const { x, z } = pearlAt("island", since < 1_300 ? effect.from : effect.to);
+      return near(x, z, 12);
+    },
+    shrine(node) {
+      const { x, z } = pearlAt("island", node);
+      return { x, y: heightAt(x, z), z };
+    },
+    barrel: () => ({ x: 0.95, z: 0.15, turn: 1.1 }),
+    shake: () => 0,
+    update({ board }, { t, dt, moving, snap, guests }) {
+      if (board.id !== "island") return;
+      const goal = waterLevel[board.tide];
       level = snap ? goal : level + Math.sign(goal - level) * Math.min(Math.abs(goal - level), dt * 0.27);
       terrain.tide.value = water.update(t, level, moving);
       if (moving || snap) {
@@ -161,18 +186,12 @@ export function createWorld(sharp: number) {
         lamp.update(moving ? t : 0);
       }
       gates.update(snap ? 1 : dt, guests);
-      if (cost !== toll) {
-        toll = cost;
-        price.material.map?.dispose();
-        price.material.map = build.priceSign(cost);
-        price.material.map.anisotropy = sharp;
-        price.material.needsUpdate = true;
-      }
+      price.show(board.toll);
     },
-    // Was nicht als Geometrie, Material oder `map` im Szenenbaum hängt
     dispose() {
+      light.dispose();
       terrain.map.dispose();
-      fields.dispose();
+      plates.dispose();
     },
   };
-}
+};

@@ -1,5 +1,15 @@
-// Ebbe & Flut: reine Bewegungsrechnung. 3D-Insel und 2D-Karte lesen beide daraus, der Spielstand kommt immer vom Server.
-import { fieldOf, hopMs, isBridge, isSand, type PartyNode, type PartySeat, type PartyView } from "../../shared/party.ts";
+// Ebbe & Flut: reine Bewegungsrechnung. 3D-Bretter und 2D-Karte lesen beide daraus, der Spielstand kommt immer vom Server.
+import {
+  fieldOf,
+  flyMs,
+  hopMs,
+  shiftMs,
+  type BoardId,
+  type PartyMove,
+  type PartyNode,
+  type PartySeat,
+  type PartyView,
+} from "../../shared/party.ts";
 
 export const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 export const smooth = (v: number) => {
@@ -20,11 +30,21 @@ export function createTimeline() {
   };
 }
 
-// Höhe der Felder. Die Sandbank liegt zwischen dem Wasserstand bei Ebbe und bei Flut.
-export const waterLevel = { ebb: -0.55, flood: -0.08 } as const;
-export const groundOf = (id: PartyNode) => (isSand(id) ? -0.17 : isBridge(id) ? 0.36 : 0.06);
+/* Höhen */
+
+export const waterLevel = { ebb: -0.55, flood: -0.08, volcano: -0.3 } as const;
+// Standhöhe der Figuren: Oberkante der Platte, auf Terrassen, Bohlen und Tempel gleichermaßen
+export const groundOf = (board: BoardId, id: PartyNode) => fieldOf(board, id).y;
 
 export type Spot = { x: number; y: number; z: number };
+const centerOf = (board: BoardId, id: PartyNode): Spot => {
+  const { x, z } = fieldOf(board, id);
+  return { x, y: groundOf(board, id), z };
+};
+const mixSpot = (a: Spot, b: Spot, k: number): Spot => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
+const heading = (a: Spot, b: Spot) => Math.atan2(b.x - a.x, b.z - a.z);
+
+/* Figuren */
 
 // Stehen mehrere auf einem Feld, rücken sie auseinander.
 export function shift(index: number, count: number): { x: number; z: number } {
@@ -34,38 +54,89 @@ export function shift(index: number, count: number): { x: number; z: number } {
 }
 
 export function standOf(game: PartyView, who: PartySeat, with_ = true): Spot {
-  const { x, z } = fieldOf(who.at);
+  const { x, y, z } = centerOf(game.board.id, who.at);
   const here = game.seats.filter((s) => s.at === who.at && (with_ || s.seat === who.seat || s.seat !== game.walk?.seat));
   const d = shift(here.indexOf(who), here.length);
-  return { x: x + d.x, y: groundOf(who.at), z: z + d.z };
+  return { x: x + d.x, y, z: z + d.z };
 }
 
 export type Walker = Spot & { lift: number; turn: number; hop: number; left: number }; // hop: 0..1 im Sprung
 
-// Die laufende Figur: ein Hüpfer je Feld.
+// Die laufende Figur: ein Hüpfer je Feld. Bergauf springt sie höher, damit sie über die nächste Stufe kommt.
 export function walkerAt(game: PartyView, who: PartySeat, t: number): Walker | undefined {
   if (game.walk?.seat !== who.seat) return;
   const { path } = game.walk;
+  const board = game.board.id;
   const i = Math.min(path.length - 1, Math.max(0, Math.floor(t / hopMs)));
   const k = clamp(t / hopMs - i);
-  const a = i ? { ...fieldOf(path[i - 1]), y: groundOf(path[i - 1]) } : standOf(game, who);
-  const b = { ...fieldOf(path[i]), y: groundOf(path[i]) };
-  const s = smooth(k);
+  const a = i ? centerOf(board, path[i - 1]) : standOf(game, who);
+  const b = centerOf(board, path[i]);
   return {
-    x: a.x + (b.x - a.x) * s,
-    y: a.y + (b.y - a.y) * s,
-    z: a.z + (b.z - a.z) * s,
-    lift: 4 * k * (1 - k) * (0.5 + 0.12 * Math.hypot(b.x - a.x, b.z - a.z)),
-    turn: Math.atan2(b.x - a.x, b.z - a.z),
+    ...mixSpot(a, b, smooth(k)),
+    lift: 4 * k * (1 - k) * (0.5 + 0.12 * Math.hypot(b.x - a.x, b.z - a.z) + 0.4 * Math.abs(b.y - a.y)),
+    turn: heading(a, b),
     hop: k,
     left: (game.left ?? 0) + path.length - i - (k >= 1 ? 1 : 0),
   };
 }
 
-// Neben welchem Punkt die Perlmuschel steht: vom Feld aus Richtung Inselmitte.
-export function pearlAt(id: PartyNode): { x: number; z: number } {
-  const { x, z } = fieldOf(id);
+// Der Weg zurück, entgegen der Laufrichtung: vom Feld `from` hinunter bis `to`.
+export function trackBack(board: BoardId, { from, to }: PartyMove): PartyNode[] {
+  const before = new Map<PartyNode, PartyNode | undefined>([[to, undefined]]);
+  for (const id of before.keys()) {
+    if (id === from) break;
+    for (const next of fieldOf(board, id).next) if (!before.has(next)) before.set(next, id);
+  }
+  const track: PartyNode[] = [];
+  for (let at: PartyNode | undefined = from; at !== undefined; at = before.get(at)) track.push(at);
+  return track;
+}
+
+export type Drift = Spot & { turn: number; lift: number; flying: boolean };
+const slideFrom = 700, // erst bebt der Berg, dann rutschen die Figuren
+  slideFor = 1_500;
+
+// Figuren, die nicht selbst laufen: weggespült, abgerutscht oder im Rückflug vom Gipfel.
+export function driftAt(game: PartyView, who: PartySeat, t: number): Drift | undefined {
+  const { effect, phase, board } = game;
+  const end = standOf(game, who, false);
+  if (phase === "fly" && effect?.kind === "fly" && effect.seat === who.seat) {
+    const start = centerOf(board.id, effect.from);
+    const k = clamp((t - 250) / (flyMs - 550));
+    const s = smooth(k) * 0.55 + k * 0.45; // Absprung mit Schwung, weiche Landung
+    const at = mixSpot(start, end, s);
+    return { ...at, y: at.y + 4 * s * (1 - s) * 2.7, lift: 0, turn: heading(start, end), flying: k > 0 && k < 1 };
+  }
+  if (phase !== "shift" || (effect?.kind !== "tide" && effect?.kind !== "rumble")) return;
+  const move = effect.moved.find((m) => m.seat === who.seat);
+  if (!move) return;
+  if (effect.kind === "tide") {
+    const s = smooth(t / (shiftMs - 800));
+    return { ...mixSpot(centerOf(board.id, move.from), end, s), lift: -0.55 * Math.sin(Math.PI * s), turn: 0, flying: false };
+  }
+  // Rutscht rücklings den Weg hinunter, den sie gekommen ist.
+  const track = trackBack(board.id, move).map((id) => centerOf(board.id, id));
+  track[track.length - 1] = end;
+  const k = smooth((t - slideFrom) / slideFor);
+  const u = k * (track.length - 1);
+  const i = Math.min(track.length - 2, Math.floor(u));
+  const rattle = t < slideFrom ? 0.05 * Math.abs(Math.sin(t / 28)) : k < 1 ? 0.08 * Math.abs(Math.sin(u * 9)) : 0;
+  return { ...mixSpot(track[i], track[i + 1], u - i), lift: rattle, turn: heading(track[i + 1], track[i]), flying: false };
+}
+
+/* Perle */
+
+// Wo die Leuchtperle steht: auf der Insel neben dem Feld Richtung Inselmitte, auf dem Vulkan rechts im Tempel.
+export function pearlAt(board: BoardId, id: PartyNode): { x: number; z: number } {
+  const { x, z } = fieldOf(board, id);
+  if (board === "volcano") return { x: x + 1.6, z: z - 0.25 };
   const cx = x < 0 ? -7.6 : 7.6;
   const d = Math.hypot(cx - x, z);
   return { x: x + ((cx - x) / d) * 1.55, z: z - (z / d) * 1.55 };
 }
+
+/* Karte */
+
+// Die 2D-Karte zeigt Höhe als Versatz nach oben, so liest sich der Aufstieg wie am Fernseher.
+export const flatten = ({ x, y, z }: Spot): { x: number; y: number } => ({ x, y: z - 0.6 * Math.max(0, y - 0.06) });
+export const flatOf = (board: BoardId, id: PartyNode) => flatten(centerOf(board, id));

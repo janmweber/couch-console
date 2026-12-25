@@ -225,7 +225,7 @@ export const gameCatalog: readonly GameMeta[] = [
   {
     kind: "party",
     title: "Ebbe & Flut",
-    summary: "Brettspiel auf der Sonnen-Insel · Münzen sammeln, Leuchtperlen kaufen, auf das Meer achten",
+    summary: "Brettspiel auf Sonnen-Insel oder Vulkan-Gipfel · Münzen sammeln, Leuchtperlen kaufen, auf Meer und Lava achten",
     category: "show",
     minPlayers: 2,
     maxPlayers: 4,

@@ -1,16 +1,16 @@
-// Ebbe & Flut: Typen, Spielwerte und Brett der Sonnen-Insel (docs/party-board-spec.md). Server, Bots, Fernseher und
-// Handy lesen denselben Graphen.
+// Ebbe & Flut: Typen, Spielwerte und Zugriff auf die Bretter (docs/party-board-spec.md). Server, Bots, Fernseher und Handy
+// lesen denselben Graphen. Was nur ein Brett betrifft, steht in partyBoards/.
+import { floodedWay, island } from "./partyBoards/island.ts";
+import { volcano } from "./partyBoards/volcano.ts";
+
 export const minPlayers = 2;
 export const maxPlayers = 4;
 export const roundOptions = [5, 10, 15] as const;
 export type PartyRounds = (typeof roundOptions)[number];
 
 export const startCoins = 15;
-export const pearlPrice = 20;
 export const fieldCoins = 3; // Blau plus, Rot minus
 export const bankCoins = 5; // Muschelbank auf der Sandbank
-export const startToll = 5;
-export const tideRounds = 3; // so viele volle Runden hält ein Wasserstand
 export const barrelMax = 10;
 
 export const roundMs = 1_800;
@@ -19,68 +19,45 @@ export const rollMs = 1_300;
 export const hopMs = 300;
 export const askMs = 8_000;
 export const fieldMs = 1_200;
-export const pearlMs = 2_600; // Kauf und Umzug der Perlmuschel
-export const tideMs = 2_600;
+export const pearlMs = 2_600; // Kauf, danach zieht die Perle um oder wechselt den Preis
+export const flyMs = 2_400; // vom Gipfel zurück zum Start
+export const shiftMs = 2_600; // Gezeitenwechsel oder Vulkan-Grollen
 export const idleMs = 3_000; // Frist für alle, die zweimal hintereinander nichts getan haben
 
 export type PartyTide = "ebb" | "flood";
-export type PartyNode = string; // w0–w13, e0–e13, b1, b2, s1–s4
-export type FieldKind = "blue" | "red" | "event" | "shop" | "steal" | "versus" | "bank";
-export type PartyField = { id: PartyNode; x: number; z: number; kind: FieldKind; next: readonly PartyNode[] };
+export type PartyNode = string; // nur zusammen mit dem Brett eindeutig
+export type FieldKind = "blue" | "red" | "event" | "shop" | "steal" | "versus" | "bank" | "summit";
+// sand: nur bei Ebbe erreichbar, bridge: kostet Zoll, risk: rutscht beim Vulkan-Grollen ab
+export type FieldZone = "sand" | "bridge" | "risk";
+// y: Oberkante der Platte. Ein Feld ohne `next` ist das Ziel, von dort geht es zurück zum Start.
+export type PartyField = { id: PartyNode; x: number; y: number; z: number; kind: FieldKind; next: readonly PartyNode[]; zone?: FieldZone };
 
-const ring = 14;
-const kinds: Record<Exclude<FieldKind, "blue">, readonly PartyNode[]> = {
-  red: ["w2", "w7", "w13", "e1", "e6", "e13"],
-  event: ["w3", "e4", "e9", "b1"],
-  shop: ["w5", "e8"],
-  steal: ["w12", "e3"],
-  versus: ["w9", "e12"],
-  bank: ["s2"],
-};
-const forks: Record<PartyNode, PartyNode> = { w8: "s1", w10: "b1", e11: "b2" };
+/* Bretter */
 
-function build() {
-  const all = new Map<PartyNode, PartyField>();
-  const add = (id: PartyNode, x: number, z: number, next: PartyNode) => {
-    const kind = (Object.keys(kinds) as (keyof typeof kinds)[]).find((k) => kinds[k].includes(id)) ?? "blue";
-    all.set(id, { id, x, z, kind, next: forks[id] ? [next, forks[id]] : [next] });
-  };
-  // Zwei gegenläufige Ringe: An der Brücke laufen beide nach Süden.
-  for (let i = 0; i < ring; i++) {
-    const t = (i * 2 * Math.PI) / ring;
-    add("w" + i, -7.6 - 5.2 * Math.sin(t), 4.2 * Math.cos(t), "w" + ((i + 1) % ring));
-    add("e" + i, 7.6 + 5.2 * Math.sin(t), 4.2 * Math.cos(t), "e" + ((i + 1) % ring));
-  }
-  add("b1", 0, -0.9, "e10");
-  add("b2", 0, 0.9, "w11");
-  add("s1", -2.6, -5.6, "s2");
-  add("s2", 0.9, -6.5, "s3");
-  add("s3", 4.4, -6.7, "s4");
-  add("s4", 7.7, -6.5, "e6");
-  return all;
-}
-export const board: ReadonlyMap<PartyNode, PartyField> = build();
-export const startNode: PartyNode = "w0";
-export const pearlSpots: readonly PartyNode[] = ["w1", "w6", "w11", "e2", "e7", "e13"];
+export const boardIds = ["island", "volcano"] as const;
+export type BoardId = (typeof boardIds)[number];
+export type BoardLayout = { id: BoardId; name: string; start: PartyNode; fields: ReadonlyMap<PartyNode, PartyField> };
 
-export const fieldOf = (id: PartyNode) => board.get(id)!;
-export const isSand = (id: PartyNode) => id[0] === "s";
-export const isBridge = (id: PartyNode) => id[0] === "b";
+// Öffentlicher Stand der Brett-Regel. `…Left`: Runden bis zum Wechsel, die laufende zählt mit.
+export type IslandState = { id: "island"; tide: PartyTide; tideLeft: number; toll: number };
+export type VolcanoState = { id: "volcano"; rumbleLeft: number };
+export type BoardState = IslandState | VolcanoState;
 
-// Wege von einem Feld aus. Bei Flut fehlt der Einstieg auf die Sandbank.
-export const nextOf = (id: PartyNode, tide: PartyTide) =>
-  fieldOf(id).next.filter((to) => tide === "ebb" || !isSand(to) || isSand(id));
+export const boards: Record<BoardId, BoardLayout> = { island, volcano };
+export const fieldOf = (board: BoardId, id: PartyNode) => boards[board].fields.get(id)!;
+export const zoneOf = (board: BoardId, id: PartyNode) => fieldOf(board, id).zone;
 
-// Nächstes Ufer für alle, die bei Flut auf der Sandbank stehen.
-export const shoreOf = (id: PartyNode): PartyNode => (id === "s1" || id === "s2" ? "w9" : "e6");
+// Wege, die von einem Feld aus gerade offen sind.
+export const nextOf = (state: BoardState, id: PartyNode) =>
+  fieldOf(state.id, id).next.filter((to) => state.id !== "island" || !floodedWay(state, id, to));
 
 // Felder von einem Punkt zum anderen, auf dem kürzesten Weg.
-export function distance(from: PartyNode, to: PartyNode, tide: PartyTide): number {
+export function distance(state: BoardState, from: PartyNode, to: PartyNode): number {
   const steps = new Map([[from, 0]]);
   for (const id of steps.keys()) {
     const n = steps.get(id)!;
     if (id === to) return n;
-    for (const next of nextOf(id, tide)) if (!steps.has(next)) steps.set(next, n + 1);
+    for (const next of nextOf(state, id)) if (!steps.has(next)) steps.set(next, n + 1);
   }
   return Infinity;
 }
@@ -92,23 +69,28 @@ export type PartyPhase =
   | "roll"
   | "move"
   | "ask" // Abzweigung oder Perle
-  | "pearl" // gekauft, die Muschel zieht um
+  | "pearl" // gekauft
+  | "fly" // vom Gipfel zurück zum Start
   | "field"
-  | "tide"
+  | "shift" // das Brett ändert sich: Gezeiten oder Vulkan-Grollen
   | "finished";
 
-export type PartyPath = { to: PartyNode; toll?: number; distance: number }; // distance: Felder bis zur Perle
+// distance: Felder bis zur Perle, risk: so viele Risiko-Felder liegen am Anfang dieses Wegs
+export type PartyPath = { to: PartyNode; toll?: number; risk?: number; distance: number };
 export type PartyAsk = { kind: "roll" } | { kind: "path"; options: PartyPath[] } | { kind: "pearl" };
 
+export type PartyMove = { seat: number; from: PartyNode; to: PartyNode };
 // Letztes Ergebnis, für Banner und Bühne.
 export type PartyEffect =
   | { kind: "coins"; seat: number; amount: number }
   | { kind: "toll"; seat: number; amount: number }
-  | { kind: "pearl"; seat: number; from: PartyNode; to: PartyNode }
-  | { kind: "tide"; washed: { seat: number; from: PartyNode; to: PartyNode }[] };
+  | { kind: "price"; seat: number } // `?` am Gipfel, der neue Preis steht in der Ansicht
+  | ({ kind: "pearl" } & PartyMove) // from und to: Platz der Perle vor und nach dem Kauf
+  | ({ kind: "fly"; bought: boolean } & PartyMove)
+  | { kind: "tide" | "rumble"; moved: PartyMove[] }; // weggespült oder abgerutscht
 
 export type PartyAction =
-  | { type: "setup"; rounds?: PartyRounds; seats?: number[] } // nur Host
+  | { type: "setup"; board?: BoardId; rounds?: PartyRounds; seats?: number[] } // nur Host
   | { type: "begin" } // nur Host
   | { type: "roll" }
   | { type: "path"; to: PartyNode }
@@ -131,10 +113,9 @@ export type PartyView = {
   role: "tv" | "pad" | "watch";
   rounds: PartyRounds;
   round: number; // ab 1
-  tide: PartyTide;
-  tideLeft: number; // Runden bis zum Wechsel, die laufende zählt mit
-  toll: number;
-  pearl?: PartyNode;
+  board: BoardState;
+  pearl: PartyNode; // Feld, an dem es die Leuchtperle gibt
+  price: number; // was sie gerade kostet
   seats: PartySeat[]; // Mitspieler nach Platz
   order: number[]; // Zugfolge
   active?: number;

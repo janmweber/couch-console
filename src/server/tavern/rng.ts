@@ -27,3 +27,5 @@ export function shuffle<T>(rng: Rng, list: readonly T[]): T[] {
   }
   return out;
 }
+
+export const pick = <T>(rng: Rng, list: readonly T[]): T => list[rng.int(list.length)];

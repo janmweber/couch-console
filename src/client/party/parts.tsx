@@ -1,6 +1,7 @@
 // Ebbe & Flut: Farben, Zeichen und Texte, gleich auf Fernseher und Handy.
 import type { CSSProperties } from "react";
-import type { FieldKind, PartyView } from "../../shared/party.ts";
+import { boards, zoneOf, type BoardId, type FieldKind, type PartyNode, type PartyView } from "../../shared/party.ts";
+import { priceSteps } from "../../shared/partyBoards/volcano.ts";
 import { colors } from "../duel/Booths.tsx";
 
 export const seatColor = (seat: number) => colors[(seat - 1) % colors.length];
@@ -16,12 +17,26 @@ export const fieldLooks: Record<FieldKind, { color: string; text?: string; path?
   steal: { color: "#7646c4", text: "K" },
   versus: { color: "#cf3f8c", text: "VS" },
   bank: { color: "#ecb524", path: "M50 78L20 46q2-22 30-24 28 2 30 24zM50 78V24M50 78L34 27M50 78l16-51" },
+  summit: { color: "#e8a417", path: "M50 20l9 20 22 2-17 14 5 22-19-12-19 12 5-22-17-14 22-2z" },
 };
 
 const listed = new Intl.ListFormat("de", { type: "conjunction" });
 export const coinText = (n: number) => n + (n === 1 ? " Münze" : " Münzen");
 export const pearlText = (n: number) => n + (n === 1 ? " Perle" : " Perlen");
 export const tideName = { ebb: "Ebbe", flood: "Flut" } as const;
+
+export const boardTaglines: Record<BoardId, string> = {
+  island: "Lauft über die Sonnen-Insel, sammelt Münzen und kauft Leuchtperlen. Das Meer ändert die Wege.",
+  volcano: "Klettert zum Gipfel-Tempel und kauft Leuchtperlen, wenn der Preis stimmt. Alle drei Runden bebt der Berg.",
+};
+// Beschriftung der Wege an einer Abzweigung
+export function wayName(board: BoardId, to: PartyNode) {
+  const zone = zoneOf(board, to);
+  if (zone === "sand") return "Sandbank";
+  if (zone === "bridge") return "Zollbrücke";
+  if (zone === "risk") return "Risiko-Pfad";
+  return board === "volcano" ? "Sichere Serpentine" : "Auf der Insel bleiben";
+}
 
 // Was gerade passiert, in einer Zeile.
 export function headline(game: PartyView): string {
@@ -39,19 +54,62 @@ export function headline(game: PartyView): string {
     case "ask":
       return asking === "pearl" ? name + " steht vor der Leuchtperle" : name + " wählt den Weg";
     case "pearl":
-      return name + " hat eine Leuchtperle!";
+      return name + " hat eine Leuchtperle!" + (game.board.id === "volcano" ? ` Neuer Preis: ${coinText(game.price)}` : "");
+    case "fly":
+      return (effect?.kind === "fly" && !effect.bought ? "Ohne Perle: " : "") + name + " fliegt zurück ins Start-Camp";
     case "field":
+      if (effect?.kind === "price") return `Neuer Gipfel-Preis: ${coinText(game.price)}`;
       if (effect?.kind !== "coins") return name + " ist angekommen";
       return `${name} ${effect.amount < 0 ? "verliert" : "bekommt"} ${coinText(Math.abs(effect.amount))}`;
-    case "tide": {
-      if (effect?.kind !== "tide" || !effect.washed.length)
-        return game.tide === "ebb" ? "Ebbe! Die Sandbank ist frei" : "Die Flut kommt! Die Sandbank ist weg";
-      const names = effect.washed.map((w) => seatOf(game, w.seat)!.name);
-      return `Flut! ${listed.format(names)} ${names.length > 1 ? "werden" : "wird"} an Land gespült`;
-    }
+    case "shift":
+      return shiftText(game);
     default:
       return "";
   }
+}
+
+function shiftText({ board, effect, seats }: PartyView) {
+  const moved = effect?.kind === "tide" || effect?.kind === "rumble" ? effect.moved : [];
+  const names = moved.map((m) => seats.find((s) => s.seat === m.seat)!.name);
+  const verb = (one: string, many: string) => (names.length > 1 ? many : one);
+  if (board.id === "volcano")
+    return "Der Vulkan bebt!" + (names.length ? ` ${listed.format(names)} ${verb("rutscht", "rutschen")} ab` : "");
+  if (names.length) return `Flut! ${listed.format(names)} ${verb("wird", "werden")} an Land gespült`;
+  return board.tide === "ebb" ? "Ebbe! Die Sandbank ist frei" : "Die Flut kommt! Die Sandbank ist weg";
+}
+
+// Kopfzeile am Fernseher: Brett, Runde und was sich als Nächstes ändert.
+export function BoardStatus({ game }: { game: PartyView }) {
+  const { board, round, rounds, price } = game;
+  const title = `${boards[board.id].name.toUpperCase()} · RUNDE ${round}/${rounds}`;
+  if (board.id === "island")
+    return (
+      <>
+        <strong>
+          {title} · {tideName[board.tide].toUpperCase()}
+        </strong>
+        <span>
+          {board.tideLeft === 1 ? "wechselt nach dieser Runde" : `hält noch ${board.tideLeft} Runden`} · Zoll {board.toll}
+        </span>
+      </>
+    );
+  return (
+    <>
+      <strong>{title}</strong>
+      <span className="mp-prices">
+        PREIS:
+        {priceSteps.map((step) => (
+          <span key={step} className="mp-price" data-now={step === price || undefined} aria-hidden={step !== price}>
+            {step}
+          </span>
+        ))}
+        MÜNZEN
+        <small data-soon={board.rumbleLeft === 1 || undefined}>
+          {board.rumbleLeft === 1 ? "Grollen nach dieser Runde!" : `Grollen in ${board.rumbleLeft} Runden`}
+        </small>
+      </span>
+    </>
+  );
 }
 
 export function Coin() {

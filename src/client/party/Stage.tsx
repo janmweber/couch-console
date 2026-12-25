@@ -1,9 +1,17 @@
 // Ebbe & Flut: Canvas mit Lebenszyklus über useScene. Die Schilder rendert React, die Szene schiebt sie nur.
 import { useRef } from "react";
-import type { PartyView } from "../../shared/party.ts";
+import type { BoardId, PartyView } from "../../shared/party.ts";
 import { useScene } from "../three/useScene.ts";
-import { Island } from "./Island.tsx";
+import { BoardMap } from "./BoardMap.tsx";
 import { seatStyle } from "./parts.tsx";
+import type { CreateStage } from "./scene/stage.ts";
+
+// Jedes Brett bringt seine eigene Kulisse mit. Geladen wird nur die gewählte.
+const sceneries: Record<BoardId, () => Promise<{ createStage: CreateStage }>> = {
+  island: () => import("./scene/island/World.ts"),
+  volcano: () => import("./scene/volcano/World.ts"),
+};
+export const loadScene = (board: BoardId) => Promise.all([import("./scene/scene.ts"), sceneries[board]()]);
 
 export function Stage({ game }: { game: PartyView }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -13,10 +21,10 @@ export function Stage({ game }: { game: PartyView }) {
   const mode = useScene(
     canvas,
     () =>
-      import("./scene/scene.ts").then(
-        ({ mount }) =>
+      loadScene(game.board.id).then(
+        ([{ mount }, { createStage }]) =>
           (el: HTMLCanvasElement) =>
-            mount(el, layer.current!, () => latest.current),
+            mount(el, layer.current!, () => latest.current, createStage),
       ),
     "Ebbe & Flut",
   );
@@ -32,7 +40,7 @@ export function Stage({ game }: { game: PartyView }) {
         {/* Restliche Schritte über der laufenden Figur, die Zahl setzt die Szene. */}
         <div className="mp-steps" />
       </div>
-      {mode === "fallback" && <Island game={game} />}
+      {mode === "fallback" && <BoardMap game={game} />}
     </div>
   );
 }

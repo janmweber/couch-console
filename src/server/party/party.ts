@@ -1,48 +1,46 @@
 // Ebbe & Flut: Zustandsautomat setup → round → turn → roll → move … → field → nächster Zug, nach jeder Runde bei Bedarf
-// tide, am Ende finished (Spec 3.3). Einzige Stelle, die Münzen, Perlen und Positionen ändert.
+// shift, am Ende finished (Spec 3.3). Einzige Stelle, die Münzen, Perlen und Positionen ändert. Alles, was nur ein Brett
+// betrifft, kommt über `BoardRules` aus boards/.
 import { randomUUID } from "node:crypto";
 import {
   askMs,
   bankCoins,
   barrelMax,
+  boardIds,
+  boards,
   distance,
   fieldCoins,
   fieldMs,
   fieldOf,
+  flyMs,
   hopMs,
   idleMs,
-  isBridge,
-  isSand,
   maxPlayers,
   minPlayers,
   nextOf,
   pearlMs,
-  pearlPrice,
-  pearlSpots,
   rollMs,
   roundMs,
   roundOptions,
-  shoreOf,
+  shiftMs,
   startCoins,
-  startNode,
-  startToll,
-  tideMs,
-  tideRounds,
   turnMs,
+  type BoardId,
   type PartyAsk,
   type PartyEffect,
+  type PartyMove,
   type PartyNode,
   type PartyPhase,
   type PartyRounds,
-  type PartyTide,
   type PartyView,
 } from "../../shared/party.ts";
 import { cryptoRng, shuffle, type Rng } from "../tavern/rng.ts";
 import { suggest } from "./auto.ts";
+import { createRules, type BoardRules } from "./boards/rules.ts";
 
 type Person = { seat: number; name: string; character: number };
 type Player = Person & { at: PartyNode; coins: number; pearls: number; idle: number }; // idle: verpasste Fristen in Folge
-export type PartyCarry = { rounds: PartyRounds; seats: number[] };
+export type PartyCarry = { board?: BoardId; rounds: PartyRounds; seats: number[] };
 
 const tickMs = 50;
 
@@ -50,21 +48,20 @@ export class Party {
   readonly id = randomUUID();
   phase: PartyPhase = "setup";
   step = 0;
+  boardId: BoardId;
   rounds: PartyRounds;
+  private board: BoardRules;
   private picked: number[];
   private players: Player[] = []; // fest ab „Los geht’s“
   private order: number[] = [];
   private turn = 0; // Index in `order`
   private round = 0;
-  private tide: PartyTide = "ebb";
-  private tideLeft = tideRounds;
-  private toll = startToll;
-  private pearl?: PartyNode;
   private roll?: number;
   private left = 0;
   private walk?: { seat: number; path: PartyNode[] };
   private asking?: "path" | "pearl";
   private effect?: PartyEffect;
+  private midRound = false; // Der laufende Brettwechsel kam durch ein Ereignis, danach ist die nächste Person dran.
   private elapsed = 0; // Spielzeit der laufenden Phase in ms, in ganzen Ticks
   private ticked = 0; // performance.now(), zu dem der letzte Tick fällig war
   private timer?: NodeJS.Timeout;
@@ -84,6 +81,8 @@ export class Party {
     this.notify = notify;
     this.online = online;
     this.rng = rng;
+    this.boardId = previous?.board ?? "island";
+    this.board = createRules[this.boardId](rng);
     this.rounds = previous?.rounds ?? 10;
     const there = this.there();
     const kept = previous?.seats.filter((seat) => there.includes(seat)) ?? [];
@@ -95,9 +94,10 @@ export class Party {
     this.timer = undefined;
   }
 
-  // Für die Revanche: gleiche Rundenzahl, gleiche Plätze.
+  // Für die Revanche: gleiches Brett, gleiche Rundenzahl, gleiche Plätze.
   carry(): PartyCarry {
-    return { rounds: this.rounds, seats: this.players.length ? this.players.map((p) => p.seat) : [...this.picked] };
+    const seats = this.players.length ? this.players.map((p) => p.seat) : [...this.picked];
+    return { board: this.boardId, rounds: this.rounds, seats };
   }
 
   // „Nochmal“ überspringt das Setup nur, wenn genau die Leute von eben da sind. Sonst wählt der Host.
@@ -140,10 +140,12 @@ export class Party {
         return this.walk!.path.length * hopMs;
       case "pearl":
         return pearlMs;
+      case "fly":
+        return flyMs;
       case "field":
         return fieldMs;
-      case "tide":
-        return tideMs;
+      case "shift":
+        return shiftMs;
       default:
         return Infinity;
     }
@@ -168,8 +170,9 @@ export class Party {
     if (this.waiting?.seat === seat && this.move(a)) this.active.idle = 0;
   }
 
-  private configure({ rounds, seats }: Record<string, unknown>) {
+  private configure({ board, rounds, seats }: Record<string, unknown>) {
     const known = this.roster().map((p) => p.seat);
+    if (board !== undefined && !boardIds.includes(board as BoardId)) return;
     if (rounds !== undefined && !roundOptions.includes(rounds as PartyRounds)) return;
     if (
       seats !== undefined &&
@@ -181,6 +184,10 @@ export class Party {
       )
     )
       return;
+    if (board !== undefined && board !== this.boardId) {
+      this.boardId = board as BoardId;
+      this.board = createRules[this.boardId](this.rng);
+    }
     if (rounds !== undefined) this.rounds = rounds as PartyRounds;
     if (seats !== undefined) this.picked = known.filter((seat) => (seats as number[]).includes(seat));
     this.notify();
@@ -193,7 +200,7 @@ export class Party {
       seat,
       name,
       character,
-      at: startNode,
+      at: boards[this.boardId].start,
       coins: startCoins,
       pearls: 0,
       idle: 0,
@@ -202,14 +209,8 @@ export class Party {
       this.rng,
       cast.map((p) => p.seat),
     );
-    // Der Platz direkt hinter dem Start wäre für die Ersten geschenkt.
-    this.pearl = this.pick(pearlSpots.slice(1));
     this.startTimer();
     this.startRound();
-  }
-
-  private pick<T>(list: readonly T[]) {
-    return list[this.rng.int(list.length)];
   }
 
   // Verspätete Intervalle holen bis zu 5 Ticks nach.
@@ -258,11 +259,11 @@ export class Party {
         return this.arrive();
       case "pearl":
         return this.proceed();
+      case "fly":
       case "field":
-        this.turn++;
-        return this.turn < this.order.length ? this.startTurn() : this.endRound();
-      case "tide":
-        return this.startRound();
+        return this.nextTurn();
+      case "shift":
+        return this.midRound ? this.nextTurn() : this.startRound();
     }
   }
 
@@ -278,6 +279,12 @@ export class Party {
     this.enter("turn");
   }
 
+  private nextTurn() {
+    this.turn++;
+    if (this.turn < this.order.length) this.startTurn();
+    else this.endRound();
+  }
+
   // Eingabe der aktiven Person. Meldet, ob sie gegolten hat.
   private move(a: Record<string, unknown>): boolean {
     if (this.phase === "turn") {
@@ -287,7 +294,7 @@ export class Party {
       return true;
     }
     if (this.asking === "path") {
-      if (a.type !== "path" || !nextOf(this.active.at, this.tide).includes(a.to as PartyNode)) return false;
+      if (a.type !== "path" || !this.ways(this.active.at).includes(a.to as PartyNode)) return false;
       this.go(a.to as PartyNode);
       return true;
     }
@@ -297,31 +304,37 @@ export class Party {
     return true;
   }
 
-  // Weiter, solange Schritte übrig sind: laufen, an einer Abzweigung fragen oder landen.
+  private ways(id: PartyNode) {
+    return nextOf(this.board.state(), id);
+  }
+
+  // Weiter, solange Schritte übrig sind: laufen, an einer Abzweigung fragen oder landen. Am Gipfel endet der Weg immer.
   private proceed() {
     this.asking = undefined;
+    const ways = this.ways(this.active.at);
+    if (!ways.length) return this.flyHome();
     if (!this.left) return this.land();
-    const ways = nextOf(this.active.at, this.tide);
     if (ways.length === 1) return this.go(ways[0]);
     this.asking = "path";
     this.enter("ask");
   }
 
-  // Läuft in einem Stück bis zum nächsten Halt: Abzweigung, Muschelbank, bezahlbare Perle oder letzter Schritt.
+  // Läuft in einem Stück bis zum nächsten Halt: Abzweigung, Gipfel, Muschelbank, bezahlbare Perle oder letzter Schritt.
   private go(first: PartyNode) {
     const player = this.active;
     const path = [first];
     this.left--;
     while (this.left && !this.stops(path.at(-1)!)) {
-      path.push(nextOf(path.at(-1)!, this.tide)[0]);
+      path.push(this.ways(path.at(-1)!)[0]);
       this.left--;
     }
     this.asking = undefined;
     // Eine Brücke betritt man nur direkt an der Abzweigung, der Zoll ist also immer mit dem ersten Schritt fällig.
     // Wer zu wenig hat, zahlt, was da ist.
     this.effect = undefined;
-    if (isBridge(first)) {
-      const amount = Math.min(this.toll, player.coins);
+    const toll = this.board.toll(first);
+    if (toll) {
+      const amount = Math.min(toll, player.coins);
       player.coins -= amount;
       this.effect = { kind: "toll", seat: player.seat, amount };
     }
@@ -331,9 +344,9 @@ export class Party {
 
   private stops(id: PartyNode) {
     return (
-      nextOf(id, this.tide).length > 1 ||
-      fieldOf(id).kind === "bank" ||
-      (id === this.pearl && this.active.coins >= pearlPrice)
+      this.ways(id).length !== 1 ||
+      fieldOf(this.boardId, id).kind === "bank" ||
+      (id === this.board.pearl && this.active.coins >= this.board.price)
     );
   }
 
@@ -341,30 +354,48 @@ export class Party {
     const player = this.active;
     player.at = this.walk!.path.at(-1)!;
     this.walk = undefined;
-    if (fieldOf(player.at).kind === "bank") {
+    if (fieldOf(this.boardId, player.at).kind === "bank") {
       player.coins += bankCoins;
       this.effect = { kind: "coins", seat: player.seat, amount: bankCoins };
     }
-    if (player.at !== this.pearl || player.coins < pearlPrice) return this.proceed();
+    if (player.at !== this.board.pearl || player.coins < this.board.price) return this.proceed();
     this.asking = "pearl";
     this.enter("ask");
   }
 
   private buyPearl() {
     const player = this.active;
-    const from = this.pearl!;
-    player.coins -= pearlPrice;
+    const from = this.board.pearl;
+    player.coins -= this.board.price;
     player.pearls++;
-    this.pearl = this.pick(pearlSpots.filter((spot) => spot !== from));
+    this.board.sold();
     this.asking = undefined;
-    this.effect = { kind: "pearl", seat: player.seat, from, to: this.pearl };
+    this.effect = { kind: "pearl", seat: player.seat, from, to: this.board.pearl };
     this.enter("pearl");
   }
 
-  // Ereignis, Shop, Klau-Stand und Duell zählen bis M2 wie Blau. Die Muschelbank hat schon beim Ankommen gezahlt.
+  // Vom Gipfel geht es immer zurück zum Start, mit oder ohne Perle. Restschritte verfallen.
+  private flyHome() {
+    const player = this.active;
+    const from = player.at;
+    const bought = this.effect?.kind === "pearl";
+    player.at = boards[this.boardId].start;
+    this.left = 0;
+    this.effect = { kind: "fly", seat: player.seat, from, to: player.at, bought };
+    this.enter("fly");
+  }
+
+  // Shop, Klau-Stand und Duell zählen bis M2 wie Blau, Ereignisse ohne eigene Brett-Regel ebenso. Die Muschelbank hat schon
+  // beim Ankommen gezahlt.
   private land() {
     const player = this.active;
-    const { kind } = fieldOf(player.at);
+    const { kind } = fieldOf(this.boardId, player.at);
+    const event = kind === "event" ? this.board.event(player.at) : undefined;
+    if (event === "shift") return this.shift(true);
+    if (event === "price") {
+      this.effect = { kind: "price", seat: player.seat };
+      return this.enter("field");
+    }
     if (kind !== "bank") {
       const amount = kind === "red" ? -Math.min(fieldCoins, player.coins) : fieldCoins;
       player.coins += amount;
@@ -379,37 +410,46 @@ export class Party {
       this.dispose();
       return this.enter("finished");
     }
-    if (--this.tideLeft) return this.startRound();
-    this.turnTide();
+    if (this.board.roundOver()) this.shift(false);
+    else this.startRound();
   }
 
-  private turnTide() {
-    this.tide = this.tide === "ebb" ? "flood" : "ebb";
-    this.tideLeft = tideRounds;
-    const washed: { seat: number; from: PartyNode; to: PartyNode }[] = [];
-    if (this.tide === "flood")
-      for (const p of this.players) {
-        if (!isSand(p.at)) continue;
-        const from = p.at;
-        p.at = shoreOf(from);
-        washed.push({ seat: p.seat, from, to: p.at });
-      }
+  // Gezeitenwechsel oder Vulkan-Grollen. Zielfelder lösen nichts aus.
+  private shift(midRound: boolean) {
+    const { kind, push } = this.board.shift(midRound);
+    const moved: PartyMove[] = [];
+    for (const p of this.players) {
+      const to = push(p.at);
+      if (!to) continue;
+      moved.push({ seat: p.seat, from: p.at, to });
+      p.at = to;
+    }
+    this.midRound = midRound;
     this.roll = undefined;
-    this.effect = { kind: "tide", washed };
-    this.enter("tide");
+    this.effect = { kind, moved };
+    this.enter("shift");
   }
 
   private ask(): PartyAsk {
     if (this.phase === "turn") return { kind: "roll" };
     if (this.asking === "pearl") return { kind: "pearl" };
+    const state = this.board.state();
     return {
       kind: "path",
-      options: nextOf(this.active.at, this.tide).map((to) => ({
+      options: this.ways(this.active.at).map((to) => ({
         to,
-        toll: isBridge(to) ? this.toll : undefined,
-        distance: 1 + distance(to, this.pearl!, this.tide),
+        toll: this.board.toll(to) || undefined,
+        risk: this.risk(to) || undefined,
+        distance: 1 + distance(state, to, this.board.pearl),
       })),
     };
+  }
+
+  // Risiko-Felder am Stück, vom ersten Schritt an gezählt
+  private risk(to: PartyNode) {
+    let n = 0;
+    for (let at = fieldOf(this.boardId, to); at.zone === "risk"; at = fieldOf(this.boardId, at.next[0])) n++;
+    return n;
   }
 
   // Einzige Stelle für Ansichten. Persönlich ist nur `me`.
@@ -425,10 +465,9 @@ export class Party {
       role: seat === 0 ? "tv" : plays ? "pad" : "watch",
       rounds: this.rounds,
       round: this.round,
-      tide: this.tide,
-      tideLeft: this.tideLeft,
-      toll: this.toll,
-      pearl: this.pearl,
+      board: this.board.state(),
+      pearl: this.board.pearl,
+      price: this.board.price,
       seats: players.map(({ seat, name, character, at, coins, pearls }) => ({
         seat,
         name,
@@ -439,7 +478,7 @@ export class Party {
         pearls,
       })),
       order: [...this.order],
-      active: running && phase !== "round" && phase !== "tide" ? this.active.seat : undefined,
+      active: running && phase !== "round" && phase !== "shift" ? this.active.seat : undefined,
       asking: phase === "ask" ? this.asking : undefined,
       roll: this.roll,
       left: running ? this.left : undefined,

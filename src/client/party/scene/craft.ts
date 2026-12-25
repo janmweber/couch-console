@@ -1,10 +1,12 @@
-// Ebbe & Flut: Werkzeug der Insel. Feste Streuung ohne Zufall, Verlaufskurven und ein Baukasten, der viele kleine Körper
+// Ebbe & Flut: Werkzeug für alle Bretter. Feste Streuung ohne Zufall, Verlaufskurven und ein Baukasten, der viele kleine Körper
 // mit Farbe je Ecke zu einer einzigen Geometrie verschmilzt.
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { clamp, smooth } from "../motion.ts";
 
 export type P3 = readonly [x: number, y: number, z: number];
+
+export const wood = { light: "#d59a5c", mid: "#c08345", dark: "#8a5529", deep: "#6b3f1e" } as const;
 
 export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const fract = (v: number) => v - Math.floor(v);
@@ -49,7 +51,10 @@ export function fade(low: string, high: string, from: number, to: number): Paint
   return (p) => out.copy(a).lerp(b, clamp((p.y - from) / (to - from)));
 }
 
-export function builder() {
+// Höhe des Geländes an einem Punkt. Natur und Stände stellen sich damit selbst auf den Boden ihres Bretts.
+export type Ground = (x: number, z: number) => number;
+
+export function builder(ground: Ground = () => 0) {
   const position: number[] = [],
     normal: number[] = [],
     color: number[] = [];
@@ -84,6 +89,7 @@ export function builder() {
   }
 
   return {
+    ground,
     add,
     box: (paint: Paint, [w, h, d]: P3, place?: Place) => add(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.24), paint, place),
     tube: (paint: Paint, low: number, top: number, height: number, place?: Place, sides = 14) =>

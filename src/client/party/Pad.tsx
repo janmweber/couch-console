@@ -1,19 +1,17 @@
 // Ebbe & Flut: Handy (Spec 4.6). Reines 2D, zeigt nur, was der Server meldet.
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import {
-  fieldOf,
-  isBridge,
-  isSand,
-  pearlPrice,
   ranking,
+  type BoardId,
   type PartyAction,
   type PartyPath,
   type PartyView,
 } from "../../shared/party.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { PadHead, Wait } from "../show/parts.tsx";
-import { Island } from "./Island.tsx";
-import { Coin, coinText, headline, Pearl, pearlText, seatOf } from "./parts.tsx";
+import { BoardMap } from "./BoardMap.tsx";
+import { flatOf } from "./motion.ts";
+import { boardTaglines, Coin, coinText, headline, Pearl, pearlText, seatOf, wayName } from "./parts.tsx";
 
 type Props = { game: PartyView; player: Player; online: boolean; send: (action: PartyAction) => void };
 
@@ -32,7 +30,7 @@ export function PartyPad(props: Props) {
           title="Ebbe & Flut"
           text={
             game.picked?.includes(player.seat)
-              ? "Sammle Münzen und kauf dir Leuchtperlen. Gleich geht es los."
+              ? boardTaglines[game.board.id] + " Gleich geht es los."
               : "Du schaust diesmal zu, am Fernseher wird ausgewählt."
           }
         />
@@ -56,7 +54,7 @@ export function PartyPad(props: Props) {
             <div className="mp-watch">
               <h1 role="status">{headline(game)}</h1>
               {!me && <p>Du schaust zu und bist bei der nächsten Partie dabei.</p>}
-              <Island game={game} />
+              <BoardMap game={game} />
             </div>
           )}
         </>
@@ -113,11 +111,11 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
       ) : ask.kind === "path" ? (
         <div className="mp-ways">
           {ask.options.map((way) => (
-            <Press key={way.to} className="mp-way" usable={usable} act={() => send({ type: "path", to: way.to })}>
-              <Arrow from={at} to={way.to} />
-              <strong>{isSand(way.to) ? "Sandbank" : isBridge(way.to) ? "Zollbrücke" : "Auf der Insel bleiben"}</strong>
+            <Press key={way.to} className={way.risk ? "mp-way mp-risk" : "mp-way"} usable={usable} act={() => send({ type: "path", to: way.to })}>
+              <Arrow board={game.board.id} from={at} to={way.to} />
+              <strong>{wayName(game.board.id, way.to)}</strong>
               <span>
-                {price(way)} · {way.distance} bis zur Perle
+                {note(game, way)} · {way.distance} bis zur Perle
               </span>
             </Press>
           ))}
@@ -127,7 +125,7 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
           <Press className="mp-way mp-buy" usable={usable} act={() => send({ type: "pearl", buy: true })}>
             <Pearl />
             <strong>Kaufen</strong>
-            <span>{coinText(pearlPrice)}</span>
+            <span>{coinText(game.price)}</span>
           </Press>
           <Press className="mp-way" usable={usable} act={() => send({ type: "pearl", buy: false })}>
             <strong>Weiterlaufen</strong>
@@ -139,13 +137,17 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
   );
 }
 
-const price = ({ toll }: PartyPath) => (toll ? coinText(toll) : "kostenlos");
+function note({ board }: PartyView, { toll, risk }: PartyPath) {
+  if (board.id === "island") return toll ? coinText(toll) : "kostenlos";
+  if (!risk) return "sicher beim Grollen";
+  return board.rumbleLeft === 1 ? "Grollen nach dieser Runde!" : `Grollen in ${board.rumbleLeft} Runden`;
+}
 
 // Zeigt in dieselbe Richtung wie am Fernseher.
-function Arrow({ from, to }: { from: string; to: string }) {
-  const a = fieldOf(from),
-    b = fieldOf(to);
-  const angle = (Math.atan2(b.z - a.z, b.x - a.x) * 180) / Math.PI;
+function Arrow({ board, from, to }: { board: BoardId; from: string; to: string }) {
+  const a = flatOf(board, from),
+    b = flatOf(board, to);
+  const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
   return (
     <svg className="mp-arrow" viewBox="0 0 100 100" aria-hidden="true">
       <path d="M14 38h36V16l38 34-38 34V62H14z" fill="currentColor" transform={`rotate(${angle} 50 50)`} />

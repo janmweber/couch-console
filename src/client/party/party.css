@@ -37,6 +37,9 @@
   border-radius: 18px;
   background: radial-gradient(#4fd3d6, #1aa0bd);
 }
+.mp-map[data-board="volcano"] {
+  background: radial-gradient(#3f8fb8, #1c4c80);
+}
 .mp-token {
   transition: transform 0.24s ease-out;
 }
@@ -129,6 +132,41 @@
   color: var(--soft);
   font-size: clamp(18px, 1.5vw, 28px);
   font-weight: 700;
+}
+/* Gipfel-Preis: alle drei Stufen, die gültige hervorgehoben */
+.show .mp-prices {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sun);
+  font-weight: 900;
+}
+.show .mp-price {
+  min-width: 1.9em;
+  padding: 0 0.35em;
+  border-radius: 999px;
+  color: var(--soft);
+  text-align: center;
+  font-size: 0.85em;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+.show .mp-price[data-now] {
+  background: var(--sun);
+  color: var(--night);
+  font-size: 1.15em;
+  line-height: 1.25;
+  opacity: 1;
+}
+.show .mp-prices small {
+  margin-left: 12px;
+  color: var(--soft);
+  font-size: 0.85em;
+  font-weight: 700;
+}
+.show .mp-prices small[data-soon] {
+  color: #ffb06a;
 }
 /* Unten bleibt links Platz für das Zahnrad, beide unteren Karten sitzen deshalb gleich hoch. */
 .show .mp-card {
@@ -373,6 +411,13 @@
 }
 .show .mp-buy {
   background: var(--sun);
+}
+.show .mp-risk {
+  border: 5px dashed #e2521f;
+  background: #ffe3c2;
+}
+.mp-risk .mp-arrow {
+  color: #e2521f;
 }
 .show .mp-buy .mp-icon {
   width: 72px;
