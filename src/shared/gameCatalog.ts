@@ -223,6 +223,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#ffa94d",
   },
   {
+    kind: "lookaway",
+    title: "Look Away",
+    summary: "Geheim eine Richtung wählen: Wer bei „3!“ dahin schaut wie der Ansager, ist raus",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "1–4 Min.",
+    tags: ["2D", "Bluff", "Tempo"],
+    accent: "#f58bd0",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -291,6 +303,7 @@ export const allGameKinds: readonly GameKind[] = [
   "eyes",
   "potato",
   "pinpoint",
+  "lookaway",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

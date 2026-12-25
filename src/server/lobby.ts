@@ -22,6 +22,7 @@ import { Ice } from "./ice/ice.ts";
 import { Eyes } from "./eyes/eyes.ts";
 import { Potato } from "./potato/potato.ts";
 import { Pinpoint } from "./pinpoint/pinpoint.ts";
+import { LookAway } from "./lookaway.ts";
 import { randomBytes, randomInt } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import type { Server as HttpServer } from "node:http";
@@ -67,6 +68,7 @@ type Room = {
   eyes?: Eyes;
   potato?: Potato;
   pinpoint?: Pinpoint;
+  lookaway?: LookAway;
   hunt?: Hunt;
   quiz?: Quiz;
   duel?: Duel;
@@ -95,6 +97,7 @@ const gameFields = [
   "eyes",
   "potato",
   "pinpoint",
+  "lookaway",
 ] as const satisfies readonly GameField[];
 
 // Das laufende Spiel. Der Endstand zählt dazu, bis der Host in die Lobby zurückkehrt.
@@ -259,6 +262,7 @@ export function attachLobby(
           eyes: room.eyes?.view(seat),
           potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
+          lookaway: room.lookaway?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -285,6 +289,7 @@ export function attachLobby(
           eyes: room.eyes?.view(seat),
           potato: room.potato?.view(seat),
           pinpoint: room.pinpoint?.view(seat),
+          lookaway: room.lookaway?.view(seat),
           hunt: room.hunt?.view(seat),
           duel: room.duel?.view(),
           quiz: room.quiz?.view(seat),
@@ -470,6 +475,11 @@ export function attachLobby(
         if (room.pinpoint?.id === id) room.pinpoint.act(seat, step, move);
         return;
       }
+      case "lookaway": {
+        const [, id, step, move] = action;
+        if (room.lookaway?.id === id) room.lookaway.act(seat, step, move);
+        return;
+      }
       case "iceStick": {
         const [, id, round, x, y] = action;
         if (seat) room.ice?.stick(seat, id, round, x, y);
@@ -500,6 +510,8 @@ export function attachLobby(
     )
       return;
     if (kind === "lobby") {
+      room.lookaway?.dispose();
+      delete room.lookaway;
       room.potato?.dispose();
       delete room.potato;
       room.pinpoint?.dispose();
@@ -552,7 +564,8 @@ export function attachLobby(
       kind !== "ice" &&
       kind !== "eyes" &&
       kind !== "potato" &&
-      kind !== "pinpoint"
+      kind !== "pinpoint" &&
+      kind !== "lookaway"
     )
       return;
     const players = room.members.slice(1).filter(present);
@@ -597,6 +610,28 @@ export function attachLobby(
     const previousPinpoint = room.pinpoint;
     previousPinpoint?.dispose();
     delete room.pinpoint;
+    const previousLook = room.lookaway;
+    previousLook?.dispose();
+    delete room.lookaway;
+    if (kind === "lookaway") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      room.lookaway = new LookAway(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        previousLook?.carry(),
+      );
+      // Die Revanche geht ohne Umweg über das Setup weiter.
+      if (previousLook) room.lookaway.act(0, room.lookaway.step, { type: "begin" });
+      update(room);
+      return;
+    }
     if (kind === "potato") {
       delete room.tavern;
       delete room.bomb;
@@ -917,6 +952,8 @@ export function attachLobby(
     room.draw?.dispose();
     room.scribble?.dispose();
     room.ice?.dispose();
+    room.lookaway?.dispose();
+    delete room.lookaway;
     room.pinpoint?.dispose();
     delete room.pinpoint;
     room.eyes?.dispose();

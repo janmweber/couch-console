@@ -16,6 +16,7 @@ import type { KniffelAction, KniffelView } from "./kniffel.ts";
 import type { DrawAction, DrawView } from "./draw.ts";
 import type { EyesAction, EyesView } from "./eyes.ts";
 import type { PinAction, PinView } from "./pinpoint.ts";
+import type { LookAction, LookView } from "./lookaway.ts";
 import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
 import type { PotatoAction, PotatoView } from "./potato.ts";
@@ -81,7 +82,8 @@ type OrderEvent =
   | "ice"
   | "eyes"
   | "potato"
-  | "pinpoint";
+  | "pinpoint"
+  | "lookaway";
 export type HostOrder = { [K in OrderEvent]: [event: K, ...args: Parameters<ClientEvents[K]>] }[OrderEvent];
 
 // Steuerung des laufenden Spiels am Handy mit den Host-Rechten: dieselben Knöpfe wie am Fernseher, zusammengestellt
@@ -131,6 +133,7 @@ export type View = {
   eyes?: EyesView;
   potato?: PotatoView;
   pinpoint?: PinView;
+  lookaway?: LookView;
 } & (
   | {
       role: "host";
@@ -149,7 +152,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "lookaway" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -181,6 +184,7 @@ export interface ClientEvents {
   eyes: (id: string, step: number, action: EyesAction) => void;
   potato: (id: string, step: number, action: PotatoAction) => void;
   pinpoint: (id: string, step: number, action: PinAction) => void;
+  lookaway: (id: string, step: number, action: LookAction) => void;
   // Uhrenabgleich für Punktlandung: antwortet nur mit der Serverzeit in ms.
   pinpointSync: (id: string, reply: (now: number) => void) => void;
   scribble: (id: string, step: number, action: ScribbleAction) => void;

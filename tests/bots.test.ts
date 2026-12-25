@@ -17,6 +17,7 @@ import { Hunt } from "../src/server/hunt.ts";
 import { Ice } from "../src/server/ice/ice.ts";
 import { Potato } from "../src/server/potato/potato.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
+import { LookAway } from "../src/server/lookaway.ts";
 import { Mansion } from "../src/server/mansion.ts";
 import { Pinpoint } from "../src/server/pinpoint/pinpoint.ts";
 import { Quiz } from "../src/server/quiz.ts";
@@ -392,6 +393,15 @@ const cases: Case[] = [
       else if (game.phase === "intro") step({ type: "ready" })(game);
     },
     check: (game, tab) => assert.equal(tab.actions.length, 3 * game.rounds, "Jeder Bot antwortet je Runde genau einmal"),
+  },
+  {
+    name: "Look Away",
+    field: "lookaway",
+    count: 4,
+    minutes: 8,
+    make: (tab, n) => new LookAway(() => people(n), tab.notify, tab.online, { mode: "caller", rounds: 3 }, { rng: seeded(4) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game) => assert(game.view(0).winners.length > 0),
   },
   {
     name: "Punktlandung",
