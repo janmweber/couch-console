@@ -15,6 +15,7 @@ import { quiz } from "./games/quiz.ts";
 import { scale } from "./games/scale.ts";
 import { scribble } from "./games/scribble.ts";
 import { stopwatch } from "./games/stopwatch.ts";
+import { slice } from "./games/slice.ts";
 import { tavern } from "./games/tavern.ts";
 import type { BotAdapter, GameField, GameOf } from "./types.ts";
 
@@ -40,5 +41,6 @@ export const adapters: BotAdapters = {
   scale,
   scribble,
   stopwatch,
+  slice,
   tavern,
 };

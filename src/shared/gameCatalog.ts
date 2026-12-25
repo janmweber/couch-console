@@ -235,6 +235,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#e5c07b",
   },
   {
+    kind: "slice",
+    title: "Perfect Slice",
+    summary: "Ein Fingerstrich, zwei gleiche Hälften: Wer trifft die Mitte am genauesten?",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "ca. 1 Min.",
+    tags: ["2D", "Schneiden", "Ein Strich"],
+    accent: "#ffc46b",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -304,6 +316,7 @@ export const allGameKinds: readonly GameKind[] = [
   "potato",
   "pinpoint",
   "stopwatch",
+  "slice",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

@@ -17,6 +17,7 @@ import type { DrawAction, DrawView } from "./draw.ts";
 import type { EyesAction, EyesView } from "./eyes.ts";
 import type { PinAction, PinView } from "./pinpoint.ts";
 import type { SwAction, SwView } from "./stopwatch.ts";
+import type { SliceAction, SliceView } from "./slice.ts";
 import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
 import type { PotatoAction, PotatoView } from "./potato.ts";
@@ -83,7 +84,8 @@ type OrderEvent =
   | "eyes"
   | "potato"
   | "pinpoint"
-  | "stopwatch";
+  | "stopwatch"
+  | "slice";
 export type HostOrder = { [K in OrderEvent]: [event: K, ...args: Parameters<ClientEvents[K]>] }[OrderEvent];
 
 // Steuerung des laufenden Spiels am Handy mit den Host-Rechten: dieselben Knöpfe wie am Fernseher, zusammengestellt
@@ -134,6 +136,7 @@ export type View = {
   potato?: PotatoView;
   pinpoint?: PinView;
   stopwatch?: SwView;
+  slice?: SliceView;
 } & (
   | {
       role: "host";
@@ -152,7 +155,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "stopwatch" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "stopwatch" | "slice" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -184,6 +187,7 @@ export interface ClientEvents {
   eyes: (id: string, step: number, action: EyesAction) => void;
   potato: (id: string, step: number, action: PotatoAction) => void;
   pinpoint: (id: string, step: number, action: PinAction) => void;
+  slice: (id: string, step: number, action: SliceAction) => void;
   // Uhrenabgleich für Punktlandung: antwortet nur mit der Serverzeit in ms.
   pinpointSync: (id: string, reply: (now: number) => void) => void;
   stopwatch: (id: string, step: number, action: SwAction) => void;

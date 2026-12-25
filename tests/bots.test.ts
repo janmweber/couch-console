@@ -21,6 +21,7 @@ import { Mansion } from "../src/server/mansion.ts";
 import { Pinpoint } from "../src/server/pinpoint/pinpoint.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
+import { Slice } from "../src/server/slice/slice.ts";
 import { Scribble } from "../src/server/scribble/scribble.ts";
 import { Stopwatch } from "../src/server/stopwatch/stopwatch.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
@@ -417,6 +418,18 @@ const cases: Case[] = [
       // Zweimal Tippen, dreimal Drücken und Loslassen.
       assert.equal(tab.actions.length, 4 * (2 + 3 * 2));
       assert(game.view(0).seats.every((s: { points: number }) => s.points > 0));
+    },
+  },
+  {
+    name: "Perfect Slice",
+    field: "slice",
+    count: 4,
+    minutes: 3,
+    make: (tab, n) => new Slice(() => people(n), tab.notify, tab.online, { rounds: 3, bag: [] }, seeded(9)),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game, tab) => {
+      assert.equal(tab.actions.length, 4 * 3, "Jeder Bot schneidet je Runde genau einmal");
+      assert(game.view(0).results.every((r: { outcome: string }) => r.outcome === "cut"));
     },
   },
 ];

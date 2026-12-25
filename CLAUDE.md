@@ -55,7 +55,8 @@ Commit-Messages auf Deutsch.
   `src/shared/hunt.ts` (Typen, Konstanten, Zonen, `sees` als einzige Sichtregel), `src/server/hunt.ts` (fester
   50-ms-Takt, Läufer nur in `#secret`), `src/server/huntView.ts` (einzige Stelle für Projektionen). Der Läufer löst nie
   `notify()` aus. Am TV schneidet `Cover.ts` ihn zusätzlich pixelgenau an Wänden ab, immer aus Sicht der Fängerfigur,
-  nie der Kamera. `tests/hunt-maps.test.ts` prüft jede Arena, `tests/hunt-leak.test.ts` die Projektionen.
+  nie der Kamera. Fängersteuerung in `src/server/huntSteer.ts` (Stickkurve, Lenkhilfe `guide`, Zielhilfe `aim`): Die Hilfen dürfen nur Grundriss und `seen` lesen,
+  nie `#secret`. Bots lenken über `toward`, das die Kurve herausrechnet; nach Änderungen daran `tests/hunt-sim.test.ts` messen. `tests/hunt-maps.test.ts` prüft jede Arena, `tests/hunt-leak.test.ts` die Projektionen.
   Ton und Effekte (nur TV): `src/client/hunt/cues.ts` leitet alle Klänge rein aus der Host-Ansicht ab, `sound.ts` spielt sie.
   Teilchen am Läufer nur über `trail()` in `Fx.ts`, also als Mesh unter seiner Figur, sonst greift `Cover.ts` nicht.
   Aussehen: `looks.ts` hält Licht und Farben je Arena, `Walls.ts`, `portals.ts` und `Backdrop.ts` bauen daraus die Welt aus dem
@@ -65,7 +66,7 @@ Commit-Messages auf Deutsch.
   `opaque` für Sicht, Kamera, Boden und Verdeckung; Rutschen sind einsehbar), Aussehen je Arena in `looks.ts`, Boden-Overlays, Nebel und Rutsch-Torbögen in
   `tiles.ts`. Eine neue Arena braucht: Raster in `huntMaps.ts` (Test `hunt-maps.test.ts`), Look in `looks.ts`, Wahrzeichen in `Landmarks.ts`,
   `arenaTempo` und eine Messreihe mit `tests/hunt-sim.test.ts`. Rotation und Serien: `Hunt.rounds/preview()` über `planRound` aus `heistRotation.ts`;
-  Befehle `rotation`, `next`, `end`. Browserprüfung: `node scripts/hunt-browser.mjs` (Prüfhaken `window.__probeEnabled` in `scene.ts`).
+  Befehle `rotation`, `next`, `end`. Browserprüfung: `node scripts/hunt-browser.mjs [Ordner] [1|2]` (beide Teile gleichzeitig möglich, mit Grafikkarte `ANGLE=d3d11`; Prüfhaken `window.__probeEnabled` in `scene.ts`).
   Ausfälle (Spec 2.9): `Hunt.halt()` leitet die Pause jeden Takt aus dem Verbindungsstatus ab (Host > Läufer > Team), `command`/`stick` prüfen dagegen; getrennte Fänger laufen durch `drop()`. Beweise: `tests/hunt-m4.test.ts`, `tests/hunt-leak.test.ts` mit `tests/hunt-proof.ts` (`audit` prüft jede Ansicht, auch im Browserlauf).
 - Kniffel (Modi Klau-Kniffel und Klassik, `kind: "kniffel"`, Spec `docs/kniffel-tavern-spec.md`): `src/shared/kniffel.ts` (Typen und reine Regeln: `options` ist die einzige Wertung im Klau-Modus, `classicOptions`/`classicTotals` in Klassik), `src/server/kniffel.ts` (100-ms-Takt mit eigener Spielzeit, Autopilot nach Zeitablauf oder 10 s Offline, Reaktionen mit Pause je Platz). Klassik hat eigene Blöcke in `sheets`, `sheet` bleibt dann leer. Ton nur am TV: `src/client/kniffel/sound.ts` (`useKniffelSound` leitet Klänge aus Übergängen der Host-Ansicht ab, bleibt nach dem Wiederverbinden kurz stumm). CSS-Klassen für Effekte nie `kniffel` nennen, das ist die Wurzelklasse.
 - Casino (`kind: "casino"`, Spec `docs/casino-spec.md`): `src/server/casino/casino.ts` (Zustandsautomat, ein 100-ms-Takt für alle Fristen), `ledger.ts` (einzige Stelle, die Konten ändert; Einsätze werden
@@ -103,6 +104,10 @@ Commit-Messages auf Deutsch.
   Eine Pause in `countdown` oder `run` beginnt dieselbe Runde mit neuer Zielzeit und neuem Störplan, in `reveal` und `roundEnd` steht nur die Uhr. Die Uhr am Client kommt aus `pinpoint/clock.ts` mit dem Event `stopwatchSync`.
   Während `run` darf sich nichts gleichmäßig bewegen oder klingen, woran man Sekunden abzählen kann: Musik schweigt, Scheinwerfer stehen, Fake-Ziffern und Metronom meiden den echten Gang (Spec 4.2).
   Client: Canvas 2D ohne `three`. `cues.ts` und `beam.ts` sind rein und tragen den Zeitplan der Auflösung für Bild und Ton, `paint.ts` zeichnet, Marker und Karten sind DOM (`Stage.tsx`, `Cards.tsx`). Ton nur am TV: `sound.ts` plant alle Klänge einer Runde schon im Countdown, `roundKey` entscheidet, wann sie abgebrochen werden.
+- Perfect Slice (`kind: "slice"`, Spec `docs/perfect-slice-spec.md`): `src/shared/sliceShapes.ts` (Umrisse als Vielecke, zugleich die gewertete Fläche), `src/shared/slice.ts` (Typen, alle Spielwerte; `poseOf` ist die einzige Lage der Figur, `readLine` die einzige Strichprüfung, `revealPlan` der Zeitplan für Bild und Ton),
+  `src/server/slice/geometry.ts` (`split` misst den Anteil exakt, absichtlich nur am Server), `slice.ts` (100-ms-Takt, Figur und Schnitte nur in `#secret`; `view(seat)` ist die einzige Stelle für Ansichten). Im Countdown fehlt die Figur in jeder Ansicht, Ergebnisse bekommen Handys erst ab `settled`.
+  Client: Canvas 2D ohne `three`. `motion.ts` ist rein, `scene.ts` malt Figur und Hälften einmal in Ebenen und kopiert sie danach, für TV und Handy gleich. Hintergrund in `bench.ts`. Ton nur am TV: `cues.ts` (rein) und `sound.ts`.
+  Neue Figur: Umriss in `sliceShapes.ts` (Regeln in Spec 2.4: einfach geschlossen, keine Löcher, keine Spiegelachse), Zeichnung in `art.ts`; `tests/slice.test.ts` prüft Form, Größe und Lage und nennt die Zahl der Figuren.
 - Lobby-Bots (Spec `docs/bots-spec.md`): `src/server/bots/` mit `manager.ts` (ein `BotManager` je Raum, `sync()` am Ende von `update(room)`; plant nur, gehandelt wird allein aus Timern), `registry.ts` (Feld → Adapter)
   und `games/<feld>.ts`. Bots sind normale `members` mit `bot: true` ohne Verbindung und Token; „online“ heißt in `lobby.ts` deshalb immer `present(member)`, nie `!!connection`. Ohne laufendes Spiel sitzen sie hinter den Menschen (`arrange`).
   Adapter sehen nur fertige Ansichten (`view(seat)`, in den Spielen aus `tvFields` auch `view(0)`), nie eine Spielinstanz, und handeln über `dispatch` wie ein Handy. Zug-Spiele: `cue`/`act`; Echtzeitspiele: `every`/`act` mit einem Intervall je Raum,
