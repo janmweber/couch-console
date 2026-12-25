@@ -16,6 +16,7 @@ import type { KniffelAction, KniffelView } from "./kniffel.ts";
 import type { DrawAction, DrawView } from "./draw.ts";
 import type { EyesAction, EyesView } from "./eyes.ts";
 import type { PinAction, PinView } from "./pinpoint.ts";
+import type { BalloonAction, BalloonView } from "./balloon.ts";
 import type { ScribbleAction, ScribbleView } from "./scribble.ts";
 import type { IceCommand, IceView } from "./ice.ts";
 import type { PotatoAction, PotatoView } from "./potato.ts";
@@ -81,7 +82,8 @@ type OrderEvent =
   | "ice"
   | "eyes"
   | "potato"
-  | "pinpoint";
+  | "pinpoint"
+  | "balloon";
 export type HostOrder = { [K in OrderEvent]: [event: K, ...args: Parameters<ClientEvents[K]>] }[OrderEvent];
 
 // Steuerung des laufenden Spiels am Handy mit den Host-Rechten: dieselben Knöpfe wie am Fernseher, zusammengestellt
@@ -131,6 +133,7 @@ export type View = {
   eyes?: EyesView;
   potato?: PotatoView;
   pinpoint?: PinView;
+  balloon?: BalloonView;
 } & (
   | {
       role: "host";
@@ -149,7 +152,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "balloon" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -183,6 +186,7 @@ export interface ClientEvents {
   pinpoint: (id: string, step: number, action: PinAction) => void;
   // Uhrenabgleich für Punktlandung: antwortet nur mit der Serverzeit in ms.
   pinpointSync: (id: string, reply: (now: number) => void) => void;
+  balloon: (id: string, step: number, action: BalloonAction) => void;
   scribble: (id: string, step: number, action: ScribbleAction) => void;
   ice: (id: string, round: number, cmd: IceCommand) => void;
   // Stick der Eisschollen-Arena: volatile, höchstens 20 Hz. x nach rechts, y nach unten.

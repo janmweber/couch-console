@@ -223,6 +223,18 @@ export const gameCatalog: readonly GameMeta[] = [
     accent: "#ffa94d",
   },
   {
+    kind: "balloon",
+    title: "Balloon Burst",
+    summary: "Pumpen, so lange ihr euch traut: Wer am knappsten vor dem Knall loslässt, gewinnt",
+    category: "show",
+    minPlayers: 2,
+    maxPlayers: 8,
+    playersLabel: "2–8 Personen",
+    duration: "1–2 Min.",
+    tags: ["2D", "Nervenkitzel", "Ein Finger"],
+    accent: "#ff6b81",
+  },
+  {
     kind: "quiz",
     title: "Quizduell",
     summary: "Kategorien wählen · 5 Fragen, je 15 Sekunden im TV-Studio",
@@ -291,6 +303,7 @@ export const allGameKinds: readonly GameKind[] = [
   "eyes",
   "potato",
   "pinpoint",
+  "balloon",
 ] as const;
 
 export function canStartGame(game: GameMeta, onlineCount: number): boolean {

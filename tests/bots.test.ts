@@ -19,6 +19,7 @@ import { Potato } from "../src/server/potato/potato.ts";
 import { Kniffel } from "../src/server/kniffel.ts";
 import { Mansion } from "../src/server/mansion.ts";
 import { Pinpoint } from "../src/server/pinpoint/pinpoint.ts";
+import { Balloon } from "../src/server/balloon.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
 import { Scribble } from "../src/server/scribble/scribble.ts";
@@ -404,6 +405,18 @@ const cases: Case[] = [
       // Zweimal Tippen, dreimal Drücken und Loslassen.
       assert.equal(tab.actions.length, 4 * (2 + 3 * 2));
       assert(game.view(0).seats.every((s: { points: number }) => s.points > 0));
+    },
+  },
+  {
+    name: "Balloon Burst",
+    field: "balloon",
+    count: 4,
+    minutes: 3,
+    make: (tab, n) => new Balloon(() => people(n), tab.notify, tab.online, tab.notify, { rounds: 5 }, { rng: seeded(9) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check: (game, tab) => {
+      assert.equal(tab.actions.length, 4 * 5 * 2, "Jeder Bot pumpt je Runde genau einmal");
+      assert(game.view(0).seats.some((s: { points: number }) => s.points > 0));
     },
   },
 ];

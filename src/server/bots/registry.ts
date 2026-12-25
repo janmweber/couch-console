@@ -1,3 +1,4 @@
+import { balloon } from "./games/balloon.ts";
 import { bomb } from "./games/bomb.ts";
 import { cah } from "./games/cah.ts";
 import { casino } from "./games/casino.ts";
@@ -22,6 +23,7 @@ export type BotAdapters = { [F in GameField]?: BotAdapter<GameOf<F>, any> };
 
 // Fehlt ein Spiel, starten seine Partien trotzdem; die Bots tun dann nur nichts.
 export const adapters: BotAdapters = {
+  balloon,
   bomb,
   cah,
   casino,
