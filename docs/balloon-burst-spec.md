@@ -1,6 +1,6 @@
 # Spec: „Balloon Burst“ – pumpen, bis kurz vor dem Knall
 
-Stand: 25.12.2026 · Status: Design-Fragen entschieden (Kapitel 8), M1 umgesetzt, bisher nur mit der Typprüfung geprüft · intern `kind: "balloon"`, Raumfeld `room.balloon`, Wurzelklasse `.balloon`, CSS-Präfix `bl-`
+Stand: 25.12.2026 · Status: Design-Fragen entschieden (Kapitel 8), M1 bis M3 umgesetzt, bisher nur mit der Typprüfung geprüft (kein Test, kein Browser, Ton noch nicht angehört) · intern `kind: "balloon"`, Raumfeld `room.balloon`, Wurzelklasse `.balloon`, CSS-Präfix `bl-`
 
 Alle halten gleichzeitig den Pumpen-Knopf am Handy gedrückt. Der Ballon platzt bei einer geheimen Grenze, die für alle dieselbe ist. Wer am knappsten darunter loslässt, gewinnt. Wer platzt, bekommt nichts.
 2–8 Personen, reines 2D an TV und Handy.
@@ -319,10 +319,12 @@ Hochformat 390 × 844             Querformat 844 × 390
 
 **M2 – Vielfalt und Ton**
 - `mega` und `thin` mit Folge und Aussehen, Bot-Temperamente, `sound.ts`, Musik-Track, Eintrag in `music.test.ts`.
+- Stand 25.12.2026: umgesetzt. Bei fünf Runden bringen die ersten drei jeden Typ einmal, danach folgt nie derselbe zweimal hintereinander. Die Einträge in `music.test.ts` sind geschrieben, aber noch nicht ausgeführt.
 - Prüfung: nur `npm run typecheck`.
 
 **M3 – Feinschliff**
 - Kapitel 5.4, Layout mit acht Personen, Hoch- und Querformat, Zuschauer-Ansicht.
+- Stand 25.12.2026: umgesetzt, aber noch auf keinem Bildschirm angesehen. Abgelesen wird an der Oberkante des Ballons, die rote Linie am Maßstab ist die Grenze. Ab fünf Personen stehen Zwischenstand und Endstand am TV in zwei Spalten.
 - Prüfung: nur `npm run typecheck`.
 
 **M4 – Ausfälle und Tests**

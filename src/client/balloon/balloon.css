@@ -156,8 +156,21 @@
   font-size: clamp(32px, 6vh, 68px);
   line-height: 1.1;
 }
+.bl-sheet :is(h1, h2) {
+  text-wrap: balance;
+}
 .bl-sheet .show-ranks {
-  font-size: clamp(19px, 3vh, 32px);
+  font-size: clamp(20px, 3.35vh, 36px);
+}
+/* Ab fünf Personen zwei Spalten, von oben nach unten gelesen. So bleibt die Schrift auch zu acht groß genug. */
+.bl-sheet:has(.show-ranks li:nth-child(5)) {
+  width: min(92vw, 150vh);
+}
+.bl-sheet .show-ranks:has(li:nth-child(5)) {
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  column-gap: 14px;
 }
 .balloon .bl-value {
   margin-left: auto;
@@ -169,7 +182,7 @@
 }
 
 /* ---------- Handy ---------- */
-.balloon:is(.on-countdown, .on-pump).show-pad {
+.balloon.show-pad:has(.bl-pump) {
   overflow: hidden;
   touch-action: none;
 }
@@ -265,6 +278,13 @@
 .balloon .show-wait {
   justify-content: safe center;
 }
+/* Zuschauer: wer noch pumpt und wer gestoppt hat */
+.show .bl-watch li {
+  min-height: 40px;
+}
+.bl-watch .bl-value[data-done] {
+  color: #7dffb0;
+}
 .bl-gain {
   padding: 14px 34px 16px;
   border-radius: 24px;
@@ -297,5 +317,16 @@
   }
   .balloon .show-wait {
     gap: 8px;
+  }
+  .balloon .show-wait h1 {
+    margin-bottom: 2px;
+    font-size: 28px;
+  }
+  .show .bl-watch li {
+    min-height: 32px;
+  }
+  .bl-gain {
+    padding: 8px 28px 10px;
+    font-size: 52px;
   }
 }

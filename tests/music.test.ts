@@ -232,6 +232,16 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(pinpoint("finished"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("reveal", "cliff", "tv"), { track: "pinpoint", intensity: "calm", active: false });
 
+  // Balloon Burst: drängt beim Pumpen und schweigt in der Auflösung
+  const balloon = (phase: string, paused?: string) =>
+    resolveMusic(hostView({ balloon: { phase, paused } as unknown as View["balloon"] }));
+  for (const phase of ["setup", "roundEnd", "finished"])
+    assert.deepEqual(balloon(phase), { track: "balloon", intensity: "calm", active: true });
+  assert.deepEqual(balloon("countdown"), { track: "balloon", intensity: "normal", active: true });
+  assert.deepEqual(balloon("pump"), { track: "balloon", intensity: "rush", active: true });
+  assert.deepEqual(balloon("reveal"), { track: "balloon", intensity: "calm", active: false });
+  assert.deepEqual(balloon("pump", "tv"), { track: "balloon", intensity: "calm", active: false });
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -302,6 +312,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "eyes",
     "potato",
     "pinpoint",
+    "balloon",
     "casino",
     "quiz",
     "estimate",

@@ -19,7 +19,7 @@ import {
   type BalloonRounds,
   type BalloonView,
 } from "../shared/balloon.ts";
-import { cryptoRng, type Rng } from "./tavern/rng.ts";
+import { cryptoRng, shuffle, type Rng } from "./tavern/rng.ts";
 
 type Person = { seat: number; name: string; character: number };
 type Player = Person & { points: number };
@@ -42,8 +42,15 @@ export type BalloonOptions = {
 const tickMs = 100;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
-export const planKinds = (rng: Rng, rounds: BalloonRounds): BalloonKind[] =>
-  Array.from({ length: rounds }, () => balloonKinds[rng.int(balloonKinds.length)]);
+// Erst jeder Typ einmal in zufälliger Reihenfolge, danach nie derselbe zweimal hintereinander.
+export function planKinds(rng: Rng, rounds: BalloonRounds): BalloonKind[] {
+  const kinds = shuffle(rng, balloonKinds).slice(0, rounds);
+  while (kinds.length < rounds) {
+    const others = balloonKinds.filter((kind) => kind !== kinds.at(-1));
+    kinds.push(others[rng.int(others.length)]);
+  }
+  return kinds;
+}
 
 export function drawBurst(rng: Rng, kind: BalloonKind) {
   const { minMs, maxMs } = balloons[kind];

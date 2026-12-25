@@ -30,6 +30,7 @@ export type MusicTrackId =
   | "eyes"
   | "potato"
   | "pinpoint"
+  | "balloon"
   | "casino"
   | "quiz"
   | "estimate"
@@ -179,6 +180,14 @@ export function resolveMusic(view?: View): MusicState | null {
     if (paused || holding) return { track: "pinpoint", intensity: "calm", active: false };
     if (phase === "play") return { track: "pinpoint", intensity: "rush", active: true };
     return { track: "pinpoint", intensity: phase === "intro" ? "normal" : "calm", active: true };
+  }
+
+  if (view.balloon) {
+    // Balloon Burst: drängt beim Pumpen und schweigt in der Auflösung, damit Knarzen und Knall wirken.
+    const { phase, paused } = view.balloon;
+    if (paused || phase === "reveal") return { track: "balloon", intensity: "calm", active: false };
+    if (phase === "pump") return { track: "balloon", intensity: "rush", active: true };
+    return { track: "balloon", intensity: phase === "countdown" ? "normal" : "calm", active: true };
   }
 
   if (view.kniffel) {
@@ -718,6 +727,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [1, 2, 3, 5, 6, 7],
+  },
+
+  // Fröhlicher Jahrmarkt-Loop für Balloon Burst: Drehorgel in C-Dur über C, A7, Dm und G7, Bass im Humtata
+  balloon: {
+    bpm: 124,
+    rushBpm: 144,
+    calmBpm: 106,
+    leadType: "square",
+    bassType: "triangle",
+    cutoff: 1900,
+    leadGain: 0.04,
+    bassGain: 0.14,
+    chordGain: 0.02,
+    hatGain: 0.018,
+    kickGain: 0.1,
+    lead: [
+      79, 0, 76, 79, 84, 0, 79, 0,
+      76, 0, 73, 76, 81, 0, 79, 0,
+      77, 0, 74, 77, 81, 80, 81, 77,
+      79, 78, 79, 77, 74, 0, 71, 0,
+    ],
+    bass: [
+      36, 0, 43, 0, 40, 0, 43, 0,
+      45, 0, 40, 0, 45, 0, 49, 0,
+      38, 0, 45, 0, 41, 0, 45, 0,
+      43, 0, 50, 0, 47, 0, 43, 0,
+    ],
+    chords: [
+      [55, 60, 64],
+      [57, 61, 64, 67],
+      [53, 57, 62],
+      [55, 59, 62, 65],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 6, 7],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

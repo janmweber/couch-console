@@ -3,7 +3,12 @@ import type { Rng } from "../../tavern/rng.ts";
 import { spread } from "../nav.ts";
 import type { BotContext, TurnAdapter } from "../types.ts";
 
-type Memory = { hold: number };
+// Temperament: So weit wagt sich der Bot im Mittel in die Spanne hinein (vorsichtig, normal, gierig). Weil die Grenze
+// darin gleichverteilt ist, ist das ungefähr seine Platz-Wahrscheinlichkeit.
+const tempers = [0.1, 0.25, 0.4] as const;
+const jitter = 0.08; // Streuung je Runde
+
+type Memory = { hold: number; temper?: number }; // temper: einmal je Partie gezogen
 
 // Annähernd normalverteilt mit Streuung 1.
 const wobble = (rng: Rng) => Array.from({ length: 6 }, () => spread(rng, 1)).reduce((a, b) => a + b, 0) / Math.SQRT2;
@@ -15,8 +20,7 @@ function chance({ game }: BotContext<BalloonView, Memory>) {
   if (state === "ready" || state === "holding") return { state, balloon: balloons[game.balloon] };
 }
 
-// Balloon Burst: pumpt bis zu einem Punkt in der öffentlichen Spanne. Wie weit er sich hineinwagt, ist ungefähr seine
-// Platz-Wahrscheinlichkeit.
+// Balloon Burst: pumpt bis zu einem Punkt in der öffentlichen Spanne, den allein Temperament und Zufall bestimmen.
 export const balloon: TurnAdapter<BalloonView, Memory> = {
   memory: () => ({ hold: 0 }),
   cue(ctx) {
@@ -32,7 +36,8 @@ export const balloon: TurnAdapter<BalloonView, Memory> = {
     const { game, memory, rng } = ctx;
     if (now.state === "holding") return ["balloon", game.id, game.step, { type: "up", holdMs: memory.hold }];
     const { minMs, maxMs } = now.balloon;
-    const nerve = Math.min(0.9, Math.max(-0.1, 0.25 + 0.12 * wobble(rng)));
+    memory.temper ??= tempers[rng.int(tempers.length)];
+    const nerve = Math.min(0.9, Math.max(-0.1, memory.temper + jitter * wobble(rng)));
     memory.hold = Math.round(minMs + nerve * (maxMs - minMs));
     return ["balloon", game.id, game.step, { type: "down" }];
   },

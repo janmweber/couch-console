@@ -4,7 +4,7 @@ import type { BalloonTvView } from "../../shared/balloon.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { hue } from "../show/parts.tsx";
-import { drawBackdrop, drawStage, stageH, stageW, stations } from "./draw.ts";
+import { drawBackdrop, drawStage, jolt, stageH, stageW, stations } from "./draw.ts";
 
 // Vor der Auflösung nur, was jeder wissen darf: noch dabei oder gestoppt (Spec 4.5).
 function status(game: BalloonTvView, s: BalloonTvView["seats"][number]) {
@@ -72,9 +72,11 @@ export function Stage({ game, online }: { game: BalloonTvView; online: boolean }
         }
         kept = { key, canvas: copy };
       }
+      // Der Bildstoß verschiebt Kulisse und Bühne gemeinsam. Am Rand bleibt dabei das vorige Bild stehen.
+      const [jx, jy] = still.matches ? [0, 0] : jolt(game, elapsed);
       c!.setTransform(1, 0, 0, 1, 0, 0);
-      c!.drawImage(kept.canvas, 0, 0);
-      c!.setTransform(ratio * s, 0, 0, ratio * s, ratio * ox, ratio * oy);
+      c!.drawImage(kept.canvas, ratio * s * jx, ratio * s * jy);
+      c!.setTransform(ratio * s, 0, 0, ratio * s, ratio * (ox + s * jx), ratio * (oy + s * jy));
       drawStage({ c: c!, game, elapsed, calm: still.matches, left, right });
     }
     id = requestAnimationFrame(draw);

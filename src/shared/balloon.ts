@@ -4,11 +4,13 @@ export const minPlayers = 2;
 export const roundOptions = [1, 3, 5] as const;
 export type BalloonRounds = (typeof roundOptions)[number];
 
-export const balloonKinds = ["classic"] as const;
+export const balloonKinds = ["classic", "mega", "thin"] as const;
 export type BalloonKind = (typeof balloonKinds)[number];
 // Die Spanne ist öffentlich, die Grenze darin kennt bis zur Auflösung nur der Server.
 export const balloons: Record<BalloonKind, { title: string; hint: string; minMs: number; maxMs: number }> = {
   classic: { title: "Klassik", hint: "Platzt irgendwann zwischen 4 und 9 Sekunden.", minMs: 4_000, maxMs: 9_000 },
+  mega: { title: "Mega-Kugel", hint: "Hält viel aus: 6 bis 14 Sekunden.", minMs: 6_000, maxMs: 14_000 },
+  thin: { title: "Dünnhaut", hint: "Hauchdünn: 2 bis 6 Sekunden!", minMs: 2_000, maxMs: 6_000 },
 };
 
 // --- Zeiten in ms ----------------------------------------------------------------------------------

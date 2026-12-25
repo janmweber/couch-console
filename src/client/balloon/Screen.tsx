@@ -13,6 +13,7 @@ import type { Player } from "../../shared/protocol.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { champions, Encore, hue, Ranks, Setup, verdict } from "../show/parts.tsx";
+import { useBalloonSound } from "./sound.ts";
 import { Stage } from "./Stage.tsx";
 
 const listed = new Intl.ListFormat("de", { type: "conjunction" });
@@ -22,7 +23,7 @@ function news(game: BalloonTvView): string {
   const { phase, results = [], settled, seats } = game;
   if (game.paused === "players") return "Warten auf Mitspieler …";
   if (phase === "countdown") return "Finger bereit!";
-  if (phase === "pump") return "Gedrückt halten und rechtzeitig loslassen!";
+  if (phase === "pump") return game.balloon ? balloons[game.balloon].hint : "";
   if (!settled) return "Jetzt wird aufgeblasen!";
   const winners = results.filter((r) => r.winner);
   if (!winners.length) return noWinner;
@@ -48,6 +49,7 @@ export function BalloonScreen({
   lobby: () => void;
 }) {
   const { phase, balloon, round, rounds, seats, results = [], burstMs } = game;
+  useBalloonSound(game, online);
 
   if (phase === "setup")
     return (

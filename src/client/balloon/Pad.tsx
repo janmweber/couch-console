@@ -13,6 +13,7 @@ import {
 } from "../../shared/balloon.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { BotTag } from "../BotTag.tsx";
+import { Avatar } from "../Character.tsx";
 import { stampOf } from "../pinpoint/clock.ts";
 import { champions, hue, PadHead, Ranks, Wait } from "../show/parts.tsx";
 
@@ -195,12 +196,32 @@ function Results({ game }: { game: BalloonPadView }) {
   );
 }
 
-// Zuschauer sehen vor der Auflösung nur, wie viele schon gestoppt haben.
+// Wer noch pumpt, steht genauso am Fernseher. Ob jemand gerade hält, weiß auch hier niemand.
+function Crew({ game }: { game: BalloonPadView }) {
+  return (
+    <ol className="show-ranks bl-watch" aria-label="Mitspieler">
+      {game.seats.map((s) => (
+        <li key={s.seat} style={hue(s.seat)}>
+          <Avatar id={s.character} />
+          <span className="show-name">{s.name}</span>
+          <BotTag seat={s.seat} />
+          <span className="bl-value" data-done={s.done || undefined}>
+            {s.done ? "Gestoppt!" : !s.online ? "Getrennt" : game.phase === "pump" ? "Pumpt…" : ""}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// Zuschauer sehen vor der Auflösung nur, wer schon gestoppt hat.
 function Watch({ game }: { game: BalloonPadView }) {
-  const { phase, seats, results, paused } = game;
+  const { phase, seats, results, paused, burstMs } = game;
   const stopped = seats.filter((s) => s.done).length;
   const news = paused
-    ? "Pause"
+    ? paused === "tv"
+      ? "Der Fernseher ist getrennt"
+      : "Pause"
     : phase === "countdown"
       ? "Gleich geht’s los"
       : phase === "pump"
@@ -210,7 +231,8 @@ function Watch({ game }: { game: BalloonPadView }) {
           : "Schau auf den Fernseher!";
   return (
     <Wait title={news} text="Du bist bei der nächsten Partie dabei.">
-      {results ? <Results game={game} /> : <Ranks scores={seats} />}
+      {results ? <Results game={game} /> : <Crew game={game} />}
+      {burstMs !== undefined && <p>Grenze: {secondsText(burstMs)}</p>}
     </Wait>
   );
 }
@@ -238,7 +260,7 @@ export function BalloonPad({
       return (
         <Wait
           title={!first.length ? noWinner : !won ? "Das war’s!" : first.length > 1 ? "Geteilter Sieg!" : "Du hast gewonnen!"}
-          text={me ? "Der Endstand" : "Bei der nächsten Partie bist du dabei."}
+          text={me ? "Der Endstand" : "Du bist bei der nächsten Partie dabei."}
         >
           {rounds > 1 ? <Ranks scores={seats} /> : <Results game={game} />}
         </Wait>

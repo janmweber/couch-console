@@ -4,6 +4,7 @@ import type { ClientEvents, ServerEvents, View } from "../../shared/protocol.ts"
 import { Lost } from "../show/parts.tsx";
 import { BalloonPad } from "./Pad.tsx";
 import { BalloonScreen } from "./Screen.tsx";
+import { unlock } from "./sound.ts";
 import "./balloon.css";
 
 // Balloon Burst: Weiche zwischen Fernseher und Handy.
@@ -30,7 +31,7 @@ export function BalloonGame({
     );
   if (view.role !== "host" || game.role !== "tv") return null;
   return (
-    <div className={"show balloon show-tv on-" + game.phase}>
+    <div className={"show balloon show-tv on-" + game.phase} onClick={unlock}>
       <BalloonScreen
         game={game}
         players={view.players}
