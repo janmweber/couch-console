@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, Ebbe & Flut, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -306,6 +306,26 @@ Ein Finger, ein Versuch: ein Geschicklichkeits-Wettkampf für zwei bis acht Pers
 - **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Lief gerade ein Probelauf oder ein Versuch, beginnt die Disziplin danach mit neuen Werten von vorn. Auf ein einzelnes getrenntes Handy wartet eine Halte-Disziplin höchstens 3 Sekunden.
 - **Revanche** startet im Endstand sofort die nächste Partie mit derselben Zahl an Disziplinen.
 
+## Ebbe & Flut
+
+Ein 3D-Brettspiel für zwei bis vier Personen, weitere schauen zu. Spec: [docs/party-board-spec.md](docs/party-board-spec.md).
+
+1. Am Laptop **Ebbe & Flut** wählen, dann Brett und Länge (5, 10 oder 15 Runden, Standard 10). Bei mehr als vier Personen wählt der Gastgeber, wer mitspielt.
+2. Wer dran ist, stößt am Handy das Zahlenfass an (1–10) und läuft los. An Abzweigungen, Shops, Perlen und Türmen fragt das Handy nach. Alle beginnen mit 15 Münzen und einem Doppelfass.
+3. Nach jeder Runde gibt es im Schatz-Wurf 10, 5 und 2 Münzen für die ersten drei Plätze. Die geplanten Minispiele fehlen noch.
+4. In den letzten drei Runden zählen Blau und Rot doppelt (±6 statt ±3). Danach gibt es je eine Bonus-Perle für die meisten Felder, Gegenstände und Siege. Es gewinnt, wer die meisten Perlen hat, bei Gleichstand entscheiden Münzen, dann Siege.
+
+| Brett | Perlen | Besonderheit |
+| --- | --- | --- |
+| **Sonnen-Insel** | Leuchtperle für 20 Münzen, zieht nach jedem Kauf um | Alle drei Runden wechseln Ebbe und Flut. Die Sandbank ist nur bei Ebbe offen, die Flut spült alle an Land. Die Brücke kostet Zoll. |
+| **Vulkan-Gipfel** | Leuchtperle am Gipfel für 10, 20 oder 30 Münzen, danach geht es zurück zum Start | Kurze Risiko-Pfade oder sichere Serpentinen. Alle drei Runden bebt der Berg und wirft jeden vom Risiko-Pfad. |
+| **Schatz-Hafen** | Vier Türme bringen ab 10, 30 und 50 eingezahlten Münzen 1, 2 und 3 Perlen | Der Turm gehört, wer am meisten eingezahlt hat. Wer überboten wird, verliert auch die Perlen. |
+
+- **Gegenstände** (höchstens drei, einer je Zug vor dem Wurf): Doppelfass, Wunschfass (1–6), Strudel zum Ziel, Schnecken-Fluch (nächster Wurf höchstens 3), Tausch-Handschuh und Schutzschild gegen Klau und Fluch.
+- **Felder:** Am Klau-Stand gibt es Münzen gratis, eine Perle für 40 Münzen oder am Hafen eine Sabotage für 25. Beim Duell gewinnt der höhere Wurf den Einsatz. `?` löst ein Ereignis aus.
+- **Ausfälle:** Fehlt der Fernseher, steht die Partie. Fehlt ein Handy, spielt nach 4 Sekunden der Autopilot für diesen Platz, bis es zurück ist.
+- **Nochmal** startet mit denselben Leuten sofort die nächste Partie auf demselben Brett.
+
 ## Museums-Einbruch
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
@@ -426,6 +446,15 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Ebbe & Flut (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/party.test.ts` (18 Tests), `tests/leave.test.ts` (20), `tests/bots.test.ts` (34) sowie `tests/catalog.test.ts` und `tests/music.test.ts` (zusammen 6): alle 78 bestanden.
+- `tests/party.test.ts` prüft die Wege und Besonderheiten aller drei Bretter, Gegenstände, Shop, Klau-Stand, Ereignisse, Duell, Endspurt, Bonus-Perlen, Zuschauer, Bots, Fristen, Autopilot, TV-Pause und `dispose()`. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Wiederverbinden, den getrennten Fernseher und `leave` ab.
+- Nicht geprüft: Aussehen, Ton, Bildrate, 2D-Ersatz, echte Handys und die übrigen Testdateien des Projekts.
 
 ### Heiße Kartoffel (24.12.2026)
 

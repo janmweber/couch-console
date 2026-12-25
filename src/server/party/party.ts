@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import {
   askMs,
+  autoMs,
   awardKinds,
   awardMs,
   bankCoins,
@@ -23,6 +24,7 @@ import {
   fieldMs,
   fieldOf,
   flyMs,
+  graceMs,
   grantCoins,
   hopMs,
   idleMs,
@@ -91,6 +93,7 @@ type Player = Person & {
   shield: boolean;
   cursed: boolean;
   idle: number; // verpasste Fristen in Folge
+  away: number; // ms Spielzeit am Stück getrennt
   // Für die Bonus-Perlen: selbst gelaufene Felder, eingesetzte Gegenstände, gewonnene Duelle und Rundenboni
   steps: number;
   used: number;
@@ -195,6 +198,11 @@ export class Party {
   // Wer am Zug ist, solange eine Eingabe offen ist. Im Duell sind es zwei, siehe `draws`.
   private get waiting() {
     return this.phase === "turn" || this.phase === "ask" ? this.active : undefined;
+  }
+
+  // Wer seit der Schonfrist getrennt ist, für den spielt der Autopilot. Er endet mit der Rückkehr sofort.
+  private auto(player: Player) {
+    return player.away >= graceMs && !this.online(player.seat);
   }
 
   private draws(seat: number) {
@@ -307,6 +315,7 @@ export class Party {
       shield: false,
       cursed: false,
       idle: 0,
+      away: 0,
       steps: 0,
       used: 0,
       wins: 0,
@@ -335,11 +344,37 @@ export class Party {
 
   private tick() {
     if (this.paused) return;
+    let taken = false; // Der Autopilot hat gerade einen Platz übernommen.
+    for (const p of this.players) {
+      p.away = this.online(p.seat) ? 0 : p.away + tickMs;
+      taken ||= p.away === graceMs;
+    }
     this.elapsed += tickMs;
+    const { step } = this;
     if (this.phase === "bonus") {
       this.bonus!.tick(this.elapsed);
       if (this.bonus!.done || this.elapsed >= bonusCapMs) this.payOut();
-    } else if (this.elapsed >= this.limit) this.expire();
+    } else if (this.elapsed >= autoMs && this.pilot()) return;
+    else if (this.elapsed >= this.limit) this.expire();
+    if (taken && step === this.step) this.notify(); // sonst ist die neue Ansicht schon unterwegs
+  }
+
+  // Handelt für getrennte Plätze, sobald sie gefragt sind, und meldet, ob er etwas getan hat.
+  private pilot() {
+    const player = this.players.find((p) => this.auto(p) && (this.waiting === p || this.draws(p.seat)));
+    if (!player) return false;
+    if (this.phase === "duel") this.draw(player.seat);
+    else this.decide(player);
+    return true;
+  }
+
+  // Dieselbe Entscheidung wie beim Bot, allein aus der Ansicht des Platzes. Gilt sie nicht, geht es trotzdem weiter.
+  private decide(player: Player) {
+    const action = suggest(this.view(player.seat));
+    if (action && this.move(action as Record<string, unknown>)) return;
+    if (this.phase === "turn") this.throwBarrels([this.spin()]);
+    else if (this.asking === "path") this.go(this.ways(player.at)[0]);
+    else this.goOn();
   }
 
   private enter(phase: PartyPhase) {
@@ -356,14 +391,11 @@ export class Party {
         return this.startTurn();
       // Niemand hält die Runde auf: Nach der Frist fällt der Wurf ohne Gegenstand, sonst entscheidet dieselbe Regel wie beim Bot.
       case "turn":
-        this.active.idle++;
+        this.miss();
         return this.throwBarrels([this.spin()]);
-      case "ask": {
-        const player = this.active;
-        player.idle++;
-        if (!this.move((suggest(this.view(player.seat)) ?? {}) as Record<string, unknown>)) this.goOn();
-        return;
-      }
+      case "ask":
+        this.miss();
+        return this.decide(this.active);
       case "item":
         this.effect = undefined;
         return this.enter("turn");
@@ -389,6 +421,11 @@ export class Party {
       case "shift":
         return this.midRound ? this.nextTurn() : this.startRound();
     }
+  }
+
+  // Nur wer verbunden ist und nichts tut, bekommt beim nächsten Mal weniger Zeit.
+  private miss() {
+    if (this.online(this.active.seat)) this.active.idle++;
   }
 
   private startRound() {
@@ -1018,13 +1055,15 @@ export class Party {
       board: this.board.state(),
       pearl: this.board.pearl,
       price: this.board.price,
-      seats: players.map(({ seat, name, character, at, coins, directPearls, items, shield, cursed, wins }) => {
+      seats: players.map((player) => {
+        const { seat, name, character, at, coins, directPearls, items, shield, cursed, wins } = player;
         const towerPearls = this.board.towers?.pearls(seat) ?? 0;
         return {
           seat,
           name,
           character,
           online: this.online(seat),
+          auto: (running && this.auto(player)) || undefined,
           at,
           coins,
           pearls: directPearls + towerPearls,

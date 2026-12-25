@@ -181,7 +181,7 @@ function Card({ seat, corner, active, turn }: { seat: PartySeat; corner: number;
         </p>
         <Pocket seat={seat} />
       </div>
-      <small aria-label={turn + ". in der Zugfolge"}>{seat.online ? turn + "." : "getrennt"}</small>
+      <small aria-label={turn + ". in der Zugfolge"}>{seat.online ? turn + "." : seat.auto ? "Autopilot" : "getrennt"}</small>
     </section>
   );
 }

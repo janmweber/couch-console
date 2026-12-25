@@ -1,6 +1,6 @@
 # Spec: „Ebbe & Flut“ – 3D-Party-Brettspiel auf Sonnen-Insel, Vulkan-Gipfel und Schatz-Hafen
 
-Stand: 25.12.2026 · Status: M1, M2 (Brett-Mechaniken und Ton) und M3 (Effekte, 2D-Ersatz, Handy-Layouts, Zuschauer) auf allen drei Brettern geschrieben und typgeprüft, M2 und M3 noch nicht gespielt; die sechs Minispiele fehlen und hängen später am Rundenende-Hook (2.1) · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: M1 bis M4 (Bretter, Mechaniken und Ton, Effekte und Layouts, Ausfälle und Tests) auf allen drei Brettern umgesetzt, die Regeln sind getestet, M2 bis M4 an TV und Handy noch nicht gespielt; die sechs Minispiele fehlen und hängen später am Rundenende-Hook (2.1) · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
 
 2–4 Personen ziehen mit ihren Tierfiguren über ein Brett, sammeln Münzen und tauschen sie gegen Leuchtperlen. Nach jeder Brett-Runde spielen alle gleichzeitig ein kurzes Minispiel am Handy.
 Drei Bretter stehen zur Wahl: Auf der **Sonnen-Insel** wechselt alle drei Runden das Meer zwischen Ebbe und Flut und verändert die Wege (1.1 bis 1.7). Der **Vulkan-Gipfel** ist ein Aufstieg mit fester Perle am Ziel, schwankendem Preis und einem Berg, der alle drei Runden bebt (1.10). Im **Schatz-Hafen** gibt es keine Leuchtperle, dort bringen vier Türme Perlen, in die alle Münzen einzahlen (1.11).
@@ -404,7 +404,7 @@ setup ─begin─▶ round ─▶ turn ─Wurf─▶ roll ─▶ move ─┬─ 
 | `payout` | 2,3 s | weiter |
 | `awards` | 3 × 2,7 s, je Perle ein Schritt | `finished` |
 
-- Wer zweimal hintereinander eine Frist verstreichen lässt, hat ab dann nur noch 3 s, bis wieder eine eigene Eingabe kommt.
+- Wer zweimal hintereinander eine Frist verstreichen lässt, hat ab dann nur noch 3 s, bis wieder eine eigene Eingabe kommt. Fristen, die getrennt ablaufen, zählen dafür nicht.
 - Der Server berechnet den Weg bis zum nächsten Halt auf einmal und schickt ihn als `walk`. Die Clients spielen ihn ab, es gibt keine Ansicht je Feld.
 - Ein Feld ohne Nachfolger ist ein Gipfel: Dort endet der Weg immer, danach folgt `fly`. `shift` läuft mitten in der Runde (über `?`) mit dem nächsten Platz weiter, sonst mit der nächsten Runde.
 - `step` steigt bei jedem Phasen- und Zugwechsel. Eingaben in `duel` und im Rundenbonus ändern ihn nicht, sonst würden gleichzeitige Eingaben verworfen.
@@ -502,8 +502,9 @@ Alle Zahlen sind Startwerte. Bei `pace: "fast"` halbieren sich nur Denkzeiten, n
 
 ### 3.8 Ausfälle
 
-- **Host offline:** `paused: "tv"`, die Spielzeit steht, Eingaben werden ignoriert. Danach geht es an derselben Stelle weiter. Fällt die Pause in `mgIntro` oder `mgPlay`, beginnt dasselbe Minispiel neu mit frischen Werten, sonst wären Uhr und Takt unfair.
-- **Aktiver Spieler offline:** 4 s Schonfrist, dann übernimmt der Autopilot (`auto: true`, am TV sichtbar) mit `suggest`. Bleibt der Platz offline, handelt er in den nächsten Zügen schon nach 1 s.
+- **Host offline:** `paused: "tv"`, die Spielzeit steht, Eingaben werden ignoriert. Danach geht es an derselben Stelle weiter. Der TV spielt nach der Rückkehr keine verpassten Klänge nach (4.5). Fällt die Pause in `mgIntro` oder `mgPlay`, beginnt dasselbe Minispiel neu mit frischen Werten, sonst wären Uhr und Takt unfair (kommt mit M2b, der Schatz-Wurf läuft einfach weiter).
+- **Aktiver Spieler offline:** 4 s Schonfrist (`graceMs`), dann übernimmt der Autopilot (`auto: true`, auf der Karte am TV steht „Autopilot“) mit `suggest`, also auch mit Gegenständen. Bleibt der Platz offline, handelt er bei jeder weiteren Frage schon nach 1 s (`autoMs`). Im Duell stößt er für jede getrennte Seite an. Die Schonfrist zählt am Stück und in Spielzeit, in der TV-Pause steht sie.
+- **Nie blockiert:** Gilt ein Vorschlag von `suggest` nicht, würfelt der Server, nimmt den ersten Weg oder überspringt die Frage.
 - **Offline im Minispiel:** Beim Roulette drückt der Autopilot. In den übrigen Spielen zählt eine fehlende Eingabe nach der jeweiligen Regel, alle haben eine feste Obergrenze.
 - **Rückkehr:** Die nächste Ansicht enthält den vollen Stand samt offener Auswahl, der Autopilot endet sofort. `walk`, `roll` und Minispiel steigen über `elapsed` an der richtigen Stelle ein.
 - Sind alle Handys getrennt, spielt der Autopilot die Partie zu Ende.
@@ -582,7 +583,7 @@ Alle Fahrten gedämpft, höchstens 1 s. Der Ausschnitt lässt die vier Karten in
 - Am Hafen steht oben `SCHATZ-HAFEN · RUNDE 4/10`, darunter die vier Türme als kleine Marken mit Buchstabe, Einsatz und Stufe in der Farbe der Person, der sie gehören.
 - Banner unten in der Mitte: wer dran ist, was passiert ist („Ben klaut Ada 6 Münzen“). Schrift mindestens 28 px bei 1280 × 720.
 - Im Minispiel tritt die Insel zurück, das Minispiel liegt als 2D-Ebene darüber. Die Szene bleibt geladen, zeichnet dann aber nicht. **[Annahme]**
-- **Siegerehrung:** drei Bonus-Perlen nacheinander, dann Podest, dann erst „Nochmal“ und „Zur Spielauswahl“.
+- **Siegerehrung:** drei Bonus-Perlen nacheinander, dann der Endstand als Rangliste über dem Brett, mit Konfetti und jubelnden Siegern. Ein gebautes Podest gibt es nicht. Erst dort stehen „Nochmal“ und „Zur Spielauswahl“.
 
 ### 4.4 Lebenszyklus und Ersatz
 
@@ -657,12 +658,14 @@ Münzklänge richten sich nach den Kontoständen, nicht nach dem Anlass.
 - 2D-Ersatz: Ringe, Schild und Fluch an den Köpfen, Name und Restschritte der aktiven Figur. Insel und Vulkan liegen zwischen Banner und unteren Karten.
 - Handy: Querformat mit Bestand links und Aktion rechts, dichtere Kacheln unter 760 px Höhe, Klau-Stand mit Kacheln nebeneinander, Zuschauer-Ansicht, Endstand mit allen Plätzen.
 - `dispose()`: Im Code durchgesehen. Alle Geometrien, Materialien und Texturen aus M2 und M3 hängen im Szenenbaum oder werden von `BoardStage.dispose()` und `Fx.dispose()` frei. Gemessen ist der Wert in `window.__couch3d` noch nicht.
-- Offen: Der Endstand zeigt eine Rangliste, kein gebautes Podest (4.3).
+- Entschieden: Der Endstand bleibt eine Rangliste mit Konfetti und jubelnden Siegern, ein Podest kommt nicht (4.3).
 - Prüfung: ausschließlich `npm run typecheck`. Aussehen, Bildrate, Layouts auf echten Handys und der 2D-Ersatz sind ungeprüft.
 
-**M4 – Ausfälle und Tests**
-- Schonfrist, Autopilot, Rückkehr in jeder Phase, Neustart des Minispiels nach einer TV-Pause.
-- `tests/party.test.ts`, README (Regeln und tatsächlich ausgeführte Prüfungen), Absatz in `CLAUDE.md`.
+**M4 – Ausfälle und Tests (umgesetzt)**
+- Schonfrist, Autopilot, Rückkehr in jeder Phase (3.8). Der Neustart des Minispiels nach einer TV-Pause gehört zu M2b, ebenso die Tests der Minispiele (5.2, Punkt 3 und der größte Teil von Punkt 4).
+- Dabei behoben: Der Zeitbalken am Handy sprang nach einer Pause oder einer neuen Ansicht zu weit vor.
+- `tests/party.test.ts`, README (Regeln und tatsächlich ausgeführte Prüfungen), Absatz in `CLAUDE.md`. `leave`, `catalog`, `music` und `bots` enthielten `party` schon und blieben unverändert.
+- Ergebnis am 25.12.2026: Typprüfung und Build bestanden, alle 78 Tests bestanden (18 davon in `tests/party.test.ts`). Aussehen, Ton, Bildrate und echte Handys sind weiterhin ungeprüft.
 - Prüfung einmalig am Ende:
 
 ```powershell

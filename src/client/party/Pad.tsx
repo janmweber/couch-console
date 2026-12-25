@@ -200,7 +200,9 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
   return (
     <div className="mp-ask">
       {clock && (
+        // Jeder neue Stand setzt den Balken neu auf, sonst zählte die schon verstrichene Zeit nach einer Pause doppelt.
         <div
+          key={clock.left}
           className="mp-clock"
           data-still={game.paused}
           style={{ "--total": clock.total + "ms", "--gone": clock.left - clock.total + "ms" } as CSSProperties}

@@ -54,6 +54,8 @@ export const pearlMs = 2_600; // Kauf, danach zieht die Perle um oder wechselt d
 export const flyMs = 2_400; // vom Gipfel zurück zum Start
 export const shiftMs = 2_600; // Gezeitenwechsel oder Vulkan-Grollen
 export const idleMs = 3_000; // Frist für alle, die zweimal hintereinander nichts getan haben
+export const graceMs = 4_000; // so lange am Stück getrennt, dann übernimmt der Autopilot
+export const autoMs = 1_000; // so lange lässt er jede Frage mindestens stehen
 
 export type PartyTide = "ebb" | "flood";
 export type PartyNode = string; // nur zusammen mit dem Brett eindeutig
@@ -203,6 +205,7 @@ export type PartySeat = {
   name: string;
   character: number;
   online: boolean;
+  auto?: true; // getrennt, der Autopilot spielt für diesen Platz
   at: PartyNode; // während `move` noch das Feld, auf dem der Weg beginnt
   coins: number;
   pearls: number; // directPearls + towerPearls, danach richtet sich die Rangfolge
