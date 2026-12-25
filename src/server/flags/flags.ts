@@ -157,7 +157,8 @@ export class Flags {
   private arm() {
     this.dispose();
     if (!this.useTimer || !this.running) return;
-    const wait = Math.ceil(Math.min(pollMs, Math.max(1, this.due - this.now())));
+    // In der Pause bewegt sich die Frist mit, dann genügt das Nachsehen.
+    const wait = this.paused ? pollMs : Math.ceil(Math.min(pollMs, Math.max(1, this.due - this.now())));
     this.timer = setTimeout(() => {
       this.tick();
       this.arm();
@@ -290,17 +291,13 @@ export class Flags {
     this.last = now;
     if (!this.running) return;
     const paused = !!this.paused;
-    if (paused && !this.halted) {
-      this.halted = true;
-      // Der laufende Takt verfällt, danach geht es mit einem Countdown im selben Stand weiter.
-      if (!this.winners) {
-        this.#beat = undefined;
-        this.enter("countdown", countMs);
-      }
-      return;
-    }
+    const fresh = paused && !this.halted;
     this.halted = paused;
-    if (paused) {
+    if (fresh && !this.winners) {
+      // Der laufende Takt verfällt, danach geht es mit einem Countdown im selben Stand weiter.
+      this.#beat = undefined;
+      this.enter("countdown", countMs);
+    } else if (paused) {
       this.since += passed;
       this.due += passed;
     } else if (now >= this.due) this.proceed();

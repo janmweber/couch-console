@@ -1,6 +1,6 @@
 # Spec: „Shy Guy Says“ – Flaggen heben, Finten widerstehen
 
-Stand: 25.12.2026 · Status: M1 bis M3 umgesetzt, M4 offen · Titel „Shy Guy Says“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "flags"`, Raumfeld `room.flags`, Wurzelklasse `.flags`, CSS-Präfix `fl-`
+Stand: 25.12.2026 · Status: M1 bis M4 umgesetzt, im Browser mit Bots geprüft · Titel „Shy Guy Says“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "flags"`, Raumfeld `room.flags`, Wurzelklasse `.flags`, CSS-Präfix `fl-`
 
 Ein Ansager auf der TV-Bühne hebt im Takt eine rote (links) oder blaue (rechts) Flagge, alle heben am Handy dieselbe. Das Tempo steigt, Finten kommen dazu. Wer falsch drückt, bei einer Finte zuckt oder zu langsam ist, fliegt.
 2–8 Personen, reines 2D. Technische Vorlage ist Punktlandung (`#secret`, `push(seat)`, Rollen `tv` und `pad`), der Rundenablauf kommt von Bumper Balls. Eigene Festlegungen sind mit **[Annahme]** markiert, alle Zeiten und Quoten sind Startwerte bis zum ersten Probespiel.
@@ -346,6 +346,8 @@ Die Musik hat eine eigene Uhr und läuft **nicht** taktgleich mit den Kommandos.
 
 **M4 – Robustheit**
 - 2.7 vollständig, `tests/flags.test.ts`, Einträge in den zentralen Tests, README und `CLAUDE.md`.
+- **Stand 25.12.2026:** umgesetzt. Typprüfung, Build und die vier Testdateien aus Kapitel 7 sind bestanden (83 Tests). `tests/flags.test.ts` prüft zusätzlich die Quoten der Finten, die Bots und die Klänge.
+  Offen sind die vollständige Suite vor dem Merge und ein Probespiel mit TV und Handys.
 
 ## 7. Prüfung
 

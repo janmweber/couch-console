@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Shy Guy Says, Bumper Balls, Augen auf!, Heiße Kartoffel, Punktlandung, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -236,6 +236,28 @@ Eine Person zeichnet, alle anderen tippen um die Wette: für zwei bis acht Perso
 - **Ausfälle:** Der Gastgeber kann jeden Zug mit **Zug überspringen** beenden. Fehlt die zeichnende Person zehn Sekunden am Stück, folgt die Auflösung. Ist der Fernseher getrennt oder nur noch eine Person verbunden, steht die Uhr. Wer zurückkommt, sieht das ganze Bild wieder.
 - **Bots** wählen Wörter, kritzeln und raten aus den mitgelieferten Packs. Die Lösung kennen sie nicht.
 
+## Shy Guy Says
+
+Flaggen heben, Finten widerstehen: ein Reaktionsspiel für zwei bis acht Personen. Spec: [docs/shy-guy-says-spec.md](docs/shy-guy-says-spec.md).
+
+1. Am Laptop **Shy Guy Says** wählen, bei Bedarf die Zahl der Runden ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**. Mit spielen alle, die dann verbunden sind. Wer später beitritt, schaut zu.
+2. Der Ansager auf dem Fernseher hebt im Takt eine Flagge: Rot ist links, Blau ist rechts. Drückt am Handy dieselbe Seite. Es zählt nur der erste Druck je Takt.
+3. Das Tempo steigt in sieben Stufen, ab Stufe 3 kommen Finten dazu. Wer falsch drückt, hereinfällt oder zu langsam ist, fliegt.
+4. Wer übrig bleibt, gewinnt die Runde. Eine Runde dauert höchstens rund eine Minute, dazu kommt gegebenenfalls das Stechen.
+
+| Der Ansager … | Richtig ist |
+| --- | --- |
+| hebt eine Flagge | diese Seite drücken |
+| hebt eine Flagge und zieht sie gleich wieder ein | nicht drücken |
+| zieht die erste Flagge ein und hebt die andere | die zweite Seite drücken |
+| hebt beide Flaggen | nicht drücken |
+
+- **Stechen:** Fallen alle Verbliebenen im selben Takt oder steht nach der letzten Stufe noch mehr als eine Person, fliegt in jedem Takt die langsamste Reaktion. Nach drei ergebnislosen Takten hintereinander teilt ihr euch die Runde.
+- **Punkte:** einer für jeden Mitspieler, der vor euch ausgeschieden ist. Bei mehreren Runden zählt die Summe.
+- **Geheimhaltung:** Der Server würfelt jeden Takt erst im Moment des Signals. Bis die Flagge zurückgeht, ist eine Finte in Bild, Ton und Daten nicht von einem echten Kommando zu unterscheiden. Das Handy zeigt die Flaggen nicht an.
+- **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, verfällt der laufende Takt, und nach einem Countdown geht es im selben Stand weiter. Ein einzelnes getrenntes Handy hält das Spiel nicht auf: Es übersteht Finten und fliegt beim nächsten echten Kommando.
+- **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
+
 ## Bumper Balls
 
 Rammen, schlittern, nicht baden gehen: Zwei bis acht Personen stehen gleichzeitig auf einer Eisscholle, die Ring für Ring abbricht. Spec: [docs/ice-arena-3d-spec.md](docs/ice-arena-3d-spec.md).
@@ -443,6 +465,16 @@ Lokal unter Windows ausgeführt:
 - In Chrome headless mit Fernseher (1280 × 720) und zwei Handys (390 × 844): Krone vergeben, kicken, neu beitreten, sechs Spiele vom Handy starten und beenden. Der Ton am Fernseher startete ohne Klick am Laptop. Dabei fiel auf, dass der alte Controller nach dem Beenden über der Lobby stehen blieb; das ist behoben.
 - Leiste und Bedienfeld in allen 18 Spielen bei 390 × 844 angesehen, eine Auswahl auch bei 844 × 390 und 360 × 640.
 - Nicht geprüft: echte Handys und der hörbare Klang.
+
+### Shy Guy Says (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/flags.test.ts` (26 Tests), `tests/bots.test.ts` (34 Tests), `tests/leave.test.ts` (20 Tests) und `tests/music.test.ts` (3 Tests): alle bestanden.
+- `tests/flags.test.ts` prüft Wertung und Fenstergrenzen, die Quoten aller Finten je Stufe, Stechen und geteilten Sieg, Punkte über mehrere Runden, die Geheimhaltung, ungültige Eingaben, Ausfälle von Fernseher und Handys, `dispose()`, die Reaktionen der Bots sowie die Zuordnung der Klänge. Ein Ablauf mit echten Socket.IO-Verbindungen deckt Start, Wiederverbinden, Zuschauer, Revanche, den getrennten Fernseher und `leave` ab.
+- Chrome headless mit Bots und bis zu zwei bedienten Handys: ganze Partien mit zwei, vier und acht Personen (TV 1280 × 720 und 1920 × 1080, Handy 390 × 844), dazu Stechen mit geteiltem Sieg, Rundenende, Zuschauer, Neuladen des Fernsehers, Revanche und reduzierte Bewegung. Bilder angesehen, keine Konsolenfehler, kein Überlauf. Der Fernseher gibt Ton aus, die Handys nicht.
+- Nicht geprüft: Klang nach Gehör, echte Handys, Spielgefühl und die vollständige Testsuite.
 
 ### Heiße Kartoffel (24.12.2026)
 

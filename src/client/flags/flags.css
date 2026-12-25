@@ -103,7 +103,7 @@
 }
 .fl-plate .show-name {
   display: block;
-  font-size: clamp(20px, calc(var(--wide) * 1.45px / var(--chars)), 24px);
+  font-size: clamp(20px, calc(var(--wide) * 1.2px / var(--chars)), 24px);
   line-height: 26px;
 }
 .fl-line {
@@ -187,53 +187,59 @@
     opacity: 0.25;
   }
 }
+/* Maße in vh: Die Karte wächst mit dem Fernseher und bleibt immer über den Köpfen (ab 66 % der Höhe) */
 .fl-card {
   position: absolute;
   left: 50%;
-  top: 44%;
+  top: 36%;
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
-  width: min(960px, 86vw);
-  padding: 28px 36px;
-  border-radius: 22px;
+  gap: 2.4vh;
+  width: min(133vh, 86vw);
+  padding: 3.6vh 5vh;
+  border-radius: 3vh;
   border: 2px solid #ffffff2e;
   background: #0f2836f2;
   box-shadow: 0 24px 70px #0009;
   text-align: center;
-  font-size: 26px;
+  text-wrap: balance;
+  font-size: 3.6vh;
   font-weight: 700;
 }
 .show .fl-card h2 {
   color: var(--sun);
-  font-size: 42px;
+  font-size: 5.8vh;
   line-height: 1.1;
 }
 .fl-rule {
   display: flex;
-  gap: 48px;
+  gap: 6.6vh;
 }
 .fl-rule > div {
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: 1.1vh;
 }
 .fl-rule > div > span {
   display: flex;
-  gap: 14px;
+  gap: 2vh;
 }
 .fl-rule .fl-art {
-  width: 116px;
-  height: 116px;
+  width: 16vh;
+  height: 16vh;
 }
 .fl-rule strong {
-  font-size: 30px;
+  font-size: 4.2vh;
 }
 .show .fl-order {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  font-size: 24px;
+  font-size: 3.3vh;
+}
+.show .fl-order .avatar {
+  width: 1.8em;
+  height: 1.8em;
 }
 .fl-order small {
   margin-left: auto;
@@ -246,14 +252,15 @@
   flex-direction: column;
   align-items: center;
   gap: 2.6vh;
-  width: min(1040px, calc(100% - 200px));
+  width: min(144vh, calc(100% - 200px));
   margin: auto;
 }
 .show .fl-final h1 {
   color: var(--sun);
-  font-size: clamp(36px, 7.4vh, 72px);
+  font-size: clamp(36px, 7.4vh, 110px);
   line-height: 1.1;
   text-align: center;
+  text-wrap: balance;
 }
 .fl-champions {
   display: flex;
@@ -331,8 +338,11 @@
   height: 11vh;
 }
 .show .fl-final .show-go {
-  padding: 20px 60px;
-  font-size: 30px;
+  padding: 2.8vh 8.3vh;
+  font-size: 4.2vh;
+}
+.show .fl-final .show-quiet {
+  font-size: 2.5vh;
 }
 
 /* ---------- Handy ---------- */

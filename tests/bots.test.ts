@@ -12,6 +12,7 @@ import { Casino } from "../src/server/casino/casino.ts";
 import { Draw } from "../src/server/draw/draw.ts";
 import { Duel } from "../src/server/duel.ts";
 import { Eyes } from "../src/server/eyes/eyes.ts";
+import { Flags } from "../src/server/flags/flags.ts";
 import { Heist } from "../src/server/heist.ts";
 import { Hunt } from "../src/server/hunt.ts";
 import { Ice } from "../src/server/ice/ice.ts";
@@ -404,6 +405,18 @@ const cases: Case[] = [
       // Zweimal Tippen, dreimal Drücken und Loslassen.
       assert.equal(tab.actions.length, 4 * (2 + 3 * 2));
       assert(game.view(0).seats.every((s: { points: number }) => s.points > 0));
+    },
+  },
+  {
+    name: "Shy Guy Says",
+    field: "flags",
+    count: 4,
+    minutes: 8,
+    make: (tab, n) => new Flags(() => people(n), tab.notify, tab.online, tab.notify, { rounds: 3 }, { rng: seeded(9) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check(game, tab) {
+      assert.equal(game.view(0).round, 3);
+      assert(new Set(tab.actions.map(({ seat }) => seat)).size === 4, "Jeder Bot hebt Flaggen");
     },
   },
 ];
