@@ -30,6 +30,7 @@ export type MusicTrackId =
   | "eyes"
   | "potato"
   | "pinpoint"
+  | "lookaway"
   | "casino"
   | "quiz"
   | "estimate"
@@ -179,6 +180,14 @@ export function resolveMusic(view?: View): MusicState | null {
     if (paused || holding) return { track: "pinpoint", intensity: "calm", active: false };
     if (phase === "play") return { track: "pinpoint", intensity: "rush", active: true };
     return { track: "pinpoint", intensity: phase === "intro" ? "normal" : "calm", active: true };
+  }
+
+  if (view.lookaway) {
+    // Look Away: Mit gesperrten Richtungen wird es voller, aber nicht schneller. Das Tempo gehört zum Zähler.
+    const { phase, blocked, paused } = view.lookaway;
+    if (paused) return { track: "lookaway", intensity: "calm", active: false };
+    if (phase !== "choose" && phase !== "reveal") return { track: "lookaway", intensity: "calm", active: true };
+    return { track: "lookaway", intensity: blocked.length ? "rush" : "normal", active: true };
   }
 
   if (view.kniffel) {
@@ -718,6 +727,42 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 4],
     hatSteps: [1, 2, 3, 5, 6, 7],
+  },
+
+  // Funkiger Loop für Look Away: a-Moll mit synkopiertem Bass. Bei 114 bpm dauern zwei Viertel so lange wie ein Schlag
+  // des Zählers, deshalb bleibt das Tempo auch in `rush` gleich.
+  lookaway: {
+    bpm: 114,
+    rushBpm: 114,
+    calmBpm: 100,
+    leadType: "square",
+    bassType: "triangle",
+    cutoff: 1700,
+    leadGain: 0.038,
+    bassGain: 0.16,
+    chordGain: 0.022,
+    hatGain: 0.02,
+    kickGain: 0.12,
+    lead: [
+      69, 0, 72, 69, 0, 74, 0, 72,
+      0, 0, 66, 69, 0, 0, 0, 0,
+      69, 0, 72, 69, 0, 76, 0, 74,
+      72, 0, 71, 67, 0, 69, 0, 0,
+    ],
+    bass: [
+      45, 0, 45, 0, 0, 43, 45, 0,
+      38, 0, 38, 0, 0, 48, 50, 0,
+      45, 0, 45, 0, 0, 43, 45, 0,
+      43, 0, 43, 0, 47, 0, 43, 44,
+    ],
+    chords: [
+      [57, 60, 64, 67],
+      [54, 57, 60, 62],
+      [57, 60, 64, 67],
+      [55, 59, 62, 65],
+    ],
+    kickSteps: [0, 3, 4],
+    hatSteps: [1, 2, 5, 6, 7],
   },
 
   // Beschwingtes Gameshow-Theme für Quizduell

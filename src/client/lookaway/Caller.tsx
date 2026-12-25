@@ -1,4 +1,15 @@
+import { Avatar } from "../Character.tsx";
+
 const ink = "#201835";
+
+// Im Modus „1 vs. Alle“ steht der Fänger des Takts auf der Bühne. Die Platzfarbe kommt aus `--hue`.
+export function Catcher({ character }: { character: number }) {
+  return (
+    <div className="la-catcher">
+      <Avatar id={character} />
+    </div>
+  );
+}
 
 // Der Ansager: eine Eule im Glitzersakko. Das Gesicht (`face-turn`) dreht sich per CSS zur Blickrichtung.
 export function Owl() {

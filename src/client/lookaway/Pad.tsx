@@ -5,7 +5,7 @@ import type { Player } from "../../shared/protocol.ts";
 import { BotTag } from "../BotTag.tsx";
 import { hue, PadHead, Ranks, Wait } from "../show/parts.tsx";
 import { Arrow } from "./Arrow.tsx";
-import { dirNames, rule, title, verdict } from "./text.ts";
+import { dirNames, rules, task, title, verdict } from "./text.ts";
 import type { Beat } from "./timeline.ts";
 
 const keys: Record<string, LookDir> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
@@ -14,12 +14,14 @@ const retryMs = 400; // ohne Bestätigung vom Server wird das Kreuz danach wiede
 function Cross({
   game,
   beat,
+  seat,
   locked,
   online,
   send,
 }: {
   game: LookView;
   beat: Beat;
+  seat: number;
   locked: boolean;
   online: boolean;
   send: (action: LookAction) => void;
@@ -58,11 +60,11 @@ function Cross({
       ? "Pause. Danach beginnt der Takt neu."
       : locked
         ? "Gewählt"
-        : beat === "lead"
-          ? "Gleich geht’s los …"
-          : beat === "late"
-            ? "Zeit um! Du schaust irgendwohin."
-            : "Wohin schaust du?";
+        : beat === "late"
+          ? "Zeit um! Du schaust irgendwohin."
+          : beat === "lead" && game.catcher === undefined
+            ? "Gleich geht’s los …"
+            : task(game, seat); // seine Rolle liest man schon im Auftakt
   return (
     <div className="la-hand">
       <div className="la-say">
@@ -128,7 +130,7 @@ export function LookPad({
   const me = seats.find((s) => s.seat === player.seat);
   const next = "Du bist bei der nächsten Partie dabei.";
   const face = () => {
-    if (phase === "setup") return <Wait title={title} text={rule} />;
+    if (phase === "setup") return <Wait title={title} text={rules[game.mode]} />;
     if (phase === "finished" || phase === "roundEnd") {
       const won = winners.includes(player.seat);
       const own = !me ? next : rounds === 1 ? `Platz ${me.place}` : phase === "roundEnd" ? "Gleich kommt die nächste Runde." : "Der Endstand";
@@ -153,8 +155,22 @@ export function LookPad({
           <p>{mine.auto ? `Zufällig nach ${dirNames[mine.dir].toLowerCase()} geschaut` : dirNames[mine.dir]}</p>
         </Wait>
       );
+    // Der Fänger steht nicht in `look.seats`, seine Richtung ist die des Takts.
+    if (look && game.catcher === player.seat) {
+      const hits = look.seats.filter((l) => l.caught).length;
+      return (
+        <Wait title={hits ? `${hits} erwischt!` : "Niemand erwischt!"} text="Du warst der Fänger.">
+          <div className="la-mine">
+            <Arrow dir={look.caller} />
+          </div>
+          <p>{dirNames[look.caller]}</p>
+        </Wait>
+      );
+    }
     if (me?.alive)
-      return <Cross key={game.step} game={game} beat={beat} locked={me.locked} online={online} send={send} />;
+      return (
+        <Cross key={game.step} game={game} beat={beat} seat={me.seat} locked={me.locked} online={online} send={send} />
+      );
     return (
       <Wait title={me ? `Raus – Platz ${me.place}` : "Du schaust zu"} text={me ? "Noch dabei:" : next}>
         <Standing game={game} />

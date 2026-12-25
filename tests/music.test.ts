@@ -232,6 +232,19 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(pinpoint("finished"), { track: "pinpoint", intensity: "calm", active: true });
   assert.deepEqual(pinpoint("reveal", "cliff", "tv"), { track: "pinpoint", intensity: "calm", active: false });
 
+  // Look Away: mit gesperrten Richtungen dringlicher, in der Pause still
+  const lookaway = (phase: string, blocked: string[] = [], paused?: string) =>
+    resolveMusic(hostView({ lookaway: { phase, blocked, paused } as unknown as View["lookaway"] }));
+  assert.deepEqual(lookaway("setup"), { track: "lookaway", intensity: "calm", active: true });
+  for (const phase of ["choose", "reveal"]) {
+    assert.deepEqual(lookaway(phase), { track: "lookaway", intensity: "normal", active: true });
+    assert.deepEqual(lookaway(phase, ["up", "left"]), { track: "lookaway", intensity: "rush", active: true });
+  }
+  for (const phase of ["roundEnd", "finished"])
+    assert.deepEqual(lookaway(phase, ["up", "left"]), { track: "lookaway", intensity: "calm", active: true });
+  assert.deepEqual(lookaway("choose", ["up", "left"], "tv"), { track: "lookaway", intensity: "calm", active: false });
+  assert.equal(musicTracks.lookaway.rushBpm, musicTracks.lookaway.bpm, "Das Tempo passt zum Zähler");
+
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>
     resolveMusic(
@@ -302,6 +315,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "eyes",
     "potato",
     "pinpoint",
+    "lookaway",
     "casino",
     "quiz",
     "estimate",

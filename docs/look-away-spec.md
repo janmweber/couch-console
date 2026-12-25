@@ -1,6 +1,6 @@
 # Spec: „Look Away“ – schau bloß nicht in dieselbe Richtung
 
-Stand: 25.12.2026 · Status: in Arbeit, M1 umgesetzt · Titel „Look Away“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "lookaway"`, Raumfeld `room.lookaway`, Wurzelklasse `.lookaway`, CSS-Präfix `la-`
+Stand: 25.12.2026 · Status: in Arbeit, M1 und M2 umgesetzt · Titel „Look Away“ (nur in `src/shared/gameCatalog.ts`) · intern `kind: "lookaway"`, Raumfeld `room.lookaway`, Wurzelklasse `.lookaway`, CSS-Präfix `la-`
 
 In jedem Takt wählen alle geheim eine von vier Blickrichtungen. Bei „1 – 2 – 3!“ drehen sich am Fernseher alle Köpfe gleichzeitig. Wer in dieselbe Richtung schaut wie der Ansager oder der Fänger, ist raus. 2–8 Personen, reines 2D.
 Technische Vorlagen sind Punktlandung (Takt mit ersetzbarer Uhr, Neustart nach Ausfall) und das Reaktionsduell (Bausteine aus `show/`). Eigene Festlegungen sind mit **[Annahme]** markiert, die Entscheidungen vom 25.12.2026 mit **[Entscheidung n]**, siehe Kapitel 8.
@@ -150,7 +150,7 @@ export type LookView = {
   mode: LookMode; rounds: LookRounds; round: number; takt: number;
   elapsed: number;       // ms seit Beginn der Phase, läuft auf den Clients lokal weiter
   blocked: LookDir[];    // gesperrt in diesem Takt
-  catcher?: number;      // Platz des Fängers, nur im Modus catcher
+  catcher?: number;      // Platz des Fängers, nur im Modus catcher in choose und reveal
   seats: { seat: number; name: string; character: number; online: boolean;
            alive: boolean; locked: boolean; points: number; place?: number }[];
   look?: {               // ausschließlich in reveal
@@ -301,6 +301,9 @@ Klänge für eine einzelne Wahl gibt es nicht. **Musik:** eigener Track `lookawa
 **M1 – Grundspiel:** Typen, Engine mit allen Phasen im Modus `Alle vs. Ansager`, Wertung samt Stechen und Notbremse, Zero-Leak-Ansicht, Bot-Adapter, Registrierung, spielbare TV-Grundbühne und Handy-Kreuz. Im Setup steht nur die Rundenzahl. Fehlende Wahl führt schon hier zu `auto`.
 
 **M2 – zweiter Modus:** `1 vs. Alle` mit Wechsel je Takt, Modus-Auswahl an TV und `desk.ts`, Eskalation ab Takt 5, Bot-Strategien, Ton und Musik.
+
+> **Stand M2 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. `tests/music.test.ts` ist ergänzt, aber noch nicht gelaufen. Ton, Musik und Aussehen sind an keinem Gerät geprüft.
+> Offen für M4: Ein Fänger, der schon vor dem Takt getrennt ist, wird noch nicht übersprungen (3.4). Er bleibt dran und bekommt `auto`.
 
 **M3 – Feinschliff:** Kapitel 5.4, Klappen und Schwenks, TV mit acht Boxen, Hoch- und Querformat, Anti-Spicken, Ausgeschiedene und Zuschauer.
 

@@ -1,11 +1,11 @@
-import { dirs, roundOptions, type LookAction, type LookSeat, type LookView } from "../../shared/lookaway.ts";
+import { dirs, modeNames, modes, roundOptions, type LookAction, type LookSeat, type LookView } from "../../shared/lookaway.ts";
 import type { Player } from "../../shared/protocol.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { Encore, hue, Ranks, Setup } from "../show/parts.tsx";
 import { Arrow } from "./Arrow.tsx";
-import { Owl } from "./Caller.tsx";
-import { dirNames, news, rule, title, verdict } from "./text.ts";
+import { Catcher, Owl } from "./Caller.tsx";
+import { dirNames, news, rules, title, verdict } from "./text.ts";
 import type { Beat } from "./timeline.ts";
 
 // Der Zähler. „3!“ kommt mit der Ansicht zur Auflösung, nicht aus der eigenen Uhr: Dann drehen sich alle im selben Bild.
@@ -16,6 +16,7 @@ function Box({ game, seat, beat }: { game: LookView; seat: LookSeat; beat: Beat 
   const caught = !!look?.caught && beat !== "snap";
   // Wer in diesem Takt fliegt, steht bis zum Klappen noch da.
   const out = !seat.alive && (!look || beat === "fold");
+  const away = game.catcher === seat.seat; // steht als Fänger auf der Bühne
   return (
     <li
       className="la-box"
@@ -24,9 +25,10 @@ function Box({ game, seat, beat }: { game: LookView; seat: LookSeat; beat: Beat 
       data-caught={caught || undefined}
       data-out={out || undefined}
       data-off={!seat.online || undefined}
+      data-away={away || undefined}
     >
       <div className="la-door">
-        <Avatar id={seat.character} />
+        {away ? <span className="la-role">Fänger</span> : <Avatar id={seat.character} />}
         {look && <Arrow dir={look.dir} />}
         {caught && !game.look?.spared && <span className="la-stamp">✕ Erwischt!</span>}
       </div>
@@ -95,10 +97,25 @@ export function LookScreen({
   again: () => void;
   lobby: () => void;
 }) {
-  const { phase, look, blocked, seats, rounds } = game;
+  const { phase, look, blocked, seats, mode, rounds } = game;
+  const catcher = seats.find((s) => s.seat === game.catcher);
   if (phase === "setup")
     return (
-      <Setup title={title} tagline={rule} players={players} online={online} back={back} begin={() => send({ type: "begin" })}>
+      <Setup title={title} tagline={rules[mode]} players={players} online={online} back={back} begin={() => send({ type: "begin" })}>
+        <div className="show-group" role="group" aria-label="Modus">
+          <h2>Modus</h2>
+          {modes.map((m) => (
+            <button
+              key={m}
+              className="show-chip"
+              aria-pressed={mode === m}
+              disabled={!online}
+              onClick={() => send({ type: "setup", mode: m })}
+            >
+              {modeNames[m]}
+            </button>
+          ))}
+        </div>
         <div className="show-group" role="group" aria-label="Runden">
           <h2>Runden</h2>
           {roundOptions.map((n) => (
@@ -137,8 +154,8 @@ export function LookScreen({
         )}
       </div>
       <div className="la-stage">
-        <div className="la-caller" data-dir={look?.caller}>
-          <Owl />
+        <div className="la-caller" data-dir={look?.caller} style={catcher && hue(catcher.seat)}>
+          {catcher ? <Catcher key={catcher.seat} character={catcher.character} /> : <Owl />}
           {dirs.map((dir) => (
             <span
               key={dir}

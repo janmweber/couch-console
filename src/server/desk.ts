@@ -10,7 +10,7 @@ import { maxPlayers as heistMax } from "../shared/heist.ts";
 import { grid as huntGrid, maxPlayers as huntMax } from "../shared/hunt.ts";
 import { mapKeys as huntMaps } from "../shared/huntMaps.ts";
 import { roundOptions as iceRounds } from "../shared/ice.ts";
-import { roundOptions as lookRounds } from "../shared/lookaway.ts";
+import { modeNames as lookModeNames, modes as lookModes, roundOptions as lookRounds } from "../shared/lookaway.ts";
 import {
   lengths,
   maxSeats,
@@ -181,12 +181,21 @@ export function deskOf(view: HostView): Desk | undefined {
   }
 
   if (view.lookaway) {
-    const { id, step, phase, rounds } = view.lookaway;
+    const { id, step, phase, mode, rounds } = view.lookaway;
     if (phase === "finished") return desk(id, "lookaway", { over: true, main: again(id, "lookaway", "Revanche") });
     if (phase !== "setup") return desk(id, "lookaway", {});
     return desk(id, "lookaway", {
       open: true,
       groups: [
+        {
+          title: "Modus",
+          options: lookModes.map((m) => ({
+            label: lookModeNames[m],
+            note: m === "catcher" ? "Jeden Takt fängt jemand anderes" : "Der Ansager zieht zufällig",
+            on: mode === m,
+            order: ["lookaway", id, step, { type: "setup", mode: m }],
+          })),
+        },
         {
           title: "Runden",
           options: lookRounds.map((n) => ({

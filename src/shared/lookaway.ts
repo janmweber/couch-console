@@ -6,7 +6,8 @@ export type LookDir = (typeof dirs)[number];
 export const isDir = (value: unknown): value is LookDir => dirs.includes(value as LookDir);
 
 export type LookMode = "caller" | "catcher"; // Alle vs. Ansager, 1 vs. Alle
-export const modes: readonly LookMode[] = ["caller"]; // im Setup wählbar
+export const modes: readonly LookMode[] = ["caller", "catcher"];
+export const modeNames: Record<LookMode, string> = { caller: "Alle vs. Ansager", catcher: "1 vs. Alle" };
 export const roundOptions = [1, 3, 5] as const;
 export type LookRounds = (typeof roundOptions)[number];
 
@@ -22,6 +23,8 @@ export const hitAt = 900; // in reveal: Erwischte leuchten auf
 export const foldAt = 1_500; // in reveal: ihre Boxen klappen weg
 export const roundEndMs = 4_000;
 export const maxTakts = 12; // Notbremse: Wer dann noch steht, gewinnt gemeinsam
+// Eskalation: So viele Richtungen sind in einem Takt offen. Die übrigen lost der Server für jeden Takt neu aus.
+export const openCount = (takt: number) => (takt < 5 ? dirs.length : 2);
 
 export type LookSeat = {
   seat: number;
@@ -35,7 +38,8 @@ export type LookSeat = {
 };
 export type LookResult = {
   caller: LookDir; // Ansager oder Fänger
-  seats: { seat: number; dir: LookDir; caught: boolean; auto?: true }[]; // auto: nicht gewählt, der Server hat gezogen
+  // ohne den Fänger; auto: nicht gewählt, der Server hat gezogen
+  seats: { seat: number; dir: LookDir; caught: boolean; auto?: true }[];
   spared?: true; // alle erwischt, niemand scheidet aus
 };
 // Es gibt nur diese eine Ansicht, gleich für Fernseher, Handys, Zuschauer und Bots. Alles darin ist öffentlich.
@@ -50,7 +54,7 @@ export type LookView = {
   takt: number;
   elapsed: number; // ms seit Beginn der Phase
   blocked: LookDir[]; // in diesem Takt gesperrt
-  catcher?: number; // Platz des Fängers, nur im Modus catcher
+  catcher?: number; // Platz des Fängers, nur im Modus catcher und nur in choose und reveal
   seats: LookSeat[];
   look?: LookResult; // ausschließlich in reveal
   winners?: number[]; // roundEnd: Rundensieger, finished: Gesamtsieger
@@ -60,7 +64,8 @@ export type LookAction =
   | { type: "begin" }
   | { type: "look"; dir: LookDir }; // Mitspieler im Takt, nur choose nach dem Auftakt
 
-// Einzige Wertung. `everyone`: Es gibt keinen Fänger, der sicher übrig bleibt. Trifft es dann alle, folgt ein Stechen.
+// Einzige Wertung, `looks` ohne den Fänger. `everyone`: Es gibt keinen Fänger, der sicher übrig bleibt. Trifft es dann
+// alle, folgt ein Stechen.
 export function resolve(
   caller: LookDir,
   looks: readonly { seat: number; dir: LookDir }[],

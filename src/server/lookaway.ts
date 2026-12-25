@@ -9,6 +9,7 @@ import {
   maxTakts,
   minPlayers,
   modes,
+  openCount,
   resolve,
   revealMs,
   roundEndMs,
@@ -20,7 +21,7 @@ import {
   type LookRounds,
   type LookView,
 } from "../shared/lookaway.ts";
-import { cryptoRng, type Rng } from "./tavern/rng.ts";
+import { cryptoRng, shuffle, type Rng } from "./tavern/rng.ts";
 
 type Person = { seat: number; name: string; character: number };
 type Player = Person & { alive: boolean; points: number; place?: number };
@@ -44,6 +45,8 @@ export class LookAway {
   private takt = 0;
   private players: Player[] = []; // fest ab „Los geht’s“
   private blocked: LookDir[] = [];
+  private queue: number[] = []; // Reihenfolge der Fänger, je Runde ausgelost; leer gegen den Ansager
+  private catcher?: number; // Platz des Fängers in diesem Takt
   // Die Wahlen dieses Takts. Nur reveal() liest sie; view() nennt höchstens, wer schon gewählt hat.
   #looks = new Map<number, LookDir>();
   private result?: LookResult;
@@ -154,32 +157,44 @@ export class LookAway {
       p.alive = true;
       p.place = undefined;
     }
+    this.queue = this.mode === "catcher" ? shuffle(this.rng, this.players.map((p) => p.seat)) : [];
     this.startTakt();
   }
 
   private startTakt() {
     this.takt++;
     this.result = undefined;
+    this.blocked = shuffle(this.rng, dirs).slice(openCount(this.takt));
+    this.catcher = this.nextCatcher();
     this.openTakt();
   }
 
-  // Beginnt den laufenden Takt, nach einem Ausfall auch noch einmal: Dann verfallen alle Wahlen.
+  // Ausgeschiedene fallen aus der Reihe, und wer dran ist, stellt sich wieder hinten an.
+  private nextCatcher() {
+    const [next, ...rest] = this.queue.filter((seat) => this.alive.some((p) => p.seat === seat));
+    if (next === undefined) return;
+    this.queue = [...rest, next];
+    return next;
+  }
+
+  // Beginnt den laufenden Takt, nach einem Ausfall auch noch einmal: Dann verfallen alle Wahlen, Fänger und Sperren bleiben.
   private openTakt() {
     this.#looks.clear();
     this.enter("choose");
   }
 
-  // „3!“: Erst jetzt entsteht die Richtung des Ansagers, vorher gibt es sie nirgends.
+  // „3!“: Erst jetzt entsteht die Richtung des Ansagers, vorher gibt es sie nirgends. Ein Fänger hat selbst gewählt.
   private reveal() {
-    const { open, alive } = this;
+    const { open, alive, catcher } = this;
     const pick = () => open[this.rng.int(open.length)];
-    const caller = pick();
-    const looks = alive.map(({ seat }) => {
+    const caller = (catcher !== undefined && this.#looks.get(catcher)) || pick();
+    const targets = alive.filter((p) => p.seat !== catcher);
+    const looks = targets.map(({ seat }) => {
       const dir = this.#looks.get(seat);
       return { seat, dir: dir ?? pick(), auto: dir === undefined };
     });
     this.#looks.clear();
-    const { caught, spared } = resolve(caller, looks, true);
+    const { caught, spared } = resolve(caller, looks, catcher === undefined);
     this.result = {
       caller,
       seats: looks.map(({ seat, dir, auto }) => ({
@@ -257,6 +272,7 @@ export class LookAway {
       takt: this.takt,
       elapsed: setup || phase === "finished" ? 0 : Math.max(0, Math.round(this.now() - this.phaseAt)),
       blocked: [...this.blocked],
+      catcher: phase === "choose" || phase === "reveal" ? this.catcher : undefined,
       seats: people.map((p) => ({
         seat: p.seat,
         name: p.name,
