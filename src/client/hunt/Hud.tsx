@@ -99,7 +99,7 @@ function Tile({ game, me }: { game: HuntHostView; me: Chaser }) {
       style={{ "--look": look.color } as React.CSSProperties}
     >
       <div className="hu-who">
-        <Avatar id={member?.character ?? 0} />
+        <Avatar id={member?.character ?? 0} seat={member?.seat} />
         <Mark mark={look.mark} />
         <strong>
           {member?.name}

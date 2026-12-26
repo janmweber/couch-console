@@ -78,7 +78,7 @@ export function MonopolyPad({ game, player, online, send }: Props) {
   return (
     <>
       <div className="show-me" style={seatStyle(player.seat)}>
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
         <span className="show-name">{player.name}</span>
         {playing && <strong>{money(edition, playing.cash)}</strong>}
         {asked && <Timer game={game} />}
@@ -151,7 +151,7 @@ function Other({ game, seat }: { game: MonopolyView; seat: Seat }) {
       data-out={out || undefined}
       data-off={(!seat.online && !out) || undefined}
     >
-      <Avatar id={seat.character} />
+      <Avatar id={seat.character} seat={seat.seat} />
       <div>
         <div className="mp-other-name">
           <span className="show-name">{seat.name}</span>

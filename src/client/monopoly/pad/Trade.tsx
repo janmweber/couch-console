@@ -111,7 +111,7 @@ export function TradeTab({
                 setDraft({ to: s.seat, give, get: empty });
               }}
             >
-              <Avatar id={s.character} />
+              <Avatar id={s.character} seat={s.seat} />
               <span className="show-name">{s.name}</span>
             </Tap>
           ))}

@@ -97,7 +97,7 @@ function Status({ game }: { game: KniffelView }) {
   const left = maxRolls - game.rolls;
   return (
     <div className="kn-status" style={{ "--hue": seatColor(game, actor.seat) } as CSSProperties}>
-      <Avatar id={actor.character} />
+      <Avatar id={actor.character} seat={actor.seat} />
       <div>
         <span>{game.round === game.rounds ? "Letzte Runde!" : `Runde ${game.round}/${game.rounds}`}</span>
         <strong>{actor.name}</strong>
@@ -216,7 +216,7 @@ function Bubbles({ game }: { game: KniffelView }) {
             className="kn-bubble"
             style={{ "--hue": seatColor(game, r.seat), "--x": ((r.n * 37) % 5) * 5 + "%" } as CSSProperties}
           >
-            {character !== undefined && <Avatar id={character} />}
+            {character !== undefined && <Avatar id={character} seat={r.seat} />}
             <span>
               <small>{guest?.name ?? r.name}</small>
               {reactionLabels[r.kind]}
@@ -255,7 +255,7 @@ function Row({ game, category }: { game: KniffelView; category: Category }) {
         </span>
       )}
       {owner && !live && <span className="kn-owner">{owner.name}</span>}
-      {owner && <Avatar id={owner.character} />}
+      {owner && <Avatar id={owner.character} seat={owner.seat} />}
       <strong>{entry?.points ?? "–"}</strong>
       <span className="kn-lock" aria-label={entry && fixed[category] ? "versiegelt" : undefined}>
         {entry && fixed[category] ? "🔒" : ""}
@@ -287,7 +287,7 @@ function Matrix({ game }: { game: KniffelView }) {
         <span className="kn-field">Klassik</span>
         {game.seats.map((s) => (
           <span key={s.seat} className={"kn-mcell" + (game.actor === s.seat ? " active" : "")} style={column(s.seat)}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
           </span>
         ))}
       </div>
@@ -364,7 +364,7 @@ function Finale({
       </h1>
       {ranking(game).map((s) => (
         <div key={s.seat} className="kn-place" style={{ "--hue": seatColor(game, s.seat) } as CSSProperties}>
-          <Avatar id={s.character} />
+          <Avatar id={s.character} seat={s.seat} />
           <strong>
             {s.name}
             <BotTag seat={s.seat} />

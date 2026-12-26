@@ -179,7 +179,7 @@ export function Plan({ game, read }: { game: PotatoView; read: () => PotatoView 
           data-out={game.out.includes(s.seat) || undefined}
           style={seatStyle(s.seat)}
         >
-          <Avatar id={s.character} />
+          <Avatar id={s.character} seat={s.seat} />
           <div className="pt-tag" data-off={!s.online || undefined} data-out={game.out.includes(s.seat) || undefined}>
             {s.name}
             <BotTag seat={s.seat} />

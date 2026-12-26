@@ -120,7 +120,7 @@ function Status({ game }: { game: PotatoView }) {
       : "";
   return (
     <div className="pt-now" style={seatStyle(holder.seat)} role="status">
-      <Avatar id={holder.character} />
+      <Avatar id={holder.character} seat={holder.seat} />
       <div>
         <strong className="show-name">
           {holder.name} {title}
@@ -143,7 +143,7 @@ function Finale({ game, late, ...rest }: Props & { late: boolean }) {
       {hero && (
         <div className="pt-hero" data-won={!!winner || undefined} style={seatStyle(hero.seat)}>
           {winner && <Crown />}
-          <Avatar id={hero.character} />
+          <Avatar id={hero.character} seat={hero.seat} />
         </div>
       )}
       <h1>{verdict(game)}</h1>
@@ -152,7 +152,7 @@ function Finale({ game, late, ...rest }: Props & { late: boolean }) {
         {order.map((s) => (
           <li key={s.seat} className="show-plate" style={seatStyle(s.seat)} data-caught={(!ranked && s.seat === game.holder) || undefined}>
             {ranked && <strong>{game.out.includes(s.seat) ? placeOf(game, s.seat) : 1}.</strong>}
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span className="show-name">{s.name}</span>
             <BotTag seat={s.seat} />
             <small>

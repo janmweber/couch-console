@@ -120,7 +120,7 @@ function MansionScreen({
                   aria-pressed={!game.setup.random && game.setup.ghost === m.seat}
                   onClick={() => send({ type: "ghost", seat: m.seat })}
                 >
-                  <Avatar id={m.character} />
+                  <Avatar id={m.character} seat={m.seat} />
                   <strong>
                     {m.name}
                     <BotTag seat={m.seat} />
@@ -153,7 +153,7 @@ function MansionScreen({
                         aria-pressed={playing}
                         onClick={() => send({ type: "watch", seat, on: playing })}
                       >
-                        <Avatar id={p?.character ?? 0} />
+                        <Avatar id={p?.character ?? 0} seat={p?.seat} />
                         <strong>
                           {p?.name}
                           <BotTag seat={seat} />
@@ -251,7 +251,7 @@ function MansionScreen({
               const role = ghost?.seat === b.seat ? "Geist" : game.hunters.some((h) => h.seat === b.seat) ? "Jäger" : "Zuschauer";
               return (
                 <li key={b.seat}>
-                  <Avatar id={p?.character ?? 0} />
+                  <Avatar id={p?.character ?? 0} seat={p?.seat} />
                   <strong>
                     {p?.name}
                     <BotTag seat={b.seat} />
@@ -275,7 +275,7 @@ function MansionScreen({
               <div className="mv-next" aria-live="polite">
                 <span>Als Nächstes:</span>
                 <span className="who">
-                  <Avatar id={player(game.next.ghost)?.character ?? 0} />
+                  <Avatar id={player(game.next.ghost)?.character ?? 0} seat={game.next.ghost} />
                   {player(game.next.ghost)?.name} ist der Geist
                 </span>
                 {game.next.watchers.length > 0 && (

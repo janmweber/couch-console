@@ -25,7 +25,7 @@ export function Figures({ tokens, player, online, send }: { tokens: TokenChoice[
               tap={() => !mine && send({ type: "token", token: id })}
             >
               <span className="mp-figure-face" aria-hidden="true">
-                {cast ? <Avatar id={player.character} /> : image ? <img src={image} alt="" draggable={false} /> : (icon ?? "♟")}
+                {cast ? <Avatar id={player.character} seat={player.seat} /> : image ? <img src={image} alt="" draggable={false} /> : (icon ?? "♟")}
               </span>
               <span className="show-name">{name}</span>
               <small>{taken ? "vergeben" : mine ? "deine Figur" : "\u00a0"}</small>

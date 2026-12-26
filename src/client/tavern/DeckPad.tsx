@@ -206,7 +206,7 @@ export function DeckPad({
     <div className={"bar-pad" + (myTurn ? " my-turn" : "") + (ranks ? " opening" : "")} style={style}>
       <div className="pad-head">
         <div className="pad-me">
-          <Avatar id={mine.character} />
+          <Avatar id={mine.character} seat={mine.seat} />
           <div>
             <b>{mine.name}</b>
             <small>{lies ? amount(mine.cards, "Karte", "Karten") : "Kammer " + Math.min(6, mine.pulls + 1) + "/6"}</small>

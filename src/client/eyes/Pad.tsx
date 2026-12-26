@@ -18,7 +18,7 @@ export function EyesPad(props: Props) {
   return (
     <div className="ey-hand" style={seatStyle(player.seat)} data-phase={phase}>
       <div className="ey-bar">
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
         <strong>{player.name}</strong>
         <span role="status">{!online ? "Offline" : me && own ? `${own.points} P.` : ""}</span>
       </div>
@@ -201,7 +201,7 @@ function Board({ game, seat }: { game: EyesView; seat?: number }) {
       {ranking(game).map((s) => (
         <li key={s.seat} style={seatStyle(s.seat)} data-own={s.seat === seat || undefined} data-off={!s.online || undefined}>
           <span>{s.place}.</span>
-          <Avatar id={s.character} />
+          <Avatar id={s.character} seat={s.seat} />
           <strong>{s.name}</strong>
           <BotTag seat={s.seat} />
           <span>{s.points}</span>

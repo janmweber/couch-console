@@ -56,7 +56,7 @@ export function Table({ game }: { game: PinTvView }) {
             style={{ ...hue(s.seat), "--at": order.indexOf(s.seat) } as CSSProperties}
           >
             <span>{1 + shown.filter((o) => o.points > s.points).length}.</span>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <strong>{s.points.toLocaleString("de-DE")}</strong>
           </li>
         ))}

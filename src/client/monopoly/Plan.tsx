@@ -113,7 +113,7 @@ function Cell({ game, index, focus, image }: { game: MonopolyView; index: number
       </span>
       {owner && (
         <span className="mp-cell-own" role="img" aria-label={`gehört ${owner.name}`}>
-          <Avatar id={owner.character} />
+          <Avatar id={owner.character} seat={owner.seat} />
         </span>
       )}
     </li>
@@ -173,7 +173,7 @@ function Pieces({ game, at }: { game: MonopolyView; at: number }) {
               } as CSSProperties
             }
           >
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
           </span>
         );
       })}

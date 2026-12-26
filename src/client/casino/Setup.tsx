@@ -42,7 +42,7 @@ export function Setup({
         <ul className="cs-guests">
           {players.map((p) => (
             <li key={p.seat} style={hue(p.seat)} data-off={!p.online || undefined}>
-              <Avatar id={p.character} />
+              <Avatar id={p.character} seat={p.seat} />
               <span className="cs-name">
                 {p.name}
                 <BotTag seat={p.seat} />

@@ -7,6 +7,7 @@ export const categories = [
   "Küche",
 ] as const;
 export type Category = (typeof categories)[number];
+import type { MiiConfig } from "./mii.ts";
 import type { HuntCommand, HuntView } from "./hunt.ts";
 import type { BombAction, BombMove, BombView } from "./bomb.ts";
 import type { HeistCommand, HeistView } from "./heist.ts";
@@ -50,10 +51,11 @@ export function isCharacter(value: unknown): value is number {
 }
 export type Action =
   | { type: "create" }
-  | { type: "join"; character?: number; code: string; name: string }
+  | { type: "join"; character?: number; mii?: MiiConfig; code: string; name: string }
   | { type: "resume"; token: string };
 export type Player = {
   character: number;
+  mii?: MiiConfig;
   name: string;
   online: boolean;
   seat: number;
@@ -163,14 +165,22 @@ export type View = {
       players: Player[];
       botPace?: BotPace; // fehlt, wenn Bots abgeschaltet sind
     }
-  | { role: "player"; player: Player; count: number; remote?: Remote } // remote: nur mit Host-Rechten
+  | {
+      role: "player";
+      player: Player;
+      count: number;
+      remote?: Remote; // nur mit Host-Rechten
+      miis?: Partial<Record<number, MiiConfig>>; // bereits sichtbare Mitspieler im Spiel
+    }
 );
 export type Reply = { error: string } | { token: string; view: View };
+export type AvatarReply = { ok: true } | { error: string; retryAfterMs?: number };
 export interface ClientEvents {
   hunt: (id: string, round: number, cmd: HuntCommand) => void;
   // Stick der Lampionjagd: volatile, höchstens 20 Hz. x nach rechts, y nach unten.
   huntStick: (id: string, round: number, x: number, y: number) => void;
-  character: (value: number) => void;
+  character: (value: number, reply?: (result: AvatarReply) => void) => void;
+  mii: (value: MiiConfig, reply?: (result: AvatarReply) => void) => void;
   start: (
     previousId: string | null,
     kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "stopwatch" | "blast" | "slice" | "flags" | "lookaway" | "balloon" | "party" | "monopoly" | "lobby",

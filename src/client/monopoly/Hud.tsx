@@ -68,7 +68,7 @@ function PlayerCard({ game, seat }: { game: MonopolyView; seat: Seat }) {
       data-off={(!seat.online && !out) || undefined}
       style={seatStyle(seat.seat)}
     >
-      <Avatar id={seat.character} />
+      <Avatar id={seat.character} seat={seat.seat} />
       <div className="mp-who">
         <span className="show-name">{seat.name}</span>
         <BotTag seat={seat.seat} />

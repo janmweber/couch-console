@@ -55,7 +55,7 @@ export function Ranks({ game }: { game: ScribbleView }) {
           <span className="scribble-place">
             {1 + game.seats.filter((other) => other.points > p.points).length}.
           </span>
-          <Avatar id={p.character} />
+          <Avatar id={p.character} seat={p.seat} />
           <span className="scribble-name">
             {p.name}
             <BotTag seat={p.seat} />

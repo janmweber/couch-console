@@ -110,7 +110,7 @@ export function Stage({ game, clock, online }: { game: PinTvView; clock: Clock; 
       ))}
       {game.seats.map((s) => (
         <div key={s.seat} className="pp-head" data-seat={s.seat} data-off={!s.online || undefined} hidden>
-          <Avatar id={s.character} />
+          <Avatar id={s.character} seat={s.seat} />
         </div>
       ))}
     </div>

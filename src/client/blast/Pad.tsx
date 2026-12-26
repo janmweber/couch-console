@@ -104,7 +104,7 @@ function Face({ who, crown, soot }: { who?: { seat: number; character: number };
     who && (
       <div className="bb-hero" style={hue(who.seat)} data-out={soot || undefined}>
         {crown && <Crown />}
-        <Avatar id={who.character} />
+        <Avatar id={who.character} seat={who.seat} />
         {soot && <Soot />}
       </div>
     )
@@ -120,7 +120,7 @@ function Crew({ game }: { game: BlastView }) {
         const out = game.out.includes(s.seat);
         return (
           <span key={s.seat} style={hue(s.seat)} data-out={out || undefined} data-off={!s.online || undefined} data-turn={(!out && s.seat === game.turn) || undefined}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
           </span>
         );
       })}

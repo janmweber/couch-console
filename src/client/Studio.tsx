@@ -1,4 +1,5 @@
 import { Face, shirts } from "./Character.tsx";
+import { fabricColor } from "./mii/svgParts.tsx";
 import { colors } from "./duel/Booths.tsx";
 import type { Player, QuizState } from "../shared/protocol.ts";
 
@@ -61,7 +62,9 @@ function Moderator() {
   );
 }
 
-function Seat({ id, flip }: { id: number; flip: boolean }) {
+function Seat({ player, flip }: { player: Player; flip: boolean }) {
+  const { character: id, mii, seat } = player;
+  const shirt = mii ? fabricColor(mii.outfit.outfitPrimary) : shirts[id];
   return (
     <g transform={flip ? "scale(-1 1)" : ""} stroke="#16132e" strokeWidth="3">
       <ellipse cy="140" rx="53" ry="7" fill="#10082d" opacity=".7" />
@@ -71,11 +74,11 @@ function Seat({ id, flip }: { id: number; flip: boolean }) {
         fill="#4a3081"
       />
       <rect x="-48" y="32" width="64" height="62" rx="14" fill="#8751cb" />
-      <path d="M-28 92Q-26 49 4 49T32 92" fill={shirts[id]} />
+      <path d="M-28 92Q-26 49 4 49T32 92" fill={shirt} />
       <path d="M-17 68L8 84L27 69" stroke="white" fill="none" opacity=".7" />
       <g className="head">
         <g transform="translate(-47 -24)">
-          <Face id={id} side />
+          <Face id={id} seat={seat} side />
         </g>
       </g>
       <rect x="-40" y="90" width="78" height="18" rx="8" fill="#7651b5" />
@@ -88,7 +91,7 @@ function Seat({ id, flip }: { id: number; flip: boolean }) {
       <path
         d="M-24 72Q-20 89 6 85"
         fill="none"
-        stroke={shirts[id]}
+        stroke={shirt}
         strokeWidth="13"
         strokeLinecap="round"
       />
@@ -239,7 +242,7 @@ export function Studio({
             <title>
               {s.name} · {s.points} Punkte · {status}
             </title>
-            <Seat id={player.character} flip={right} />
+            <Seat player={player} flip={right} />
             <rect
               x="-60"
               y="146"

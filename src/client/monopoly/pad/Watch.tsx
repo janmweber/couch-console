@@ -26,7 +26,7 @@ export function Watch({ game, note }: { game: MonopolyView; note: string }) {
             pressed={s === seat}
             tap={() => setPicked(picked === s.seat ? undefined : s.seat)}
           >
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span>
               <span className="show-name">{s.name}</span>
               <small>{s.out !== undefined ? "bankrott" : s.online ? money(edition, s.cash) : "offline"}</small>

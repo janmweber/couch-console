@@ -69,7 +69,7 @@ function Gifts({ game }: { game: MonopolyView }) {
         <ul>
           {seats.map(({ seat, name, character }) => (
             <li key={seat} style={seatStyle(seat)}>
-              <Avatar id={character} />
+              <Avatar id={character} seat={seat} />
               <strong className="show-name">{name}</strong>
               <span className="mp-gift">
                 {ownedBy(deeds, seat).map((tile) => (
@@ -104,7 +104,7 @@ function AuctionBoard({ game }: { game: MonopolyView }) {
               <>
                 <strong>{money(edition, price)}</strong>
                 <span>
-                  <Avatar id={first.character} />
+                  <Avatar id={first.character} seat={first.seat} />
                   <span className="show-name">{first.name}</span>
                 </span>
               </>
@@ -125,7 +125,7 @@ function AuctionBoard({ game }: { game: MonopolyView }) {
                   data-lead={s.seat === leader || undefined}
                   data-gone={!active.includes(s.seat) || undefined}
                 >
-                  <Avatar id={s.character} />
+                  <Avatar id={s.character} seat={s.seat} />
                   <span className="show-name">{s.name}</span>
                 </li>
               ))}
@@ -153,7 +153,7 @@ function TradeBoard({ game }: { game: MonopolyView }) {
           ).map(([seat, bundle]) => (
             <div key={seat} style={seatStyle(seat)}>
               <h3>
-                <Avatar id={seatOf(game, seat)?.character ?? 0} />
+                <Avatar id={seatOf(game, seat)?.character ?? 0} seat={seat} />
                 <span className="show-name">{nameOf(game, seat)}</span> gibt
               </h3>
               <BundleList game={game} bundle={bundle} />
@@ -235,7 +235,7 @@ export function Results({ game }: { game: MonopolyView }) {
         return (
           <li key={seat} className={rank === 1 ? "first" : ""} style={seatStyle(seat)}>
             <span className="show-place">{rank}.</span>
-            {player && <Avatar id={player.character} />}
+            {player && <Avatar id={player.character} seat={player.seat} />}
             <span className="show-name">{nameOf(game, seat)}</span>
             <BotTag seat={seat} />
             <strong>{player?.out === undefined ? money(game.edition, worth) : "bankrott"}</strong>

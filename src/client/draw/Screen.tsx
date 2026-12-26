@@ -28,7 +28,7 @@ function Scores({ game }: { game: DrawView }) {
     <div className="draw-scores">
       {game.seats.map((p) => (
         <div key={p.seat} className={"draw-seat" + (p.online ? "" : " off")} style={hue(p.seat)}>
-          <Avatar id={p.character} />
+          <Avatar id={p.character} seat={p.seat} />
           <div className="draw-who">
             <span className="draw-name">
               {p.name}
@@ -135,7 +135,7 @@ function People({ game, seats }: { game: DrawView; seats: number[] }) {
               role="img"
               aria-label={person.name}
             >
-              <Avatar id={person.character} />
+              <Avatar id={person.character} seat={person.seat} />
               <span>{person.name}</span>
             </span>
           )
@@ -237,7 +237,7 @@ function Studio({ game }: { game: DrawView }) {
             <div className="draw-face back">{p.drawn && "✓ " + t.done}</div>
           </div>
           <div className="draw-tag">
-            <Avatar id={p.character} />
+            <Avatar id={p.character} seat={p.seat} />
             <div className="draw-who">
               <span className="draw-name">
                 {p.name}
@@ -444,7 +444,7 @@ function Finale({
                 className={"draw-step r" + rank}
                 style={{ ...hue(p.seat), ...nth(i), order: crowd ? 0 : [2, 1, 3][i] }}
               >
-                <Avatar id={p.character} />
+                <Avatar id={p.character} seat={p.seat} />
                 <span className="draw-name">
                   {p.name}
                   <BotTag seat={p.seat} />

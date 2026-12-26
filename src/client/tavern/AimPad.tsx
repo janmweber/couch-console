@@ -38,7 +38,7 @@ export function AimPad({
               style={{ "--hue": seatColor(game, seat) } as CSSProperties}
               onClick={() => setTarget(seat)}
             >
-              <Avatar id={s.character} />
+              <Avatar id={s.character} seat={s.seat} />
               <span>
                 {s.name}
                 <BotTag seat={seat} />

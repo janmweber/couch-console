@@ -44,6 +44,9 @@ import type {
   View,
   Who,
 } from "../shared/protocol.ts";
+import { readMii, type MiiConfig } from "../shared/mii.ts";
+import { publicMiiSeats } from "./miiSeats.ts";
+import type { AvatarReply } from "../shared/protocol.ts";
 import { characters, hostEvents } from "../shared/protocol.ts";
 import { deskOf } from "./desk.ts";
 import { cryptoRng } from "./tavern/rng.ts";
@@ -54,6 +57,8 @@ import { gameEvents, type GameAction, type GameField } from "./bots/types.ts";
 type Connection = Socket<ClientEvents, ServerEvents>;
 type Session = {
   character: number;
+  mii?: MiiConfig;
+  avatarBudget?: { tokens: number; at: number };
   room: Room;
   seat: number;
   name: string;
@@ -257,6 +262,7 @@ export function attachLobby(
       .slice(1)
       .map((member) => ({
         character: member.character,
+        ...(member.mii && { mii: member.mii }),
         name: member.name,
         seat: member.seat,
         online: present(member),
@@ -266,7 +272,7 @@ export function attachLobby(
     const code = room.code;
     const botSeats = players.filter((p) => p.bot).map((p) => p.seat);
     const bots = botSeats.length ? botSeats : undefined;
-    return seat === 0
+    const projected: View = seat === 0
       ? {
           role: "host",
           bomb: room.bomb && bombScreen(room.bomb, botSeats),
@@ -334,6 +340,9 @@ export function attachLobby(
           bots,
           ...(session === room.deputy && { remote: remoteOf(room, screen) }),
         };
+    if (projected.role === "host") return projected;
+    const miis = publicMiiSeats(projected, players);
+    return miis ? { ...projected, miis } : projected;
   }
   function update(room: Room) {
     room.heist?.sync();
@@ -1322,6 +1331,7 @@ export function attachLobby(
       } else {
         let room: Room;
         let name = "";
+        let mii: MiiConfig | undefined;
         if (action?.type === "create") room = create();
         else if (action?.type === "join") {
           const found =
@@ -1338,6 +1348,10 @@ export function attachLobby(
             return reply({
               error: "Gib einen Namen mit 1 bis 20 Zeichen ein.",
             });
+          if (action.mii !== undefined) {
+            mii = readMii(action.mii);
+            if (!mii) return reply({ error: "Diese Mii-Auswahl ist ungültig." });
+          }
           room = found;
         } else return reply({ error: "Ungültige Anfrage." });
         token = randomBytes(32).toString("hex");
@@ -1345,6 +1359,7 @@ export function attachLobby(
           room,
           name,
           seat: room.members.length,
+          ...(mii && { mii }),
           character:
             action.type === "join" && isCharacter(action.character)
               ? action.character
@@ -1361,14 +1376,43 @@ export function attachLobby(
       reply({ token, view: view(session) });
       update(session.room);
     });
-    socket.on("character", (value) => {
-      if (active?.connection !== socket || !active.seat || !isCharacter(value))
-        return;
-      const room = active.room;
-      if (current(room)) return;
-      active.character = value;
+    function changeAvatar(kind: "character" | "mii", value: unknown, reply?: (result: AvatarReply) => void) {
+      const confirm = typeof reply === "function" ? reply : () => {};
+      if (active?.connection !== socket || !active.seat || active.bot) {
+        return confirm({ error: "Verbinde dich als Spieler, um deine Figur zu ändern." });
+      }
+      const { room } = active;
+      if (current(room)) return confirm({ error: "Deine Figur lässt sich in der Lobby ändern." });
+
+      const now = performance.now();
+      const budget = active.avatarBudget ?? { tokens: 2, at: now };
+      budget.tokens = Math.min(2, budget.tokens + (now - budget.at) / 200);
+      budget.at = now;
+      active.avatarBudget = budget;
+      if (budget.tokens < 1) {
+        return confirm({
+          error: "Die Figur wird gleich aktualisiert.",
+          retryAfterMs: Math.ceil((1 - budget.tokens) * 200),
+        });
+      }
+      budget.tokens -= 1;
+
+      if (kind === "character") {
+        if (!isCharacter(value)) return confirm({ error: "Diese Tierfigur ist ungültig." });
+        if (value === active.character && !active.mii) return confirm({ ok: true });
+        active.character = value;
+        delete active.mii;
+      } else {
+        const mii = readMii(value);
+        if (!mii) return confirm({ error: "Diese Mii-Auswahl ist ungültig." });
+        if (JSON.stringify(mii) === JSON.stringify(active.mii)) return confirm({ ok: true });
+        active.mii = mii;
+      }
       update(room);
-    });
+      confirm({ ok: true });
+    }
+    socket.on("character", (value, reply) => changeAvatar("character", value, reply));
+    socket.on("mii", (value, reply) => changeAvatar("mii", value, reply));
     // Befehle des Hosts, vom Fernseher selbst oder vom Handy mit den Host-Rechten.
     for (const event of hostEvents)
       socket.on(event, (...args: unknown[]) => {

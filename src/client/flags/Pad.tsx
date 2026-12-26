@@ -60,7 +60,7 @@ function Crowd({ game }: { game: FlagsPadView }) {
     <ul className="fl-crowd" aria-label="Wer noch steht">
       {game.seats.map((s) => (
         <li key={s.seat} style={hue(s.seat)} data-out={!s.alive || undefined}>
-          <Avatar id={s.character} />
+          <Avatar id={s.character} seat={s.seat} />
           <span className="show-name">{s.name}</span>
           <BotTag seat={s.seat} />
           <small>{s.place ? `Platz ${s.place}` : s.alive ? "steht noch" : "setzt aus"}</small>

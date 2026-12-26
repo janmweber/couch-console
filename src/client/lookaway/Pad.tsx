@@ -116,7 +116,7 @@ function Standing({ game }: { game: LookView }) {
         .filter((s) => s.alive)
         .map((s) => (
           <li key={s.seat} style={hue(s.seat)}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span className="show-name">{s.name}</span>
             <BotTag seat={s.seat} />
             {s.seat === game.catcher && <strong>Fänger</strong>}

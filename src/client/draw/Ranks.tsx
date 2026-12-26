@@ -21,7 +21,7 @@ export function Ranks({ game, seats = ranked(game) }: { game: DrawView; seats?: 
       {seats.map((p) => (
         <li key={p.seat} className={p.online ? "" : "off"} style={hue(p.seat)}>
           <span className="draw-place">{rankOf(game, p.points)}.</span>
-          <Avatar id={p.character} />
+          <Avatar id={p.character} seat={p.seat} />
           <span className="draw-name">
             {p.name}
             <BotTag seat={p.seat} />

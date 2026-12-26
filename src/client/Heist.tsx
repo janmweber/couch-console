@@ -148,7 +148,7 @@ function HeistScreen({
               aria-pressed={!game.setup.random && game.setup.thief === m.seat}
               onClick={() => send({ type: "thief", seat: m.seat })}
             >
-              <Avatar id={m.character} />
+              <Avatar id={m.character} seat={m.seat} />
               <strong>
                 {m.name}
                 <BotTag seat={m.seat} />
@@ -176,7 +176,7 @@ function HeistScreen({
                     aria-pressed={playing}
                     onClick={() => send({ type: "watch", seat: b.seat, on: playing })}
                   >
-                    <Avatar id={b.character} />
+                    <Avatar id={b.character} seat={b.seat} />
                     <strong>
                       {b.name}
                       <BotTag seat={b.seat} />
@@ -262,7 +262,7 @@ function HeistScreen({
       <aside className="hud-roles">
         {thief && (
           <div className="thief">
-            <Avatar id={thief.character} />
+            <Avatar id={thief.character} seat={thief.seat} />
             <span>
               <strong>
                 {thief.name}
@@ -277,7 +277,7 @@ function HeistScreen({
           .filter((m) => !m.thief)
           .map((m) => (
             <div key={m.seat} style={{ borderColor: colors[(m.seat - 1) % colors.length] }}>
-              <Avatar id={m.character} />
+              <Avatar id={m.character} seat={m.seat} />
               <span>
                 <strong>
                   {m.name}
@@ -364,7 +364,7 @@ function HeistScreen({
           <ol className={sorted.length > 4 ? "cols" : ""}>
             {sorted.map((b) => (
               <li key={b.seat} className={b.role}>
-                <Avatar id={b.character} />
+                <Avatar id={b.character} seat={b.seat} />
                 <strong>
                   {b.name}
                   <BotTag seat={b.seat} />

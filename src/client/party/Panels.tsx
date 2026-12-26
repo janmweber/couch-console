@@ -35,7 +35,7 @@ function Rush() {
 
 const who = (s: PartySeat) => (
   <>
-    <Avatar id={s.character} />
+    <Avatar id={s.character} seat={s.seat} />
     <span className="show-name">{s.name}</span>
     <BotTag seat={s.seat} />
   </>

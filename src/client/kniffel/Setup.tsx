@@ -97,7 +97,7 @@ export function SetupScreen({
                       change({ seats: sits ? setup.seats.filter((s) => s !== c.seat) : [...setup.seats, c.seat] })
                     }
                   >
-                    <Avatar id={c.character} />
+                    <Avatar id={c.character} seat={c.seat} />
                     <strong>
                       {c.name}
                       <BotTag seat={c.seat} />
@@ -128,7 +128,7 @@ export function SetupPad({ game, player }: { game: KniffelView; player: Player }
     <div className="kn-wait" style={{ "--hue": seatColor(game, player.seat) } as CSSProperties}>
       <h1>{title}</h1>
       <div className="kn-portrait">
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
       </div>
       <strong>{sits ? "Du sitzt am Tisch" : "Du schaust zu"}</strong>
       <p>

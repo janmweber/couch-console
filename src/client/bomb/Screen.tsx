@@ -107,7 +107,7 @@ export function BombScreen({
             >
               {game.solutions?.map((s) => (
                 <li key={s.seat} style={hue(s.seat)}>
-                  <Avatar id={players[s.seat - 1]?.character ?? 0} />
+                  <Avatar id={players[s.seat - 1]?.character ?? 0} seat={s.seat} />
                   <p>
                     <strong>{name(s.seat)}</strong> {describe(s.move)}
                   </p>
@@ -134,7 +134,7 @@ export function BombScreen({
         <ol className={"rule-list" + (team.length > 5 ? " many" : "")}>
           {team.map((m) => (
             <li key={m.seat} style={hue(m.seat)}>
-              <Avatar id={players[m.seat - 1]?.character ?? 0} />
+              <Avatar id={players[m.seat - 1]?.character ?? 0} seat={m.seat} />
               <p>
                 <strong>
                   {m.name}
@@ -172,7 +172,7 @@ export function BombScreen({
             const badge = isBot(seat) && game.open?.find((o) => o.seat === seat)?.badge;
             return (
               <li key={seat} style={hue(seat)} className={m.solved || m.bypassed ? "done" : ""}>
-                <Avatar id={players[seat - 1]?.character ?? 0} />
+                <Avatar id={players[seat - 1]?.character ?? 0} seat={seat} />
                 <p>
                   <strong>
                     {m.name}
@@ -258,7 +258,7 @@ export function BombScreen({
                 className={"plate" + (m.solved ? " ok" : m.bypassed || !m.online ? " off" : "")}
                 style={{ "--hue": colors[i % colors.length] } as CSSProperties}
               >
-                <Avatar id={players[m.seat - 1]?.character ?? 0} />
+                <Avatar id={players[m.seat - 1]?.character ?? 0} seat={m.seat} />
                 <span>{m.name}</span>
               </div>
             ))}

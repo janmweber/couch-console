@@ -110,7 +110,7 @@ export function Booths({
             } as CSSProperties
           }
         >
-          {!ready && <Avatar id={s.character} />}
+          {!ready && <Avatar id={s.character} seat={s.seat} />}
           <div className="duel-panel" title={s.name} style={{ "--chars": s.name.length } as CSSProperties}>
             <span className="duel-name">{s.name}</span>
             {(duelRounds > 1 || s.bot || s.note) && (
