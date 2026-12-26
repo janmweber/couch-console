@@ -30,15 +30,21 @@ export type ThemeContext = {
   lighting: Lighting;
   tableStyle: TableStyle;
   images: { felt?: Texture; rim?: Texture; logo?: Texture }; // eigene Bilder; nie selbst freigeben
+  // Eigene Modelle, fertig auf Maß: table steht mit der Oberkante auf Tischhöhe, room und prop stehen auf dem Boden.
+  // Das Theme hängt sie statt der eigenen Teile in seinen `root`, gibt sie aber nie selbst frei.
+  models: { table?: Object3D; room?: Object3D; prop?: Object3D };
   seats: { seat: number; color: string }[];
   layout: typeof layout;
   own<R extends { dispose(): void }>(resource: R): R; // wird beim Abbau automatisch freigegeben
 };
 export type EffectKind = "plus2" | "plus4" | "skip" | "reverse" | "wild" | "swap" | "rotate" | "jump" | "uno" | "caught" | "win";
+// Bei Strafen fehlt `to`, solange die Ziehkarte nur liegt; `amount` ist dann der ganze Stapel. Danach zeigt es auf die
+// Person, die zieht. Was ein Effekt anlegt, hängt in seinem `root` und wird mit ihm freigegeben, `own` ist hier falsch.
 export type EffectContext = ThemeContext & { from: Anchor; to?: Anchor; color?: string; amount?: number; moving: boolean };
 
-// `color` ist bei wild-Karten die gewählte Farbe, vorher fehlt sie.
-export type CardFace = { id: string; color?: ColorId; def: PublicCard };
+// `color` ist bei wild-Karten die gewählte Farbe, vorher fehlt sie. `image` ist ein eigenes Motiv für die Kartenmitte;
+// Bilder für die ganze Vorderseite zeichnet die Engine selbst.
+export type CardFace = { id: string; color?: ColorId; def: PublicCard; image?: HTMLCanvasElement };
 // Kartenzeichnung ohne `three`, damit auch das Handy sie laden kann: `<name>.cards.ts`.
 export type CardArt = {
   renderCardFace(canvas: HTMLCanvasElement, card: CardFace, edition: PublicEdition): void;
@@ -63,4 +69,10 @@ const defaults: Palette = {
   cardBack: "#2b2350",
   ink: "#241b3a",
 };
-export const paletteOf = ({ theme }: PublicEdition): Palette => ({ ...defaults, ...theme.palette });
+// `tableStyle` ändert nur die Vorgaben, eigene Farben der Edition gewinnen immer.
+const styles: Record<TableStyle, Partial<Palette>> = {
+  felt: {},
+  wood: { felt: "#c08a52", rim: "#6b3f22" },
+  dark: { room: "#8f86b5", felt: "#262838", rim: "#15151f", accent: "#ff5fa2", cardBack: "#15151f" },
+};
+export const paletteOf = ({ theme }: PublicEdition): Palette => ({ ...defaults, ...styles[theme.tableStyle], ...theme.palette });

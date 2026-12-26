@@ -1,13 +1,15 @@
 // UNO: Handy, reines 2D ohne Scrollen. Zeigt nur, was der Server meldet; Karten und Knöpfe folgen `me.can`.
 import { useEffect, useRef } from "react";
-import { colorIds, type UnoAction, type UnoView } from "../../shared/uno.ts";
+import type { UnoAction, UnoView } from "../../shared/uno.ts";
 import type { Player } from "../../shared/protocol.ts";
-import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { Tap } from "../monopoly/pad/Tap.tsx";
 import { PadHead, Wait } from "../show/parts.tsx";
 import { UnoCard } from "./Card.tsx";
+import { ChooseColor, ChooseTarget } from "./pad/Choose.tsx";
+import { Figures } from "./pad/Figures.tsx";
 import { Hand } from "./pad/Hand.tsx";
+import { Watch } from "./pad/Watch.tsx";
 import { Results } from "./Results.tsx";
 import { askedBy, cardsText, colorStyle, nameOf, seatStyle, statusOf, useClock, verdict } from "./util.ts";
 
@@ -35,15 +37,27 @@ export function UnoPad({ game, player, online, send }: Props) {
   const clock = useClock(game);
   useBuzz(game, player.seat, online);
 
-  if (phase === "setup")
+  if (phase === "setup") {
+    const { tokens } = game;
     return (
       <>
         <PadHead player={player} />
-        <Wait title="UNO" text="Deine Karten erscheinen hier, der Tisch steht am Fernseher. Gleich geht es los.">
-          <p className="un-note">Edition: {edition.name}</p>
-        </Wait>
+        {tokens ? (
+          <div className="un-prep">
+            <h1>Deine Spielfigur</h1>
+            <Figures key={edition.id} tokens={tokens} player={player} online={online} send={send} />
+            <p className="un-note" role="status">
+              {edition.name} · Der Tisch steht am Fernseher. Gleich geht es los.
+            </p>
+          </div>
+        ) : (
+          <Wait title="UNO" text="Deine Karten erscheinen hier, der Tisch steht am Fernseher. Gleich geht es los.">
+            <p className="un-note">Edition: {edition.name}</p>
+          </Wait>
+        )}
       </>
     );
+  }
   if (phase === "finished") {
     const mine = game.results?.find((r) => r.seat === player.seat);
     return (
@@ -62,18 +76,7 @@ export function UnoPad({ game, player, online, send }: Props) {
     return (
       <>
         <PadHead player={player} />
-        <Table game={game} />
-        <ul className="un-list">
-          {game.seats.map((s) => (
-            <li key={s.seat} className="show-plate" style={seatStyle(s.seat)}>
-              <Avatar id={s.character} />
-              <span className="show-name">{s.name}</span>
-              <BotTag seat={s.seat} />
-              <strong>{cardsText(s.handCount)}</strong>
-            </li>
-          ))}
-        </ul>
-        <p className="un-say">{next}</p>
+        <Watch game={game} note={next} />
       </>
     );
 
@@ -85,7 +88,7 @@ export function UnoPad({ game, player, online, send }: Props) {
   const drawn = can.keep ? hand.find((c) => c.id === me.drawn) : undefined;
   const jump = can.jump[0]; // alle passenden sind gleich
   return (
-    <>
+    <div className="un-play">
       <div className="show-me" style={seatStyle(player.seat)}>
         <Avatar id={player.character} />
         <span className="show-name">{player.name}</span>
@@ -99,43 +102,8 @@ export function UnoPad({ game, player, online, send }: Props) {
       <Table game={game} mine={asked} jump={!!can.jump.length} />
       <div className="un-field">
         <Hand edition={edition} hand={hand} playable={can.play} jumpable={can.jump} choosing={asked} disabled={locked} play={play} />
-        {can.colors && (
-          <div className="un-over un-colors" role="group" aria-label={edition.labels.wild}>
-            {colorIds.map((color) => (
-              <Tap
-                key={color}
-                className="un-pick"
-                style={colorStyle(edition, color)}
-                disabled={locked}
-                tap={() => send({ type: "color", color })}
-              >
-                <span>{edition.colors[color].symbol}</span>
-                <strong>{edition.colors[color].name}</strong>
-                <small>{cardsText(hand.filter((c) => c.color === color).length)}</small>
-              </Tap>
-            ))}
-          </div>
-        )}
-        {can.targets && (
-          <div className="un-over un-targets" role="group" aria-label={edition.labels.swap}>
-            <p>Mit wem?</p>
-            {game.seats
-              .filter((s) => can.targets!.includes(s.seat))
-              .map((s) => (
-                <Tap
-                  key={s.seat}
-                  className="un-target"
-                  style={seatStyle(s.seat)}
-                  disabled={locked}
-                  tap={() => send({ type: "target", seat: s.seat })}
-                >
-                  <Avatar id={s.character} />
-                  <strong>{s.name}</strong>
-                  <small>{cardsText(s.handCount)}</small>
-                </Tap>
-              ))}
-          </div>
-        )}
+        {can.colors && <ChooseColor game={game} locked={locked} send={send} />}
+        {can.targets && <ChooseTarget game={game} locked={locked} send={send} />}
         {drawn && (
           <div className="un-over un-drawn">
             <p>Du hast gezogen:</p>
@@ -170,11 +138,13 @@ export function UnoPad({ game, player, online, send }: Props) {
                 ? "Pause: Der Fernseher ist getrennt"
                 : can.colors
                   ? "Welche Farbe?"
-                  : statusOf(game)}
+                  : can.targets
+                    ? "Tippe auf eine Person"
+                    : statusOf(game)}
           </p>
         )}
       </div>
-    </>
+    </div>
   );
 }
 

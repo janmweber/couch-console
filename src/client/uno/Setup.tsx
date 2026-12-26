@@ -69,6 +69,7 @@ export function UnoSetup({
           {rules.unoPenalty > 0 && `Wer den Ruf bei der vorletzten Karte vergisst, zieht ${rules.unoPenalty}.`}
         </p>
       </div>
+      {game.tokens && <p className="un-note">Eure Spielfiguren wählt ihr am Handy.</p>}
     </Setup>
   );
 }

@@ -99,6 +99,18 @@ function quarters(c: CanvasRenderingContext2D, x: number, y: number, r: number, 
   });
 }
 
+// Eigenes Bild im hellen Kreis, vollständig zu sehen
+function motif(c: CanvasRenderingContext2D, image: HTMLCanvasElement) {
+  const scale = 136 / Math.max(image.width, image.height);
+  const [w, h] = [image.width * scale, image.height * scale];
+  c.save();
+  c.beginPath();
+  c.arc(100, 150, 68, 0, 2 * Math.PI);
+  c.clip();
+  c.drawImage(image, 100 - w / 2, 150 - h / 2, w, h);
+  c.restore();
+}
+
 export function renderCardFace(canvas: HTMLCanvasElement, card: CardFace, edition: PublicEdition) {
   const { def, color } = card;
   const c = begin(canvas);
@@ -144,10 +156,12 @@ export function renderCardFace(canvas: HTMLCanvasElement, card: CardFace, editio
     c.fill();
   }
   const icon = iconOf(card);
-  if (def.symbol) label(c, def.symbol, 100, 156, wild ? 84 : 108, 112, wild ? cream : center, wild ? dark : undefined);
+  const own = !wild && card.image;
+  if (own) motif(c, own);
+  else if (def.symbol) label(c, def.symbol, 100, 156, wild ? 84 : 108, 112, wild ? cream : center, wild ? dark : undefined);
   else if (icon !== "wild") drawIcon(c, icon, 100, 150, 46, wild ? cream : center, edition);
   // 6 und 9 bekommen einen Strich, weil Karten am Tisch verdreht liegen.
-  if (def.symbol === "6" || def.symbol === "9") {
+  if (!own && (def.symbol === "6" || def.symbol === "9")) {
     c.fillStyle = center;
     c.fillRect(72, 200, 56, 7);
   }

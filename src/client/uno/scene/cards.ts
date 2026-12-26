@@ -2,6 +2,7 @@
 import * as T from "three";
 import type { ColorId, Laid, PublicEdition } from "../../../shared/uno.ts";
 import { canvasTexture, paint } from "../../monopoly/scene/canvas.ts";
+import { cardImage, filesOf, paintBack, paintFace, type CardFiles } from "../cardImages.ts";
 import { card, fanMost } from "../layout.ts";
 import type { CardArt } from "../themes/types.ts";
 
@@ -36,10 +37,10 @@ export function place(o: T.Object3D, { x, y, z, yaw, tilt, turn, scale }: CardPo
   o.scale.setScalar(scale);
 }
 
-export function createCards(art: CardArt, edition: PublicEdition) {
+export function createCards(art: CardArt, edition: PublicEdition, files: CardFiles) {
   const root = new T.Group();
   const shape = cardShape();
-  const back = canvasTexture(paint(384, 576, (_, canvas) => art.renderCardBack(canvas, edition)));
+  const back = canvasTexture(paint(384, 576, (_, canvas) => paintBack(art, canvas, edition, files)));
   const backs = new T.InstancedMesh(shape, new T.MeshBasicMaterial({ map: back, side: T.DoubleSide, toneMapped: false }), maxBacks);
   backs.frustumCulled = false;
   backs.castShadow = true;
@@ -48,10 +49,13 @@ export function createCards(art: CardArt, edition: PublicEdition) {
   // Zuletzt gebrauchte Vorderseiten stehen hinten in der Map.
   const faces = new Map<string, T.CanvasTexture>();
   function face(id: string, color?: ColorId) {
-    const key = `${id}:${color ?? ""}`;
+    const card = { id, color, def: edition.cards[id] };
+    // Trifft ein eigenes Bild erst später ein, entsteht die Karte damit neu.
+    const { full, motif } = filesOf(files, card);
+    const key = `${id}:${color ?? ""}:${cardImage(full) ? 2 : cardImage(motif) ? 1 : 0}`;
     let map = faces.get(key);
     faces.delete(key);
-    map ??= canvasTexture(paint(384, 576, (_, canvas) => art.renderCardFace(canvas, { id, color, def: edition.cards[id] }, edition)));
+    map ??= canvasTexture(paint(384, 576, (_, canvas) => paintFace(art, canvas, card, edition, files)));
     faces.set(key, map);
     // Auf dem Tisch liegen höchstens fünf Karten, die ältesten im Speicher sieht also niemand mehr.
     for (const [old, texture] of faces) {

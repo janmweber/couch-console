@@ -1,6 +1,6 @@
 # Spec: „UNO“ – 3D-Kartentisch mit austauschbaren Editionen und Themes
 
-Stand: 26.12.2026 · Status: M1 und M2 umgesetzt, nur die Typprüfung ist gelaufen (Stand siehe Abschnitt 7) · intern `kind: "uno"`, Raumfeld `room.uno`, Wurzelklasse `.uno`, CSS-Präfix `un-`
+Stand: 26.12.2026 · Status: M1 bis M3 umgesetzt, nur die Typprüfung ist gelaufen (Stand siehe Abschnitt 7) · intern `kind: "uno"`, Raumfeld `room.uno`, Wurzelklasse `.uno`, CSS-Präfix `un-`
 
 2–8 Personen spielen eine schnelle Runde UNO: 3D-Tisch am TV, die eigenen Karten als reines 2D am Handy.
 Karten, Farben, Regeln, Figuren, Bilder, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -242,6 +242,7 @@ export type ThemeContext = {
   renderer: WebGLRenderer; scene: Scene; kit: Kit;                   // kit() aus hunt/models.ts
   edition: PublicEdition; palette: Palette; lighting: Lighting; tableStyle: TableStyle;
   images: { felt?: Texture; rim?: Texture; logo?: Texture };
+  models: { table?: Object3D; room?: Object3D; prop?: Object3D };    // fertig auf Maß, das Theme hängt sie ein
   seats: { seat: number; color: string }[]; layout: typeof layout;   // Maße, siehe 5.1
   own<R extends { dispose(): void }>(resource: R): R;                // wird beim Abbau automatisch freigegeben
 };
@@ -254,7 +255,7 @@ export type ThemeState = {
 };
 export type EffectKind = "plus2" | "plus4" | "skip" | "reverse" | "wild" | "swap" | "rotate" | "jump" | "uno" | "caught" | "win";
 export type EffectContext = ThemeContext & { from: Anchor; to?: Anchor; color?: string; amount?: number; moving: boolean };
-export type CardFace = { id: string; color?: ColorId; def: PublicCard; image?: CanvasImageSource };
+export type CardFace = { id: string; color?: ColorId; def: PublicCard; image?: HTMLCanvasElement }; // nur das Motiv der Mitte
 ```
 
 - **Ein Theme ist eine Datei** `themes/<name>.theme.ts` mit `export default (): UnoThemePlugin => …`. `registry.ts` findet sie über `import.meta.glob("./*.theme.ts")` und lädt nur die gewählte.
@@ -582,6 +583,7 @@ type UnoEvent = { n: number; seat: number; other?: number; amount?: number; card
 | `Setup.tsx`, `Screen.tsx`, `Hud.tsx`, `Stage.tsx`, `Flat.tsx` | TV |
 | `Pad.tsx`, `pad/Hand.tsx`, `pad/Choose.tsx`, `pad/Figures.tsx`, `pad/Watch.tsx` | Handy |
 | `Card.tsx` | Karte als Canvas bzw. eigenes Bild, für HUD und Handy |
+| `cardImages.ts` | eigene Kartenbilder laden und zeichnen, ohne `three`, für HUD, Handy und Szene |
 | `layout.ts`, `motion.ts`, `cues.ts` | reine Funktionen |
 | `sound.ts`, `uno.css` | Ton, Stile (alles unter `.uno`) |
 | `scene/` `scene.ts`, `cards.ts`, `flights.ts`, `figures.ts`, `resources.ts`, `dispose.ts` | 3D, geladen über `useScene`, Schleife über `startLoop` |
@@ -653,6 +655,17 @@ Nur `scene/` und `themes/` importieren `three`, ausgenommen `*.cards.ts` und `th
 - eigene Figuren (`.glb`, Standee) mit Wahl am Handy, eigene Kartenbilder, Tischtexturen und Modelle, Ersatzkette
 - Presets `day`/`sunset`/`night`, `palette`, `tableStyle`, Effekte, Reaktionen der Figuren, Reduced Motion, 2D-Tisch, Querformat, Zuschaueransicht
 - **`docs/uno-customization.md`**, höchstens zwei Seiten: Copy-Paste-JSON, Ordnerbaum mit Bildgrößen und Neustart-Hinweis, Vorlage für ein eigenes `UnoThemePlugin`, häufige Meldungen
+
+**Stand M3 (26.12.2026):** umgesetzt, `npm run typecheck` ist sauber, auch mit der Theme-Vorlage aus der Anleitung. Tests, Build und Browser liefen nicht; Aussehen, Bildrate und die Freigabe auf 0/0 sind am Gerät noch nicht geprüft.
+- `scene/resources.ts` lädt Bilder, Modelle und Figuren höchstens 6 s lang, jeder Platz fällt einzeln zurück. Eigene Ressourcen stehen in `kept`: Ein gescheitertes Theme gibt sie nicht frei, erst das Verlassen der Partie.
+- `models` ging neu in den `ThemeContext`, weil nur das Theme Raum und Licht trennen kann. Hat `table.glb` keine Beine, bleibt der eingebaute Fuß.
+- Bilder für die ganze Vorderseite zeichnet `cardImages.ts` selbst, bei `wild` mit Rahmen in der gewählten Farbe. Mit eigenem `felt.png` entfällt der aufgedruckte Editionsname.
+- Figuren ohne Datei stehen nicht zur Wahl. Eine Wahl ändert `step` nicht, gleichzeitige Tipps gehen also nicht verloren.
+- `plus2` und `plus4` laufen zweimal: ohne `to` beim Ablegen mit der Höhe des ganzen Stapels, mit `to` bei der Person, die zieht.
+- Von der Wand sieht die Kamera nur den Fuß. Die Stimmungen zeigen sich deshalb an Boden, Fensterlicht, Lampenkegel und der Lichterkette auf niedrigen Pfosten.
+- Alle Regeln in `uno.css` stehen unter `.uno`. Die Uhr sitzt am TV an der Figur, weil neben Kartenzahl und „UNO!“ kein Platz war.
+- Ab neun Karten zeigt das Handy die gehaltene Karte groß gegenüber dem Finger, und sie wechselt erst 7 px neben ihrem Streifen.
+- „Platz 9“ lässt `lobby.ts` weiterhin nicht zu. Die Zuschauer-Ansicht sehen Beitritte nach dem Start.
 
 **M4 – Robustheit**
 - Pause, Autopilot samt Farb- und Zielwahl, nahtlose Rückkehr, Timer-Cleanup

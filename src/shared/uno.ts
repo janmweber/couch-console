@@ -56,6 +56,8 @@ export type Token = { id: string; name: string } & (
   | { type: "standee"; file: string; height?: number }
 );
 export type TokenSetup = { assign?: "choose" | "seat"; list: Token[] };
+// Eine Kachel der Figurenwahl am Handy. `cast` ist die eigene Figur, nur sie ist mehrfach frei.
+export type TokenChoice = { id: string; name: string; cast?: true; image?: string; icon?: string; takenBy?: number; mine?: true };
 
 export type PublicCard = {
   id: string;
@@ -127,6 +129,7 @@ export type Seat = {
   seat: number;
   name: string;
   character: number;
+  token?: string; // Figur aus edition.tokens, fehlt bei der eigenen Figur
   online: boolean;
   handCount: number;
   uno?: true; // hat gerufen und hält genau eine Karte
@@ -140,6 +143,7 @@ export type UnoView = {
   phase: UnoPhase;
   setup: { edition: string; mode: Mode };
   editions?: { id: string; name: string; subtitle: string }[]; // nur setup
+  tokens?: TokenChoice[]; // nur setup, nur wenn es etwas zu wählen gibt
   edition: PublicEdition;
   rules: Rules;
   assets?: AssetManifest | Pick<AssetManifest, "cards">; // Fernseher alles, Handy nur Karten
@@ -163,6 +167,7 @@ export type UnoView = {
 export type UnoAction =
   | { type: "setup"; edition: string; mode: Mode }
   | { type: "begin" }
+  | { type: "token"; token: string } // Handy, setup
   | { type: "play"; card: number; on: number } // on = Nummer der obersten Karte
   | { type: "draw" }
   | { type: "keep" }

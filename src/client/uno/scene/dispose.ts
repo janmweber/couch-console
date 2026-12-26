@@ -11,19 +11,21 @@ export type TableParts = {
   theme: UnoThemePlugin;
   scene: Scene; // samt laufender Effekte
   owned: Resource[]; // über ctx.own angemeldet
+  // Eigene Bilder und Modelle der Edition. Sie überleben den Abbau: Scheitert ein Theme, braucht sie der nächste Versuch.
+  kept: ReadonlySet<Resource>;
   cards?: Resource; // Kartentexturen, auch die gerade nicht sichtbaren
   kit: Kit;
   sun?: DirectionalLight; // ihre Schattenkarte hängt an keinem Material
 };
 
 // Die Schleife muss schon stehen. Der Renderer bleibt, damit nach einem Fehler das nächste Theme bauen kann.
-export function disposeTable({ theme, scene, owned, cards, kit, sun }: TableParts) {
+export function disposeTable({ theme, scene, owned, kept, cards, kit, sun }: TableParts) {
   try {
     theme.dispose();
   } catch (error) {
     console.warn("UNO-Theme ließ sich nicht sauber abbauen", error);
   }
-  const seen = free(gather(scene));
+  const seen = free(gather(scene), new Set<unknown>(kept));
   free(owned, seen);
   cards?.dispose();
   kit.dispose();
@@ -32,10 +34,10 @@ export function disposeTable({ theme, scene, owned, cards, kit, sun }: TablePart
 }
 
 // Nimmt einen abgelaufenen Effekt aus der Szene. Was er sich mit dem Rest teilt (Baukasten, ctx.own), bleibt bestehen.
-export function dropPart({ scene, owned }: TableParts, root: Object3D) {
+export function dropPart({ scene, owned, kept }: TableParts, root: Object3D) {
   scene.remove(root);
   const shared = gather(scene);
-  free(gather(root), new Set<unknown>([...shared, ...owned]));
+  free(gather(root), new Set<unknown>([...shared, ...owned, ...kept]));
 }
 
 // Zum Schluss der Kontext selbst. `report` hält fest, was dann noch im Grafikspeicher lag.

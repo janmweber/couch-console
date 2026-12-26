@@ -39,6 +39,12 @@ function Player({ game, seat }: { game: UnoView; seat: Seat }) {
   return (
     <li className="un-seat" style={seatStyle(seat.seat)} data-active={active || undefined} data-off={!seat.online || undefined}>
       <Avatar id={seat.character} />
+      {/* Die Uhr sitzt an der Figur, neben Kartenzahl und „UNO!“ wäre kein Platz. */}
+      {asked && clock && (
+        <span className="un-timer" role="timer" data-low={clock.seconds <= 5 || undefined}>
+          {clock.seconds}
+        </span>
+      )}
       <div className="un-who">
         <span className="show-name">{seat.name}</span>
         <BotTag seat={seat.seat} />
@@ -53,11 +59,6 @@ function Player({ game, seat }: { game: UnoView; seat: Seat }) {
           </span>
         ) : (
           <span>{seat.handCount ? "Karten" : "fertig"}</span>
-        )}
-        {asked && clock && (
-          <span className="un-timer" role="timer" data-low={clock.seconds <= 5 || undefined}>
-            {clock.seconds}
-          </span>
         )}
       </div>
     </li>

@@ -115,6 +115,37 @@ export function bannerOf(game: UnoView, event: UnoEvent): Banner | undefined {
   }
 }
 
+// Ein Ereignis als kurze Zeile für die Zuschauer-Ansicht. Es nennt nur, was am Tisch offen liegt.
+export function logText(game: UnoView, event: UnoEvent): string | undefined {
+  const { edition } = game;
+  const name = nameOf(game, event.seat);
+  const color = event.color && edition.colors[event.color].name;
+  const card = edition.cards[event.card ?? ""]?.name;
+  switch (event.kind) {
+    case "play":
+      return `${name} legt ${color ? color + " " : ""}${card}`;
+    case "jump":
+      return `${name} wirft ${color ? color + " " : ""}${card} dazwischen`;
+    case "draw":
+    case "penalty":
+      return `${name} zieht ${cardsText(event.amount ?? 0)}`;
+    case "skip":
+      return `${nameOf(game, event.other)} setzt aus`;
+    case "color":
+      return `${name} wählt ${color}`;
+    case "swap":
+      return `${name} und ${nameOf(game, event.other)} tauschen`;
+    case "discard":
+      return `${name} räumt ${color} ab`;
+    case "uno":
+      return `${name}: ${edition.labels.uno}`;
+    case "caught":
+      return `${name} erwischt, +${event.amount}`;
+    default:
+      return bannerOf(game, event)?.title;
+  }
+}
+
 const listed = new Intl.ListFormat("de", { type: "conjunction" });
 export function verdict(game: UnoView) {
   const names = (game.results ?? []).filter((r) => r.rank === 1).map((r) => nameOf(game, r.seat));

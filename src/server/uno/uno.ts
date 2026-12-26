@@ -45,10 +45,10 @@ import { listAssets } from "./assets.ts";
 import { favorite, suggest } from "./auto.ts";
 import { Deck } from "./deck.ts";
 import { currentEditions, type Edition } from "./editions.ts";
-import { project } from "./view.ts";
+import { project, usableTokens } from "./view.ts";
 
 export type Person = { seat: number; name: string; character: number };
-export type Carry = { edition: string; mode: Mode }; // was „Nochmal“ übernimmt
+export type Carry = { edition: string; mode: Mode; tokens?: ReadonlyMap<number, string> }; // was „Nochmal“ übernimmt
 export type Options = {
   rng?: Rng;
   editions?: readonly Edition[];
@@ -66,7 +66,8 @@ export class Uno {
   private readonly editions: readonly Edition[];
   private edition: Edition;
   private assets: AssetManifest;
-  private players: Person[] = [];
+  private players: (Person & { token?: string })[] = [];
+  private picks = new Map<number, string>(); // Figurenwahl vor dem Start: Platz → Figur
   // Hände und Nachziehstapel. Nach außen gehen nur die eigene Hand und Anzahlen.
   #secret?: { hands: Map<number, HandCard[]>; deck: Deck };
   #then?: () => void; // Fortsetzung nach Ablauf der Phase
@@ -116,10 +117,13 @@ export class Uno {
     this.mode = previous?.mode ?? modes[0];
     this.edition = editions.find((e) => e.id === previous?.edition) ?? editions[0];
     this.assets = assets(this.edition);
+    if (this.edition.id === previous?.edition) this.picks = new Map(previous.tokens);
   }
 
   carry(): Carry {
-    return { edition: this.edition.id, mode: this.mode };
+    const tokens = new Map(this.picks);
+    for (const { seat, token } of this.players) if (token) tokens.set(seat, token);
+    return { edition: this.edition.id, mode: this.mode, tokens };
   }
 
   dispose() {
@@ -158,6 +162,10 @@ export class Uno {
       if (this.phase !== "setup" || step !== this.step) return;
       if (a.type === "setup") this.configure(a.edition, a.mode);
       else if (a.type === "begin") this.begin();
+      return;
+    }
+    if (this.phase === "setup") {
+      if (a.type === "token" && step === this.step) this.choose(seat, a.token);
       return;
     }
     if (!this.#secret || !this.live || this.paused) return;
@@ -221,17 +229,59 @@ export class Uno {
   private configure(edition: unknown, mode: unknown) {
     const next = this.editions.find((e) => e.id === edition);
     if (!next || !isMode(mode)) return;
-    if (next !== this.edition) this.assets = this.assetsOf(next);
+    if (next !== this.edition) {
+      this.assets = this.assetsOf(next);
+      this.picks.clear();
+    }
     this.edition = next;
     this.mode = mode;
     this.step++;
     this.notify();
   }
 
+  // Figurenwahl am Handy: Wer zuerst tippt, hat sie. Nur wer getrennt ist, verliert sie wieder. `step` bleibt dabei
+  // stehen, sonst gingen gleichzeitige Tipps der anderen verloren.
+  private choose(seat: number, id: unknown) {
+    const { tokens } = this.edition;
+    if (tokens === "cast" || tokens.assign === "seat") return;
+    const token = usableTokens(this.edition, this.assets).find((one) => one.id === id);
+    if (!token || this.picks.get(seat) === token.id) return;
+    if (token.type !== "cast") {
+      const holder = [...this.picks].find(([, picked]) => picked === token.id)?.[0];
+      if (holder !== undefined && this.online(holder)) return;
+      if (holder !== undefined) this.picks.delete(holder);
+    }
+    this.picks.set(seat, token.id);
+    this.notify();
+  }
+
+  // Wer welche Figur bekommt: erst die eigene Wahl, dann die nächste freie der Liste. Ohne Eintrag bleibt die eigene Figur.
+  private handOut(seats: readonly number[]): Map<number, string> {
+    const { tokens } = this.edition;
+    const given = new Map<number, string>();
+    if (tokens === "cast") return given;
+    if (tokens.assign === "seat") {
+      for (const seat of seats) if (tokens.list[seat - 1]) given.set(seat, tokens.list[seat - 1].id);
+      return given;
+    }
+    const list = usableTokens(this.edition, this.assets);
+    const taken = new Set<string>();
+    for (const chosen of [true, false])
+      for (const seat of seats) {
+        if (given.has(seat)) continue;
+        const token = list.find((t) => (t.type === "cast" || !taken.has(t.id)) && (!chosen || t.id === this.picks.get(seat)));
+        if (!token) continue;
+        given.set(seat, token.id);
+        taken.add(token.id);
+      }
+    return given;
+  }
+
   private begin() {
     const players = this.roster().filter((p) => this.online(p.seat)).slice(0, maxPlayers);
     if (players.length < minPlayers) return;
-    this.players = players;
+    const tokens = this.handOut(players.map((p) => p.seat));
+    this.players = players.map((p) => ({ ...p, token: tokens.get(p.seat) }));
     const deck = new Deck(this.rng, this.edition);
     const hands = new Map<number, HandCard[]>(players.map((p) => [p.seat, []]));
     for (let i = 0; i < this.rules.startingHand; i++)
@@ -562,10 +612,12 @@ export class Uno {
         edition,
         rules: this.rules,
         assets: this.assets,
+        picks: this.picks,
         seats: this.players.map((p) => ({
           seat: p.seat,
           name: p.name,
           character: p.character,
+          token: p.token,
           online: this.online(p.seat),
           handCount: this.hand(p.seat).length,
           uno: this.safe.has(p.seat) || undefined,

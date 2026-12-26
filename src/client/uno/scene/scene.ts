@@ -1,7 +1,7 @@
 // UNO: 3D-Tisch am Fernseher. Wird per import() geladen, nie auf Handys. Hält keinen Spielzustand, sondern liest die Ansicht
 // und spielt nur die Bewegungen dazwischen.
 import * as T from "three";
-import type { Laid, UnoEvent, UnoView } from "../../../shared/uno.ts";
+import { effect, type Laid, type UnoEvent, type UnoView } from "../../../shared/uno.ts";
 import { kit } from "../../hunt/models.ts";
 import { track } from "../../three/dispose.ts";
 import { startLoop, type Frame } from "../../three/loop.ts";
@@ -22,8 +22,9 @@ import {
 import { seatColor } from "../util.ts";
 import { createCards, type CardPose } from "./cards.ts";
 import { disposeRenderer, disposeTable, dropPart, type TableParts } from "./dispose.ts";
-import { castFigure, type Mood } from "./figures.ts";
+import { createFigure, type Mood } from "./figures.ts";
 import { createFlights } from "./flights.ts";
+import { loadResources, type Resources } from "./resources.ts";
 
 export type Reading = { game: UnoView; at: number }; // at: Ankunft der Ansicht, performance.now()
 type World = ReturnType<typeof build>;
@@ -31,15 +32,26 @@ type World = ReturnType<typeof build>;
 const flat = -Math.PI / 2; // liegende Karte
 const upright = -0.62; // Karte im Fächer, zur Kamera gekippt
 const maxEffectS = 3;
-const camera0 = { distance: 16.2, elevation: (48 * Math.PI) / 180, y: 1.05, z: -0.05 };
+const camera0 = { distance: 16.2, elevation: layout.cameraElevation, y: 1.05, z: -0.05 };
 
-export async function prepare(plugin: string | undefined, read: () => Reading): Promise<Mount> {
-  const themes = await loadThemes(plugin);
-  return (canvas) => mount(canvas, themes, read);
+// Lädt Theme und eigene Dateien. Verlässt jemand das Spiel vorher, bricht `signal` ab und alles wird wieder frei.
+export async function prepare(plugin: string | undefined, read: () => Reading, signal: AbortSignal): Promise<Mount> {
+  const [themes, resources] = await Promise.all([loadThemes(plugin), loadResources(read().game, signal)]);
+  if (signal.aborted) {
+    resources.dispose();
+    throw Error("Das Spiel wurde verlassen");
+  }
+  return (canvas) => mount(canvas, themes, resources, read);
 }
 
-function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Reading) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Resources, read: () => Reading) {
+  let renderer: T.WebGLRenderer;
+  try {
+    renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  } catch (error) {
+    resources.dispose();
+    throw error; // ohne WebGL übernimmt der 2D-Tisch
+  }
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
@@ -48,7 +60,7 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Re
   let problem: unknown = Error("Kein Theme gefunden");
   for (const theme of themes) {
     try {
-      world = build(renderer, theme, read().game);
+      world = build(renderer, theme, read().game, resources);
       break;
     } catch (error) {
       console.warn("UNO-Theme lässt sich nicht aufbauen", error);
@@ -56,6 +68,7 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Re
     }
   }
   if (!world) {
+    resources.dispose();
     renderer.dispose();
     throw problem;
   }
@@ -64,6 +77,7 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Re
   return () => {
     stop();
     dispose();
+    resources.dispose();
     disposeRenderer(renderer, scene, report);
   };
 }
@@ -76,11 +90,11 @@ function effectFor({ kind, amount = 0 }: UnoEvent): EffectKind | undefined {
   if (kind === "uno" || kind === "caught" || kind === "win") return kind;
 }
 
-function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
+function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, resources: Resources) {
   const { edition } = first;
   const scene = new T.Scene();
   const theme = make();
-  const table: TableParts = { theme, scene, owned: [], kit: kit(true) };
+  const table: TableParts = { theme, scene, owned: [], kept: resources.owned, kit: kit(true) };
   const dispose = () => disposeTable(table);
   try {
     renderer.toneMapping = T.NoToneMapping;
@@ -93,7 +107,8 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
       palette: paletteOf(edition),
       lighting: edition.theme.lighting,
       tableStyle: edition.theme.tableStyle,
-      images: {},
+      images: resources.images,
+      models: resources.models,
       seats: first.seats.map(({ seat }) => ({ seat, color: seatColor(seat) })),
       layout,
       own(resource) {
@@ -117,7 +132,7 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
     };
     add(theme.buildDirectionRing(ctx));
 
-    const cards = createCards(theme, edition);
+    const cards = createCards(theme, edition, resources.cards);
     table.cards = cards;
     scene.add(cards.root);
     const stack = new T.Mesh(
@@ -126,15 +141,24 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
     );
     stack.castShadow = stack.receiveShadow = true;
     scene.add(stack);
+    // Bei reduzierter Bewegung fliegt nichts: Dafür leuchtet kurz ein Rahmen um die neue Karte.
+    const halo = new T.Mesh(
+      new T.PlaneGeometry(layout.card.w + 0.24, layout.card.h + 0.24).rotateX(-Math.PI / 2),
+      new T.MeshBasicMaterial({ color: "#fff3b0", toneMapped: false }),
+    );
+    halo.position.set(anchors.discard.x, anchors.discard.y, anchors.discard.z);
+    halo.rotation.y = anchors.discard.yaw;
+    scene.add(halo);
 
     const spots = anchors.seats(first.seats.length);
-    const crew = first.seats.map(({ seat, character }, i) => {
+    const crew = first.seats.map(({ seat, character, token }, i) => {
       const spot = spots[i];
-      const figure = castFigure(table.kit, character);
+      const figure = createFigure(table.kit, character, seatColor(seat), token === undefined ? undefined : resources.tokens.get(token));
+      const yaw = figure.turn(spot.yaw);
       figure.root.position.set(spot.x, spot.y, spot.z);
-      figure.root.rotation.y = spot.yaw;
+      figure.root.rotation.y = yaw;
       scene.add(figure.root);
-      return { seat, spot, fan: layout.fan(spot), figure, mood: undefined as { is: Mood; until: number } | undefined };
+      return { seat, spot, yaw, fan: layout.fan(spot), figure, mood: undefined as { is: Mood; until: number } | undefined };
     });
     const memberOf = (seat?: number) => crew.find((c) => c.seat === seat);
 
@@ -144,41 +168,68 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
     let time = 0; // steht in der Pause
     let flash = 0;
     let near = 0; // 0 ruhig, 1 herangefahren
+    let jolt = 0; // 1 → 0, kurzes Beben nach großen Strafen
     const middle: Anchor = { x: 0, y: layout.tableHeight, z: 0, yaw: 0 };
 
     // Neue Ereignisse: Mienen, Lichteffekte und das Aufblitzen des Rings
     function react(event: UnoEvent, game: UnoView, moving: boolean) {
+      if (event.kind === "color" || event.kind === "reverse") flash = 1;
+      if (!moving) return; // Haltungen, die nach Sekunden enden, blieben sonst bis zur nächsten Ansicht stehen
       const who = memberOf(event.seat);
       const other = memberOf(event.other);
-      const act = (is: Mood, seconds: number) => who && (who.mood = { is, until: time + seconds });
-      if (event.kind === "play" || event.kind === "jump" || event.kind === "discard") act("throw", 0.4);
-      if (event.kind === "swap") {
-        act("throw", 0.6);
-        if (other) other.mood = { is: "throw", until: time + 0.6 };
+      const act = (c: typeof who, is: Mood, seconds: number) => c && (c.mood = { is, until: time + seconds });
+      switch (event.kind) {
+        case "play":
+        case "jump":
+        case "discard":
+          act(who, "throw", 0.4);
+          break;
+        case "swap":
+          act(who, "throw", 0.6);
+          act(other, "throw", 0.6);
+          break;
+        case "rotate":
+          for (const c of crew) act(c, "throw", 0.6);
+          break;
+        case "skip":
+          act(other, "shock", 0.9);
+          break;
+        case "penalty":
+          act(who, "shock", 1.4);
+          if ((event.amount ?? 0) >= 4) {
+            jolt = 1;
+            if (other !== who) act(other, "cheer", 0.9);
+          }
+          break;
+        case "caught":
+          act(who, "shock", 1.6);
+          act(other, "cheer", 1);
+          break;
+        case "uno":
+        case "win":
+          act(who, "cheer", 1.6);
       }
-      if (event.kind === "rotate") for (const c of crew) c.mood = { is: "throw", until: time + 0.6 };
-      if (event.kind === "penalty" || event.kind === "caught") act("shock", 1.3);
-      if (event.kind === "uno") act("cheer", 1.4);
-      if (event.kind === "color" || event.kind === "reverse") flash = 1;
-      const kind = effectFor(event);
-      if (!kind || !moving) return;
-      const central = kind === "reverse" || kind === "wild" || kind === "rotate";
-      // Getroffen wird bei Strafen die Person selbst, beim Aussetzen die andere.
-      const target = kind === "skip" ? other : who;
+
       const color = event.color ?? game.color;
-      try {
-        const effect = theme.onCardEffect(kind, {
-          ...ctx,
-          from: central ? middle : (who?.fan ?? middle),
-          to: central ? undefined : target?.fan,
-          color: color && edition.colors[color].hex,
-          amount: event.amount,
-          moving,
-        });
-        if (effect) add(effect, Math.min(maxEffectS, effect.seconds));
-      } catch (error) {
-        console.warn("UNO-Effekt ausgelassen", error);
-      }
+      const show = (kind: EffectKind, from: Anchor = middle, to?: Anchor, amount = event.amount) => {
+        try {
+          const shown = theme.onCardEffect(kind, { ...ctx, from, to, color: color && edition.colors[color].hex, amount, moving });
+          if (shown) add(shown, Math.min(maxEffectS, shown.seconds));
+        } catch (error) {
+          console.warn("UNO-Effekt ausgelassen", error);
+        }
+      };
+      // Eine Ziehkarte wirkt schon beim Ablegen, mit der Höhe des ganzen Stapels.
+      const drawn = (event.kind === "play" || event.kind === "jump") && effect(edition.cards[event.card ?? ""], "draw");
+      if (drawn) show(drawn.amount >= 4 ? "plus4" : "plus2", anchors.discard, undefined, game.penalty || drawn.amount);
+      const kind = effectFor(event);
+      if (!kind) return;
+      if (kind === "reverse" || kind === "rotate") show(kind);
+      else if (kind === "wild") show(kind, anchors.discard);
+      else if (kind === "jump") show(kind, who?.fan, anchors.discard);
+      else if (kind === "skip" || kind === "swap") show(kind, who?.fan, other?.fan);
+      else if (kind === "uno" || kind === "win") show(kind, who?.fan, who?.fan);
+      else show(kind, anchors.discard, who?.fan); // Strafen und Erwischen treffen die Person selbst
     }
 
     // Karte `i` von `n` im Fächer einer Person
@@ -209,6 +260,7 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
       time += pace;
       if (game !== last) {
         last = game;
+        if (!moving) for (const c of crew) c.mood = undefined;
         for (const event of flights.read(game, time, moving)) react(event, game, moving);
       }
       flash = moving ? Math.max(0, flash - pace / 0.7) : 0;
@@ -254,8 +306,10 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
         return { ...end, scale: 1 + 0.05 * thud(flight.since) };
       });
 
+      halo.visible = !moving && !!game.top && (game.phase === "settle" || game.phase === "choose");
+
       const winners = game.phase === "finished" ? (game.results ?? []).filter((r) => r.rank === 1).map((r) => r.seat) : [];
-      const active = memberOf(game.actor);
+      const active = memberOf(game.actor ?? winners[0]); // am Ende schauen alle zur Person, die gewonnen hat
       for (const c of crew) {
         const seat = game.seats.find((s) => s.seat === c.seat);
         if (c.mood && time > c.mood.until) c.mood = undefined;
@@ -263,9 +317,9 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
           ? "cheer"
           : !seat?.online
             ? "sleep"
-            : (c.mood?.is ?? (active === c ? "turn" : "idle"));
+            : (c.mood?.is ?? (active === c && game.actor !== undefined ? "turn" : "idle"));
         const eye = active && active !== c ? active.spot : middle;
-        const wanted = Math.atan2(eye.x - c.spot.x, eye.z - c.spot.z) - c.spot.yaw;
+        const wanted = Math.atan2(eye.x - c.spot.x, eye.z - c.spot.z) - c.yaw;
         const look = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(wanted), Math.cos(wanted))));
         c.figure.update(time, pace, { mood, look, moving: moving && !game.paused });
       }
@@ -291,10 +345,10 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
           console.warn("Teil des UNO-Themes ruht", error);
         }
       }
-      // Abgelaufene Effekte sofort freigeben. 
-      const over = parts.filter((entry) => entry.left <= 0);
+      // Abgelaufene Effekte sofort freigeben, bei reduzierter Bewegung auch laufende.
+      const over = parts.filter((entry) => entry.left <= 0 || (!moving && entry.left < Infinity));
       if (over.length) {
-        parts = parts.filter((entry) => entry.left > 0);
+        parts = parts.filter((entry) => !over.includes(entry));
         for (const { part } of over) dropPart(table, part.root);
       }
 
@@ -305,6 +359,8 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
       camera.aspect = aspect;
       camera.position.set(0, camera0.y + Math.sin(camera0.elevation) * d, camera0.z + Math.cos(camera0.elevation) * d);
       camera.lookAt(0, camera0.y, camera0.z);
+      jolt = moving ? Math.max(0, jolt - pace / 0.45) : 0;
+      camera.position.x += 0.05 * jolt * jolt * Math.sin(time * 55);
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
     }

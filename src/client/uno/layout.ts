@@ -4,6 +4,7 @@ export type Anchor = { x: number; y: number; z: number; yaw: number };
 export const tableHeight = 1.18;
 export const tableRadius = 3.2;
 export const seatRadius = 4.1;
+export const sitHeight = 0.88; // Oberkante der Hocker, darauf stehen eigene Modelle und Aufsteller
 export const ring = { inner: 1.58, outer: 1.92 };
 export const card = { w: 0.9, h: 1.35, r: 0.1 };
 export const fanScale = 0.56;
@@ -13,6 +14,7 @@ export const pile: Anchor = { x: -0.62, y: tableHeight + 0.01, z: 0, yaw: 0 };
 export const discard: Anchor = { x: 0.62, y: tableHeight + 0.01, z: 0, yaw: 0 };
 
 const deg = Math.PI / 180;
+export const cameraElevation = 48 * deg; // Schilder und Schrift im Raum neigen sich um genau diesen Winkel zurück
 
 // Winkel der Plätze: 0 ist hinten, negativ links. Vorn bleibt eine Lücke, damit niemand den Tisch verdeckt.
 export function angles(count: number): number[] {
@@ -33,3 +35,6 @@ export const fan = (seat: Anchor): Anchor => ({
   z: seat.z * 0.8,
   yaw: seat.yaw * 0.55,
 });
+
+// Über dem Kopf der Figur, deren Fächer hier steht. Hinten bleibt der Punkt so unter der Statuszeile des HUD.
+export const crown = ({ x, z }: Anchor) => ({ x: x / 0.8, y: 2.6, z: z / 0.8 + 0.45 });

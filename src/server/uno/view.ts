@@ -10,6 +10,8 @@ import {
   type Result,
   type Rules,
   type Seat,
+  type Token,
+  type TokenChoice,
   type UnoEvent,
   type UnoPhase,
   type UnoView,
@@ -29,6 +31,7 @@ export type Snapshot = {
   edition: Edition;
   rules: Rules;
   assets: AssetManifest;
+  picks: ReadonlyMap<number, string>; // Figurenwahl vor dem Start
   seats: Seat[];
   actor?: number;
   direction: 1 | -1;
@@ -56,6 +59,28 @@ function publicEdition(edition: Edition): PublicEdition {
   return face;
 }
 
+// Figuren, die der Fernseher auch zeigen kann. Fehlt eine Datei, stünde dort ohnehin nur die eigene Figur.
+export const usableTokens = ({ tokens }: Edition, assets: AssetManifest): Token[] =>
+  tokens === "cast" ? [] : tokens.list.filter((token) => token.type === "cast" || assets.tokens[token.id]);
+
+// Kacheln der Figurenwahl. Mit nur einer Figur oder fester Verteilung gibt es nichts zu wählen.
+function choices({ edition, assets, picks }: Snapshot, seat: number): TokenChoice[] | undefined {
+  const list = usableTokens(edition, assets);
+  if (list.length < 2 || (edition.tokens !== "cast" && edition.tokens.assign === "seat")) return;
+  return list.map((token) => {
+    const { id, name, type } = token;
+    return {
+      id,
+      name,
+      cast: type === "cast" ? true : undefined,
+      image: type === "standee" ? assets.tokens[id] : undefined,
+      icon: type === "glb" ? token.icon : undefined,
+      takenBy: type === "cast" ? undefined : [...picks].find(([, picked]) => picked === id)?.[0],
+      mine: picks.get(seat) === id ? true : undefined,
+    };
+  });
+}
+
 export function project(state: Snapshot, seat: number): UnoView {
   const { phase, edition, assets, seats, own } = state;
   const setup = phase === "setup";
@@ -67,6 +92,7 @@ export function project(state: Snapshot, seat: number): UnoView {
     phase,
     setup: { edition: edition.id, mode: state.mode },
     editions: setup ? state.editions.map(({ id, name, subtitle }) => ({ id, name, subtitle })) : undefined,
+    tokens: setup ? choices(state, seat) : undefined,
     edition: publicEdition(edition),
     rules: state.rules,
     assets: seat === 0 ? assets : { cards: assets.cards },
