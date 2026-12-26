@@ -2,7 +2,7 @@
 // sondern liest die Ansicht und spielt zwischen zwei Schritten nur die Zeit weiter. Figuren, Fass, Perle, Kamera und Schilder
 // sind für alle Bretter gleich, die Kulisse kommt über `CreateStage`.
 import * as T from "three";
-import { fieldOf, nextOf, ranking, rollMs, secondMs, type PartyView } from "../../../shared/party.ts";
+import { fieldOf, miniOf, nextOf, ranking, rollMs, secondMs, type PartyView } from "../../../shared/party.ts";
 import { kit, texture } from "../../hunt/models.ts";
 import { place, project } from "../../three/anchors.ts";
 import { release, track } from "../../three/dispose.ts";
@@ -110,6 +110,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
 
   function draw({ now, dt, width, height, moving }: Frame) {
     const game = read();
+    if (miniOf(game)) return; // Ein Minispiel liegt darüber, die Szene bleibt stehen.
     const t = now / 1000;
     const live = moving && !game.paused;
     const since = clock(game, now); // ms in dieser Phase

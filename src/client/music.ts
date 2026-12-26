@@ -10,6 +10,7 @@ import { core as iceCore } from "../shared/ice.ts";
 import { inputOf } from "../shared/pinpoint.ts";
 import { rushMs as sliceRush } from "../shared/slice.ts";
 import type { View } from "../shared/protocol.ts";
+import { miniOf } from "../shared/party.ts";
 import {
   getMusicMuted,
   getMusicVolume,
@@ -244,7 +245,10 @@ export function resolveMusic(view?: View): MusicState | null {
     // Ebbe & Flut: ein heiterer Loop, im Endspurt etwas schneller. Vorbereitung und Siegerehrung klingen leiser.
     const { phase, rush, paused } = view.party;
     if (paused) return { track: "party", intensity: "calm", active: false };
-    if (phase === "setup" || phase === "awards" || phase === "finished")
+    // Im Minispiel klingt dessen Musik, auch dessen Stille.
+    const mini = miniOf(view.party);
+    if (mini) return resolveMusic({ ...view, party: undefined, [mini.kind]: mini.view });
+    if (phase === "setup" || phase === "bonus" || phase === "awards" || phase === "finished")
       return { track: "party", intensity: "calm", active: true };
     return { track: "party", intensity: rush ? "rush" : "normal", active: true };
   }

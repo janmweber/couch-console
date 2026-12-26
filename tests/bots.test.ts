@@ -34,6 +34,7 @@ import { Tavern } from "../src/server/tavern/tavern.ts";
 import { BotManager, type BotPort } from "../src/server/bots/manager.ts";
 import { adapters, type BotAdapters } from "../src/server/bots/registry.ts";
 import type { GameAction, GameField } from "../src/server/bots/types.ts";
+import { miniKinds, type MiniInput } from "../src/shared/party.ts";
 import type { Action, ClientEvents, ServerEvents, View } from "../src/shared/protocol.ts";
 import { playable } from "../src/shared/tavern/types.ts";
 
@@ -254,6 +255,9 @@ const single = (game: Engine) => {
   cmd(game, { type: "rotation", on: false });
   cmd(game, { type: "begin" });
 };
+// Ebbe & Flut: je Minispiel die Partie-ID und der Stand, mit dem es in die Auszahlung ging
+const minis = new Map<string, { id: string; phase: string; points: number[] }>();
+
 const casinoTables = ["roulette", "blackjack", "crash", "derby"] as const;
 
 const cases: Case[] = [
@@ -499,9 +503,31 @@ const cases: Case[] = [
     field: "party",
     count: 4,
     minutes: 20,
-    make: (tab, n) => new Party(() => people(n), tab.notify, tab.online, { rounds: 5, seats: [1, 2, 3, 4] }, seeded(4)),
+    make: (tab, n) => {
+      let party: Party | undefined;
+      const notify = () => {
+        const view = party?.view(0);
+        if (view?.phase === "payout") {
+          const { kind, view: mini } = view.bonus!.game;
+          minis.set(kind, { id: mini!.id, phase: mini!.phase, points: mini!.seats.map((s) => s.points) });
+        }
+        tab.notify();
+      };
+      return (party = new Party(() => people(n), notify, tab.online, { rounds: 10, seats: [1, 2, 3, 4] }, seeded(4)));
+    },
     host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
-    check: (game, tab) => assert(tab.actions.length >= 5 * 4, "Jeder Bot würfelt in jeder Runde"),
+    check: (game, tab) => {
+      const sent = tab.actions.map(({ action }) => action[3] as { type: string; input?: MiniInput });
+      // Das Doppelfass würfelt selbst, deshalb zählt jede Aktion auf dem Brett, nicht nur `roll`.
+      assert(sent.filter((a) => a.type !== "bonus").length >= 10 * 4, "Jeder Bot würfelt in jeder Runde");
+      // Zehn Runden: Alle sechs Minispiele kommen dran, die Bots spielen mit und jedes endet von selbst.
+      assert.deepEqual([...minis.keys()].sort(), [...miniKinds].sort());
+      for (const [kind, { id, phase, points }] of minis) {
+        assert.equal(phase, "finished", kind);
+        assert(sent.some((a) => a.input?.id === id), kind + ": keine Bot-Eingabe");
+        assert(points.some((p) => p > 0), kind + ": niemand hat Punkte");
+      }
+    },
   },
 ];
 

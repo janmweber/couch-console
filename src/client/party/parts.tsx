@@ -13,7 +13,9 @@ import {
   type PartyNode,
   type PartyRaid,
   type PartyView,
+  type MiniKind,
 } from "../../shared/party.ts";
+import { gameCatalog } from "../../shared/gameCatalog.ts";
 import { topStake, type HarborTower } from "../../shared/partyBoards/harbor.ts";
 import { priceSteps } from "../../shared/partyBoards/volcano.ts";
 import { colors } from "../duel/Booths.tsx";
@@ -40,6 +42,7 @@ const listed = new Intl.ListFormat("de", { type: "conjunction" });
 export const coinText = (n: number) => n + (n === 1 ? " Münze" : " Münzen");
 export const pearlText = (n: number) => n + (n === 1 ? " Perle" : " Perlen");
 export const tideName = { ebb: "Ebbe", flood: "Flut" } as const;
+export const miniTitle = (kind: MiniKind) => gameCatalog.find((g) => g.kind === kind)!.title;
 
 export const boardTaglines: Record<BoardId, string> = {
   island: "Lauft über die Sonnen-Insel, sammelt Münzen und kauft Leuchtperlen. Das Meer ändert die Wege.",
@@ -82,9 +85,9 @@ export function headline(game: PartyView): string {
     case "clash":
       return duel ? duelText(game) : "";
     case "bonus":
-      return "Schatz-Wurf! Alle werfen um den Rundenbonus";
+      return `Minispiel: ${miniTitle(game.bonus!.game.kind)}`;
     case "payout":
-      return "Rundenbonus für alle";
+      return "Münzen aus dem Minispiel";
     case "awards": {
       const award = game.awards?.at(-1);
       return award ? awardText(game, award) : "";

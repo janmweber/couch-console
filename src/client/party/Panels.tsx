@@ -1,8 +1,8 @@
 // Ebbe & Flut: Tafeln über dem Brett am Fernseher – Duell, Rundenbonus, Siegerehrung und die Ansage des Endspurts (Spec 4.3).
-import { barrelMax, type PartySeat, type PartyView } from "../../shared/party.ts";
+import { barrelMax, prizes, type PartySeat, type PartyView } from "../../shared/party.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
-import { awardLooks, awardText, Coin, coinText, duelText, Pearl, rushStarts, seatOf, seatStyle } from "./parts.tsx";
+import { awardLooks, awardText, Coin, coinText, duelText, miniTitle, Pearl, rushStarts, seatOf, seatStyle } from "./parts.tsx";
 
 export function Panel({ game }: { game: PartyView }) {
   switch (game.phase) {
@@ -76,26 +76,37 @@ function Duel({ game }: { game: PartyView }) {
   );
 }
 
-// Später zeigt hier jedes Minispiel sein eigenes Bild, je nach `bonus.game.kind`. Plätze und Prämien bleiben gleich.
+// Erst die Ankündigung des Minispiels, danach seine Plätze und Münzen. Dazwischen liegt das Spiel selbst darüber.
 function Bonus({ game }: { game: PartyView }) {
-  const { ranks } = game.bonus!;
-  const rows = ranks ?? game.seats.map(({ seat }) => ({ seat, score: 0, place: 0, coins: 0 }));
+  const { game: mini, ranks } = game.bonus!;
+  const title = miniTitle(mini.kind);
+  if (!ranks)
+    return mini.view ? null : (
+      <div className="mp-panel">
+        <p>Minispiel</p>
+        <h2>{title}</h2>
+        <p className="mp-stake">
+          {prizes.map((coins, i) => (
+            <span key={coins}>
+              {i + 1}. +{coins} <Coin />
+            </span>
+          ))}
+        </p>
+      </div>
+    );
   return (
     <div className="mp-panel mp-bonus">
-      <h2>SCHATZ-WURF</h2>
+      <h2>{title}</h2>
       <ol>
-        {rows.map(({ seat, score, place, coins }) => {
+        {ranks.map(({ seat, score, place, coins }) => {
           const s = seatOf(game, seat);
           if (!s) return null;
           return (
-            <li key={seat} style={seatStyle(seat)} data-first={place === 1 || undefined}>
-              <strong>{ranks ? place + "." : ""}</strong>
+            <li key={seat} style={seatStyle(seat)} data-first={(score > 0 && place === 1) || undefined}>
+              <strong>{score > 0 ? place + "." : "–"}</strong>
               {who(s)}
-              <span className="mp-toss" data-rolling={!ranks || undefined}>
-                {ranks ? score : "?"}
-              </span>
               <span className="mp-prize">
-                {ranks && coins > 0 && (
+                {coins > 0 && (
                   <>
                     +{coins} <Coin />
                   </>
@@ -105,7 +116,6 @@ function Bonus({ game }: { game: PartyView }) {
           );
         })}
       </ol>
-      <p className="mp-verdict">{ranks ? "" : "Wer wirft am höchsten?"}</p>
     </div>
   );
 }

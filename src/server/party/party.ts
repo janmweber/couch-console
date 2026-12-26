@@ -80,7 +80,7 @@ import {
 import { stakeSteps, stakeUnit, towerIds, towerSpots, type TowerId } from "../../shared/partyBoards/harbor.ts";
 import { cryptoRng, pick, shuffle, type Rng } from "../tavern/rng.ts";
 import { suggest } from "./auto.ts";
-import { rankBonus, roundBonus, type RoundBonus } from "./bonus.ts";
+import { createRoundBonus, rankBonus, type RoundBonus } from "./bonus.ts";
 import { createRules, type BoardRules } from "./boards/rules.ts";
 
 type Person = { seat: number; name: string; character: number };
@@ -102,7 +102,8 @@ type Player = Person & {
 export type PartyCarry = { board?: BoardId; rounds: PartyRounds; seats: number[] };
 
 const tickMs = 50;
-const bonusCapMs = 90_000; // Notbremse, falls ein Rundenbonus nie fertig wird
+// Notbremse, falls ein Minispiel nie fertig wird. Ein Big Blast zu viert mit langen Bedenkzeiten dauert gut 3 Minuten.
+const bonusCapMs = 240_000;
 const statOf: Record<AwardKind, (p: Player) => number> = { steps: (p) => p.steps, items: (p) => p.used, wins: (p) => p.wins };
 
 export class Party {
@@ -127,6 +128,7 @@ export class Party {
   private asking?: PartyAsking;
   private duel?: PartyDuel;
   private bonus?: RoundBonus;
+  private readonly nextBonus = createRoundBonus();
   private ranks?: BonusRank[];
   private awards: PartyAward[] = [];
   private effect?: PartyEffect;
@@ -138,6 +140,7 @@ export class Party {
   private readonly notify: () => void;
   private readonly online: (seat: number) => boolean;
   private readonly rng: Rng;
+  private readonly push: (seat: number) => void;
 
   constructor(
     roster: () => Person[],
@@ -145,10 +148,12 @@ export class Party {
     online: (seat: number) => boolean,
     previous?: PartyCarry,
     rng: Rng = cryptoRng,
+    push: (seat: number) => void = () => notify(), // Ansicht nur für einen Platz, für die Minispiele
   ) {
     this.roster = roster;
     this.notify = notify;
     this.online = online;
+    this.push = push;
     this.rng = rng;
     this.boardId = previous?.board ?? "island";
     this.board = createRules[this.boardId](rng);
@@ -270,7 +275,7 @@ export class Party {
       return;
     }
     if (this.phase === "bonus") {
-      if (a.type === "bonus" && this.players.some((p) => p.seat === seat)) this.bonus!.act(seat, a.input);
+      if (a.type === "bonus" && this.players.some((p) => p.seat === seat)) this.bonus!.action(seat, a.input);
       return;
     }
     // Nach dem Zug kann schon die nächste Person dran sein.
@@ -932,18 +937,25 @@ export class Party {
 
   private endRound() {
     this.roll = this.dice = this.effect = this.duel = undefined;
-    this.bonus = roundBonus({
-      seats: this.players.map((p) => p.seat),
+    this.bonus = this.nextBonus({
+      players: this.players.map(({ seat, name, character }) => ({ seat, name, character })),
       round: this.round,
       rng: this.rng,
       online: this.online,
       notify: this.notify,
+      push: this.push,
     });
     this.enter("bonus");
   }
 
+  // Serverzeit des eingebetteten Minispiels mit dieser ID, für den Uhrenabgleich
+  clockOf(id: string) {
+    return this.bonus?.clockOf(id);
+  }
+
   private payOut() {
     this.ranks = rankBonus(this.bonus!.scores());
+    this.bonus!.dispose(); // die Ansicht bleibt, seine Timer nicht
     for (const { seat, score, place, coins } of this.ranks) {
       const player = this.players.find((p) => p.seat === seat)!;
       player.coins += coins;

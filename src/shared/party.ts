@@ -1,5 +1,11 @@
 // Ebbe & Flut: Typen, Spielwerte und Zugriff auf die Bretter (docs/party-board-spec.md). Server, Bots, Fernseher und Handy
 // lesen denselben Graphen. Was nur ein Brett betrifft, steht in partyBoards/.
+import type { BalloonView } from "./balloon.ts";
+import type { BlastView } from "./blast.ts";
+import type { FlagsView } from "./flags.ts";
+import type { LookView } from "./lookaway.ts";
+import type { SliceView } from "./slice.ts";
+import type { SwView } from "./stopwatch.ts";
 import { harbor, towerIds, towerSpots, type HarborState, type TowerId, type TowerLevel } from "./partyBoards/harbor.ts";
 import { floodedWay, island } from "./partyBoards/island.ts";
 import { volcano } from "./partyBoards/volcano.ts";
@@ -42,7 +48,8 @@ export const swapMs = 2_100;
 export const shopMs = 1_200; // gekauft
 export const duelMs = 5_000; // beide stoßen ihr Fass an
 export const clashMs = 2_900; // Auflösung des Duells
-export const payoutMs = 2_300;
+export const miniIntroMs = 2_000; // Ankündigung des Minispiels
+export const payoutMs = 3_000; // Plätze und Münzen danach
 export const awardMs = 2_700; // je Bonus-Perle
 export const hopMs = 300;
 export const askMs = 8_000;
@@ -129,7 +136,7 @@ export type PartyPhase =
   | "fly" // vom Gipfel zurück zum Start
   | "field"
   | "shift" // das Brett ändert sich: Gezeiten oder Vulkan-Grollen
-  | "bonus" // Rundenbonus läuft, später eines der Minispiele
+  | "bonus" // Ankündigung und Minispiel am Rundenende
   | "payout" // Plätze und Prämien des Rundenbonus
   | "awards" // Siegerehrung, je Bonus-Perle ein Schritt
   | "finished";
@@ -227,8 +234,18 @@ export type PartyDuel = {
   rolls?: [number, number]; // erst in der Auflösung
   winner?: number; // fehlt bei Gleichstand
 };
-// Was der laufende Rundenbonus zeigt. Jedes Minispiel ergänzt hier seine eigene Ansicht.
-export type RoundBonusView = { kind: "toss" };
+// Die Minispiele am Rundenende. Ihre Ansichten reicht die Partie unverändert durch, je Platz die eigene.
+export const miniKinds = ["flags", "lookaway", "balloon", "stopwatch", "blast", "slice"] as const;
+export type MiniKind = (typeof miniKinds)[number];
+export type MiniViews = { flags: FlagsView; lookaway: LookView; balloon: BalloonView; stopwatch: SwView; blast: BlastView; slice: SliceView };
+export type MiniPlay = { [K in MiniKind]: { kind: K; view: MiniViews[K] } }[MiniKind];
+// view fehlt, solange die Ankündigung läuft.
+export type RoundBonusView = { [K in MiniKind]: { kind: K; view?: MiniViews[K] } }[MiniKind];
+// Eingabe eines Handys, als `input` der Aktion `bonus`: Partie-ID, Schritt und Aktion des Minispiels
+export type MiniInput = { id: string; step: number; action: unknown };
+// Das gerade laufende Minispiel. Solange es läuft, verdeckt es das Brett.
+export const miniOf = ({ phase, bonus }: Pick<PartyView, "phase" | "bonus">) =>
+  phase === "bonus" && bonus?.game.view ? (bonus.game as MiniPlay) : undefined;
 export type BonusRank = { seat: number; score: number; place: number; coins: number };
 export const awardKinds = ["steps", "items", "wins"] as const;
 export type AwardKind = (typeof awardKinds)[number];

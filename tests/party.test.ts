@@ -1,5 +1,5 @@
-// Ebbe & Flut (Spec: docs/party-board-spec.md, 5.2): Bretter, Gegenstände, Klauen, Duell, Abschluss, Ansichten und Ausfälle.
-// Die sechs Minispiele fehlen noch, den Rundenbonus füllt der Schatz-Wurf.
+// Ebbe & Flut (Spec: docs/party-board-spec.md, 5.2): Bretter, Gegenstände, Klauen, Duell, Abschluss, Ansichten, Ausfälle
+// und die Minispiele am Rundenende. Für die Brettregeln steht an deren Stelle ein Platzhalter.
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -8,8 +8,9 @@ import { io, type Socket } from "socket.io-client";
 import { partyCues } from "../src/client/party/cues.ts";
 import { party as bot } from "../src/server/bots/games/party.ts";
 import { attachLobby } from "../src/server/lobby.ts";
-import { rankBonus } from "../src/server/party/bonus.ts";
+import { createRoundBonus, rankBonus, type RoundBonusAdapter } from "../src/server/party/bonus.ts";
 import { Party } from "../src/server/party/party.ts";
+import { seeded } from "../src/server/tavern/rng.ts";
 import {
   askMs,
   autoMs,
@@ -18,12 +19,17 @@ import {
   graceMs,
   idleMs,
   investMs,
+  miniIntroMs,
+  miniKinds,
   nextOf,
+  payoutMs,
   ranking,
   turnMs,
   type BoardId,
   type FieldKind,
   type IslandState,
+  type MiniInput,
+  type MiniKind,
   type PartyAction,
   type PartyItem,
   type PartyNode,
@@ -37,12 +43,29 @@ import type { Action, ClientEvents, ServerEvents, View } from "../src/shared/pro
 
 type Figure = { seat: number; at: PartyNode; coins: number; directPearls: number; items: PartyItem[]; shield: boolean; cursed: boolean; steps: number; used: number; wins: number };
 // Damit jede Lage ohne lange Vorgeschichte entsteht, stellt der Test Figuren und Zug direkt.
-type Inside = { players: Figure[]; order: number[]; turn: number; round: number; startTurn(): void; endRound(): void };
-type Setup = { board?: BoardId; rounds?: PartyRounds; count?: number };
+type Inside = { players: Figure[]; order: number[]; turn: number; round: number; startTurn(): void; endRound(): void; nextBonus: RoundBonusAdapter };
+type Setup = { board?: BoardId; rounds?: PartyRounds; count?: number; mini?: boolean };
+
+// Statt eines Minispiels: nach einer Sekunde fertig, die Punkte je Platz gibt der Test vor (sonst keine).
+const standIn = (scores: number[], inputs: unknown[]): RoundBonusAdapter => (ctx) => {
+  let done = false;
+  return {
+    get done() {
+      return done;
+    },
+    tick: (ms) => void (done = ms >= 1_000),
+    action: (seat, payload) => void inputs.push([seat, payload]),
+    view: () => ({ kind: "flags" }),
+    clockOf: () => undefined,
+    scores: () => ctx.players.map(({ seat }, i) => ({ seat, score: scores[i] ?? 0 })),
+    dispose() {},
+  };
+};
 
 // Laufende Partie mit angehaltener Uhr. `dice` gibt die nächsten Zufallswerte vor (ab 0), sonst fällt immer der höchste: Die
 // Zugfolge bleibt dann 1, 2, 3 …, die Perle der Insel liegt auf e13. `on`: verbundene Plätze, 0 ist der Fernseher.
-function table(t: TestContext, { board = "island", rounds = 10, count = 2 }: Setup = {}) {
+// `mini`: die echten Minispiele mit eigenem Zufall, sonst der Platzhalter mit `scores` und `inputs`.
+function table(t: TestContext, { board = "island", rounds = 10, count = 2, mini = false }: Setup = {}) {
   const people = Array.from({ length: count }, (_, i) => ({ seat: i + 1, name: "P" + (i + 1), character: i }));
   const on = new Set([0, ...people.map((p) => p.seat)]);
   const dice: number[] = [];
@@ -57,6 +80,11 @@ function table(t: TestContext, { board = "island", rounds = 10, count = 2 }: Set
   const game = new Party(() => people, () => notes++, (seat) => on.has(seat), { board, rounds, seats: [1, 2, 3, 4] }, rng);
   t.after(() => game.dispose());
   const inside = game as unknown as Inside;
+  const scores: number[] = [];
+  const inputs: unknown[] = [];
+  const real = createRoundBonus();
+  const luck = seeded(7);
+  inside.nextBonus = mini ? (ctx) => real({ ...ctx, rng: luck }) : standIn(scores, inputs);
   const view = (seat = 0) => game.view(seat);
   const act = (seat: number, action: PartyAction, step = game.step) => game.act(seat, step, action);
   const pass = (ms: number) => {
@@ -97,11 +125,11 @@ function table(t: TestContext, { board = "island", rounds = 10, count = 2 }: Set
   act(0, { type: "begin" });
   assert.deepEqual(view().order, people.map((p) => p.seat).slice(0, 4));
   until("turn");
-  return { game, inside, on, dice, people, view, act, pass, until, figure, put, turn, roll, walk, from, endRound, notes: () => notes };
+  return { game, inside, on, dice, people, scores, inputs, view, act, pass, until, figure, put, turn, roll, walk, from, endRound, notes: () => notes };
 }
 
 function freeze(t: TestContext) {
-  t.mock.timers.enable({ apis: ["setInterval", "Date"] });
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
   t.mock.method(performance, "now", () => Date.now());
 }
 
@@ -499,7 +527,7 @@ test("Duell: Einsatz, Sieg, Gleichstand, Bank und Ablauf der Frist", (t) => {
 
 // --- 3. Endspurt und Abschluss ---------------------------------------------------------------------
 
-test("Endspurt verdoppelt Blau und Rot, Rundenbonus und drei Bonus-Perlen mit Gleichstand", (t) => {
+test("Endspurt verdoppelt Blau und Rot, Münzen aus dem Minispiel und drei Bonus-Perlen mit Gleichstand", (t) => {
   freeze(t);
   const g = table(t, { rounds: 5, count: 3 });
   const land = () => {
@@ -519,10 +547,10 @@ test("Endspurt verdoppelt Blau und Rot, Rundenbonus und drei Bonus-Perlen mit Gl
   assert.deepEqual(rankBonus([{ seat: 1, score: 7 }, { seat: 2, score: 7 }, { seat: 3, score: 4 }, { seat: 4, score: 0 }]).map((r) => [r.place, r.coins]), [[1, 10], [1, 10], [3, 2], [4, 0]]);
   assert.equal(rankBonus([{ seat: 1, score: 0 }, { seat: 2, score: 0 }]).some((r) => r.coins), false);
 
-  // Letzte Runde: Schatz-Wurf 6, 5 und 5, danach je Statistik eine Perle an alle Führenden, bei 0 an niemanden.
+  // Letzte Runde: im Minispiel 6, 5 und 5 Punkte, danach je Statistik eine Perle an alle Führenden, bei 0 an niemanden.
   g.inside.round = 5;
   [[9, 0, 2], [9, 0, 0], [4, 0, 1]].forEach(([steps, used, wins], i) => Object.assign(g.put(i + 1, "w0", 20), { steps, used, wins, directPearls: 0 }));
-  g.dice.push(5, 4, 4);
+  g.scores.push(6, 5, 5);
   g.endRound();
   assert.deepEqual(g.view().seats.map((s) => s.coins), [30, 25, 25]);
   g.until("finished");
@@ -713,7 +741,7 @@ test("Getrennter Fernseher: Uhr und Schonfrist stehen, danach geht es ohne nachg
 test("Ohne ein einziges Handy endet jede Partie, danach und nach dispose() läuft kein Takt mehr", (t) => {
   freeze(t);
   for (const board of ["island", "volcano", "harbor"] as const) {
-    const g = table(t, { board, rounds: 5, count: 4 });
+    const g = table(t, { board, rounds: 5, count: 4, mini: true });
     for (const { seat } of g.people) g.on.delete(seat);
     for (let s = 0; s < 1_200 && g.game.phase !== "finished"; s++) g.pass(1_000);
     assert.equal(g.game.phase, "finished", board);
@@ -722,14 +750,138 @@ test("Ohne ein einziges Handy endet jede Partie, danach und nach dispose() läuf
     assert.equal(g.notes(), notes);
   }
   for (const phase of ["turn", "bonus"] as const) {
-    const g = table(t);
-    if (phase === "bonus") g.inside.endRound();
+    const g = table(t, { mini: true });
+    if (phase === "bonus") {
+      g.inside.endRound();
+      g.pass(miniIntroMs + 1_000); // mitten im Minispiel
+      assert(g.view().bonus?.game.view);
+    }
     assert.equal(g.game.phase, phase);
     g.game.dispose();
     const before = [g.notes(), g.view().elapsed];
     g.pass(30_000);
     assert.deepEqual([g.notes(), g.view().elapsed], before);
   }
+});
+
+// --- 5. Minispiele am Rundenende -----------------------------------------------------------------
+
+// Was alle sechs Ansichten gemeinsam haben, `role`, `me` und `playing` nur manche.
+type Inner = { id: string; step: number; phase: string; paused?: string; role?: string; me?: unknown; playing?: boolean; seats: { seat: number; points: number }[] };
+const inner = (view: PartyView) => view.bonus!.game.view as unknown as Inner;
+
+test("Minispiel: erst die Ankündigung, Eingaben nur von Mitspielern, danach Münzen, Sieg und die nächste Runde", (t) => {
+  freeze(t);
+  const g = table(t, { count: 5 });
+  g.scores.push(7, 7, 4, 0);
+  g.inside.endRound();
+  assert.deepEqual([g.game.phase, g.view().bonus], ["bonus", { game: { kind: "flags" }, ranks: undefined }]);
+  const input = { id: "x", step: 1, action: { type: "press" } };
+  g.act(0, { type: "bonus", input });
+  g.act(5, { type: "bonus", input });
+  g.act(2, { type: "bonus", input }, g.game.step - 1);
+  g.act(2, { type: "bonus", input });
+  assert.deepEqual(g.inputs, [[2, input]]);
+
+  const coins = () => [1, 2, 3, 4].map((seat) => g.figure(seat).coins);
+  const before = coins();
+  g.until("payout");
+  assert.deepEqual(coins().map((c, i) => c - before[i]), [10, 10, 2, 0]);
+  assert.deepEqual(g.view().bonus!.ranks!.map((r) => [r.seat, r.place]), [[1, 1], [2, 1], [3, 3], [4, 4]]);
+  assert.deepEqual([1, 2, 3, 4].map((seat) => g.figure(seat).wins), [1, 1, 0, 0]);
+  g.pass(payoutMs);
+  assert.deepEqual([g.game.phase, g.view().round, g.view().bonus], ["round", 2, undefined]);
+});
+
+test("Beutel: alle sechs Minispiele, bevor eines wiederkommt, und nie zweimal hintereinander", () => {
+  for (let seed = 0; seed < 40; seed++) {
+    const next = createRoundBonus();
+    const rng = seeded(seed);
+    const kinds = Array.from({ length: 18 }, (_, i) => {
+      const bonus = next({ players: [], round: i + 1, rng, online: () => true, notify() {}, push() {} });
+      const { kind } = bonus.view(0);
+      bonus.dispose();
+      return kind;
+    });
+    for (const start of [0, 6, 12]) assert.deepEqual(kinds.slice(start, start + 6).sort(), [...miniKinds].sort(), "Seed " + seed);
+    assert(kinds.every((kind, i) => kind !== kinds[i - 1]), "Seed " + seed);
+  }
+});
+
+test("Alle sechs Minispiele: ganze Runde am Brett, je Platz die eigene Ansicht, Eingaben nur mit richtiger ID", (t) => {
+  freeze(t);
+  const g = table(t, { count: 5, mini: true });
+  const seen: MiniKind[] = [];
+  for (let n = 0; n < miniKinds.length; n++) {
+    g.on.delete(2); // auch wer beim Start getrennt ist, spielt mit
+    g.inside.endRound();
+    assert.equal(g.view().bonus!.game.view, undefined, "erst die Ankündigung");
+    g.pass(miniIntroMs);
+    g.on.add(2);
+    const { kind } = g.view().bonus!.game;
+    seen.push(kind);
+    assert.deepEqual(inner(g.view()).seats.map((s) => s.seat), [1, 2, 3, 4], kind);
+    // Platz 5 schaut zu und hat in keinem Spiel etwas Eigenes.
+    assert.deepEqual([inner(g.view(5)).me, inner(g.view(5)).playing ?? false], [undefined, false], kind);
+    if (inner(g.view()).role) assert.deepEqual([0, 1, 5].map((seat) => inner(g.view(seat)).role), ["tv", "pad", "pad"], kind);
+
+    // Wer dran ist, entscheidet der Bot aus seiner eigenen Ansicht, so wie ein Handy.
+    const memories = [1, 2, 3, 4].map(() => bot.memory());
+    const context = (seat: number) =>
+      ({ game: structuredClone(g.view(seat)), seat, memory: memories[seat - 1], rng: seeded(seat), pace: "normal" }) as Parameters<typeof bot.act>[0];
+    let seat = 0;
+    let delay: unknown;
+    for (let ms = 0; !seat; ms += 50) {
+      assert(ms < 60_000, kind + ": niemand ist dran");
+      g.pass(50);
+      seat = [1, 2, 3, 4].find((s) => (delay = bot.cue(context(s))?.delay) !== undefined) ?? 0;
+    }
+    if (typeof delay === "number") g.pass(delay);
+    const [, , , action] = bot.act(context(seat)) as ["party", string, number, { type: "bonus"; input: MiniInput }];
+    const { input } = action;
+    assert.equal(input.id, inner(g.view()).id, kind);
+    assert.equal(g.game.clockOf(input.id) !== undefined, kind === "stopwatch", kind);
+    const own = () => JSON.stringify(g.view(seat));
+    const before = own();
+    g.act(seat, { type: "bonus", input: { ...input, id: "falsch" } });
+    g.act(5, { type: "bonus", input });
+    assert.equal(own(), before, kind + ": fremde ID oder Zuschauer");
+    g.act(seat, action);
+    assert.notEqual(own(), before, kind + ": Eingabe kam nicht an");
+
+    // Ohne weitere Eingaben kommt jedes Spiel selbst zum Ende.
+    const coins = [1, 2, 3, 4].map((s) => g.figure(s).coins);
+    for (let ms = 0; g.game.phase === "bonus"; ms += 50) g.pass(50);
+    assert.equal(inner(g.view()).phase, "finished", kind);
+    const { ranks } = g.view().bonus!;
+    assert.deepEqual(ranks!.map((r) => r.seat).sort(), [1, 2, 3, 4], kind);
+    assert.deepEqual(ranks!.map((r) => g.figure(r.seat).coins - coins[r.seat - 1]), ranks!.map((r) => r.coins), kind);
+    g.until("turn");
+  }
+  assert.deepEqual(seen.sort(), [...miniKinds].sort());
+});
+
+test("Minispiel ohne Fernseher steht, ohne Handys geht es ohne Münzen zurück aufs Brett", (t) => {
+  freeze(t);
+  const g = table(t, { mini: true });
+  g.inside.endRound();
+  g.pass(miniIntroMs + 500);
+  g.on.delete(0);
+  g.pass(50);
+  const stand = () => [inner(g.view()).phase, inner(g.view()).step, inner(g.view()).paused];
+  const held = stand();
+  assert.equal(held[2], "tv");
+  g.pass(300_000);
+  assert.deepEqual([g.game.phase, stand()], ["bonus", held]);
+  g.on.add(0);
+
+  const coins = g.view().seats.map((s) => s.coins);
+  g.on.delete(1);
+  g.on.delete(2);
+  g.until("payout");
+  assert.equal(g.view().bonus!.ranks!.some((r) => r.coins), false);
+  assert.deepEqual(g.view().seats.map((s) => s.coins), coins);
+  g.until("turn");
 });
 
 test("Lobby: Zuschauer, Wiederverbinden, getrennter Fernseher und Spiel beenden", { timeout: 25_000 }, async (t) => {

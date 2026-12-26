@@ -722,6 +722,8 @@ export function attachLobby(
         () => update(room),
         (seat) => present(room.members[seat]),
         carry,
+        cryptoRng,
+        (seat) => push(room, seat),
       );
       // „Nochmal“ geht mit denselben Leuten ohne Umweg über das Setup weiter.
       if (carry) room.party.again(carry);
@@ -1349,8 +1351,10 @@ export function attachLobby(
     });
     socket.on("stopwatchSync", (id, reply) => {
       if (active?.connection !== socket || typeof reply !== "function") return;
-      const game = active.room.stopwatch;
-      if (game?.id === id) reply(game.now());
+      const { stopwatch, party } = active.room;
+      // Auch die Blinde Stoppuhr als Minispiel in Ebbe & Flut
+      const now = stopwatch?.id === id ? stopwatch.now() : party?.clockOf(id);
+      if (now !== undefined) reply(now);
     });
     // Die Nutzdaten sind ungeprüft, die Spiele weisen alles Unpassende selbst ab.
     for (const event of gameEvents)

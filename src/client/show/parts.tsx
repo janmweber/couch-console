@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 import type { Player } from "../../shared/protocol.ts";
 import { minPlayers } from "../../shared/protocol.ts";
 import { BotTag } from "../BotTag.tsx";
@@ -105,6 +105,9 @@ export function Ranks({ scores, players }: { scores: Score[]; players?: Player[]
   );
 }
 
+// Als Minispiel in Ebbe & Flut eingebettet: Danach geht es von selbst zurück aufs Brett.
+export const Embedded = createContext(false);
+
 // Knöpfe im Endstand.
 export function Encore({
   label,
@@ -120,6 +123,7 @@ export function Encore({
   lobby: () => void;
 }) {
   const ready = players.filter((p) => p.online).length >= minPlayers;
+  if (useContext(Embedded)) return null;
   return (
     <div className="show-actions">
       <button className="show-quiet" disabled={!online} onClick={lobby}>
