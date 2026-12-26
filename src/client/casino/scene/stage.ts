@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../../mii/appearance.ts";
 import type * as T from "three";
 import type { CasinoView } from "../../../shared/casino/types.ts";
 import type { Shot } from "../../tavern/scene/Camera.ts";
@@ -6,6 +7,7 @@ import type { Frame } from "../../three/loop.ts";
 // Schnittstelle zwischen Halle und Tischszene. Szenen lesen nur die Host-Ansicht und halten keinen Spielzustand.
 export type SceneInput = { view: CasinoView; at: number }; // at = clock.now() beim Eintreffen der Ansicht
 export type SceneCtx = {
+  avatars: SceneLooks;
   own<R extends { dispose(): void }>(resource: R): R; // wird mit dem Tisch freigegeben
   // Weltpunkt eines HUD-Schilds für dieses Bild. Schilder ohne Punkt sind unsichtbar.
   anchor(key: string, x: number, y: number, z: number): void;

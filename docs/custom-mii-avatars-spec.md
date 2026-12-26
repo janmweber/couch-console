@@ -187,6 +187,12 @@ Die Pfade beziehen sich auf `src/client/`. Die Matrix beschreibt das erwartete V
 | **M3** | Kleiderschrank auf den Umfang aus Abschnitt 3 erweitern, einschließlich Frisuren, Outfits, Brustmustern und aller fünf Accessoire-Slots. Editor mit bis zu drei lokalen Plätzen, Hoch- und Querformat sowie `prefers-reduced-motion` fertigstellen. `docs/mii-wardrobe-guide.md` erstellen. | Ausschließlich `npm run typecheck` |
 | **M4** | Disconnect und Reconnect einschließlich veralteter Verbindungen absichern. Alte und beschädigte Speicherdaten, Migration, unbekannte Item-IDs und Rückfall auf die Tierfigur behandeln. Genau eine kompakte Unit-Test-Datei mit `node:test` ergänzen. | Einmalig am Ende in der unten genannten Reihenfolge |
 
+### Stand M2
+
+Der Starter-Katalog hat vollständige 3D-Registrys in `src/client/mii/meshParts.ts`. Die TV-Szenen lösen den Look über den Platz im Szenen-Kit auf. Lauf- und Sitzposen nutzen die Cast-Gelenke. Rollenprofile blenden kollidierende Teile nur für die Darstellung aus. Gesicht und Motive bestehen aus Geometrie mit Vertexfarben. Der optionale GLB-Hook benötigt kein Asset.
+
+Der Szenenabbau meldet den Speicherstand über `window.__couch3d.releases`. Sichtprüfung und Laufzeitnachweis für 0 Geometrien und 0 Texturen stehen gemäß Prüfplan noch aus.
+
 ### Verbindliche Prüfregeln
 
 Die einzige neue Testdatei ist `tests/customAvatar.test.ts`. Kurze, deterministische Fälle decken gültige Konfigurationen, Größen- und Typgrenzen, ungültige Slots und Farben, alte Speicherstände, defektes JSON, Tier-Fallback und unveränderte Auswahl nach Rollen-Overrides ab. Bestehende zentrale Tests wie `tests/leave.test.ts` und `tests/bots.test.ts` nur ändern, wenn Typänderungen das zwingend erfordern.

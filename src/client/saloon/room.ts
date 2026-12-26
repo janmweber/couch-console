@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../mii/appearance.ts";
 import * as T from "three";
 import { kit } from "../hunt/models.ts";
 import { buildBar } from "../tavern/scene/Bar.ts";
@@ -23,23 +24,25 @@ export function openRoom(
   canvas: HTMLCanvasElement,
   {
     name,
+    avatars,
     seats,
     plates,
     panel = 0,
   }: {
     name: string;
+    avatars: SceneLooks;
     seats: { seat: number; character: number; color: string }[];
     plates?: Map<number, HTMLElement>; // je Platz, per --x/--y positioniert
     panel?: number; // Anteil der Breite rechts, den das HUD belegt
   },
 ) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
-  const report = track(name);
   const scene = new T.Scene();
+  const report = track(name, { signal: avatars.signal, renderer, root: scene });
   const camera = new T.PerspectiveCamera(28, 16 / 9, 0.1, 80);
   const rig = new Rig(camera);
   const scenery = kit();
-  const figures = kit(true);
+  const figures = kit(true, avatars);
   const bar = buildBar(scene, scenery);
   // Neben dem HUD steht die Kamera weiter weg als in der Kneipe: dünnerer Dunst, sonst versinken die Gäste.
   scene.fog = new T.FogExp2("#070403", 0.03);
@@ -50,7 +53,7 @@ export function openRoom(
 
   const guests: Guest[] = seats.map((s, i) => {
     const spot = seatSpot(i, seats.length);
-    const p = patron(figures, s.character, spot.angle, s.color);
+    const p = patron(figures, s.character, spot.angle, s.color, s.seat);
     p.root.position.set(spot.x, 0, spot.z);
     scene.add(p.root);
     return { seat: s.seat, angle: spot.angle, patron: p };

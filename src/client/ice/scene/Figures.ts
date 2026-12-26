@@ -3,7 +3,7 @@ import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bodyRadius, crystal, dash } from "../../../shared/ice.ts";
 import type { Kit } from "../../hunt/models.ts";
-import { candidate } from "../../studio/Cast.ts";
+import { candidate, runningLegs } from "../../studio/Cast.ts";
 import type { Shown } from "../motion.ts";
 import { crystalColor } from "./Mods.ts";
 import { seaY } from "./Sea.ts";
@@ -47,19 +47,12 @@ function swimRing(color: string) {
   return geo.rotateX(Math.PI / 2);
 }
 
-export function iceFigure(k: Kit, character: number, color: string, shade: T.Texture, gray: T.Material) {
-  const fig = candidate(k, character, 0, true);
-  const legs = [-1, 1].map((side) => {
-    const leg = new T.Group();
-    k.tube(leg, ink, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
-    k.ball(leg, "#fff6e6", 0, -0.87, 0.08, 0.19, 0.06, 0.27);
-    k.ball(leg, color, 0, -0.79, 0.08, 0.185, 0.115, 0.26);
-    k.batch(leg);
-    leg.position.set(side * 0.19, 0.9, 0);
-    fig.root.add(leg);
-    return leg;
-  });
-  const ring = new T.Mesh(swimRing(color), new T.MeshLambertMaterial({ vertexColors: true }));
+export function iceFigure(k: Kit, character: number, seat: number, color: string, shade: T.Texture, gray: T.Material) {
+  const fig = candidate(k, character, 0, true, { seat, compact: true, hideSlots: ["back"] });
+  const legs = runningLegs(k, fig, ink, color, "sport");
+  const ringPaint = new T.MeshLambertMaterial({ vertexColors: true });
+  k.own(ringPaint);
+  const ring = new T.Mesh(swimRing(color), ringPaint);
   ring.position.y = 1.06;
   fig.root.add(ring);
   fig.root.scale.setScalar(scale);

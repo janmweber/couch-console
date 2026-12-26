@@ -18,8 +18,8 @@ const sides = [-1, 1];
 
 // Ein Gast am Tisch: die Quizstudio-Figur ohne Studiostuhl auf einem dunklen Kneipenstuhl
 // mit Lehne in Platzfarbe. Posen über die freigelegten Teile (Körper, Kopf, Arme, Augen).
-export function patron(k: Kit, id: number, angle: number, color: string) {
-  const figure = candidate(k, id, -angle, true);
+export function patron(k: Kit, id: number, angle: number, color: string, seat: number) {
+  const figure = candidate(k, id, -angle, true, { seat, compact: true, hideSlots: ["back"] });
   const { body, head, arms, gaze } = figure.parts;
   const root = figure.root;
 

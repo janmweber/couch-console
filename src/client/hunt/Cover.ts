@@ -3,6 +3,7 @@
 // zum Fragment (nur x/z) durch eine 32 × 22-Textur der undurchsichtigen Kacheln – dieselbe Rastertraversierung wie
 // clearLine() am Server. Was die Fängerfigur nicht sieht, erscheint auch nicht, selbst wenn die Kamera es könnte.
 import * as T from "three";
+import type { Kit } from "./models.ts";
 import { depth, opaque, width, type HuntGrid } from "../../shared/hunt.ts";
 
 const pars = /* glsl */ `
@@ -67,7 +68,7 @@ export function createCover(g: HuntGrid) {
     },
     // Muss für jedes Mesh der Läuferfigur gelten. Das Klonen ist nötig, weil kit() seine Materialien mit allen
     // anderen Figuren teilt.
-    apply(root: T.Object3D) {
+    apply(root: T.Object3D, kit: Kit) {
       const clones = new Map<T.Material, T.Material>();
       root.traverse((o) => {
         const mesh = o as T.Mesh;
@@ -75,6 +76,7 @@ export function createCover(g: HuntGrid) {
         const source = mesh.material as T.Material;
         let m = clones.get(source);
         if (!m) {
+          kit.own(source);
           m = source.clone();
           m.onBeforeCompile = (shader) => {
             Object.assign(shader.uniforms, uniforms);

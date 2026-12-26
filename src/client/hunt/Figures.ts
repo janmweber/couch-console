@@ -3,7 +3,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { chaserLooks, runnerLook, view, type Pose } from "../../shared/hunt.ts";
-import { candidate } from "../studio/Cast.ts";
+import { candidate, runningLegs } from "../studio/Cast.ts";
 import { starShape, trail } from "./Fx.ts";
 import type { Kit } from "./models.ts";
 import { badgeTexture, groundTexture, haloTexture } from "./textures.ts";
@@ -106,17 +106,11 @@ function plane(size: number, map: T.Texture, options: T.MeshBasicMaterialParamet
 }
 
 // Gemeinsames Gerüst: root (Ort, Blick) → tilt (kippt um die Hüfte) → Figur mit zwei Beinen.
-function body(k: Kit, character: number) {
-  const fig = candidate(k, character, 0, true);
-  const legs = [-1, 1].map((s) => {
-    const leg = new T.Group();
-    k.tube(leg, ink, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
-    k.ball(leg, ink, 0, -0.82, 0.07, 0.15, 0.09, 0.22);
-    k.batch(leg);
-    leg.position.set(s * 0.19, 0.9, 0);
-    fig.root.add(leg);
-    return leg;
+function body(k: Kit, character: number, seat: number | undefined, role: "crown" | "visor") {
+  const fig = candidate(k, character, 0, true, {
+    seat, role, flattenHair: true, compact: true, hideSlots: ["hat", "back"],
   });
+  const legs = runningLegs(k, fig, ink, ink, "small");
   const root = new T.Group(),
     tilt = new T.Group();
   root.rotation.order = "YXZ";
@@ -216,8 +210,8 @@ function body(k: Kit, character: number) {
   };
 }
 
-export function runnerFigure(k: Kit, character: number) {
-  const b = body(k, character);
+export function runnerFigure(k: Kit, character: number, seat?: number) {
+  const b = body(k, character, seat, "crown");
   const { body: torso, head } = b.fig.parts;
   // Lampion-Krone: goldener Reif mit kleiner Papierlaterne; Ohren ragen daran vorbei.
   const crown = new T.Group();
@@ -227,6 +221,7 @@ export function runnerFigure(k: Kit, character: number) {
     k.tube(crown, "#ffce4a", Math.cos(a) * 0.37, 0.58, Math.sin(a) * 0.37, 0.07, 0.15, 0.01, 6);
   }
   lampion(k, crown, 0, 0.76, 0, 0.19, 0.34);
+  if (b.fig.headForm) crown.position.y = b.fig.headForm.y - 0.515;
   head.add(shining(k, crown));
   const cloak = cape(runnerLook.color, 1.05, 0.72, 0.96);
   torso.add(cloak.mesh);
@@ -281,15 +276,17 @@ export function runnerFigure(k: Kit, character: number) {
   };
 }
 
-export function chaserFigure(k: Kit, character: number, slot: number) {
+export function chaserFigure(k: Kit, character: number, slot: number, seat: number) {
   const look = chaserLooks[slot];
-  const b = body(k, character);
+  const b = body(k, character, seat, "visor");
   const { body: torso, head } = b.fig.parts;
   // Schirmkappe; beim Frosch sitzt sie oben zwischen den Augen.
-  const frog = character === 5;
+  const form = b.fig.headForm;
+  const frog = !form && character === 5;
   const cap = new T.Group();
   const shade = "#" + new T.Color(look.color).multiplyScalar(0.72).getHexString();
-  const [y, rx, ry, rz] = frog ? [0.52, 0.46, 0.28, 0.42] : [0.31, 0.655, 0.38, 0.56];
+  const [y, rx, ry, rz] = form ? [form.y - 0.195, form.x * 1.04, 0.36, form.z + 0.057]
+    : frog ? [0.52, 0.46, 0.28, 0.42] : [0.31, 0.655, 0.38, 0.56];
   k.ball(cap, look.color, 0, y, 0, rx, ry, rz);
   k.ball(cap, ink, 0, y + ry, 0, 0.08, 0.04, 0.08);
   k.ball(cap, shade, 0, y - (frog ? -0.1 : 0.06), rz + 0.1, frog ? 0.3 : 0.38, 0.045, 0.27).rotation.x = 0.12;
@@ -345,10 +342,9 @@ export function chaserFigure(k: Kit, character: number, slot: number) {
       plate.rotation.set(-a, Math.PI, 0, "YXZ");
     },
     dispose() {
+      // Am Baum wieder die Originale freigeben, auch wenn der Platz offline ist.
+      meshes.forEach((mesh, i) => (mesh.material = originals[i]));
       grey.dispose();
-      // Auch bei getrennten Fängern die eigentlichen Materialien freigeben.
-      for (const m of originals.flat()) m.dispose();
-      badge.dispose();
     },
   };
 }

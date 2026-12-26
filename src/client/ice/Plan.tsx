@@ -431,7 +431,7 @@ export function Plan({ seats, read, motion }: { seats: IceSeat[]; read: () => Ic
       <canvas ref={canvas} />
       {seats.map((s) => (
         <div key={s.seat} className="ic-chip" data-seat={s.seat} data-off={!s.online || undefined} style={seatStyle(s.seat)}>
-          <Avatar id={s.character} seat={s.seat} />
+          <Avatar compact id={s.character} seat={s.seat} />
           <strong>
             {s.name}
             <BotTag seat={s.seat} />

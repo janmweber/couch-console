@@ -2,7 +2,7 @@
 // Variante der Spielerfigur des Geists mit Fresnel-Rand, Schweif und leuchtenden Augen.
 import * as T from "three";
 import type { Kit } from "../hunt/models.ts";
-import { candidate } from "../studio/Cast.ts";
+import { candidate, standingLegs } from "../studio/Cast.ts";
 
 const scale = 0.5;
 
@@ -15,12 +15,12 @@ export type HunterPose = {
   online: boolean;
 };
 
-export function hunterFigure(k: Kit, character: number, color: string) {
-  const fig = candidate(k, character, 0, true);
+export function hunterFigure(k: Kit, character: number, color: string, seat: number) {
+  const fig = candidate(k, character, 0, true, { seat, compact: true, hideSlots: ["back"] });
   const root = new T.Group();
   // Beine wie beim Dieb im Museum, damit die Figur steht.
   const legs = new T.Group();
-  for (const s of [-1, 1]) k.tube(legs, "#1d1a2c", s * 0.17, 0.45, 0, 0.12, 0.9, 0.12, 8);
+  standingLegs(k, legs, fig, "#1d1a2c");
   fig.root.add(k.batch(legs));
   // Rechter Arm (lokal −x) zeigt nach vorn und hält die Taschenlampe.
   const arm = fig.parts.arms[0];
@@ -125,6 +125,7 @@ export function hunterFigure(k: Kit, character: number, color: string) {
       }
     },
     dispose() {
+      for (const mesh of meshes) if (mesh.material === grey) mesh.material = mesh.userData.material;
       grey.dispose();
     },
   };
@@ -174,8 +175,8 @@ function ghostMaterial(clip?: T.Plane) {
   });
 }
 
-export function ghostFigure(k: Kit, character: number) {
-  const fig = candidate(k, character, 0, true);
+export function ghostFigure(k: Kit, character: number, seat?: number) {
+  const fig = candidate(k, character, 0, true, { seat, role: "ghost", hideSlots: ["back", "eyewear"] });
   const root = new T.Group();
   // Unterhalb der Hüfte abgeschnitten (Weltebene, pro Frame nachgeführt), darunter ein wehender Schweif.
   const clip = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -230,13 +231,6 @@ export function ghostFigure(k: Kit, character: number) {
         a.rotation.x = -0.6 - 1.7 * scare;
         a.rotation.z = (i ? 1 : -1) * (0.35 + 0.3 * scare);
       });
-    },
-    dispose() {
-      body.dispose();
-      tailMat.dispose();
-      eyeMat.dispose();
-      eyeGeo.dispose();
-      tail.geometry.dispose();
     },
   };
 }

@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../../mii/appearance.ts";
 // Heiße Kartoffel: 3D-Bühne am TV (Spec 4.1). Wird per import() geladen, nie auf Handys. Hält keinen Spielzustand, sondern
 // liest die Ansicht und spielt zwischen zwei Schritten nur die Zeit weiter.
 import * as T from "three";
@@ -26,15 +27,24 @@ const moods: Record<Heat, { sun: string; power: number; sky: string; ground: str
   3: { sun: "#ff7440", power: 1.7, sky: "#b98cc4", ground: "#61303f", fill: 0.72, rim: 1.3 },
 };
 
-export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PotatoView) {
+export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PotatoView, avatars: SceneLooks) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
-  const report = track("potato");
   const scene = new T.Scene();
+  const report = track("potato", { signal: avatars.signal, renderer, root: scene });
   const sky = skyTexture();
-  scene.background = sky;
+  // Eigene Hintergrundfläche: Three behält seine interne Fläche bis renderer.dispose().
+  const backdrop = new T.Mesh(new T.PlaneGeometry(2, 2), new T.MeshBasicMaterial({
+    map: sky, depthTest: false, depthWrite: false, toneMapped: false,
+  }));
+  backdrop.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "gl_Position = vec4(position.xy, 1., 1.);");
+  };
+  backdrop.frustumCulled = false;
+  backdrop.renderOrder = -1000;
+  scene.add(backdrop);
   const camera = new T.PerspectiveCamera(32, 16 / 9, 0.5, 90);
 
   renderer.shadowMap.enabled = true;
@@ -51,7 +61,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const fill = new T.HemisphereLight(moods[0].sky, moods[0].ground, moods[0].fill);
   scene.add(fill, sun, rim);
 
-  const k = kit(true);
+  const k = kit(true, avatars);
   const shade = texture(128, (c) => {
     const g = c.createRadialGradient(64, 64, 6, 64, 64, 62);
     g.addColorStop(0, "#3a1d0c");
@@ -72,7 +82,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const seats = read().seats;
   const cast = seats.map(({ seat, character }, i) => {
     const spot = spotOf(i, seats.length);
-    const figure = potatoFigure(k, character, seatColor(seat), spot, shade, soot);
+    const figure = potatoFigure(k, character, seat, seatColor(seat), spot, shade, soot);
     scene.add(figure.root);
     return { seat, spot, figure, tag: layer.querySelector<HTMLElement>(`[data-seat="${seat}"]`) };
   });
@@ -181,6 +191,6 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const stop = startLoop(renderer, draw, { maxFps: 60 });
   return () => {
     stop();
-    release(renderer, scene, [k, soot, shade, sky, ...potato.masks, ...garden.masks], report);
+    release(renderer, scene, [k, sun, soot, shade, sky, ...potato.masks, ...garden.masks], report);
   };
 }

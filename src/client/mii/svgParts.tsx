@@ -1,3 +1,4 @@
+import { appearance, type Appearance } from "./appearance.ts";
 import type { ReactNode } from "react";
 import { defaultMii, type MiiConfig } from "../../shared/mii.ts";
 import {
@@ -21,7 +22,6 @@ const headPaths: Shapes<"headShape"> = {
   oval: "M50 15C72 15 82 32 82 55 82 75 68 87 50 87 32 87 18 75 18 55 18 32 28 15 50 15Z",
   square: "M50 19C73 19 84 29 84 50L83 67Q82 83 63 84H37Q18 83 17 67L16 50C16 29 27 19 50 19Z",
 };
-const bodyWidth: Record<FeatureId<"bodyBuild">, number> = { regular: 1, slim: 0.92, sturdy: 1.08 };
 const eyebrowPaths: Shapes<"brows"> = {
   soft: "M-7 0Q0-5 7-1", straight: "M-7-1H7", bold: "M-7 0 0-5 7 0",
 };
@@ -83,6 +83,17 @@ const chestPatterns: Record<FeatureId<"chestPattern">, (color: string) => ReactN
   star: (color) => <path d={star} fill={color} stroke="none" transform="translate(50 108)" />,
   stripes: (color) => <path d="M38 104H62M38 111H62" stroke={color} strokeWidth="3" />,
 };
+
+export function Shirt({ mii, pattern = true }: { mii: MiiConfig; pattern?: boolean }) {
+  const { outfit } = mii;
+  const trim = fabricColor(outfit.outfitSecondary);
+  return (
+    <>
+      {outfits[outfit.outfitStyle](fabricColor(outfit.outfitPrimary), trim)}
+      {pattern && chestPatterns[outfit.chestPattern ?? defaultMii.outfit.chestPattern](trim)}
+    </>
+  );
+}
 
 type EyeProps = { iris: string };
 function Shine({ iris }: EyeProps) {
@@ -172,16 +183,17 @@ function Accessory<S extends MiiSlot>({ mii, slot }: { mii: MiiConfig; slot: S }
   );
 }
 
-export function MiiDrawing({ mii, full = false, side = false }: { mii: MiiConfig; full?: boolean; side?: boolean }) {
+export function MiiDrawing({ mii: source, full = false, side = false, options }: {
+  mii: MiiConfig; full?: boolean; side?: boolean; options?: Appearance;
+}) {
+  const { accessories, flattenHair: flatten, width } = appearance(source, options);
+  const mii = { ...source, accessories };
   const skin = miiPalettes.skin.find((color) => color.id === mii.skin)?.hex ?? miiPalettes.skin[3].hex;
   const hairColor = miiPalettes.hair.find((color) => color.id === mii.hairColor)?.hex ?? miiPalettes.hair[0].hex;
   const iris = miiPalettes.eyes.find((color) => color.id === mii.eyes.color)?.hex ?? miiPalettes.eyes[0].hex;
-  const { outfit, accessories } = mii;
+  const { outfit } = mii;
   const primary = fabricColor(outfit.outfitPrimary);
-  const secondary = fabricColor(outfit.outfitSecondary);
   const haircut = hair[mii.hairStyle];
-  const flatten = accessories.hat !== "none" && accessoryItem("hat", accessories.hat.id)?.flattensHair;
-  const width = bodyWidth[mii.bodyBuild];
   const whiskers = facialHair[mii.facialHair];
   return (
     <g stroke={ink} strokeWidth="2.3" strokeLinejoin="round" strokeLinecap="round">
@@ -201,8 +213,7 @@ export function MiiDrawing({ mii, full = false, side = false }: { mii: MiiConfig
         <path d={outfit.outfitStyle === "hoodie"
           ? "M34 87Q21 85 19 101L16 119 28 122 39 101ZM66 87Q79 85 81 101L84 119 72 122 61 101Z"
           : "M34 87Q22 86 18 104L31 110 40 98ZM66 87Q78 86 82 104L69 110 60 98Z"} fill={primary} />
-        {outfits[outfit.outfitStyle](primary, secondary)}
-        {full && chestPatterns[outfit.chestPattern ?? defaultMii.outfit.chestPattern](secondary)}
+        <Shirt mii={mii} pattern={full} />
         {accessories.back !== "none" && (
           <path d="M34 90Q39 98 37 113M66 90Q61 98 63 113" fill="none" stroke={fabricColor(accessories.back.color ?? "violet")} strokeWidth="4" />
         )}
@@ -226,7 +237,7 @@ export function MiiDrawing({ mii, full = false, side = false }: { mii: MiiConfig
           <path d={nosePaths[mii.nose]} transform="translate(50 60)" fill="none" opacity=".68" />
           <path d={mouthPaths[mii.mouth]} transform="translate(50 69)" fill={mii.mouth === "grin" ? "#fff6ee" : "none"} />
           {whiskers && <path d={whiskers} transform="translate(50 65) scale(.8)" fill={hairColor} strokeWidth="1.5" />}
-          {accessories.eyewear === "none" && <Accessory mii={mii} slot="faceExtra" />}
+          <Accessory mii={mii} slot="faceExtra" />
           <Accessory mii={mii} slot="eyewear" />
         </g>
       </g>

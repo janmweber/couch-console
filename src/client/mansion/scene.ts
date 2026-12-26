@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../mii/appearance.ts";
 // Spukvilla: 3D-Diorama am TV (Spec 3.1–3.3). Wird per import() geladen, nie auf Handys.
 // `read` liefert die öffentliche Host-Ansicht; die Szene hält keinen eigenen Spielzustand.
 import * as T from "three";
@@ -32,7 +33,7 @@ function frame(camera: T.PerspectiveCamera, w: number, h: number, focus: T.Vecto
   camera.updateProjectionMatrix();
 }
 
-export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, layer: HTMLElement) {
+export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, layer: HTMLElement, avatars: SceneLooks) {
   // Karte und Besetzung stehen je Runde fest (neue Runde oder Kartenwechsel = neue Szene, siehe Key in Mansion.tsx).
   const first = read();
   const theme = themeOf(first.map);
@@ -41,9 +42,9 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
   renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = false;
   renderer.setClearColor(theme.clear);
-  const report = track("mansion");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const scene = new T.Scene();
+  const report = track("mansion", { signal: avatars.signal, renderer, root: scene });
   const fog = new T.FogExp2(theme.fog, theme.fogDensity);
   scene.fog = fog;
   const fogBase = new T.Color(theme.fog),
@@ -57,7 +58,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
 
   const g = grid(first.map);
   const solid = opaque(g);
-  const k = kit(true);
+  const k = kit(true, avatars);
   const villa = buildVilla(k, g);
   scene.add(villa.root);
   const glassBase = villa.glass.color.clone(),
@@ -77,7 +78,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
   const member = (seat: number) => first.members.find((m) => m.seat === seat);
   const looks = first.hunters.map((h) => {
     const color = colors[(h.seat - 1) % colors.length];
-    const fig = hunterFigure(k, member(h.seat)?.character ?? 0, color);
+    const fig = hunterFigure(k, member(h.seat)?.character ?? 0, color, h.seat);
     scene.add(fig.root);
     const tag = document.createElement("div");
     tag.className = "mv-tag";
@@ -105,7 +106,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
     };
   });
   const ghostMember = first.members.find((m) => m.ghost);
-  const spook = ghostFigure(k, ghostMember?.character ?? 0);
+  const spook = ghostFigure(k, ghostMember?.character ?? 0, ghostMember?.seat);
   spook.root.visible = false;
   scene.add(spook.root);
   const bar = document.createElement("div");
@@ -316,7 +317,6 @@ export function mount(canvas: HTMLCanvasElement, read: () => MansionPublic, laye
     }
     bar.remove();
     shockEl.remove();
-    spook.dispose();
     release(renderer, scene, [k, villa, lights, beams, fx, packs], report);
   };
 }

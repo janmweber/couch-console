@@ -155,7 +155,7 @@ export function Hud({
               className={"bar-plate" + (active ? " active" : "") + (s.alive ? "" : " out") + (s.online ? "" : " off")}
               style={{ "--hue": seatColor(game, s.seat) } as CSSProperties}
             >
-              {flat && <Avatar id={s.character} seat={s.seat} />}
+              {flat && <Avatar compact id={s.character} seat={s.seat} />}
               <div className="plate-main">
                 <b>
                   {s.name}

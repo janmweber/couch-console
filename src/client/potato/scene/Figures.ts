@@ -1,7 +1,7 @@
 // Heiße Kartoffel: Figur aus Cast.ts mit Beinen, Schatten, Platzring und Posen.
 import * as T from "three";
 import type { Kit } from "../../hunt/models.ts";
-import { candidate } from "../../studio/Cast.ts";
+import { candidate, runningLegs } from "../../studio/Cast.ts";
 import type { Heat } from "../../../shared/potato.ts";
 import { fidgets, smooth, type Spot } from "../motion.ts";
 
@@ -24,20 +24,11 @@ export type Pose = {
   fallen?: number; // s seit der Explosion, wenn es diese Figur erwischt hat
 };
 
-export function potatoFigure(k: Kit, character: number, color: string, spot: Spot, shade: T.Texture, soot: T.Material) {
-  const fig = candidate(k, character, 0, true);
+export function potatoFigure(k: Kit, character: number, seat: number, color: string, spot: Spot, shade: T.Texture, soot: T.Material) {
+  const fig = candidate(k, character, 0, true, { seat, compact: true, hideSlots: ["back"] });
   const { body, head, arms, gaze } = fig.parts;
   // Ohne Stuhl hat die Figur aus Cast.ts keine Beine.
-  const legs = [-1, 1].map((side) => {
-    const leg = new T.Group();
-    k.tube(leg, ink, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
-    k.ball(leg, "#fff6e6", 0, -0.87, 0.08, 0.19, 0.06, 0.27);
-    k.ball(leg, color, 0, -0.79, 0.08, 0.185, 0.115, 0.26);
-    k.batch(leg);
-    leg.position.set(side * 0.19, 0.9, 0);
-    fig.root.add(leg);
-    return leg;
-  });
+  const legs = runningLegs(k, fig, ink, color, "sport");
   fig.root.scale.setScalar(scale);
   const tilt = new T.Group(); // kippt um die Füße
   tilt.add(fig.root);

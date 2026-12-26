@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../../mii/appearance.ts";
 // Monopoly: 3D-Brett am Fernseher. Wird per import() geladen, nie auf Handys. Hält keinen Spielzustand, sondern liest die
 // Ansicht und spielt innerhalb einer Phase nur die Zeit weiter.
 import * as T from "three";
@@ -33,13 +34,13 @@ export async function prepare(plugin: string | undefined, read: () => Reading, s
   const drop = () => resources.dispose();
   if (signal.aborted) drop();
   signal.addEventListener("abort", drop, { once: true });
-  return (canvas) => {
+  return (canvas, avatars) => {
     signal.removeEventListener("abort", drop); // ab hier räumt die Szene auf
-    return mount(canvas, themes, resources, read);
+    return mount(canvas, themes, resources, read, avatars);
   };
 }
 
-function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Resources, read: () => Reading) {
+function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Resources, read: () => Reading, avatars: SceneLooks) {
   let renderer: T.WebGLRenderer;
   try {
     renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -55,7 +56,7 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Res
   let problem: unknown = Error("Kein Theme gefunden");
   for (const theme of themes) {
     try {
-      world = build(renderer, theme, read().game, resources);
+      world = build(renderer, theme, read().game, resources, avatars);
       break;
     } catch (error) {
       console.warn("Monopoly-Theme lässt sich nicht aufbauen", error);
@@ -64,7 +65,7 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Res
   }
   if (!world) {
     resources.dispose();
-    renderer.dispose();
+    release(renderer, new T.Scene(), [], report);
     throw problem;
   }
   const { draw, dispose, scene } = world;
@@ -77,10 +78,10 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Res
   };
 }
 
-function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyView, resources: Resources) {
+function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyView, resources: Resources, avatars: SceneLooks) {
   const { edition } = first;
   const scene = new T.Scene();
-  const k = kit(true);
+  const k = kit(true, avatars);
   const theme = make();
   const owned: { dispose(): void }[] = [];
   let sun: T.DirectionalLight | undefined;
@@ -101,6 +102,7 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
     for (const resource of owned) if (!seen.has(resource)) resource.dispose();
     k.dispose();
     sun?.dispose();
+    scene.clear();
   }
 
   try {
@@ -140,14 +142,14 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: MonopolyVie
     } else add(theme.buildCenterpiece(ctx));
 
     // Köpfe für die Besitzstreifen. Die Muster hängen unsichtbar im Baum und werden mit ihm freigegeben.
-    const heads = new Map(first.seats.map(({ seat, character }) => [seat, headOf(k, character)]));
+    const heads = new Map(first.seats.map(({ seat, character }) => [seat, headOf(k, character, seat)]));
     const patterns = new T.Group();
     patterns.visible = false;
     patterns.add(...heads.values());
     scene.add(patterns);
 
     const cast = first.seats.map(({ seat, character, token }) => {
-      const figure = createToken(k, character, seatColor(seat), token === undefined ? undefined : resources.tokens.get(token));
+      const figure = createToken(k, character, seat, seatColor(seat), token === undefined ? undefined : resources.tokens.get(token));
       scene.add(figure.root);
       const at = { x: 0, z: 0, yaw: 0 };
       return { seat, figure, at, start: { x: 0, z: 0 }, move: 0, scale: layout.figureScale(1), placed: false };

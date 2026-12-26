@@ -112,6 +112,16 @@ export const miiAnchors = {
   back: [50, 96],
 } as const;
 
+// Cast-Einheiten, +Y oben und +Z vorn. ears bezeichnet das Ankerpaar bei ±X.
+export const meshAnchors = {
+  headTop: [0, 0.57, 0],
+  eyes: [0, 0.047, 0.56],
+  ears: [0.65, 0, 0],
+  neck: [0, 1.69, 0],
+  torso: [0, 1.36, 0],
+  back: [0, 1.42, -0.39],
+} as const satisfies Record<keyof typeof miiAnchors, readonly [number, number, number]>;
+
 export const miiSlots = {
   hat: { label: "Kopfbedeckung", anchor: "headTop", layer: "front" },
   eyewear: { label: "Brille", anchor: "eyes", layer: "front" },
@@ -128,6 +138,7 @@ type AccessoryItem = Item & {
   secondaryColor?: ColorId<"fabric">;
   flattensHair?: boolean;
   offset?: readonly [number, number];
+  meshOffset?: readonly [number, number, number];
   tags?: readonly ("tall" | "wide" | "coversEars" | "bulkyBack")[];
 };
 
@@ -142,7 +153,7 @@ export const miiAccessories = {
   ],
   neck: [{ id: "bow-tie", label: "Fliege", color: "gold" }],
   back: [{ id: "backpack", label: "Rucksack", color: "violet", secondaryColor: "gold", tags: ["bulkyBack"] }],
-  faceExtra: [{ id: "star-sticker", label: "Stern-Sticker", color: "gold", offset: [22, 12] }],
+  faceExtra: [{ id: "star-sticker", label: "Stern-Sticker", color: "gold", offset: [22, 12], meshOffset: [0.398, -0.208, 0.034] }],
 } as const satisfies Record<MiiSlot, readonly AccessoryItem[]>;
 
 export type AccessoryId<S extends MiiSlot> = (typeof miiAccessories)[S][number]["id"];

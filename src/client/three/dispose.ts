@@ -7,14 +7,20 @@ declare global {
     __couch3d?: { mounts: number; releases: Release[] };
   }
 }
-export function track(scene: string) {
+// Bei einem abgebrochenen mount() gibt es noch keine Rückgabefunktion für React.
+type MountGuard = { signal: AbortSignal; renderer: WebGLRenderer; root: Object3D };
+export function track(scene: string, guard?: MountGuard) {
   const stats = (window.__couch3d ??= { mounts: 0, releases: [] });
   stats.mounts++;
-  return (renderer: WebGLRenderer) =>
+  function report(renderer: WebGLRenderer) {
     stats.releases.push({ scene, ...renderer.info.memory });
+  }
+  guard?.signal.addEventListener("abort", () => release(guard.renderer, guard.root, [], report), { once: true });
+  return report;
 }
 
-const slots = ["map", "emissiveMap", "alphaMap", "aoMap", "lightMap", "bumpMap"] as const;
+const released = new WeakSet<WebGLRenderer>();
+const isTexture = (value: unknown): value is Texture => !!(value as Texture | undefined)?.isTexture;
 
 // Gibt Geometrien, Materialien und deren Texturen eines Teilbaums frei (jede genau einmal).
 export function disposeTree(root: Object3D, seen = new Set<unknown>()) {
@@ -35,9 +41,8 @@ export function disposeTree(root: Object3D, seen = new Set<unknown>()) {
     for (const m of materials) {
       if (seen.has(m)) continue;
       seen.add(m);
-      for (const slot of slots) {
-        const t = (m as unknown as Record<string, Texture | null | undefined>)[slot];
-        if (t && !seen.has(t)) {
+      for (const t of Object.values(m)) {
+        if (isTexture(t) && !seen.has(t)) {
           seen.add(t);
           t.dispose();
         }
@@ -56,8 +61,14 @@ export function release(
   extra: { dispose(): void }[] = [],
   report?: (renderer: WebGLRenderer) => void,
 ) {
-  disposeTree(root);
-  for (const e of extra) e.dispose();
+  if (released.has(renderer)) return;
+  released.add(renderer);
+  const seen = disposeTree(root);
+  for (const e of extra) {
+    if (seen.has(e)) continue;
+    seen.add(e);
+    e.dispose();
+  }
   report?.(renderer);
   renderer.dispose();
   try {

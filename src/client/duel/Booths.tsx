@@ -1,5 +1,6 @@
+import { useScene } from "../three/useScene.ts";
 import { BotTag } from "../BotTag.tsx";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 import { duelRounds, type DuelState, type Player } from "../../shared/protocol.ts";
 import { Avatar } from "../Character.tsx";
 import { seconds } from "./util.ts";
@@ -15,6 +16,7 @@ export const colors = [
   "#ff8140",
 ];
 export type Station = {
+  seat: number;
   character: number;
   x: number;
   span: number;
@@ -32,7 +34,6 @@ export function Booths({
   players: Player[];
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [ready, setReady] = useState(false);
   const count = game.scores.length;
   const span = Math.min(2.84, 11.68 / count);
   const high = Math.max(...game.scores.map((s) => s.points));
@@ -67,34 +68,12 @@ export function Booths({
   });
   const current = useRef(stations);
   current.current = stations;
-  useEffect(() => {
-    let stopped = false;
-    let dispose: (() => void) | undefined;
-    const canvas = ref.current!;
-    function fallback() {
-      dispose?.();
-      dispose = undefined;
-      setReady(false);
-    }
-    canvas.addEventListener("webglcontextlost", fallback);
-    import("./Stage.ts")
-      .then(({ mount }) => {
-        if (stopped) return;
-        dispose = mount(canvas, () => current.current);
-        setReady(true);
-      })
-      .catch((e) => {
-        if (!stopped) {
-          console.warn("3D-Pulte nicht verfügbar", e);
-          fallback();
-        }
-      });
-    return () => {
-      stopped = true;
-      canvas.removeEventListener("webglcontextlost", fallback);
-      dispose?.();
-    };
-  }, []);
+  const mode = useScene(
+    ref,
+    () => import("./Stage.ts").then((m) => (el, looks) => m.mount(el, () => current.current, looks)),
+    "3D-Pulte",
+  );
+  const ready = mode === "ready";
   return (
     <div className={"duel-booths" + (ready ? "" : " flat")}>
       <canvas ref={ref} aria-hidden="true" />

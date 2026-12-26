@@ -1,5 +1,7 @@
-import { Face, shirts } from "./Character.tsx";
-import { fabricColor } from "./mii/svgParts.tsx";
+import { useContext } from "react";
+import { miiPalettes } from "../shared/miiCatalog.ts";
+import { AvatarLooks, Face, shirts } from "./Character.tsx";
+import { fabricColor, Shirt } from "./mii/svgParts.tsx";
 import { colors } from "./duel/Booths.tsx";
 import type { Player, QuizState } from "../shared/protocol.ts";
 
@@ -63,7 +65,8 @@ function Moderator() {
 }
 
 function Seat({ player, flip }: { player: Player; flip: boolean }) {
-  const { character: id, mii, seat } = player;
+  const { character: id, seat } = player;
+  const mii = useContext(AvatarLooks)[seat];
   const shirt = mii ? fabricColor(mii.outfit.outfitPrimary) : shirts[id];
   return (
     <g transform={flip ? "scale(-1 1)" : ""} stroke="#16132e" strokeWidth="3">
@@ -74,8 +77,16 @@ function Seat({ player, flip }: { player: Player; flip: boolean }) {
         fill="#4a3081"
       />
       <rect x="-48" y="32" width="64" height="62" rx="14" fill="#8751cb" />
-      <path d="M-28 92Q-26 49 4 49T32 92" fill={shirt} />
-      <path d="M-17 68L8 84L27 69" stroke="white" fill="none" opacity=".7" />
+      {mii ? (
+        <g transform="translate(2 54) scale(1.32 .74) translate(-50 -80)">
+          <Shirt mii={mii} />
+        </g>
+      ) : (
+        <>
+          <path d="M-28 92Q-26 49 4 49T32 92" fill={shirt} />
+          <path d="M-17 68L8 84L27 69" stroke="white" fill="none" opacity=".7" />
+        </>
+      )}
       <g className="head">
         <g transform="translate(-47 -24)">
           <Face id={id} seat={seat} side />
@@ -84,8 +95,8 @@ function Seat({ player, flip }: { player: Player; flip: boolean }) {
       <rect x="-40" y="90" width="78" height="18" rx="8" fill="#7651b5" />
       {[0, 23].map((x) => (
         <g key={x} transform={"translate(" + x + " 0)"}>
-          <path d="M-5 86Q15 79 21 94L22 114H5L0 104H-6Z" fill="#312752" />
-          <rect x="4" y="108" width="27" height="14" rx="7" fill="#faf6ec" />
+          <path d="M-5 86Q15 79 21 94L22 114H5L0 104H-6Z" fill={mii ? fabricColor(mii.outfit.pantsColor) : "#312752"} />
+          <rect x="4" y="108" width="27" height="14" rx="7" fill={mii ? fabricColor(mii.outfit.shoeColor) : "#faf6ec"} />
         </g>
       ))}
       <path
@@ -95,7 +106,7 @@ function Seat({ player, flip }: { player: Player; flip: boolean }) {
         strokeWidth="13"
         strokeLinecap="round"
       />
-      <circle cx="7" cy="85" r="7" fill="#fff1d2" />
+      <circle cx="7" cy="85" r="7" fill={mii ? miiPalettes.skin.find((c) => c.id === mii.skin)?.hex : "#fff1d2"} />
       <rect x="-51" y="85" width="47" height="17" rx="7" fill="#b188fa" />
     </g>
   );

@@ -41,7 +41,7 @@ export function KniffelScreen({
   if (input.current.game !== game) input.current = { game, at: performance.now() };
   const mode = useScene(
     canvas,
-    () => import("./Scene.ts").then((m) => (el) => m.mount(el, () => input.current, plates.current, panel)),
+    () => import("./Scene.ts").then((m) => (el, looks) => m.mount(el, () => input.current, plates.current, panel, looks)),
     "3D-Würfeltisch",
   );
   const flat = mode !== "ready";

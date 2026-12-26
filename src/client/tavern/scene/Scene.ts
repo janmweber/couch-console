@@ -1,3 +1,5 @@
+import { release, track } from "../../three/dispose.ts";
+import type { SceneLooks } from "../../mii/appearance.ts";
 import * as T from "three";
 import { handSize } from "../../../shared/tavern/deck.ts";
 import { diceEach, matchesFace, startLives } from "../../../shared/tavern/dice.ts";
@@ -34,12 +36,13 @@ type Seat = {
 };
 
 // TV-Szene. `read` liefert die öffentliche Host-Ansicht; die Szene hält keinen eigenen Spielzustand.
-export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates: Map<number, HTMLDivElement>) {
+export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates: Map<number, HTMLDivElement>, avatars: SceneLooks) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   const scene = new T.Scene();
+  const report = track("tavern", { signal: avatars.signal, renderer, root: scene });
   const camera = new T.PerspectiveCamera(28, 1, 0.1, 80);
   const rig = new Rig(camera);
-  const k = kit(true);
+  const k = kit(true, avatars);
   const scenery = kit();
   const bar = buildBar(scene, scenery);
   const cards = cardKit();
@@ -66,7 +69,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
   const fanSize = pokerMode ? holeCards : first.deck?.full || liesMode ? 9 : handSize;
   const seats: Seat[] = first.seats.map((s, i) => {
     const spot = seatSpot(i, n);
-    const p = patron(k, s.character, spot.angle, colors[i % colors.length]);
+    const p = patron(k, s.character, spot.angle, colors[i % colors.length], s.seat);
     p.root.position.set(spot.x, 0, spot.z);
     scene.add(p.root);
     const gun = revolver(k);
@@ -869,27 +872,6 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, plates:
     }
     const hud = plates.values().next().value?.closest(".bar-hud");
     hud?.querySelectorAll<HTMLElement>("[data-corner]").forEach((el) => delete el.dataset.corner);
-    const seen = new Set<unknown>();
-    scene.traverse((o) => {
-      const mesh = o as T.Mesh;
-      if (mesh.geometry && !seen.has(mesh.geometry)) {
-        seen.add(mesh.geometry);
-        mesh.geometry.dispose();
-      }
-      const mats = mesh.material ? (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) : [];
-      for (const m of mats) {
-        if (seen.has(m)) continue;
-        seen.add(m);
-        (m as T.MeshBasicMaterial).map?.dispose();
-        m.dispose();
-      }
-    });
-    cards.dispose();
-    dieKit.dispose();
-    glass.dispose();
-    ammo.dispose();
-    k.dispose();
-    scenery.dispose();
-    renderer.dispose();
+    release(renderer, scene, [cards, dieKit, glass, ammo, k, scenery], report);
   };
 }

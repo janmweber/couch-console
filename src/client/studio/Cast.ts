@@ -1,4 +1,7 @@
 import * as T from "three";
+import { isCharacter } from "../../shared/protocol.ts";
+import { seated, type Appearance } from "../mii/appearance.ts";
+import { buildMii, heads, legColors } from "../mii/meshParts.ts";
 import { coats, shirts } from "../Character.tsx";
 import type { Kit } from "../hunt/models.ts";
 
@@ -19,10 +22,10 @@ function eyes(k: Kit, width: number, y: number, z: number, r = 0.073) {
 }
 
 // Local +Z points towards the front of the toy. The head can turn independently of the chair.
-export function candidate(k: Kit, id: number, turn: number, booth = false) {
-  const { ball, box, tube, batch } = k,
-    coat = coats[id],
-    shirt = shirts[id];
+export function candidate(k: Kit, id: number, turn: number, booth = false, options: Appearance & { seat?: number } = {}) {
+  const mii = options.seat === undefined ? undefined : k.looks?.at(options.seat);
+  const animal = isCharacter(id) ? id : 0;
+  const { box, tube, batch } = k;
   const root = new T.Group(),
     chair = new T.Group(),
     body = new T.Group(),
@@ -39,7 +42,96 @@ export function candidate(k: Kit, id: number, turn: number, booth = false) {
     box(chair, "#8660ef", 0, 0.95, 0, 1.1, 0.17, 0.97, true);
     box(chair, "#372677", 0, 1.33, -0.43, 1.14, 1.06, 0.27, true);
     box(chair, "#845aff", 0, 1.35, -0.405, 1.16, 0.95, 0.27, true);
+    for (const s of sides) {
+      box(chair, "#5430a4", s * 0.535, 1.11, 0, 0.16, 0.34, 0.8, true);
+      box(chair, "#a994ff", s * 0.535, 1.26, 0, 0.19, 0.09, 0.8, true);
+    }
+    batch(chair);
   }
+  const profile = booth ? options : {
+    ...options, ...seated, hideSlots: [...seated.hideSlots, ...(options.hideSlots ?? [])],
+  };
+  const parts = mii
+    ? buildMii(k, body, head, mii, profile, !booth)
+    : animalParts(k, body, head, animal, booth);
+  const { arms, gaze } = parts;
+  // Tierposen behalten ihren bisherigen Startwert. Miis stehen auch ohne pose() aufrecht.
+  if (mii) head.position.y = 2.112;
+  const legs = mii && legColors(mii);
+  return {
+    root,
+    // Für eigene Posen anderer Szenen (z. B. Kneipe); das Quizstudio nutzt buzz/pose.
+    parts: { body, head, arms, gaze },
+    legs,
+    headForm: mii && heads[mii.headShape],
+    shortenHat: parts.shortenHat,
+    buzz(t: number, press: number, early: boolean, win: boolean) {
+      const cheer = win ? 1 - press : 0;
+      body.position.y = cheer * 0.075 * (1 - Math.cos(t * 10)) - press * 0.085;
+      head.position.y = 2.112 + 0.018 * Math.sin(t * 2);
+      head.rotation.set(
+        early ? 0.4 : 0.035 + press * 0.16,
+        0.05 * Math.sin(t),
+        early ? -0.16 : cheer * 0.09 * Math.sin(t * 6),
+      );
+      gaze.scale.y = early || t % 4.5 > 4.36 ? 0.12 : 1;
+      arms.forEach((a, i) => {
+        a.rotation.x = (i === 0 ? -1.98 + 0.91 * press : -1) * (1 - cheer);
+        a.rotation.z = sides[i] * (0.15 + cheer * 1.98);
+        a.position.z = i === 0 ? 0.285 : 0.13;
+      });
+    },
+    pose(t: number, cheer: boolean, answered: boolean) {
+      const lift = cheer ? 0.085 * (1 - Math.cos(t * 10)) : 0;
+      body.position.y = lift;
+      head.position.y = 2.112 + 0.018 * Math.sin(t * 2);
+      head.rotation.set(
+        (answered ? 0.1 : 0) + 0.032 * Math.sin(t * 2),
+        -0.53 * turn + 0.09 * Math.sin(t * 1.3),
+        cheer ? 0.11 * Math.sin(t * 6) : 0.04 * Math.sin(t),
+      );
+      gaze.scale.y = t % 4.5 > 4.36 ? 0.1 : 1;
+      arms.forEach((a, i) => {
+        a.rotation.x = cheer ? -0.28 : -0.98;
+        a.rotation.z =
+          sides[i] * (cheer ? 2.16 + 0.22 * Math.sin(t * 10) : 0.095);
+      });
+    },
+  };
+}
+
+type Figure = ReturnType<typeof candidate>;
+
+// Die Spiele drehen die beiden Achsen selbst. Sohlen und Fußebene folgen dem jeweiligen Original.
+export function runningLegs(k: Kit, fig: Figure, pants: string, shoes: string, cut: "small" | "round" | "sport") {
+  return sides.map((s) => {
+    const leg = new T.Group();
+    const color = fig.legs?.shoes ?? shoes;
+    k.tube(leg, fig.legs?.pants ?? pants, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
+    if (cut === "sport") {
+      k.ball(leg, "#fff6e6", 0, -0.87, 0.08, 0.19, 0.06, 0.27);
+      k.ball(leg, color, 0, -0.79, 0.08, 0.185, 0.115, 0.26);
+    } else {
+      k.ball(leg, color, 0, -0.82, 0.07, cut === "small" ? 0.15 : 0.16, 0.09, cut === "small" ? 0.22 : 0.24);
+    }
+    k.batch(leg);
+    leg.position.set(s * 0.19, 0.9, 0);
+    fig.root.add(leg);
+    return leg;
+  });
+}
+
+export function standingLegs(k: Kit, g: T.Group, fig: Figure, color: string) {
+  for (const s of sides) {
+    const x = s * 0.17;
+    k.tube(g, fig.legs?.pants ?? color, x, 0.45, 0, 0.12, 0.9, 0.12, 8);
+    if (fig.legs) k.ball(g, fig.legs.shoes, x, 0.107, 0.065, 0.151, 0.107, 0.216);
+  }
+}
+
+function animalParts(k: Kit, body: T.Group, head: T.Group, id: number, booth: boolean) {
+  const { ball, box, tube, batch } = k;
+  const coat = coats[id], shirt = shirts[id];
   ball(body, shirt, 0, 1.36, 0, 0.437, 0.509, 0.39);
   tube(body, cream, 0, 1.69, 0, 0.325, 0.095, 0.34, 24);
   ball(body, gold, 0, 1.42, 0.385, 0.074, 0.074, 0.027);
@@ -47,8 +139,6 @@ export function candidate(k: Kit, id: number, turn: number, booth = false) {
   const arms: T.Group[] = [];
   for (const s of sides) {
     if (!booth) {
-      box(chair, "#5430a4", s * 0.535, 1.11, 0, 0.16, 0.34, 0.8, true);
-      box(chair, "#a994ff", s * 0.535, 1.26, 0, 0.19, 0.09, 0.8, true);
       ball(body, ink, s * 0.21, 1.05, 0.37, 0.183, 0.16, 0.373);
       ball(body, ink, s * 0.21, 0.9, 0.615, 0.153, 0.239, 0.146);
       box(body, cream, s * 0.21, 0.716, 0.703, 0.344, 0.229, 0.406, true);
@@ -213,44 +303,7 @@ export function candidate(k: Kit, id: number, turn: number, booth = false) {
   head.add(gaze);
   batch(body);
   body.add(head, ...arms);
-  if (!booth) batch(chair);
-  return {
-    root,
-    // Für eigene Posen anderer Szenen (z. B. Kneipe); das Quizstudio nutzt buzz/pose.
-    parts: { body, head, arms, gaze },
-    buzz(t: number, press: number, early: boolean, win: boolean) {
-      const cheer = win ? 1 - press : 0;
-      body.position.y = cheer * 0.075 * (1 - Math.cos(t * 10)) - press * 0.085;
-      head.position.y = 2.112 + 0.018 * Math.sin(t * 2);
-      head.rotation.set(
-        early ? 0.4 : 0.035 + press * 0.16,
-        0.05 * Math.sin(t),
-        early ? -0.16 : cheer * 0.09 * Math.sin(t * 6),
-      );
-      gaze.scale.y = early || t % 4.5 > 4.36 ? 0.12 : 1;
-      arms.forEach((a, i) => {
-        a.rotation.x = (i === 0 ? -1.98 + 0.91 * press : -1) * (1 - cheer);
-        a.rotation.z = sides[i] * (0.15 + cheer * 1.98);
-        a.position.z = i === 0 ? 0.285 : 0.13;
-      });
-    },
-    pose(t: number, cheer: boolean, answered: boolean) {
-      const lift = cheer ? 0.085 * (1 - Math.cos(t * 10)) : 0;
-      body.position.y = lift;
-      head.position.y = 2.112 + 0.018 * Math.sin(t * 2);
-      head.rotation.set(
-        (answered ? 0.1 : 0) + 0.032 * Math.sin(t * 2),
-        -0.53 * turn + 0.09 * Math.sin(t * 1.3),
-        cheer ? 0.11 * Math.sin(t * 6) : 0.04 * Math.sin(t),
-      );
-      gaze.scale.y = t % 4.5 > 4.36 ? 0.1 : 1;
-      arms.forEach((a, i) => {
-        a.rotation.x = cheer ? -0.28 : -0.98;
-        a.rotation.z =
-          sides[i] * (cheer ? 2.16 + 0.22 * Math.sin(t * 10) : 0.095);
-      });
-    },
-  };
+  return { arms, gaze, shortenHat: undefined };
 }
 
 export function presenter(k: Kit) {

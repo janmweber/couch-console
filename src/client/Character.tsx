@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { MiiConfig } from "../shared/mii.ts";
 import { characters, isCharacter } from "../shared/protocol.ts";
+import { seated } from "./mii/appearance.ts";
 import { MiiDrawing } from "./mii/svgParts.tsx";
 
 export const AvatarLooks = createContext<Partial<Record<number, MiiConfig>>>({});
@@ -33,7 +34,7 @@ export function Face({ id, seat, side = false }: { id: number; seat?: number; si
   if (mii) {
     return (
       <svg width="100" height="96" viewBox="0 0 100 96" overflow="hidden">
-        <MiiDrawing mii={mii} side={side} />
+        <MiiDrawing mii={mii} side={side} options={side ? seated : undefined} />
       </svg>
     );
   }
@@ -182,12 +183,13 @@ function AnimalFace({ id, side }: { id: number; side: boolean }) {
   );
 }
 export function Avatar({
-  id, seat, mii: preview, full = false,
+  id, seat, mii: preview, full = false, compact = false,
 }: {
   id: number;
   seat?: number;
   mii?: MiiConfig;
   full?: boolean;
+  compact?: boolean;
 }) {
   const miis = useContext(AvatarLooks);
   const mii = preview ?? (seat === undefined ? undefined : miis[seat]);
@@ -200,7 +202,7 @@ export function Avatar({
       role="img"
       aria-label={mii ? "Eigener Mii" : characters[animal]}
     >
-      {mii ? <MiiDrawing mii={mii} full={fullBody} /> : <AnimalFace id={animal} side={false} />}
+      {mii ? <MiiDrawing mii={mii} full={fullBody} options={compact ? seated : undefined} /> : <AnimalFace id={animal} side={false} />}
     </svg>
   );
 }

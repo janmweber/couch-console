@@ -1,8 +1,9 @@
+import type { SceneLooks } from "../mii/appearance.ts";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 // Build from reusable solids. Collapse each rigid group to a single draw call.
-export function kit(smooth = false) {
+export function kit(smooth = false, looks?: SceneLooks) {
   const cache = new Map<string, T.BufferGeometry>();
   function shape(key: string, build: () => T.BufferGeometry) {
     if (!cache.has(key)) cache.set(key, build());
@@ -11,6 +12,21 @@ export function kit(smooth = false) {
   const lit = new T.MeshLambertMaterial({ vertexColors: true });
   const glow = new T.MeshBasicMaterial({ vertexColors: true });
   const dummy = new T.MeshBasicMaterial();
+  // Auch unvollständige Figuren und abgetrennte Teile gehören zum Kit.
+  // disposeTree meldet bereits freigegebene Ressourcen über ihr dispose-Event ab.
+  const owned = new Set<T.Material | T.BufferGeometry>();
+  function own(resource: T.Material | T.BufferGeometry) {
+    if (owned.has(resource)) return;
+    owned.add(resource);
+    const forget = () => {
+      owned.delete(resource);
+      resource.removeEventListener("dispose", forget);
+    };
+    resource.addEventListener("dispose", forget);
+  }
+  own(lit);
+  own(glow);
+  own(dummy);
   function put(
     g: T.Object3D,
     geom: T.BufferGeometry,
@@ -186,7 +202,7 @@ export function kit(smooth = false) {
     group.traverse((o) => {
       if (o instanceof T.Mesh && o.material !== dummy) {
         o.geometry.dispose();
-        o.material.dispose();
+        if (o.material !== lit && o.material !== glow) o.material.dispose();
       }
     });
     group.clear();
@@ -196,20 +212,28 @@ export function kit(smooth = false) {
     if (norms.length)
       geo.setAttribute("normal", new T.Float32BufferAttribute(norms, 3));
     geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    own(geo);
     group.add(new T.Mesh(geo, bright || bake ? glow : lit));
     return group;
   }
+  function dispose() {
+    looks?.signal.removeEventListener("abort", dispose);
+    cache.forEach((g) => g.dispose());
+    cache.clear();
+    for (const resource of owned) resource.dispose();
+    owned.clear();
+  }
+  looks?.signal.addEventListener("abort", dispose, { once: true });
   return {
+    looks,
+    own,
+    shape,
+    put,
     box,
     ball,
     tube,
     batch,
-    dispose() {
-      cache.forEach((g) => g.dispose());
-      lit.dispose();
-      glow.dispose();
-      dummy.dispose();
-    },
+    dispose,
   };
 }
 export type Kit = ReturnType<typeof kit>;

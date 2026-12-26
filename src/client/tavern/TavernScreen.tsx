@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useScene } from "../three/useScene.ts";
+import { useEffect, useRef } from "react";
 import type { BeatKind, TavernView } from "../../shared/tavern/types.ts";
 import { Hud } from "./Hud.tsx";
 import { gestured } from "../settings.ts";
@@ -21,7 +22,6 @@ export function TavernScreen({
   lobby: () => void;
   forfeit: (seat: number) => void;
 }) {
-  const [mode, setMode] = useState<"loading" | "ready" | "fallback">("loading");
   const canvas = useRef<HTMLCanvasElement>(null);
   const plates = useRef(new Map<number, HTMLDivElement>());
   const input = useRef<SceneInput>({ game, at: performance.now() });
@@ -31,34 +31,11 @@ export function TavernScreen({
     if (gestured()) unlock();
   }, []);
 
-  useEffect(() => {
-    let stopped = false;
-    let dispose: (() => void) | undefined;
-    const el = canvas.current!;
-    function fallback() {
-      dispose?.();
-      dispose = undefined;
-      setMode("fallback");
-    }
-    el.addEventListener("webglcontextlost", fallback);
-    import("./scene/Scene.ts")
-      .then(({ mount }) => {
-        if (stopped) return;
-        dispose = mount(el, () => input.current, plates.current);
-        setMode("ready");
-      })
-      .catch((e) => {
-        if (!stopped) {
-          console.warn("3D-Kneipe nicht verfügbar", e);
-          fallback();
-        }
-      });
-    return () => {
-      stopped = true;
-      el.removeEventListener("webglcontextlost", fallback);
-      dispose?.();
-    };
-  }, []);
+  const mode = useScene(
+    canvas,
+    () => import("./scene/Scene.ts").then((m) => (el, looks) => m.mount(el, () => input.current, plates.current, looks)),
+    "3D-Kneipe",
+  );
 
   // Klänge folgen den Beats des Servers.
   useFresh(game.beat?.n, () => {

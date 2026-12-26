@@ -1,5 +1,5 @@
 // Monopoly: eigene .glb-Modelle laden, auf Maß bringen, kopieren und Szenenbäume vollständig aufräumen (Spec 3.3, 3.5).
-// Das gemeinsame `three/dispose.ts` kennt nur sechs Texturarten; .glb-Materialien haben mehr (normalMap, roughnessMap …).
+// Zusätzlich zu den Meshes gehören auch Skelette, Shader-Uniforms und ImageBitmaps zum Modell.
 import * as T from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
