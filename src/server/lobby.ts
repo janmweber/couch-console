@@ -26,6 +26,7 @@ import { Stopwatch } from "./stopwatch/stopwatch.ts";
 import { Blast } from "./blast/blast.ts";
 import { Slice } from "./slice/slice.ts";
 import { Monopoly } from "./monopoly/monopoly.ts";
+import { Uno } from "./uno/uno.ts";
 import { Flags } from "./flags/flags.ts";
 import { LookAway } from "./lookaway.ts";
 import { Balloon } from "./balloon.ts";
@@ -79,6 +80,7 @@ type Room = {
   blast?: Blast;
   slice?: Slice;
   monopoly?: Monopoly;
+  uno?: Uno;
   flags?: Flags;
   lookaway?: LookAway;
   balloon?: Balloon;
@@ -115,6 +117,7 @@ const gameFields = [
   "blast",
   "slice",
   "monopoly",
+  "uno",
   "flags",
   "lookaway",
   "balloon",
@@ -287,6 +290,7 @@ export function attachLobby(
           blast: room.blast?.view(seat),
           slice: room.slice?.view(seat),
           monopoly: room.monopoly?.view(seat),
+          uno: room.uno?.view(seat),
           flags: room.flags?.view(seat),
           lookaway: room.lookaway?.view(seat),
           balloon: room.balloon?.view(seat),
@@ -321,6 +325,7 @@ export function attachLobby(
           blast: room.blast?.view(seat),
           slice: room.slice?.view(seat),
           monopoly: room.monopoly?.view(seat),
+          uno: room.uno?.view(seat),
           flags: room.flags?.view(seat),
           lookaway: room.lookaway?.view(seat),
           balloon: room.balloon?.view(seat),
@@ -530,6 +535,11 @@ export function attachLobby(
         if (room.monopoly?.id === id) room.monopoly.act(seat, step, move);
         return;
       }
+      case "uno": {
+        const [, id, step, move] = action;
+        if (room.uno?.id === id) room.uno.act(seat, step, move);
+        return;
+      }
       case "flags": {
         const [, id, step, move] = action;
         if (room.flags?.id === id) room.flags.act(seat, step, move);
@@ -582,6 +592,8 @@ export function attachLobby(
     if (kind === "lobby") {
       room.monopoly?.dispose();
       delete room.monopoly;
+      room.uno?.dispose();
+      delete room.uno;
       room.party?.dispose();
       delete room.party;
       room.blast?.dispose();
@@ -656,7 +668,8 @@ export function attachLobby(
       kind !== "lookaway" &&
       kind !== "balloon" &&
       kind !== "party" &&
-      kind !== "monopoly"
+      kind !== "monopoly" &&
+      kind !== "uno"
     )
       return;
     const players = room.members.slice(1).filter(present);
@@ -716,6 +729,9 @@ export function attachLobby(
     const previousMonopoly = room.monopoly;
     previousMonopoly?.dispose();
     delete room.monopoly;
+    const previousUno = room.uno;
+    previousUno?.dispose();
+    delete room.uno;
     const previousParty = room.party;
     previousParty?.dispose();
     delete room.party;
@@ -740,6 +756,31 @@ export function attachLobby(
       );
       // Die Revanche geht ohne Umweg über das Setup weiter.
       if (previousMonopoly) room.monopoly.act(0, room.monopoly.step, { type: "begin" });
+      update(room);
+      return;
+    }
+    if (kind === "uno") {
+      delete room.tavern;
+      delete room.bomb;
+      delete room.quiz;
+      delete room.duel;
+      // Flaggen und Look Away werden erst weiter unten abgeräumt.
+      room.flags?.dispose();
+      delete room.flags;
+      room.lookaway?.dispose();
+      delete room.lookaway;
+      room.uno = new Uno(
+        () =>
+          room.members
+            .slice(1)
+            .map(({ seat, name, character }) => ({ seat, name, character })),
+        () => update(room),
+        (seat) => present(room.members[seat]),
+        (seat) => push(room, seat),
+        previousUno?.carry(),
+      );
+      // „Nochmal“ geht ohne Umweg über das Setup weiter.
+      if (previousUno) room.uno.act(0, room.uno.step, { type: "begin" });
       update(room);
       return;
     }
@@ -1226,6 +1267,8 @@ export function attachLobby(
     delete room.slice;
     room.monopoly?.dispose();
     delete room.monopoly;
+    room.uno?.dispose();
+    delete room.uno;
     room.flags?.dispose();
     delete room.flags;
     room.eyes?.dispose();

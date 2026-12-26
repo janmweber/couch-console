@@ -1,0 +1,98 @@
+// UNO: die eigenen Karten. Finger auflegen hebt eine Karte hervor, wischen wechselt sie, loslassen legt sie, wegziehen
+// bricht ab. So sind auch viele überlappende Karten sicher zu treffen. Tastatur: Pfeile und Enter.
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import type { HandCard, PublicEdition } from "../../../shared/uno.ts";
+import { cardName, UnoCard } from "../Card.tsx";
+import { cardLift, layoutHand } from "./layout.ts";
+
+export function Hand({
+  edition,
+  hand,
+  playable,
+  choosing,
+  disabled,
+  play,
+}: {
+  edition: PublicEdition;
+  hand: HandCard[];
+  playable: number[];
+  choosing: boolean; // eigener Zug: Karten, die nicht passen, werden dunkel
+  disabled: boolean;
+  play: (card: number) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [area, setArea] = useState({ width: 0, height: 0 });
+  const [held, setHeld] = useState<number>();
+  const finger = useRef<number>(undefined);
+  useEffect(() => {
+    const el = box.current!;
+    const watch = new ResizeObserver(() => setArea({ width: el.clientWidth, height: el.clientHeight }));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const { size, spots } = useMemo(() => layoutHand(hand, area.width, area.height), [hand, area]);
+
+  // Gerechnet wird mit der ruhenden Lage: Die hervorgehobene Karte verdeckt ihre Nachbarn sonst beim Wischen.
+  function under({ clientX, clientY }: PointerEvent): number | undefined {
+    const { left, top } = box.current!.getBoundingClientRect();
+    const [px, py] = [clientX - left, clientY - top];
+    const hits = spots.filter(({ card, x, y }) => {
+      const raised = playable.includes(card.id) ? cardLift : 0;
+      return px >= x && px <= x + size && py >= y - raised && py <= y + size * 1.5;
+    });
+    return hits.at(-1)?.card.id; // spätere Karten liegen oben
+  }
+  function release(e: PointerEvent, commit: boolean) {
+    if (finger.current !== e.pointerId) return;
+    finger.current = undefined;
+    const card = commit ? under(e) : undefined;
+    setHeld(undefined);
+    if (card !== undefined && playable.includes(card)) play(card);
+  }
+  function onKeyDown(e: KeyboardEvent) {
+    const at = spots.findIndex(({ card }) => card.id === held);
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (step && spots.length) setHeld(spots[at < 0 ? 0 : (at + step + spots.length) % spots.length].card.id);
+    else if (e.key === "Enter" && held !== undefined && playable.includes(held)) play(held);
+    else return;
+    e.preventDefault();
+  }
+  const current = spots.find(({ card }) => card.id === held)?.card;
+  return (
+    <div
+      ref={box}
+      className="un-hand"
+      role="group"
+      aria-label="Deine Karten"
+      tabIndex={0}
+      data-choosing={choosing || undefined}
+      style={{ "--w": size + "px" } as CSSProperties}
+      onKeyDown={disabled ? undefined : onKeyDown}
+      onBlur={() => finger.current === undefined && setHeld(undefined)}
+      onPointerDown={(e) => {
+        if (disabled || e.button !== 0 || finger.current !== undefined) return;
+        finger.current = e.pointerId;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setHeld(under(e));
+      }}
+      onPointerMove={(e) => finger.current === e.pointerId && setHeld(under(e))}
+      onPointerUp={(e) => release(e, !disabled)}
+      onPointerCancel={(e) => release(e, false)}
+    >
+      {spots.map(({ card, x, y }) => (
+        <div
+          key={card.id}
+          className="un-card"
+          data-on={playable.includes(card.id) || undefined}
+          data-held={card.id === held || undefined}
+          style={{ left: x, top: y }}
+        >
+          <UnoCard edition={edition} card={card.card} color={card.color} />
+        </div>
+      ))}
+      <span className="un-sr" aria-live="polite">
+        {current && cardName(edition, current.card, current.color) + (playable.includes(current.id) ? "" : ", passt gerade nicht")}
+      </span>
+    </div>
+  );
+}

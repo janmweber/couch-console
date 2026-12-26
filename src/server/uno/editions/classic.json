@@ -1,0 +1,28 @@
+{
+  "id": "classic",
+  "name": "Klassisch",
+  "subtitle": "108 Karten, vier Farben",
+  "colors": {
+    "red": { "name": "Rot", "hex": "#e5383b", "symbol": "▲" },
+    "yellow": { "name": "Gelb", "hex": "#f7b801", "symbol": "●" },
+    "green": { "name": "Grün", "hex": "#2f9e44", "symbol": "■" },
+    "blue": { "name": "Blau", "hex": "#1c7ed6", "symbol": "◆" }
+  },
+  "cards": {
+    "0": { "count": 1 },
+    "1": { "count": 2 },
+    "2": { "count": 2 },
+    "3": { "count": 2 },
+    "4": { "count": 2 },
+    "5": { "count": 2 },
+    "6": { "count": 2 },
+    "7": { "count": 2 },
+    "8": { "count": 2 },
+    "9": { "count": 2 },
+    "skip": { "count": 2, "effects": [{ "type": "skip" }] },
+    "reverse": { "count": 2, "effects": [{ "type": "reverse" }] },
+    "draw2": { "count": 2, "effects": [{ "type": "draw", "amount": 2 }] },
+    "wild": { "color": "wild", "count": 4, "effects": [{ "type": "wild" }] },
+    "wild4": { "color": "wild", "count": 4, "effects": [{ "type": "wild" }, { "type": "draw", "amount": 4 }] }
+  }
+}

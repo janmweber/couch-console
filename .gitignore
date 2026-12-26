@@ -6,4 +6,6 @@ dist/
 /src/server/scribble/words/*.local.json
 /src/server/monopoly/editions/*.local.json
 /public/assets/monopoly/local/
+/src/server/uno/editions/*.local.json
+/public/assets/uno/local/
 /repomix-output.md

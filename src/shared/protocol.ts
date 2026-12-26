@@ -20,6 +20,7 @@ import type { PinAction, PinView } from "./pinpoint.ts";
 import type { SwAction, SwView } from "./stopwatch.ts";
 import type { SliceAction, SliceView } from "./slice.ts";
 import type { MonopolyAction, MonopolyView } from "./monopoly.ts";
+import type { UnoAction, UnoView } from "./uno.ts";
 import type { FlagsAction, FlagsView } from "./flags.ts";
 import type { LookAction, LookView } from "./lookaway.ts";
 import type { BalloonAction, BalloonView } from "./balloon.ts";
@@ -97,7 +98,8 @@ type OrderEvent =
   | "lookaway"
   | "balloon"
   | "party"
-  | "monopoly";
+  | "monopoly"
+  | "uno";
 export type HostOrder = { [K in OrderEvent]: [event: K, ...args: Parameters<ClientEvents[K]>] }[OrderEvent];
 
 // Steuerung des laufenden Spiels am Handy mit den Host-Rechten: dieselben Knöpfe wie am Fernseher, zusammengestellt
@@ -151,6 +153,7 @@ export type View = {
   blast?: BlastView;
   slice?: SliceView;
   monopoly?: MonopolyView;
+  uno?: UnoView;
   flags?: FlagsView;
   lookaway?: LookView;
   balloon?: BalloonView;
@@ -173,7 +176,7 @@ export interface ClientEvents {
   character: (value: number) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "stopwatch" | "blast" | "slice" | "flags" | "lookaway" | "balloon" | "party" | "monopoly" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "stopwatch" | "blast" | "slice" | "flags" | "lookaway" | "balloon" | "party" | "monopoly" | "uno" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -208,6 +211,7 @@ export interface ClientEvents {
   blast: (id: string, step: number, action: BlastAction) => void;
   slice: (id: string, step: number, action: SliceAction) => void;
   monopoly: (id: string, step: number, action: MonopolyAction) => void;
+  uno: (id: string, step: number, action: UnoAction) => void;
   flags: (id: string, step: number, action: FlagsAction) => void;
   lookaway: (id: string, step: number, action: LookAction) => void;
   party: (id: string, step: number, action: PartyAction) => void;

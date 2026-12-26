@@ -1,0 +1,520 @@
+/* UNO. Gemeinsame Bausteine stehen in show/show.css, eigene Klassen beginnen mit un-. */
+.uno {
+  --from: #7a3b63;
+  --desk: #472449;
+  --to: #251433;
+  --night: #241b3a;
+  --plate: #241b3ae6;
+  --soft: #f0dcec;
+  --line: #a878a6;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.un-note {
+  color: var(--soft);
+  font-size: 19px;
+}
+.show-group .un-note {
+  width: 100%;
+}
+.un-face {
+  display: block;
+  aspect-ratio: 2 / 3;
+}
+.uno .un-timer {
+  flex: none;
+  min-width: 1.6em;
+  padding: 0.05em 0.3em;
+  border-radius: 0.4em;
+  background: #ffffff24;
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.uno .un-timer[data-low] {
+  background: #e5483b;
+  color: #fff;
+}
+
+/* ---------- Fernseher: alle Maße für 1280 × 720, --u ist dort 1 px ---------- */
+.uno.show-tv {
+  --u: min(0.078125vw, 0.138889vh);
+}
+.un-stage,
+.un-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.un-stage canvas {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.un-stage[data-scene="ready"] canvas {
+  opacity: 1;
+}
+.un-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 40);
+  transform: translateX(-50%);
+  font-size: calc(var(--u) * 26);
+}
+.un-top {
+  position: absolute;
+  top: calc(var(--u) * 14);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  max-width: calc(var(--u) * 780);
+}
+.uno .un-status {
+  overflow: hidden;
+  padding: calc(var(--u) * 8) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 14);
+  background: var(--plate);
+  font-size: calc(var(--u) * 30);
+  line-height: 1.2;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.un-status:empty {
+  display: none;
+}
+.uno .un-penalty {
+  flex: none;
+  padding: 0 calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 14);
+  background: #e5483b;
+  font-size: calc(var(--u) * 46);
+  line-height: 1.2;
+}
+
+/* Spielerkarten. Unten links bleibt Platz für das Zahnrad des Spielmenüs. */
+.uno .un-side {
+  position: absolute;
+  top: calc(var(--u) * 16);
+  display: grid;
+  gap: calc(var(--u) * 12);
+}
+.un-side[data-side="left"] {
+  left: calc(var(--u) * 16);
+}
+.un-side[data-side="right"] {
+  right: calc(var(--u) * 16);
+}
+.uno .un-seat {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 58) minmax(0, 1fr);
+  grid-template-rows: calc(var(--u) * 30) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 10);
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(var(--u) * 212);
+  height: calc(var(--u) * 112);
+  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 13);
+  border-left: calc(var(--u) * 7) solid var(--hue);
+  background: var(--plate);
+  transition: box-shadow 0.2s;
+}
+.uno .un-seat[data-active] {
+  background: #3a2a55f5;
+  box-shadow:
+    0 0 0 calc(var(--u) * 3) #fffaf0,
+    0 0 0 calc(var(--u) * 6) #ffc93c,
+    0 0 calc(var(--u) * 26) #ffc93c;
+}
+.un-seat[data-off] .avatar {
+  opacity: 0.4;
+}
+.uno .un-seat .avatar {
+  grid-row: 1 / 3;
+  width: calc(var(--u) * 58);
+  height: calc(var(--u) * 58);
+}
+.un-who {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: calc(var(--u) * 20);
+  font-weight: 800;
+}
+.un-count {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  min-width: 0;
+  font-size: calc(var(--u) * 17);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.un-count > strong {
+  font-size: calc(var(--u) * 42);
+  line-height: 1;
+}
+.un-count .un-timer {
+  margin-left: auto;
+  font-size: calc(var(--u) * 20);
+}
+.un-one {
+  padding: 0.1em 0.4em;
+  border-radius: 0.4em;
+  background: #fffaf0;
+  color: var(--night);
+  font-weight: 900;
+}
+.un-one[data-called] {
+  background: #ffc93c;
+  animation: un-pulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes un-pulse {
+  to {
+    transform: scale(1.12);
+  }
+}
+
+/* Oberste Karte groß, daneben Farbe und Richtung */
+.un-now {
+  position: absolute;
+  right: calc(var(--u) * 16);
+  bottom: calc(var(--u) * 16);
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 12);
+}
+.un-now .un-face {
+  width: calc(var(--u) * 112);
+  height: calc(var(--u) * 168);
+  filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 12) #0007);
+}
+.un-facts {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 8) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 14);
+  background: var(--plate);
+}
+.un-facts p {
+  color: var(--soft);
+  font-size: calc(var(--u) * 15);
+}
+.un-facts .un-way {
+  font-size: calc(var(--u) * 48);
+  line-height: 0.95;
+  font-weight: 900;
+}
+.un-color {
+  display: grid;
+  justify-items: center;
+  min-width: calc(var(--u) * 104);
+  padding: calc(var(--u) * 4) calc(var(--u) * 12) calc(var(--u) * 6);
+  border-radius: calc(var(--u) * 10);
+  background: var(--card, #6a5a80);
+  color: var(--on-card, #fff);
+  transition: background 0.3s;
+}
+.un-color span {
+  font-size: calc(var(--u) * 34);
+  line-height: 1;
+}
+.un-color strong {
+  font-size: calc(var(--u) * 24);
+  line-height: 1.1;
+}
+
+.un-banner {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  max-width: calc(var(--u) * 760);
+  padding: calc(var(--u) * 12) calc(var(--u) * 34);
+  border: calc(var(--u) * 5) solid #fffaf0;
+  border-radius: calc(var(--u) * 20);
+  background: var(--card, var(--night));
+  color: var(--on-card, #fff);
+  box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 40) #0008;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: un-pop 1.4s both;
+  pointer-events: none;
+}
+.un-banner strong {
+  font-size: calc(var(--u) * 54);
+  line-height: 1.1;
+}
+.un-banner span {
+  font-size: calc(var(--u) * 40);
+  line-height: 1.15;
+  font-weight: 700;
+}
+@keyframes un-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+  20%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Endstand rechts, damit die jubelnde Figur links daneben zu sehen bleibt */
+.un-end {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--u) * 24);
+  display: grid;
+  gap: calc(var(--u) * 16);
+  box-sizing: border-box;
+  width: calc(var(--u) * 540);
+  padding: calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 20);
+  background: var(--plate);
+  transform: translateY(-50%);
+}
+.un-end h1 {
+  color: var(--sun);
+  font-size: calc(var(--u) * 42);
+  line-height: 1.1;
+}
+.un-end p {
+  font-size: calc(var(--u) * 20);
+}
+.un-end .show-ranks {
+  font-size: calc(var(--u) * 21);
+}
+
+/* ---------- Handy ---------- */
+.uno.show-pad {
+  gap: 10px;
+  overflow: hidden;
+  touch-action: none;
+}
+.uno.show-pad :is(button, canvas) {
+  touch-action: none;
+}
+.un-table {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--plate);
+}
+.un-table[data-mine] {
+  box-shadow: 0 0 0 3px #ffc93c;
+}
+.un-table .un-face {
+  flex: none;
+  width: 48px;
+  height: 72px;
+}
+.un-table > div {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  min-width: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.un-table strong {
+  overflow-wrap: anywhere;
+}
+.un-chip {
+  padding: 3px 12px;
+  border-radius: 8px;
+  background: var(--card, #6a5a80);
+  color: var(--on-card, #fff);
+  font-weight: 800;
+}
+.un-table .un-way {
+  flex: none;
+  font-size: 38px;
+  line-height: 1;
+}
+.un-field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.un-hand {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  touch-action: none;
+}
+.un-hand:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.un-card {
+  position: absolute;
+  width: var(--w);
+  height: calc(var(--w) * 1.5);
+}
+.un-card .un-face {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 4px #0008);
+  pointer-events: none;
+  transition: transform 0.12s;
+}
+.un-hand[data-choosing] .un-card .un-face {
+  filter: brightness(0.45) drop-shadow(0 2px 4px #0008);
+}
+.un-hand .un-card[data-on] .un-face {
+  filter: drop-shadow(0 0 5px #fff) drop-shadow(0 3px 6px #0009);
+  transform: translateY(-12px);
+}
+.un-card[data-held] {
+  z-index: 1;
+}
+.un-hand .un-card[data-held] .un-face {
+  transform: translateY(-26px) scale(1.14);
+}
+.un-sr {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.un-over {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: 14px;
+  background: var(--desk);
+}
+.un-colors {
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: 10px;
+}
+.uno .un-pick {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--on-card);
+  font-size: 24px;
+}
+.un-pick span {
+  font-size: 48px;
+  line-height: 1.1;
+}
+.un-pick small {
+  font-size: 16px;
+}
+.un-drawn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 20px;
+}
+.un-drawn .un-face {
+  flex: none;
+  width: auto;
+  height: min(240px, 100% - 130px);
+}
+.un-drawn > div {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+.un-shouts,
+.un-main {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  height: 62px;
+}
+.un-shouts > *,
+.un-main > * {
+  flex: 1;
+  min-width: 0;
+}
+.uno .un-uno,
+.uno .un-catch {
+  border-radius: 14px;
+  background: #ffc93c;
+  color: var(--night);
+  font-size: 30px;
+  font-weight: 900;
+}
+.uno .un-catch {
+  overflow: hidden;
+  background: #e5383b;
+  color: #fff;
+  font-size: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.uno button[data-sent] {
+  filter: brightness(0.8);
+}
+.un-say {
+  align-self: center;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 700;
+}
+.un-list {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+}
+.un-list strong {
+  margin-left: auto;
+}
+@media (max-height: 640px) and (orientation: portrait) {
+  .uno.show-pad {
+    gap: 7px;
+  }
+  .uno .show-me {
+    min-height: 42px;
+  }
+  .un-shouts,
+  .un-main {
+    height: 54px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .un-one[data-called] {
+    animation: none;
+  }
+  .un-banner {
+    animation: none;
+  }
+}

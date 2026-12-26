@@ -20,6 +20,7 @@ import { PinpointGame } from "./pinpoint/PinpointGame.tsx";
 import { StopwatchGame } from "./stopwatch/StopwatchGame.tsx";
 import { SliceGame } from "./slice/SliceGame.tsx";
 import { MonopolyGame } from "./monopoly/MonopolyGame.tsx";
+import { UnoGame } from "./uno/UnoGame.tsx";
 import { FlagsGame } from "./flags/FlagsGame.tsx";
 import { LookGame } from "./lookaway/LookGame.tsx";
 import { BalloonGame } from "./balloon/BalloonGame.tsx";
@@ -255,6 +256,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.blast?.id ??
     view?.slice?.id ??
     view?.monopoly?.id ??
+    view?.uno?.id ??
     view?.flags?.id ??
     view?.lookaway?.id ??
     view?.balloon?.id ??
@@ -453,6 +455,19 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         <SliceGame
           key={view.slice.id}
           game={view.slice}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.uno)
+    return (
+      <>
+        <UnoGame
+          key={view.uno.id}
+          game={view.uno}
           view={view}
           socket={socket}
           online={available}

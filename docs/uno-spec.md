@@ -1,6 +1,6 @@
 # Spec: „UNO“ – 3D-Kartentisch mit austauschbaren Editionen und Themes
 
-Stand: 26.12.2026 · Status: Entscheidungen getroffen, noch kein Code · intern `kind: "uno"`, Raumfeld `room.uno`, Wurzelklasse `.uno`, CSS-Präfix `un-`
+Stand: 26.12.2026 · Status: M1 umgesetzt, nur die Typprüfung ist gelaufen (Stand siehe Abschnitt 7) · intern `kind: "uno"`, Raumfeld `room.uno`, Wurzelklasse `.uno`, CSS-Präfix `un-`
 
 2–8 Personen spielen eine schnelle Runde UNO: 3D-Tisch am TV, die eigenen Karten als reines 2D am Handy.
 Karten, Farben, Regeln, Figuren, Bilder, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -628,6 +628,14 @@ Nur `scene/` und `themes/` importieren `three`, ausgenommen `*.cards.ts` und `th
 - Registrierung nach 4.6 ohne Musik, samt `desk.ts` und Einträgen in den zentralen Tests; `auto.ts` und einfacher Bot
 - `UnoThemePlugin`, Registry, `classic-table` mit Figuren, Stapeln, Kartenflug, Richtungsring und eigenem Dispose-Helper; HUD; Handy mit Hand und Aktionen
 - Vorläufig: Im Setup ist nur Klassik wählbar. Die Pause bei fehlendem TV gibt es schon.
+
+**Stand M1 (26.12.2026):** umgesetzt, `npm run typecheck` ist sauber. Tests, Build und Browser liefen noch nicht; die Einträge in `leave.test.ts` und `bots.test.ts` stehen, sind aber nicht ausgeführt.
+- Der Loader prüft schon das ganze Schema. `swapHand`, `rotateHands`, `discardColor`, `targetDraw` und die vier Chaos-Regeln in Klassik melden den Hinweis „wirkt in dieser Version noch nicht“ (M2).
+- `modes` in `shared/uno.ts` enthält nur `classic`. Die Typen für Zwischenwerfen, Zielwahl und Figurenwahl (`jump`, `target`, `token`) kommen mit M2 und M3 dazu.
+- Die Dateiliste geht an die Clients, geladen werden eigene Bilder, Modelle und Figuren erst in M3. `scene/resources.ts`, `Flat.tsx`, `pad/Choose.tsx`, `pad/Figures.tsx` und `pad/Watch.tsx` fehlen deshalb noch; Farbwahl und eine einfache Zuschaueransicht stehen in `Pad.tsx`.
+- `classic-table` kennt bisher nur das Licht `day` und den Stil `felt`, `palette` wirkt schon. Als Effekt gibt es eine schlichte Lichtwelle.
+- Ohne WebGL bleibt der Tisch leer, das HUD zeigt aber alles Spielwichtige. Bis M2 läuft die Lobby-Musik weiter.
+- Stehen `draw` und `skip` auf derselben Karte, zählt die ziehende Person als erste Aussetzende mit.
 
 **M2 – Chaos und Ton**
 - Stapeln, Zwischenwerfen, `7`-Tausch, `0`-Karussell, Chaos als neuer Standard; alle Effekt-Bausteine

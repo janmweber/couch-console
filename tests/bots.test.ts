@@ -28,6 +28,7 @@ import { Party } from "../src/server/party/party.ts";
 import { Quiz } from "../src/server/quiz.ts";
 import { ScaleGuess } from "../src/server/scale.ts";
 import { Slice } from "../src/server/slice/slice.ts";
+import { Uno } from "../src/server/uno/uno.ts";
 import { Scribble } from "../src/server/scribble/scribble.ts";
 import { Stopwatch } from "../src/server/stopwatch/stopwatch.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
@@ -485,6 +486,18 @@ const cases: Case[] = [
     check(_, tab) {
       const kinds = new Set(tab.actions.map(({ action }) => (action[0] === "monopoly" ? action[3].type : "")));
       assert(kinds.has("roll") && kinds.has("buy") && kinds.has("end"), "Bots haben nicht gewürfelt, gekauft oder beendet");
+    },
+  },
+  {
+    name: "UNO",
+    field: "uno",
+    count: 4,
+    minutes: 60,
+    make: (tab, n) => new Uno(() => people(n), tab.notify, tab.online, tab.notify, undefined, { rng: seeded(9) }),
+    host: (game) => game.phase === "setup" && step({ type: "begin" })(game),
+    check(_, tab) {
+      const kinds = new Set(tab.actions.map(({ action }) => (action[0] === "uno" ? action[3].type : "")));
+      assert(kinds.has("play") && kinds.has("draw") && kinds.has("uno"), "Bots haben nicht gelegt, gezogen oder gerufen");
     },
   },
   {
