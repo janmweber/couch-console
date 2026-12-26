@@ -68,7 +68,6 @@ type CardDef = {
 
 type Rules = {
   stacking: boolean; jumpIn: boolean; sevenSwap: boolean; zeroRotate: boolean; // siehe 3.1
-  strictWildDraw: boolean;                         // Farbwahl mit Ziehen nur ohne Karte der aktiven Farbe
   drawUntilPlayable: boolean;                      // Vorgabe false
   unoPenalty: number;                              // 0–10, Vorgabe 2
   startingHand: number;                            // 3–10, Vorgabe 7
@@ -332,14 +331,13 @@ Der TV zeigt genau zwei Optionen und „Los geht’s“. Bei nur einer Edition s
 | `jumpIn`: Zwischenwerfen | ja | nein |
 | `sevenSwap`: Karte `7` hat `swapHand` | ja | nein |
 | `zeroRotate`: Karte `0` hat `rotateHands` | ja | nein |
-| `strictWildDraw`: `+4` nur ohne Karte der aktiven Farbe | nein | ja |
 
 - Es spielen alle beim Start Verbundenen, mindestens zwei, auch Bots zählen. „Nochmal“ übernimmt Edition, Modus und Figuren und startet sofort.
 - Jede Person bekommt `startingHand` Karten. Die erste Ablagekarte ist immer farbig und ohne Effekt, andere wandern zurück und es wird neu gemischt. `0` und `7` lösen als Startkarte nichts aus **[Annahme]**. Wer beginnt, wird ausgelost.
 
 ### 3.2 Zug
 
-1. **Legen:** gleiche Farbe, gleiche Karten-ID oder `wild`. In Klassik gilt für `+4` zusätzlich `strictWildDraw`: Der Server erlaubt sie nur, wenn keine Karte der aktiven Farbe auf der Hand ist. Anzweifeln entfällt dadurch. **[Entscheidung 2]**
+1. **Legen:** gleiche Farbe, gleiche Karten-ID oder `wild`. `+4` darf man in beiden Modi immer legen, auch mit einer Karte der aktiven Farbe auf der Hand. **[Entscheidung 2]**
 2. **Oder ziehen:** eine Karte, bei `drawUntilPlayable` bis eine passt. Ist sie spielbar, darf man genau diese sofort legen oder behalten. Danach ist der Zug vorbei. Ziehen ist auch erlaubt, wenn man legen könnte.
 3. **Auswählen:** Die Karte liegt schon, dann fragt das Handy nach Farbe oder Person (`choose`). So sieht der TV sie sofort fliegen, und Zwischenwerfen kostet nur einen Tipp. Gibt es nur ein mögliches Ziel, entfällt die Frage.
 4. **Sieg:** Wer keine Karte mehr hat, gewinnt sofort. Handtausch und Karussell der letzten Karte entfallen. Ist sie eine Ziehkarte, zieht die nächste Person die Strafe noch, ohne kontern zu dürfen, denn sie zählt für die Rangliste.
@@ -509,7 +507,7 @@ type UnoEvent = { n: number; seat: number; other?: number; amount?: number; card
 | Vorab gerufenes UNO | `me.called`, über `push(seat)` | für alle erst mit der gelegten Karte |
 
 - `view(0)` enthält keine Handkarte, denn das Handy mit Host-Rechten bekommt daraus abgeleitete Daten. `uno` kommt nicht in `tvFields`.
-- **Bewusst hingenommen:** Wer nach dem Ziehen länger als 1,2 s überlegt, verrät, dass die Karte spielbar war. Am echten Tisch ist es genauso. In Klassik zeigt eine gelegte `+4`, dass die Farbe fehlt.
+- **Bewusst hingenommen:** Wer nach dem Ziehen länger als 1,2 s überlegt, verrät, dass die Karte spielbar war. Am echten Tisch ist es genauso.
 
 ### 4.5 Bots
 
@@ -653,7 +651,7 @@ Kein Browser-Skript, keine Massensimulation, kein Fuzzing, kein Vitest. Die voll
 
 **`tests/uno.test.ts`** (`node:test`, `seeded`, `t.mock.timers`):
 1. Editionen: `classic` hat 108 Karten, `extends` ändert nur Genanntes, `null` entfernt, Fehler und Kreis werden mit Pfad gemeldet und übersprungen, die JSON-Vorlage aus `docs/uno-customization.md` lädt ohne Meldung, leere Dateiliste ohne Ordner.
-2. Klassik: Farbe, Zahl, `wild`, `strictWildDraw`, Reverse zu zweit, Nachmischen, Ziehen und Legen, Punkte und Rangliste.
+2. Klassik: Farbe, Zahl, `wild`, Reverse zu zweit, Nachmischen, Ziehen und Legen, Punkte und Rangliste.
 3. UNO: Ruf vorab und danach, Schonfrist, Erwischen, geschlossenes Fenster.
 4. Chaos: Stapeln und Kontern, Race beim Zwischenwerfen, Reihenfolge danach, `7`, `0`, Sieg mit der letzten Karte.
 5. Eigene Karten: jeder Baustein einmal, eine Kombination.
@@ -674,8 +672,8 @@ Weil bis M4 nur die Typprüfung läuft, fallen Regel- und Bildfehler erst spät 
 
 ## 8. Entscheidungen
 
-Vor Meilenstein 1 geklärt, jeweils wie empfohlen:
+Vor Meilenstein 1 geklärt:
 
 1. **Kontern (3.3):** `+4` darf auf `+2`. Gleiche oder höhere Zahl kontert, `+2` auf `+4` nicht.
-2. **`+4` in Klassik (3.2):** nur ohne Karte der aktiven Farbe, vom Server geprüft und ohne Anzweifeln. Im Chaos-Modus geht sie immer.
+2. **`+4` in Klassik (3.2):** darf man immer legen, genau wie im Chaos-Modus. Es gibt keine Einschränkung und kein Anzweifeln.
 3. **Sitzordnung (5.1):** Bogen mit Lücke vorn statt eines geschlossenen Kreises. Sonst sähe man die vorderen Figuren nur von hinten, und sie verdeckten den Tisch.
