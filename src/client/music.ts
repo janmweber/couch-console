@@ -36,6 +36,7 @@ export type MusicTrackId =
   | "blast"
   | "slice"
   | "monopoly"
+  | "uno"
   | "flags"
   | "lookaway"
   | "balloon"
@@ -223,6 +224,14 @@ export function resolveMusic(view?: View): MusicState | null {
     if (phase === "auction" || phase === "debt") return { track: "monopoly", intensity: "rush", active: true };
     const quiet = phase === "setup" || phase === "trade" || phase === "finished";
     return { track: "monopoly", intensity: quiet ? "calm" : "normal", active: true };
+  }
+
+  if (view.uno) {
+    // UNO: locker am Kartentisch, drängt, sobald jemand nur noch eine Karte hat.
+    const { phase, seats, paused } = view.uno;
+    if (paused) return { track: "uno", intensity: "calm", active: false };
+    if (phase === "setup" || phase === "finished") return { track: "uno", intensity: "calm", active: true };
+    return { track: "uno", intensity: seats.some((s) => s.handCount === 1) ? "rush" : "normal", active: true };
   }
 
   if (view.flags) {
@@ -936,6 +945,41 @@ export const musicTracks: Record<MusicTrackId, TrackPattern> = {
     ],
     kickSteps: [0, 3],
     hatSteps: [2, 5, 7],
+  },
+
+  // Flotter Kartenspiel-Loop für UNO: F-Dur, hüpfender Bass, kurze gezupfte Einwürfe
+  uno: {
+    bpm: 112,
+    rushBpm: 134,
+    calmBpm: 96,
+    leadType: "triangle",
+    bassType: "triangle",
+    cutoff: 2000,
+    leadGain: 0.065,
+    bassGain: 0.135,
+    chordGain: 0.022,
+    hatGain: 0.015,
+    kickGain: 0.07,
+    lead: [
+      77, 0, 72, 74, 0, 77, 0, 81,
+      79, 0, 74, 0, 70, 0, 74, 0,
+      76, 0, 72, 74, 0, 76, 0, 79,
+      77, 0, 81, 0, 84, 0, 0, 72,
+    ],
+    bass: [
+      41, 0, 48, 53, 0, 48, 45, 48,
+      46, 0, 53, 58, 0, 53, 50, 53,
+      48, 0, 43, 48, 0, 52, 43, 46,
+      41, 0, 48, 0, 53, 0, 48, 45,
+    ],
+    chords: [
+      [57, 60, 65],
+      [58, 62, 65],
+      [55, 58, 64],
+      [57, 60, 65],
+    ],
+    kickSteps: [0, 4],
+    hatSteps: [2, 3, 6, 7],
   },
 
   // Treibender Marsch für Shy Guy Says: C-Dur, Bass auf jedem Viertel, kecke Pfeifenmelodie. Das Schlagwerk bleibt leise,

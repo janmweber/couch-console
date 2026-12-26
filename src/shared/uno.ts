@@ -104,15 +104,19 @@ export type Laid = { n: number; card: string; color?: ColorId }; // color: gespi
 
 export type Can = {
   play: number[];
-  draw?: number; // so viele Karten gibt es, 0 = nichts mehr da
+  jump: number[]; // Zwischenwerfen: gleiche Karte, außer der Reihe
+  draw?: number; // so viele Karten gibt es, 0 = nichts mehr da; bei offener Strafe höchstens diese
   keep?: true;
   colors?: true;
+  targets?: number[]; // Plätze, unter denen nach Handtausch oder Zielziehen gewählt wird
   uno?: true;
   catch?: true;
 };
 export type UnoEvent = {
   n: number;
-  kind: "play" | "draw" | "penalty" | "skip" | "reverse" | "color" | "uno" | "caught" | "shuffle" | "win";
+  kind:
+    | "play" | "jump" | "draw" | "penalty" | "skip" | "reverse" | "color" | "swap" | "rotate" | "discard"
+    | "uno" | "caught" | "shuffle" | "win";
   seat: number;
   other?: number;
   amount?: number;
@@ -148,7 +152,7 @@ export type UnoView = {
   discard: Laid[]; // die letzten fünf
   pileCount: number;
   owed?: { seat: number; n: number; open: boolean }; // UNO-Ruf fehlt; open = erwischbar
-  choosing?: "color";
+  choosing?: "color" | "target";
   clock?: { left: number; total: number }; // in drawn nur für die eigene Person
   log: UnoEvent[];
   results?: Result[];
@@ -163,11 +167,12 @@ export type UnoAction =
   | { type: "draw" }
   | { type: "keep" }
   | { type: "color"; color: ColorId }
+  | { type: "target"; seat: number }
   | { type: "uno" }
   | { type: "catch"; seat: number; n: number };
 
-// Wählbare Modi. Chaos kommt mit Meilenstein 2 dazu und wird dann der Standard.
-export const modes: readonly Mode[] = ["classic"];
+// Wählbare Modi, der erste ist der Standard.
+export const modes: readonly Mode[] = ["chaos", "classic"];
 export const modeNames: Record<Mode, string> = { chaos: "Chaos", classic: "Klassik" };
 
 // ---------- Fristen in ms ----------
@@ -181,6 +186,7 @@ export const winMs = 1_400;
 export const graceMs = 1_200; // so lange kann nur die Person selbst UNO rufen
 export const owedMs = 2_400; // so lange bleibt das Fenster ohne Ruf mindestens offen
 export const playMs = 650;
+export const swapMs = 1_400; // Handtausch und Karussell: die Fächer wandern
 export const drawMs = (cards: number) => Math.min(1_400, 350 + 90 * cards);
 
 // ---------- Regeln ----------
@@ -190,13 +196,32 @@ export const isMode = (value: unknown): value is Mode => (modes as readonly unkn
 
 export const rulesFor = (edition: PublicEdition, mode: Mode): Rules => edition.rules[mode];
 
-export function effect<K extends Effect["type"]>(card: PublicCard, type: K): Extract<Effect, { type: K }> | undefined {
+export function effect<K extends Effect["type"]>(
+  card: { effects: readonly Effect[] },
+  type: K,
+): Extract<Effect, { type: K }> | undefined {
   return card.effects.find((e): e is Extract<Effect, { type: K }> => e.type === type);
+}
+
+// Effekte einer Karte unter den geltenden Regeln: `7` tauscht die Hand, `0` lässt alle Hände wandern. Eine Edition, die
+// diesen Karten schon eines von beidem gibt, behält ihres, denn beides zugleich geht nicht.
+export function effectsFor(card: PublicCard, rules: Rules): readonly Effect[] {
+  if (effect(card, "swapHand") || effect(card, "rotateHands")) return card.effects;
+  if (card.id === "7" && rules.sevenSwap) return [...card.effects, { type: "swapHand" }];
+  if (card.id === "0" && rules.zeroRotate) return [...card.effects, { type: "rotateHands" }];
+  return card.effects;
 }
 
 // Gleiche Farbe, gleiche Karte oder wild. `+4` darf immer liegen (Entscheidung 2).
 export const playable = (top: { card: string; color?: ColorId }, card: Omit<HandCard, "id">) =>
   card.color === undefined || card.color === top.color || card.card === top.card;
+
+// Kontern geht mit gleicher oder höherer Zahl als die zuletzt gelegte Ziehkarte, die Farbe ist egal (Entscheidung 1).
+export const stacks = (level: number, card: PublicCard) => (effect(card, "draw")?.amount ?? 0) >= level;
+
+// Zwischenwerfen: dieselbe Karte in derselben Farbe wie die oberste. wild-Karten haben keine und sind damit ausgenommen.
+export const jumps = (top: { card: string; color?: ColorId }, card: Omit<HandCard, "id">) =>
+  card.color !== undefined && card.card === top.card && card.color === top.color;
 
 // Platz, der `steps` Schritte weiter in Spielrichtung sitzt
 export function nextSeat(seats: readonly number[], from: number, direction: 1 | -1, steps = 1): number {

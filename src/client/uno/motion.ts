@@ -4,6 +4,7 @@ import { dealMs } from "../../shared/uno.ts";
 export const playS = 0.42;
 export const drawS = 0.3;
 export const drawGapS = 0.09;
+export const swapS = 1.2; // Handtausch und Karussell: ganze Fächer wandern
 const dealFlightS = 0.32;
 
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));

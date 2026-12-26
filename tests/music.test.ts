@@ -374,6 +374,15 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   );
 });
 
+test("UNO: locker im Spiel, drängt bei der letzten Karte, Ruhe vor und nach der Partie", () => {
+  const uno = (phase: string, hands = [5, 7], paused = false) =>
+    resolveMusic(hostView({ uno: { phase, paused, seats: hands.map((handCount) => ({ handCount })) } as unknown as View["uno"] }));
+  for (const phase of ["setup", "finished"]) assert.deepEqual(uno(phase), { track: "uno", intensity: "calm", active: true });
+  for (const phase of ["deal", "turn", "settle"]) assert.deepEqual(uno(phase), { track: "uno", intensity: "normal", active: true });
+  assert.deepEqual(uno("turn", [1, 7]), { track: "uno", intensity: "rush", active: true });
+  assert.deepEqual(uno("turn", [1, 7], true), { track: "uno", intensity: "calm", active: false });
+});
+
 test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
   const expected: MusicTrackId[] = [
     "lobby",
@@ -393,6 +402,7 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "blast",
     "slice",
     "monopoly",
+    "uno",
     "flags",
     "lookaway",
     "balloon",

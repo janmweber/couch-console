@@ -1,6 +1,6 @@
 // UNO: kleine Helfer für Fernseher und Handy.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { Can, ColorId, PublicEdition, UnoEvent, UnoView } from "../../shared/uno.ts";
+import { nextSeat, type Can, type ColorId, type PublicEdition, type UnoEvent, type UnoView } from "../../shared/uno.ts";
 import { colors } from "../duel/Booths.tsx";
 
 export const seatColor = (seat: number) => colors[(seat - 1) % colors.length];
@@ -35,11 +35,11 @@ export function useClock(game: UnoView) {
 }
 
 // Wartet das Spiel auf dieses Handy?
-export const askedBy = (can?: Can) => !!can && (can.draw !== undefined || !!can.keep || !!can.colors);
+export const askedBy = (can?: Can) => !!can && (can.draw !== undefined || !!can.keep || !!can.colors || !!can.targets);
 
 // Was gerade passiert, in einer Zeile.
 export function statusOf(game: UnoView): string {
-  const { phase, actor, penalty, seats, direction } = game;
+  const { phase, actor, penalty, seats, direction, rules, choosing, log } = game;
   const name = nameOf(game, actor);
   switch (phase) {
     case "setup":
@@ -47,29 +47,37 @@ export function statusOf(game: UnoView): string {
     case "deal":
       return "Die Karten werden ausgeteilt";
     case "turn":
-      return `${name} ist dran`;
+      return penalty ? `${name}: kontern oder ${penalty} nehmen` : `${name} ist dran`;
     case "drawn":
       return `${name} hat gezogen`;
     case "choose":
-      return `${name} wählt eine Farbe …`;
+      return choosing === "target" ? `${name} sucht jemanden aus …` : `${name} wählt eine Farbe …`;
     case "settle": {
       if (actor === undefined) return "";
-      if (!penalty) {
-        const last = game.log.filter((e) => e.kind === "play" || e.kind === "draw" || e.kind === "penalty").at(-1);
-        if (last?.kind === "penalty") return `${nameOf(game, last.seat)} zieht ${cardsText(last.amount ?? 0)}`;
-        return `${name} hat ${last?.kind === "draw" ? "gezogen" : "gelegt"}`;
+      if (penalty) {
+        const victim = nextSeat(seats.map((s) => s.seat), actor, direction);
+        // Mit der letzten Karte gibt es kein Kontern mehr.
+        return rules.stacking && seatOf(game, actor)?.handCount
+          ? `${nameOf(game, victim)} muss kontern oder nehmen`
+          : `${nameOf(game, victim)} zieht ${cardsText(penalty)}`;
       }
-      const at = seats.findIndex((s) => s.seat === actor);
-      const victim = seats[(at + direction + seats.length) % seats.length];
-      return `${victim.name} zieht ${cardsText(penalty)}`;
+      const last = log.filter((e) => moves.has(e.kind)).at(-1);
+      if (last?.kind === "penalty") return `${nameOf(game, last.seat)} zieht ${cardsText(last.amount ?? 0)}`;
+      if (last?.kind === "swap") return `${nameOf(game, last.seat)} und ${nameOf(game, last.other)} tauschen`;
+      if (last?.kind === "rotate") return "Die Hände wandern weiter";
+      if (last?.kind === "jump") return `${nameOf(game, last.seat)} warf dazwischen`;
+      return `${name} hat ${last?.kind === "draw" ? "gezogen" : "gelegt"}`;
     }
     case "finished":
       return "Endstand";
   }
 }
+const moves: ReadonlySet<UnoEvent["kind"]> = new Set(["play", "jump", "draw", "penalty", "swap", "rotate"]);
+
+export type Banner = { title: string; sub?: string; pair?: [number, number] }; // pair: wer mit wem tauscht
 
 // Ein Ereignis als Banner in der Tischmitte. Was der Kartenflug schon zeigt, bekommt keines.
-export function bannerOf(game: UnoView, event: UnoEvent): { title: string; sub?: string } | undefined {
+export function bannerOf(game: UnoView, event: UnoEvent): Banner | undefined {
   const { edition } = game;
   const { labels } = edition;
   const name = nameOf(game, event.seat);
@@ -78,6 +86,8 @@ export function bannerOf(game: UnoView, event: UnoEvent): { title: string; sub?:
       const card = edition.cards[event.card ?? ""];
       return card?.custom ? { title: card.name, sub: card.flavorText } : undefined;
     }
+    case "jump":
+      return { title: `${labels.jump}!`, sub: name };
     case "penalty":
       return { title: `+${event.amount} für ${name}!` };
     case "skip":
@@ -86,6 +96,12 @@ export function bannerOf(game: UnoView, event: UnoEvent): { title: string; sub?:
       return { title: labels.reverse };
     case "color":
       return event.color && { title: edition.colors[event.color].name, sub: `gewählt von ${name}` };
+    case "swap":
+      return { title: labels.swap, sub: `${name} ⇄ ${nameOf(game, event.other)}`, pair: [event.seat, event.other!] };
+    case "rotate":
+      return { title: labels.rotate, sub: "Alle Hände wandern weiter" };
+    case "discard":
+      return event.color && { title: `−${cardsText(event.amount ?? 0)}`, sub: `${name} räumt ${edition.colors[event.color].name} ab` };
     case "uno":
       return { title: labels.uno, sub: name };
     case "caught":

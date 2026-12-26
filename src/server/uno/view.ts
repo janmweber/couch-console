@@ -34,6 +34,7 @@ export type Snapshot = {
   direction: 1 | -1;
   color?: ColorId;
   penalty: number;
+  choosing: "color" | "target";
   discard: (Laid & { seat?: number })[];
   pileCount: number;
   owed?: { seat: number; n: number; open: boolean };
@@ -78,7 +79,7 @@ export function project(state: Snapshot, seat: number): UnoView {
     discard: state.discard.slice(-discardLength).map(({ n, card, color }) => ({ n, card, color })),
     pileCount: state.pileCount,
     owed: state.owed,
-    choosing: phase === "choose" ? "color" : undefined,
+    choosing: phase === "choose" ? state.choosing : undefined,
     // Die Frist nach dem Ziehen hängt daran, ob die Karte passt. Sie steht deshalb nur auf dem eigenen Handy.
     clock: phase === "drawn" && state.actor !== seat ? undefined : state.clock,
     log: state.log.slice(-logLength),

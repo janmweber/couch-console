@@ -72,7 +72,8 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], read: () => Re
 function effectFor({ kind, amount = 0 }: UnoEvent): EffectKind | undefined {
   if (kind === "penalty") return amount >= 4 ? "plus4" : "plus2";
   if (kind === "color") return "wild";
-  if (kind === "skip" || kind === "reverse" || kind === "uno" || kind === "caught" || kind === "win") return kind;
+  if (kind === "skip" || kind === "reverse" || kind === "swap" || kind === "rotate" || kind === "jump") return kind;
+  if (kind === "uno" || kind === "caught" || kind === "win") return kind;
 }
 
 function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
@@ -150,13 +151,18 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
       const who = memberOf(event.seat);
       const other = memberOf(event.other);
       const act = (is: Mood, seconds: number) => who && (who.mood = { is, until: time + seconds });
-      if (event.kind === "play") act("throw", 0.4);
+      if (event.kind === "play" || event.kind === "jump" || event.kind === "discard") act("throw", 0.4);
+      if (event.kind === "swap") {
+        act("throw", 0.6);
+        if (other) other.mood = { is: "throw", until: time + 0.6 };
+      }
+      if (event.kind === "rotate") for (const c of crew) c.mood = { is: "throw", until: time + 0.6 };
       if (event.kind === "penalty" || event.kind === "caught") act("shock", 1.3);
       if (event.kind === "uno") act("cheer", 1.4);
       if (event.kind === "color" || event.kind === "reverse") flash = 1;
       const kind = effectFor(event);
       if (!kind || !moving) return;
-      const central = kind === "reverse" || kind === "wild";
+      const central = kind === "reverse" || kind === "wild" || kind === "rotate";
       // Getroffen wird bei Strafen die Person selbst, beim Aussetzen die andere.
       const target = kind === "skip" ? other : who;
       const color = event.color ?? game.color;
@@ -217,9 +223,12 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
 
       const elapsed = game.clock ? game.clock.total - game.clock.left + (game.paused ? 0 : now - at) : 0;
       const dealing = game.phase === "deal" && moving ? dealt(elapsed, crew.length, game.rules.startingHand) : undefined;
+      const carried = flights.carried(time);
       crew.forEach(({ seat, fan }, i) => {
         const held = game.seats.find((s) => s.seat === seat)?.handCount ?? 0;
-        const count = dealing ? dealing.arrived[i] : Math.max(0, held - flights.pending(seat, time));
+        // Wandert gerade eine Hand hierher, liegt sie noch nicht da.
+        const coming = carried.some((h) => h.to === seat);
+        const count = dealing ? dealing.arrived[i] : coming ? 0 : Math.max(0, held - flights.pending(seat, time));
         const n = Math.min(layout.fanMost, count);
         for (let j = 0; j < n; j++) cards.back(inFan(fan, j, n));
       });
@@ -227,6 +236,11 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView) {
       for (const { seat, p } of flights.drawing(time)) {
         const who = memberOf(seat);
         if (who) cards.back(between(onPile, inFan(who.fan, 0, 1), p, 0.7));
+      }
+      for (const hand of carried) {
+        const [from, to] = [memberOf(hand.from), memberOf(hand.to)];
+        const n = Math.min(layout.fanMost, hand.count);
+        if (from && to) for (let j = 0; j < n; j++) cards.back(between(inFan(from.fan, j, n), inFan(to.fan, j, n), hand.p, hand.high));
       }
       cards.flush();
       cards.discard(game.discard, ({ n }: Laid, i) => {

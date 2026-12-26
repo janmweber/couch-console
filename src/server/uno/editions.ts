@@ -72,10 +72,6 @@ const effectKeys: Record<Effect["type"], readonly string[]> = {
   discardColor: [],
   targetDraw: ["amount"],
 };
-// Schon prüfbar, aber noch ohne Wirkung im Spiel. Meilenstein 2 leert diese Listen.
-const dormantEffects: ReadonlySet<string> = new Set(["swapHand", "rotateHands", "discardColor", "targetDraw"]);
-const dormantRules = ["stacking", "jumpIn", "sevenSwap", "zeroRotate"] as const;
-
 function mergedRules(rules: unknown, mode: Mode): Rules {
   const { classic, chaos, ...shared } = raw(rules);
   return { ...defaultRules[mode], ...shared, ...raw(mode === "classic" ? classic : chaos) };
@@ -180,7 +176,6 @@ export function editionProblems(edition: unknown): Problem[] {
       if (type === "draw" || type === "targetDraw") whole(at + ".amount", e.amount, 1, 10);
       if (type === "skip" && e.count !== undefined) whole(at + ".count", e.count, 1, 3);
       if (type === "discardColor" && wild) bad(at + ".type", "discardColor geht nicht mit color „wild“");
-      if (dormantEffects.has(type)) hint(at + ".type", `${type} wirkt in dieser Version noch nicht`);
     });
     if (wild !== types.includes("wild"))
       bad(path + ".effects", wild ? "braucht bei color „wild“ den Effekt wild" : "der Effekt wild braucht color „wild“");
@@ -214,8 +209,6 @@ export function editionProblems(edition: unknown): Problem[] {
     check("rules", rules);
     for (const mode of ["classic", "chaos"] as const)
       if (rules?.[mode] !== undefined) check("rules." + mode, object("rules." + mode, rules[mode], names));
-    const classic = mergedRules(rules, "classic");
-    for (const key of dormantRules) if (classic[key]) hint("rules." + key, "wirkt in dieser Version noch nicht");
   }
   const hand = Math.max(...(["classic", "chaos"] as const).map((mode) => Number(mergedRules(edition.rules, mode).startingHand) || 0));
   const least = maxPlayers * hand + spareCards;

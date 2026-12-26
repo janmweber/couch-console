@@ -83,6 +83,7 @@ export function UnoPad({ game, player, online, send }: Props) {
   const locked = !online || game.paused;
   const play = (card: number) => send({ type: "play", card, on });
   const drawn = can.keep ? hand.find((c) => c.id === me.drawn) : undefined;
+  const jump = can.jump[0]; // alle passenden sind gleich
   return (
     <>
       <div className="show-me" style={seatStyle(player.seat)}>
@@ -95,9 +96,9 @@ export function UnoPad({ game, player, online, send }: Props) {
           </span>
         )}
       </div>
-      <Table game={game} mine={asked} />
+      <Table game={game} mine={asked} jump={!!can.jump.length} />
       <div className="un-field">
-        <Hand edition={edition} hand={hand} playable={can.play} choosing={asked} disabled={locked} play={play} />
+        <Hand edition={edition} hand={hand} playable={can.play} jumpable={can.jump} choosing={asked} disabled={locked} play={play} />
         {can.colors && (
           <div className="un-over un-colors" role="group" aria-label={edition.labels.wild}>
             {colorIds.map((color) => (
@@ -113,6 +114,26 @@ export function UnoPad({ game, player, online, send }: Props) {
                 <small>{cardsText(hand.filter((c) => c.color === color).length)}</small>
               </Tap>
             ))}
+          </div>
+        )}
+        {can.targets && (
+          <div className="un-over un-targets" role="group" aria-label={edition.labels.swap}>
+            <p>Mit wem?</p>
+            {game.seats
+              .filter((s) => can.targets!.includes(s.seat))
+              .map((s) => (
+                <Tap
+                  key={s.seat}
+                  className="un-target"
+                  style={seatStyle(s.seat)}
+                  disabled={locked}
+                  tap={() => send({ type: "target", seat: s.seat })}
+                >
+                  <Avatar id={s.character} />
+                  <strong>{s.name}</strong>
+                  <small>{cardsText(s.handCount)}</small>
+                </Tap>
+              ))}
           </div>
         )}
         {drawn && (
@@ -132,13 +153,24 @@ export function UnoPad({ game, player, online, send }: Props) {
       </div>
       <Shouts game={game} locked={locked} send={send} />
       <div className="un-main">
+        {/* Eigene Schlüssel: Jeder Knopf erscheint neu und schluckt so den ersten Moment lang Doppeltipps. */}
         {can.draw !== undefined ? (
-          <Tap className="show-go" disabled={locked} tap={() => send({ type: "draw" })}>
-            {can.draw ? edition.labels.draw : "Passen"}
+          <Tap key="draw" className="show-go" disabled={locked} tap={() => send({ type: "draw" })}>
+            {!can.draw ? "Passen" : game.penalty ? `${cardsText(game.penalty)} nehmen` : edition.labels.draw}
+          </Tap>
+        ) : jump !== undefined ? (
+          <Tap key="jump" className="un-jumpin" disabled={locked} tap={() => play(jump)}>
+            Dazwischen!
           </Tap>
         ) : (
           <p className="un-say" role="status">
-            {!online ? "Verbindung unterbrochen" : game.paused ? "Pause: Der Fernseher ist getrennt" : can.colors ? "Welche Farbe?" : statusOf(game)}
+            {!online
+              ? "Verbindung unterbrochen"
+              : game.paused
+                ? "Pause: Der Fernseher ist getrennt"
+                : can.colors
+                  ? "Welche Farbe?"
+                  : statusOf(game)}
           </p>
         )}
       </div>
@@ -147,13 +179,15 @@ export function UnoPad({ game, player, online, send }: Props) {
 }
 
 // Oberste Karte, aktive Farbe, Richtung und wer dran ist
-function Table({ game, mine = false }: { game: UnoView; mine?: boolean }) {
-  const { top, color, edition, direction } = game;
+function Table({ game, mine = false, jump = false }: { game: UnoView; mine?: boolean; jump?: boolean }) {
+  const { top, color, edition, direction, penalty } = game;
   return (
-    <div className="un-table" data-mine={mine || undefined}>
+    <div className="un-table" data-mine={mine || undefined} data-jump={jump || undefined}>
       {top && <UnoCard edition={edition} card={top.card} color={top.color} />}
       <div>
-        <strong>{mine ? "Du bist dran!" : statusOf(game)}</strong>
+        <strong>
+          {jump ? "Du kannst dazwischenwerfen!" : mine ? (penalty ? `+${penalty}: kontern oder nehmen` : "Du bist dran!") : statusOf(game)}
+        </strong>
         <span className="un-chip" style={colorStyle(edition, color)}>
           {color ? `${edition.colors[color].symbol} ${edition.colors[color].name}` : "Farbe offen"}
         </span>

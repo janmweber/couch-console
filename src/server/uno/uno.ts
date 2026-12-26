@@ -1,6 +1,7 @@
 // UNO: Zustandsautomat setup → deal → turn → [drawn] → [choose] → settle → turn … → finished (Spec 3.8).
 // Jede Phase nennt beim Eintritt, was nach ihrer Frist geschieht; Eingaben kürzen die Frist nur ab. Richtung und Strafe
-// ändern sich beim Ablegen, wer als Nächstes dran ist, entscheidet erst das Ende von `settle`.
+// ändern sich beim Ablegen, wer als Nächstes dran ist, entscheidet erst das Ende von `settle`. Zwischenwerfen ersetzt
+// diese Fortsetzung durch die des Werfers (Spec 3.4).
 import { randomUUID } from "node:crypto";
 import {
   chooseMs,
@@ -8,9 +9,11 @@ import {
   drawMs,
   drawnMs,
   effect,
+  effectsFor,
   graceMs,
   isColor,
   isMode,
+  jumps,
   maxPlayers,
   minPlayers,
   modes,
@@ -22,6 +25,8 @@ import {
   ranking,
   rulesFor,
   sortHand,
+  stacks,
+  swapMs,
   turnMs,
   unplayableMs,
   winMs,
@@ -37,7 +42,7 @@ import {
 } from "../../shared/uno.ts";
 import { cryptoRng, type Rng } from "../tavern/rng.ts";
 import { listAssets } from "./assets.ts";
-import { favorite } from "./auto.ts";
+import { favorite, suggest } from "./auto.ts";
 import { Deck } from "./deck.ts";
 import { currentEditions, type Edition } from "./editions.ts";
 import { project } from "./view.ts";
@@ -68,7 +73,11 @@ export class Uno {
   private actor?: number;
   private direction: 1 | -1 = 1;
   private penalty = 0; // Karten, die die nächste Person noch zieht
+  private level = 0; // Zahl der letzten Ziehkarte, mit weniger wird nicht gekontert
   private skips = 0; // so viele Personen setzen nach dieser Karte aus
+  private jumpable = false; // seit dem letzten Ablegen hat niemand gezogen
+  private choosing: "color" | "target" = "color";
+  private least = playMs; // so lange dauert `settle` mindestens, auch nach einem Ruf
   private drawn?: number; // gerade gezogene Karte, id
   private stuck = 0; // Züge in Folge, in denen es nichts mehr zu ziehen gab
   private owed?: { seat: number; n: number; since: number; open: boolean }; // offener UNO-Ruf, since in Spielzeit
@@ -155,9 +164,13 @@ export class Uno {
     const can = this.can(seat);
     // Diese drei sind über Kartennummer und Handstand abgesichert. Sie gelten auch, wenn gerade die Phase gewechselt hat.
     switch (a.type) {
-      case "play":
-        if (a.on === this.top.n && can.play.includes(a.card as number)) this.play(seat, a.card as number);
+      case "play": {
+        if (a.on !== this.top.n) return; // schon überholt, etwa weil jemand schneller dazwischen war
+        const card = a.card as number;
+        if (can.play.includes(card)) this.play(seat, card);
+        else if (can.jump.includes(card)) this.play(seat, card, true);
         return;
+      }
       case "uno":
         if (can.uno) this.call(seat);
         return;
@@ -168,26 +181,37 @@ export class Uno {
     if (step !== this.step) return;
     if (a.type === "draw" && can.draw !== undefined) this.draw(seat);
     else if (a.type === "keep" && can.keep) this.#then?.();
-    else if (a.type === "color" && can.colors && isColor(a.color)) this.choose(a.color);
+    else if (a.type === "color" && can.colors && isColor(a.color)) this.chooseColor(a.color);
+    else if (a.type === "target" && can.targets?.includes(a.seat as number)) this.target(seat, a.seat as number);
   }
 
   // Was dieser Platz gerade darf: zugleich Serverprüfung, Knöpfe am Handy und Auswahl der Bots.
   private can(seat: number): Can {
-    const can: Can = { play: [] };
-    const { phase, owed } = this;
+    const can: Can = { play: [], jump: [] };
+    const { phase, owed, penalty } = this;
     if (!this.#secret || !this.live || this.paused || !this.seats.includes(seat)) return can;
     const hand = this.hand(seat);
+    const asked = seat === this.actor && phase === "turn";
     if (seat === this.actor) {
       if (phase === "turn") {
-        can.play = hand.filter((c) => playable(this.top, c)).map((c) => c.id);
-        can.draw = Math.min(1, this.#secret.deck.available);
+        // Offene Strafe: nur kontern oder alles nehmen.
+        const fits = (c: HandCard) => (penalty ? stacks(this.level, this.edition.cards[c.card]) : playable(this.top, c));
+        can.play = hand.filter(fits).map((c) => c.id);
+        can.draw = Math.min(penalty || 1, this.#secret.deck.available);
       } else if (phase === "drawn") {
         can.play = hand.filter((c) => c.id === this.drawn && playable(this.top, c)).map((c) => c.id);
         if (can.play.length) can.keep = true;
-      } else if (phase === "choose") can.colors = true;
+      } else if (phase === "choose") {
+        if (this.choosing === "color") can.colors = true;
+        else can.targets = this.seats.filter((other) => other !== seat);
+      }
     }
+    // Außer der Reihe, auch auf die eigene Karte. Wer regulär dran ist, legt sie einfach.
+    if (this.rules.jumpIn && this.jumpable && !asked && (phase === "turn" || phase === "settle"))
+      can.jump = hand.filter((c) => jumps(this.top, c)).map((c) => c.id);
     // Vorab rufen darf, wer mit dem nächsten Ablegen bei einer Karte landet.
-    if (owed?.seat === seat || (can.play.length && hand.length === 2 && !this.called.has(seat))) can.uno = true;
+    const ready = can.play.length || can.jump.length;
+    if (owed?.seat === seat || (ready && hand.length === 2 && !this.called.has(seat))) can.uno = true;
     if (owed?.open && owed.seat !== seat) can.catch = true;
     return can;
   }
@@ -266,13 +290,27 @@ export class Uno {
       got.push(card);
     }
     hands.get(seat)!.push(...got);
-    if (got.length) this.safe.delete(seat);
+    if (got.length) this.forget(seat);
     return got;
+  }
+
+  // Die Hand hat sich geändert, ohne dass die Person selbst gelegt hat: Ruf und Rufpflicht verfallen.
+  private forget(seat: number) {
+    this.safe.delete(seat);
+    this.called.delete(seat);
+    if (this.owed?.seat === seat) this.owed = undefined;
   }
 
   private draw(seat: number, keep = false) {
     this.owed = undefined; // das Fenster zum Erwischen ist zu
     this.called.delete(seat);
+    this.jumpable = false;
+    if (this.penalty) {
+      // Strafe nehmen statt kontern. Wer zieht, setzt auch aus.
+      const from = this.#secret!.deck.top.seat ?? seat;
+      const after = nextSeat(this.seats, seat, this.direction, Math.max(1, this.skips));
+      return this.punish(seat, from, () => this.turn(after));
+    }
     const next = () => {
       this.called.delete(seat);
       this.turn(nextSeat(this.seats, seat, this.direction));
@@ -297,20 +335,40 @@ export class Uno {
     this.enter("drawn", Math.max(playable(this.top, last) ? drawnMs : unplayableMs, drawMs(taken)), next);
   }
 
-  private play(seat: number, id: number) {
+  // Effekte der obersten Karte unter den geltenden Regeln
+  private topEffects() {
+    return { effects: effectsFor(this.edition.cards[this.#secret!.deck.top.card.card], this.rules) };
+  }
+
+  // Ablegen, regulär oder dazwischen. Reihenfolge der Effekte nach Spec 1.3: discardColor → Sieg → reverse → wild →
+  // Zielwahl → rotateHands → draw, skip. `draw` und `skip` wirken erst am Ende von `settle`.
+  private play(seat: number, id: number, jumped = false) {
     const { hands, deck } = this.#secret!;
     const hand = hands.get(seat)!;
     const card = hand.splice(hand.findIndex((c) => c.id === id), 1)[0];
-    const def = this.edition.cards[card.card];
+    this.actor = seat; // nach dem Zwischenwerfen geht es ab hier weiter
     this.owed = undefined;
     this.drawn = undefined;
     this.stuck = 0;
+    this.jumpable = true;
+    this.least = playMs;
     deck.lay(card, seat);
-    this.note({ kind: "play", seat, card: card.card, color: card.color });
+    this.note({ kind: jumped ? "jump" : "play", seat, card: card.card, color: card.color });
+    const effects = this.topEffects();
+
+    if (effect(effects, "discardColor") && card.color) {
+      const more = hand.filter((c) => c.color === card.color);
+      if (more.length) {
+        hands.set(seat, hand.filter((c) => c.color !== card.color));
+        deck.bury(more);
+        this.note({ kind: "discard", seat, amount: more.length, color: card.color });
+      }
+    }
 
     // Gerufen ist vorab oder gar nicht: Ohne Ruf beginnt jetzt die Pflicht.
+    const left = this.hand(seat).length;
     this.safe.delete(seat);
-    if (hand.length === 1) {
+    if (left === 1) {
       if (this.called.has(seat)) {
         this.safe.add(seat);
         this.note({ kind: "uno", seat });
@@ -318,48 +376,117 @@ export class Uno {
     }
     this.called.delete(seat);
 
-    this.skips = effect(def, "skip") ? (effect(def, "skip")!.count ?? 1) : 0;
-    if (effect(def, "reverse")) {
+    // Ein noch offenes Aussetzen ersetzt die neue Karte, Strafen addieren sich.
+    this.skips = effect(effects, "skip") ? (effect(effects, "skip")!.count ?? 1) : 0;
+    const draws = effect(effects, "draw");
+    if (draws) {
+      this.penalty += draws.amount;
+      this.level = draws.amount;
+    }
+
+    if (!left) {
+      this.jumpable = false;
+      this.note({ kind: "win", seat });
+      // Eine Ziehkarte wirkt noch, denn die Strafe zählt für die Rangliste.
+      return this.settle(this.penalty ? playMs : winMs, () => {
+        if (this.penalty) this.punish(nextSeat(this.seats, seat, this.direction), seat, () => this.finish("empty"));
+        else this.finish("empty");
+      });
+    }
+
+    if (effect(effects, "reverse")) {
       // Zu zweit wirkt der Richtungswechsel wie Aussetzen.
       if (this.players.length === 2) this.skips++;
       else this.direction = this.direction === 1 ? -1 : 1;
       this.note({ kind: "reverse", seat });
     }
-    this.penalty = effect(def, "draw")?.amount ?? 0;
     if (this.skips && !this.penalty)
       for (let i = 1; i <= this.skips; i++) {
         const other = nextSeat(this.seats, seat, this.direction, i);
         if (other !== seat) this.note({ kind: "skip", seat, other });
       }
 
-    if (!hand.length) {
-      this.note({ kind: "win", seat });
-      // Eine Ziehkarte wirkt noch, denn die Strafe zählt für die Rangliste.
-      return this.settle(this.penalty ? playMs : winMs, () => {
-        if (this.penalty) this.punish(seat, () => this.finish("empty"));
-        else this.finish("empty");
-      });
-    }
-    if (effect(def, "wild")) return this.enter("choose", chooseMs, () => this.choose(favorite(this.hand(seat))));
-    this.land(seat);
+    if (effect(effects, "wild")) return this.ask(seat, "color");
+    this.aim(seat);
   }
 
-  private choose(color: ColorId) {
+  private ask(seat: number, choosing: "color" | "target") {
+    this.choosing = choosing;
+    this.enter("choose", chooseMs, () => this.expire(seat));
+  }
+
+  // Frist abgelaufen: Farbe bzw. Person wie der Autopilot.
+  private expire(seat: number) {
+    const action = suggest(this.view(seat));
+    if (this.choosing === "color") this.chooseColor(action?.type === "color" ? action.color : favorite(this.hand(seat)));
+    else this.target(seat, action?.type === "target" ? action.seat : this.seats.find((other) => other !== seat)!);
+  }
+
+  private chooseColor(color: ColorId) {
     const seat = this.actor!;
     this.#secret!.deck.top.color = color;
     this.note({ kind: "color", seat, color });
+    this.aim(seat);
+  }
+
+  // Braucht die Karte eine Person? Gibt es nur eine, entfällt die Frage.
+  private aim(seat: number) {
+    const effects = this.topEffects();
+    if (!effect(effects, "swapHand") && !effect(effects, "targetDraw")) return this.spin(seat);
+    const others = this.seats.filter((other) => other !== seat);
+    if (others.length === 1) return this.target(seat, others[0]);
+    this.ask(seat, "target");
+  }
+
+  private target(seat: number, other: number) {
+    const effects = this.topEffects();
+    if (effect(effects, "swapHand")) {
+      this.swap(seat, other);
+      this.least = swapMs;
+    }
+    const hit = effect(effects, "targetDraw");
+    if (hit) {
+      const amount = this.take(other, hit.amount).length;
+      if (amount) this.note({ kind: "penalty", seat: other, other: seat, amount });
+      this.least = Math.max(this.least, drawMs(amount));
+    }
+    this.spin(seat);
+  }
+
+  private swap(a: number, b: number) {
+    const { hands } = this.#secret!;
+    const mine = hands.get(a)!;
+    hands.set(a, hands.get(b)!);
+    hands.set(b, mine);
+    this.forget(a);
+    this.forget(b);
+    this.note({ kind: "swap", seat: a, other: b });
+  }
+
+  // Alle Hände eine Person weiter in Spielrichtung
+  private spin(seat: number) {
+    if (effect(this.topEffects(), "rotateHands")) {
+      const { hands } = this.#secret!;
+      const old = this.seats.map((s) => hands.get(s)!);
+      this.seats.forEach((s, i) => hands.set(nextSeat(this.seats, s, this.direction), old[i]));
+      this.seats.forEach((s) => this.forget(s));
+      this.note({ kind: "rotate", seat });
+      this.least = swapMs;
+    }
     this.land(seat);
   }
 
   // Die Karte liegt und ist fertig ausgewählt. Bis zum Ruf bleibt Zeit zum Erwischen, damit schnelle Bots sie nicht nehmen.
   private land(seat: number) {
     const window = this.owed ? owedMs - (this.time - this.owed.since) : 0;
-    this.settle(Math.max(playMs, window), () => {
+    this.settle(Math.max(this.least, window), () => {
       const steps = 1 + this.skips;
-      if (this.penalty)
-        // Wer zieht, setzt auch aus. Ein `skip` auf derselben Karte zählt diese Person mit.
-        return this.punish(seat, () => this.turn(nextSeat(this.seats, seat, this.direction, Math.max(2, steps))));
-      this.turn(nextSeat(this.seats, seat, this.direction, steps));
+      if (!this.penalty) return this.turn(nextSeat(this.seats, seat, this.direction, steps));
+      const victim = nextSeat(this.seats, seat, this.direction);
+      // Beim Stapeln darf die nächste Person erst kontern.
+      if (this.rules.stacking) return this.turn(victim);
+      // Wer zieht, setzt auch aus. Ein `skip` auf derselben Karte zählt diese Person mit.
+      this.punish(victim, seat, () => this.turn(nextSeat(this.seats, seat, this.direction, Math.max(2, steps))));
     });
   }
 
@@ -367,13 +494,16 @@ export class Uno {
     this.enter("settle", total, then);
   }
 
-  // Die nächste Person zieht die offene Strafe.
-  private punish(from: number, then: () => void) {
-    const victim = nextSeat(this.seats, from, this.direction);
+  // `victim` zieht die ganze offene Strafe.
+  private punish(victim: number, from: number, then: () => void) {
     const amount = this.take(victim, this.penalty).length;
     this.penalty = 0;
+    this.level = 0;
+    this.jumpable = false;
+    this.stuck = 0;
+    this.least = drawMs(amount);
     if (amount) this.note({ kind: "penalty", seat: victim, other: from, amount });
-    this.settle(drawMs(amount), then);
+    this.settle(this.least, then);
   }
 
   // ---------- UNO ----------
@@ -388,7 +518,7 @@ export class Uno {
     this.safe.add(seat);
     this.note({ kind: "uno", seat });
     // Mit dem Ruf entfällt die zusätzliche Wartezeit.
-    if (this.phase === "settle") this.total = Math.min(this.total, Math.max(this.elapsed, playMs));
+    if (this.phase === "settle") this.total = Math.min(this.total, Math.max(this.elapsed, this.least));
     this.notify();
   }
 
@@ -405,6 +535,8 @@ export class Uno {
   private finish(reason: "empty" | "blocked") {
     this.owed = undefined;
     this.penalty = 0;
+    this.level = 0;
+    this.jumpable = false;
     this.actor = undefined;
     this.reason = reason;
     this.results = ranking(
@@ -442,6 +574,7 @@ export class Uno {
         direction: this.direction,
         color: deck?.top.color,
         penalty: this.penalty,
+        choosing: this.choosing,
         discard: (deck?.discard ?? []).slice(-5).map(({ n, card, color, seat: from }) => ({ n, card: card.card, color, seat: from })),
         pileCount: deck?.size ?? 0,
         owed: owed && { seat: owed.seat, n: owed.n, open: owed.open },

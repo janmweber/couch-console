@@ -9,6 +9,7 @@ export function Hand({
   edition,
   hand,
   playable,
+  jumpable,
   choosing,
   disabled,
   play,
@@ -16,6 +17,7 @@ export function Hand({
   edition: PublicEdition;
   hand: HandCard[];
   playable: number[];
+  jumpable: number[]; // zum Dazwischenwerfen, außer der Reihe
   choosing: boolean; // eigener Zug: Karten, die nicht passen, werden dunkel
   disabled: boolean;
   play: (card: number) => void;
@@ -31,13 +33,14 @@ export function Hand({
     return () => watch.disconnect();
   }, []);
   const { size, spots } = useMemo(() => layoutHand(hand, area.width, area.height), [hand, area]);
+  const fits = (card: number) => playable.includes(card) || jumpable.includes(card);
 
   // Gerechnet wird mit der ruhenden Lage: Die hervorgehobene Karte verdeckt ihre Nachbarn sonst beim Wischen.
   function under({ clientX, clientY }: PointerEvent): number | undefined {
     const { left, top } = box.current!.getBoundingClientRect();
     const [px, py] = [clientX - left, clientY - top];
     const hits = spots.filter(({ card, x, y }) => {
-      const raised = playable.includes(card.id) ? cardLift : 0;
+      const raised = fits(card.id) ? cardLift : 0;
       return px >= x && px <= x + size && py >= y - raised && py <= y + size * 1.5;
     });
     return hits.at(-1)?.card.id; // spätere Karten liegen oben
@@ -47,13 +50,13 @@ export function Hand({
     finger.current = undefined;
     const card = commit ? under(e) : undefined;
     setHeld(undefined);
-    if (card !== undefined && playable.includes(card)) play(card);
+    if (card !== undefined && fits(card)) play(card);
   }
   function onKeyDown(e: KeyboardEvent) {
     const at = spots.findIndex(({ card }) => card.id === held);
     const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
     if (step && spots.length) setHeld(spots[at < 0 ? 0 : (at + step + spots.length) % spots.length].card.id);
-    else if (e.key === "Enter" && held !== undefined && playable.includes(held)) play(held);
+    else if (e.key === "Enter" && held !== undefined && fits(held)) play(held);
     else return;
     e.preventDefault();
   }
@@ -84,6 +87,7 @@ export function Hand({
           key={card.id}
           className="un-card"
           data-on={playable.includes(card.id) || undefined}
+          data-jump={jumpable.includes(card.id) || undefined}
           data-held={card.id === held || undefined}
           style={{ left: x, top: y }}
         >
@@ -91,7 +95,7 @@ export function Hand({
         </div>
       ))}
       <span className="un-sr" aria-live="polite">
-        {current && cardName(edition, current.card, current.color) + (playable.includes(current.id) ? "" : ", passt gerade nicht")}
+        {current && cardName(edition, current.card, current.color) + (fits(current.id) ? "" : ", passt gerade nicht")}
       </span>
     </div>
   );

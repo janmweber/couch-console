@@ -1,13 +1,18 @@
 // UNO: Overlay am Fernseher. 3D-Karten sind aus 3 m nicht sicher lesbar, deshalb steht alles Spielwichtige auch hier.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Seat, UnoEvent, UnoView } from "../../shared/uno.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { UnoCard } from "./Card.tsx";
-import { bannerOf, cardsText, colorStyle, seatStyle, statusOf, useClock } from "./util.ts";
+import { bannerOf, cardsText, colorStyle, seatOf, seatStyle, statusOf, useClock } from "./util.ts";
 
 const bannerMs = 1_400;
-const loud: ReadonlySet<UnoEvent["kind"]> = new Set(["uno", "caught", "win", "penalty"]);
+// Was bei mehreren Ereignissen auf einmal gezeigt wird. Eigene Karten mit Namen und Spruch gehen Effekten vor.
+function weight(game: UnoView, { kind, card }: UnoEvent) {
+  if (kind === "uno" || kind === "caught" || kind === "win") return 3;
+  if (kind === "play" && game.edition.cards[card ?? ""]?.custom) return 2;
+  return kind === "penalty" || kind === "swap" || kind === "rotate" || kind === "jump" || kind === "discard" ? 1 : 0;
+}
 
 // Das wichtigste neue Ereignis, höchstens 1,4 s. Beim ersten Bild nach dem Verbinden bleibt es leer.
 function useBanner(game: UnoView) {
@@ -16,7 +21,7 @@ function useBanner(game: UnoView) {
   useEffect(() => {
     const fresh = game.log.filter((e) => e.n > heard.current && bannerOf(game, e));
     heard.current = game.log.at(-1)?.n ?? heard.current;
-    const next = fresh.filter((e) => loud.has(e.kind)).at(-1) ?? fresh.at(-1);
+    const next = fresh.sort((a, b) => weight(game, a) - weight(game, b)).at(-1); // bei Gleichstand das neueste
     if (next) setEvent(next);
   }, [game]);
   useEffect(() => {
@@ -59,6 +64,23 @@ function Player({ game, seat }: { game: UnoView; seat: Seat }) {
   );
 }
 
+// Offene Strafe als wachsender Kartenstapel
+function Penalty({ game }: { game: UnoView }) {
+  const { penalty, rules, actor } = game;
+  const counter = rules.stacking && seatOf(game, actor)?.handCount !== 0; // nach der letzten Karte gibt es keines
+  return (
+    <div className="un-stackup" role="status">
+      <div className="un-heap" aria-hidden="true">
+        {Array.from({ length: Math.min(12, penalty) }, (_, i) => (
+          <span key={i} style={{ "--i": i } as CSSProperties} />
+        ))}
+      </div>
+      <strong>+{penalty}</strong>
+      {counter && <span className="un-counter">Kontern oder nehmen</span>}
+    </div>
+  );
+}
+
 export function Hud({ game }: { game: UnoView }) {
   const { seats, edition, top, color, direction, penalty, paused } = game;
   const event = useBanner(game);
@@ -70,8 +92,8 @@ export function Hud({ game }: { game: UnoView }) {
     <>
       <div className="un-top" role="status">
         <p className="un-status">{paused ? "Pause" : statusOf(game)}</p>
-        {penalty > 0 && <strong className="un-penalty">+{penalty}</strong>}
       </div>
+      {penalty > 0 && <Penalty game={game} />}
       {(["left", "right"] as const).map((side) => (
         <ul key={side} className="un-side" data-side={side}>
           {sides[side].map((seat) => (
@@ -96,6 +118,16 @@ export function Hud({ game }: { game: UnoView }) {
       )}
       {banner && (
         <div className="un-banner" key={event.n} style={colorStyle(edition, event.color ?? color)} aria-live="polite">
+          {banner.pair && (
+            <div className="un-pair" aria-hidden="true">
+              {banner.pair.map((seat, i) => (
+                <div key={seat} style={seatStyle(seat)} data-side={i ? "right" : "left"}>
+                  <Avatar id={seatOf(game, seat)?.character ?? 0} />
+                </div>
+              ))}
+              <b>⇄</b>
+            </div>
+          )}
           <strong>{banner.title}</strong>
           {banner.sub && <span>{banner.sub}</span>}
         </div>

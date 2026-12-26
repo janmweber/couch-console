@@ -1,11 +1,13 @@
 // UNO: Fernseher mit Vorbereitung, 3D-Tisch, HUD und Endstand.
 import { useEffect } from "react";
 import type { UnoAction, UnoView } from "../../shared/uno.ts";
-import type { Player } from "../../shared/protocol.ts";
+import type { Player, View } from "../../shared/protocol.ts";
+import { resolveMusic } from "../music.ts";
 import { Encore } from "../show/parts.tsx";
 import { Hud } from "./Hud.tsx";
 import { Results } from "./Results.tsx";
 import { UnoSetup } from "./Setup.tsx";
+import { useUnoSound } from "./sound.ts";
 import { Stage } from "./Stage.tsx";
 import { verdict } from "./util.ts";
 
@@ -21,6 +23,8 @@ type Props = {
 
 export function UnoScreen(props: Props) {
   const { game, players, online, again, lobby } = props;
+  // Dieser Bildschirm läuft nur am Fernseher, Handys bleiben stumm.
+  useUnoSound(game, resolveMusic({ role: "host", uno: game } as View), online);
   useEffect(() => {
     void import("./scene/scene.ts").catch(() => undefined); // schon laden, während sich alle verbinden
   }, []);

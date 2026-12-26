@@ -60,6 +60,10 @@ export function UnoSetup({
           </button>
         ))}
         <p className="un-note">
+          {rules.stacking && "Ziehkarten lassen sich stapeln. "}
+          {rules.jumpIn && "Gleiche Karten darf man dazwischenwerfen. "}
+          {rules.sevenSwap && "Die 7 tauscht Hände. "}
+          {rules.zeroRotate && "Die 0 gibt alle Hände weiter. "}
           {rules.startingHand} Karten für jede Person.{" "}
           {rules.drawUntilPlayable ? "Gezogen wird, bis etwas passt. " : "Wer nicht legen kann, zieht eine Karte. "}
           {rules.unoPenalty > 0 && `Wer den Ruf bei der vorletzten Karte vergisst, zieht ${rules.unoPenalty}.`}

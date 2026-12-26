@@ -1,6 +1,6 @@
 # Spec: „UNO“ – 3D-Kartentisch mit austauschbaren Editionen und Themes
 
-Stand: 26.12.2026 · Status: M1 umgesetzt, nur die Typprüfung ist gelaufen (Stand siehe Abschnitt 7) · intern `kind: "uno"`, Raumfeld `room.uno`, Wurzelklasse `.uno`, CSS-Präfix `un-`
+Stand: 26.12.2026 · Status: M1 und M2 umgesetzt, nur die Typprüfung ist gelaufen (Stand siehe Abschnitt 7) · intern `kind: "uno"`, Raumfeld `room.uno`, Wurzelklasse `.uno`, CSS-Präfix `un-`
 
 2–8 Personen spielen eine schnelle Runde UNO: 3D-Tisch am TV, die eigenen Karten als reines 2D am Handy.
 Karten, Farben, Regeln, Figuren, Bilder, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -640,6 +640,14 @@ Nur `scene/` und `themes/` importieren `three`, ausgenommen `*.cards.ts` und `th
 **M2 – Chaos und Ton**
 - Stapeln, Zwischenwerfen, `7`-Tausch, `0`-Karussell, Chaos als neuer Standard; alle Effekt-Bausteine
 - vollständige Bot-Taktik; Klänge und Musik samt eigenen Audiodateien
+
+**Stand M2 (26.12.2026):** umgesetzt, `npm run typecheck` ist sauber. Tests, Build und Browser liefen nicht; der neue Fall in `music.test.ts` ist nicht ausgeführt.
+- Chaos ist der Standard, alle vier Chaos-Regeln und alle Effekt-Bausteine wirken. Die M1-Hinweise „wirkt in dieser Version noch nicht“ sind entfernt.
+- `effectsFor(card, rules)` in `shared/uno.ts` gibt `7` und `0` ihren Effekt. Die Punkte der Karten bleiben die der Edition. Hat eine Edition dort schon `swapHand` oder `rotateHands`, gilt ihres.
+- Zwischenwerfen geht auch auf die aufgedeckte Startkarte **[Annahme]**.
+- Bots und `auto.ts` legen einen Tausch, der die eigene Hand vergrößert, nur, wenn sie weder ziehen noch behalten können.
+- Am Fernseher zeigen Zieh-Stapel, Tausch-Banner mit beiden Figuren und wandernde Fächer die Chaos-Regeln. Eigene Effekt-Animationen je Karte bleiben bei M3.
+- Ton: `cues.ts`, `sound.ts` und der Track `uno`; eigene Dateien aus der Dateiliste ersetzen einzelne Klänge und die Musik. `shuffle` und das Austeilen haben keinen eigenen Slot.
 
 **M3 – Anpassung und Schliff**
 - eigene Figuren (`.glb`, Standee) mit Wahl am Handy, eigene Kartenbilder, Tischtexturen und Modelle, Ersatzkette

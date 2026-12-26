@@ -25,7 +25,7 @@ export function effectOf(kind: EffectKind, ctx: EffectContext): (ThemePart & { s
     root.add(mesh);
     return { mesh, material };
   });
-  const reach = kind === "win" || kind === "wild" || kind === "uno" ? 2.6 : 1.5;
+  const reach = kind === "win" || kind === "wild" || kind === "uno" || kind === "rotate" ? 2.6 : 1.5;
   let age = 0;
   return {
     root,

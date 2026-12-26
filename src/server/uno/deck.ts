@@ -9,6 +9,7 @@ export class Deck {
   readonly discard: Laid[] = []; // die oberste zuletzt
   private readonly rng: Rng;
   private count = 0;
+  private buried = 0;
 
   constructor(rng: Rng, { cards }: PublicEdition) {
     this.rng = rng;
@@ -37,6 +38,11 @@ export class Deck {
 
   lay(card: HandCard, seat?: number) {
     this.discard.push({ n: ++this.count, card, color: card.color, seat });
+  }
+
+  // Unter die Ablage, ohne die oberste Karte zu ändern (`discardColor`). Negative Nummern, damit am Tisch nichts fliegt.
+  bury(cards: readonly HandCard[]) {
+    this.discard.unshift(...cards.map((card) => ({ n: -++this.buried, card, color: card.color })));
   }
 
   // Eine Karte oder nichts. `mixed` meldet, dass die Ablage dafür neu gemischt wurde; wild verliert dabei seine Farbe,
