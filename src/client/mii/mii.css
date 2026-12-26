@@ -61,28 +61,86 @@ button.mii:focus-visible {
   width: auto;
   background: #72ecc2;
 }
+/* Vorschau: links „Meine Miis“, in der Mitte die Figur, rechts die Aktionen. Nichts davon scrollt. */
 .mii-preview {
+  position: relative;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  justify-items: center;
-  height: clamp(145px, 35svh, 330px);
-  padding: 4px 12px 8px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px;
+  height: clamp(192px, 36svh, 330px);
+  padding: 8px;
   border: 1.5px solid #6d588d;
   border-radius: 20px;
   background: radial-gradient(ellipse at 50% 34%, #f9eaff 0%, #e6dbfd 82%);
 }
-.mii-preview .avatar--full {
-  width: min(45%, 185px);
+.mii-places, .mii-preview-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.mii-editor .mii-places button {
+  width: 52px;
+  height: 52px;
+  padding: 2px;
+}
+.mii-places .avatar {
+  width: 100%;
+  height: 100%;
+}
+.mii-editor .mii-places button[aria-pressed="true"] {
+  background: #ddf8ec;
+  border-width: 3px;
+}
+.mii-editor .mii-places .mii-empty {
+  border-style: dashed;
+  background: #fffdf699;
+  font-size: 24px;
+}
+.mii-stage {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+.mii-stage .avatar--full {
+  width: 100%;
   height: 100%;
   min-height: 0;
 }
-.mii-preview-actions {
+.mii-preview-actions button {
+  width: auto;
+}
+.mii-editor .mii-random {
+  background: #fff0b7;
+}
+.mii-confirm {
+  position: absolute;
+  inset: 0;
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   justify-content: center;
   gap: 8px;
+  padding: 12px;
+  border-radius: inherit;
+  background: #f9f4e9f2;
 }
-.mii-preview-actions button:first-child {
-  background: #fff0b7;
+.mii-confirm p {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-weight: 850;
+}
+.mii-confirm button {
+  width: auto;
+}
+.mii-editor .mii-delete {
+  background: #ffb3b0;
+}
+.mii-editor button:hover, .mii-editor button:active {
+  transform: none;
 }
 .mii-edit {
   min-height: 0;
@@ -132,12 +190,32 @@ button.mii:focus-visible {
   gap: 6px;
   overflow-wrap: anywhere;
 }
-.mii-swatch {
-  flex: 0 0 20px;
-  height: 20px;
-  border: 1px solid #352946;
+.mii-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 48px);
+  justify-content: space-between;
+  gap: 8px;
+}
+.mii-editor .mii-swatches button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
   border-radius: 50%;
   background: var(--swatch);
+  font-size: 18px;
+}
+.mii-swatches button span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  border-radius: 50%;
+  color: #fff;
+  background: #352946;
+}
+.mii-editor .mii-swatches button[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #f9f4e9, 0 0 0 5px #352946;
 }
 .mii-mark {
   flex: none;
@@ -184,9 +262,17 @@ button.mii:focus-visible {
 button.mii-load-local {
   margin-block-end: 10px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .mii-stage {
+    animation: mii-pop 0.22s ease-out;
+  }
+  @keyframes mii-pop {
+    from { transform: scale(0.94); }
+  }
+}
 @media (orientation: landscape) and (min-width: 600px) {
   .mii-layout {
-    grid-template: auto minmax(0, 1fr) auto / minmax(200px, 34%) minmax(0, 1fr);
+    grid-template: auto minmax(0, 1fr) auto / minmax(280px, 42%) minmax(0, 1fr);
   }
   .mii-top, .mii-footer {
     grid-column: 1 / -1;

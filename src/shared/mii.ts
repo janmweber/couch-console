@@ -1,5 +1,5 @@
 import {
-  accessoryItem, miiAccessories, miiDefaults, miiFeatures, miiPalettes, miiSlotIds,
+  accessoryItem, miiAccessories, miiDefaults, miiFeatures, miiNaturalHair, miiPalettes, miiSchemes, miiSlotIds,
   type AccessoryId, type ColorId, type FeatureId, type MiiSlot,
 } from "./miiCatalog.ts";
 
@@ -134,46 +134,63 @@ export function readMii(input: unknown): MiiConfig | undefined {
   };
 }
 
+// Gleich nach Normalisierung, unabhängig von der Reihenfolge der Schlüssel.
+export function sameMii(a: MiiConfig, b: MiiConfig) {
+  return JSON.stringify(readMii(a)) === JSON.stringify(readMii(b));
+}
+
+function pick<T>(items: readonly T[]): T {
+  return items[Math.floor(Math.random() * items.length)];
+}
 function randomId<I extends string>(items: readonly { id: I }[]): I {
-  return items[Math.floor(Math.random() * items.length)].id;
+  return pick(items).id;
 }
+const chance = (p: number) => Math.random() < p;
 
-function randomAccessory<S extends MiiSlot>(slot: S): MiiAccessory<S> {
+function randomAccessory<S extends MiiSlot>(slot: S, wanted: ReadonlySet<MiiSlot>, tint?: Fabric): MiiAccessory<S> {
+  if (!wanted.has(slot)) return "none";
   const items: readonly { id: AccessoryId<S> }[] = miiAccessories[slot];
-  return Math.random() < 0.6 ? "none" : readAccessory(slot, { id: randomId(items) }) ?? "none";
+  const id = randomId(items);
+  return readAccessory(slot, { id, ...(tint && accessoryItem(slot, id)?.dyed && { color: tint }) }) ?? "none";
 }
 
+// Stimmig statt bunt gewürfelt: ein Farbschema fürs Outfit, meist natürliche Haare,
+// höchstens zwei Accessoires.
 export function randomMii(): MiiConfig {
   const f = miiFeatures;
   const p = miiPalettes;
+  const look = pick(miiSchemes);
+  const count = pick([0, 1, 1, 1, 2, 2]);
+  const wanted = new Set<MiiSlot>();
+  while (wanted.size < count) wanted.add(pick(miiSlotIds));
   return {
     v: 1,
     skin: randomId(p.skin),
     headShape: randomId(f.headShape),
     bodyBuild: randomId(f.bodyBuild),
-    hairStyle: randomId(f.hairStyle),
-    hairColor: randomId(p.hair),
+    hairStyle: chance(0.05) ? "bald" : randomId(f.hairStyle.filter((item) => item.id !== "bald")),
+    hairColor: chance(0.82) ? pick(miiNaturalHair) : randomId(p.hair),
     eyes: { style: randomId(f.eyeStyle), color: randomId(p.eyes) },
     brows: randomId(f.brows),
     nose: randomId(f.nose),
-    mouth: randomId(f.mouth),
-    blush: Math.random() < 0.5,
-    freckles: Math.random() < 0.35,
-    facialHair: randomId(f.facialHair),
+    mouth: pick(["smile", "smile", "smile", "grin", "grin", "neutral", "surprised"] as const),
+    blush: chance(0.3),
+    freckles: chance(0.15),
+    facialHair: chance(0.2) ? randomId(f.facialHair) : "none",
     outfit: {
       outfitStyle: randomId(f.outfitStyle),
-      outfitPrimary: randomId(p.fabric),
-      outfitSecondary: randomId(p.fabric),
-      pantsColor: randomId(p.fabric),
-      shoeColor: randomId(p.fabric),
-      chestPattern: randomId(f.chestPattern),
+      outfitPrimary: look.primary,
+      outfitSecondary: look.secondary,
+      pantsColor: look.pants,
+      shoeColor: look.shoes,
+      chestPattern: chance(0.45) ? "plain" : randomId(f.chestPattern),
     },
     accessories: {
-      hat: randomAccessory("hat"),
-      eyewear: randomAccessory("eyewear"),
-      neck: randomAccessory("neck"),
-      back: randomAccessory("back"),
-      faceExtra: randomAccessory("faceExtra"),
+      hat: randomAccessory("hat", wanted, look.primary),
+      eyewear: randomAccessory("eyewear", wanted),
+      neck: randomAccessory("neck", wanted, look.secondary),
+      back: randomAccessory("back", wanted),
+      faceExtra: randomAccessory("faceExtra", wanted),
     },
   };
 }

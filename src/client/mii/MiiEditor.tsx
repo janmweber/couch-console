@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { defaultMii, randomMii, type MiiAccessory, type MiiConfig } from "../../shared/mii.ts";
+import { defaultMii, randomMii, sameMii, type MiiAccessory, type MiiConfig } from "../../shared/mii.ts";
 import {
   accessoryItem, miiAccessories, miiFeatures as features, miiPalettes as palettes,
   miiSlots, miiTabs, type AccessoryId, type ColorId, type MiiSlot,
 } from "../../shared/miiCatalog.ts";
 import { Avatar } from "../Character.tsx";
+import { miiPlaces } from "./wardrobe.ts";
 import "./mii.css";
 
-type Tile<I> = { id: I; label: string; hex?: string };
+type Tile<I> = { id: I; label: string };
 
 function Tiles<I extends string>({ label, items, selected, pick }: {
   label: string;
@@ -21,9 +22,31 @@ function Tiles<I extends string>({ label, items, selected, pick }: {
       <div className="mii-tiles">
         {items.map((item) => (
           <button key={item.id} type="button" aria-pressed={selected === item.id} onClick={() => pick(item.id)}>
-            {item.hex && <span className="mii-swatch" style={{ "--swatch": item.hex } as CSSProperties} aria-hidden="true" />}
             <span>{item.label}</span>
             {selected === item.id && <span className="mii-mark" aria-hidden="true">✓</span>}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+// Farben als runde Felder, der Name der Auswahl steht in der Überschrift.
+function Swatches<I extends string>({ label, items, selected, pick }: {
+  label: string;
+  items: readonly (Tile<I> & { hex: string })[];
+  selected: NoInfer<I>;
+  pick: (id: I) => void;
+}) {
+  return (
+    <fieldset className="mii-options">
+      <legend>{label} · <span aria-live="polite">{items.find((item) => item.id === selected)?.label}</span></legend>
+      <div className="mii-swatches">
+        {items.map((item) => (
+          <button key={item.id} type="button" aria-label={item.label} title={item.label}
+            aria-pressed={selected === item.id} onClick={() => pick(item.id)}
+            style={{ "--swatch": item.hex } as CSSProperties}>
+            {selected === item.id && <span aria-hidden="true">✓</span>}
           </button>
         ))}
       </div>
@@ -55,19 +78,24 @@ function AccessoryTiles<S extends MiiSlot>({ slot, value, set }: {
     <div className="mii-accessory">
       <Tiles label={miiSlots[slot].label} items={items} selected={value === "none" ? value : value.id} pick={choose} />
       {value !== "none" && item?.color && (
-        <Tiles label={miiSlots[slot].label + " · Farbe"} items={palettes.fabric} selected={value.color ?? item.color} pick={(color) => dye("color", color)} />
+        <Swatches label={miiSlots[slot].label + " · Farbe"} items={palettes.fabric} selected={value.color ?? item.color} pick={(color) => dye("color", color)} />
       )}
       {value !== "none" && item?.secondaryColor && (
-        <Tiles label={miiSlots[slot].label + " · Akzent"} items={palettes.fabric} selected={value.secondaryColor ?? item.secondaryColor} pick={(color) => dye("secondaryColor", color)} />
+        <Swatches label={miiSlots[slot].label + " · Akzent"} items={palettes.fabric} selected={value.secondaryColor ?? item.secondaryColor} pick={(color) => dye("secondaryColor", color)} />
       )}
     </div>
   );
 }
 
-export function MiiEditor({ draft, onChange, onClose, pending, status, storageNote, retry }: {
+export function MiiEditor({ draft, onChange, onClose, slots, active, onSelect, onSave, onRemove, pending, status, storageNote, retry }: {
   draft: MiiConfig;
   onChange: (mii: MiiConfig) => void;
   onClose: () => void;
+  slots: readonly MiiConfig[];
+  active: number;
+  onSelect: (index: number) => void;
+  onSave: () => void;
+  onRemove: (index: number) => void;
   pending?: boolean;
   status?: string;
   storageNote?: string;
@@ -76,6 +104,10 @@ export function MiiEditor({ draft, onChange, onClose, pending, status, storageNo
   const modal = useRef<HTMLDialogElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<(typeof miiTabs)[number]["id"]>("head");
+  const [doomed, setDoomed] = useState<number>();
+  // Zählt Wechsel der ganzen Figur, damit die Vorschau kurz federt.
+  const [swaps, setSwaps] = useState(0);
+  const stored = slots[active] && sameMii(slots[active], draft) ? active : undefined;
   useEffect(() => {
     const el = modal.current;
     el?.showModal();
@@ -108,11 +140,42 @@ export function MiiEditor({ draft, onChange, onClose, pending, status, storageNo
           <button type="button" className="mii-done" onClick={onClose} disabled={pending}>Fertig <span aria-hidden="true">✓</span></button>
         </div>
         <div className="mii-preview">
-          <Avatar id={0} mii={draft} full />
-          <div className="mii-preview-actions">
-            <button type="button" onClick={() => onChange(randomMii())}>Zufall <span aria-hidden="true">⤨</span></button>
-            <button type="button" onClick={() => onChange(defaultMii)}>Zurücksetzen</button>
+          <div className="mii-places" role="group" aria-label="Meine Miis">
+            {Array.from({ length: miiPlaces }, (_, i) => slots[i] ? (
+              <button key={i} type="button" aria-label={`Mii ${i + 1}`} aria-pressed={stored === i}
+                onClick={() => {
+                  setDoomed(undefined);
+                  setSwaps((n) => n + 1);
+                  onSelect(i);
+                }}>
+                <Avatar id={0} mii={slots[i]} />
+              </button>
+            ) : (
+              <button key={i} type="button" className="mii-empty" aria-label={`Als Kopie in Platz ${i + 1} speichern`}
+                onClick={onSave}>+</button>
+            ))}
           </div>
+          <div className="mii-stage" key={swaps}>
+            <Avatar id={0} mii={draft} full />
+          </div>
+          <div className="mii-preview-actions">
+            <button type="button" className="mii-random" onClick={() => {
+              setSwaps((n) => n + 1);
+              onChange(randomMii());
+            }}>Zufall <span aria-hidden="true">⤨</span></button>
+            <button type="button" onClick={() => onChange(defaultMii)}>Zurücksetzen</button>
+            <button type="button" disabled={stored === undefined} onClick={() => setDoomed(stored)}>Löschen</button>
+          </div>
+          {doomed !== undefined && (
+            <div className="mii-confirm" role="alertdialog" aria-label={`Mii ${doomed + 1} löschen?`}>
+              <p>Mii {doomed + 1} löschen?</p>
+              <button type="button" className="mii-delete" onClick={() => {
+                setDoomed(undefined);
+                onRemove(doomed);
+              }}>Löschen</button>
+              <button type="button" autoFocus onClick={() => setDoomed(undefined)}>Behalten</button>
+            </div>
+          )}
         </div>
         <div className="mii-edit">
           <nav className="mii-tabs" aria-label="Kategorien">
@@ -126,7 +189,7 @@ export function MiiEditor({ draft, onChange, onClose, pending, status, storageNo
           <div className="mii-fields" ref={panel}>
             {tab === "head" && (
               <>
-                <Tiles label="Hautton" items={palettes.skin} selected={draft.skin} pick={(id) => change("skin", id)} />
+                <Swatches label="Hautton" items={palettes.skin} selected={draft.skin} pick={(id) => change("skin", id)} />
                 <Tiles label="Kopfform" items={features.headShape} selected={draft.headShape} pick={(id) => change("headShape", id)} />
                 <Tiles label="Körperbau" items={features.bodyBuild} selected={draft.bodyBuild} pick={(id) => change("bodyBuild", id)} />
               </>
@@ -134,7 +197,7 @@ export function MiiEditor({ draft, onChange, onClose, pending, status, storageNo
             {tab === "face" && (
               <>
                 <Tiles label="Augenform" items={features.eyeStyle} selected={draft.eyes.style} pick={(style) => change("eyes", { ...draft.eyes, style })} />
-                <Tiles label="Augenfarbe" items={palettes.eyes} selected={draft.eyes.color} pick={(color) => change("eyes", { ...draft.eyes, color })} />
+                <Swatches label="Augenfarbe" items={palettes.eyes} selected={draft.eyes.color} pick={(color) => change("eyes", { ...draft.eyes, color })} />
                 <Tiles label="Augenbrauen" items={features.brows} selected={draft.brows} pick={(id) => change("brows", id)} />
                 <Tiles label="Nase" items={features.nose} selected={draft.nose} pick={(id) => change("nose", id)} />
                 <Tiles label="Mund" items={features.mouth} selected={draft.mouth} pick={(id) => change("mouth", id)} />
@@ -151,17 +214,17 @@ export function MiiEditor({ draft, onChange, onClose, pending, status, storageNo
             {tab === "hair" && (
               <>
                 <Tiles label="Frisur" items={features.hairStyle} selected={draft.hairStyle} pick={(id) => change("hairStyle", id)} />
-                <Tiles label="Haarfarbe" items={palettes.hair} selected={draft.hairColor} pick={(id) => change("hairColor", id)} />
+                <Swatches label="Haarfarbe" items={palettes.hair} selected={draft.hairColor} pick={(id) => change("hairColor", id)} />
               </>
             )}
             {tab === "clothes" && (
               <>
                 <Tiles label="Outfit" items={features.outfitStyle} selected={draft.outfit.outfitStyle} pick={(id) => outfit("outfitStyle", id)} />
-                <Tiles label="Stoff" items={palettes.fabric} selected={draft.outfit.outfitPrimary} pick={(id) => outfit("outfitPrimary", id)} />
-                <Tiles label="Akzent und Muster" items={palettes.fabric} selected={draft.outfit.outfitSecondary} pick={(id) => outfit("outfitSecondary", id)} />
+                <Swatches label="Stoff" items={palettes.fabric} selected={draft.outfit.outfitPrimary} pick={(id) => outfit("outfitPrimary", id)} />
+                <Swatches label="Akzent und Muster" items={palettes.fabric} selected={draft.outfit.outfitSecondary} pick={(id) => outfit("outfitSecondary", id)} />
                 <Tiles label="Brustmotiv" items={features.chestPattern} selected={draft.outfit.chestPattern ?? defaultMii.outfit.chestPattern} pick={(id) => outfit("chestPattern", id)} />
-                <Tiles label="Hose" items={palettes.fabric} selected={draft.outfit.pantsColor} pick={(id) => outfit("pantsColor", id)} />
-                <Tiles label="Schuhe" items={palettes.fabric} selected={draft.outfit.shoeColor} pick={(id) => outfit("shoeColor", id)} />
+                <Swatches label="Hose" items={palettes.fabric} selected={draft.outfit.pantsColor} pick={(id) => outfit("pantsColor", id)} />
+                <Swatches label="Schuhe" items={palettes.fabric} selected={draft.outfit.shoeColor} pick={(id) => outfit("shoeColor", id)} />
               </>
             )}
             {tab === "accessories" && (
@@ -177,6 +240,7 @@ export function MiiEditor({ draft, onChange, onClose, pending, status, storageNo
         </div>
         <div className="mii-footer" role="status">
           {status && <span>{status}</span>}
+          {stored === undefined && slots.length === miiPlaces && <span>Alle drei Plätze sind belegt, diese Figur wird nicht gespeichert.</span>}
           {storageNote && <span>{storageNote}</span>}
           {retry && <button type="button" onClick={retry}>Erneut senden</button>}
         </div>

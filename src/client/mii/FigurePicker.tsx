@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { defaultMii, type MiiConfig } from "../../shared/mii.ts";
+import { defaultMii, sameMii, type MiiConfig } from "../../shared/mii.ts";
 import type { AvatarReply, ClientEvents, Player, ServerEvents } from "../../shared/protocol.ts";
 import { Avatar, Picker } from "../Character.tsx";
 import { MiiEditor } from "./MiiEditor.tsx";
@@ -122,7 +122,7 @@ export function JoinFigurePicker({ wardrobe, busy }: { wardrobe: Wardrobe; busy:
         animal={wardrobe.animal}
         disabled={busy}
         open={() => {
-          wardrobe.keepMii(wardrobe.mii ?? defaultMii);
+          wardrobe.wear(wardrobe.mii ?? defaultMii);
           showEditor(true);
         }}
         animals={() => wardrobe.keepAnimal(wardrobe.animal)}
@@ -132,8 +132,15 @@ export function JoinFigurePicker({ wardrobe, busy }: { wardrobe: Wardrobe; busy:
       {editor && (
         <MiiEditor
           draft={wardrobe.mii ?? defaultMii}
-          onChange={wardrobe.keepMii}
+          onChange={(next) => wardrobe.edit(wardrobe.mii ?? defaultMii, next)}
           onClose={() => showEditor(false)}
+          slots={wardrobe.slots}
+          active={wardrobe.active}
+          onSelect={wardrobe.select}
+          onSave={() => wardrobe.append(wardrobe.mii ?? defaultMii)}
+          onRemove={(index) => {
+            if (!wardrobe.remove(index)) showEditor(false);
+          }}
           storageNote={wardrobe.storageNote}
         />
       )}
@@ -154,12 +161,11 @@ export function LobbyFigurePicker({ player, wardrobe, socket, available }: {
   }, [available]);
 
   const saved = wardrobe.mii;
-  const differs = saved && JSON.stringify(saved) !== JSON.stringify(player.mii);
+  const differs = saved && player.mii && !sameMii(saved, player.mii);
   const failed = live.failed;
   const retry = failed !== undefined && available ? () => live.send(failed) : undefined;
-  function chooseMii(mii: MiiConfig) {
+  function show(mii: MiiConfig) {
     setDraft(mii);
-    wardrobe.keepMii(mii);
     live.send(mii);
   }
   function chooseAnimal(id: number) {
@@ -174,15 +180,20 @@ export function LobbyFigurePicker({ player, wardrobe, socket, available }: {
         animal={player.character}
         disabled={!available}
         open={() => {
-          if (player.mii) setDraft(player.mii);
-          else chooseMii(saved ?? defaultMii);
+          if (player.mii) {
+            wardrobe.adopt(player.mii);
+            setDraft(player.mii);
+          } else {
+            wardrobe.wear(saved ?? defaultMii);
+            show(saved ?? defaultMii);
+          }
         }}
         animals={() => chooseAnimal(player.character)}
       />
       {!player.mii && <Picker id={player.character} choose={(id) => { if (available) chooseAnimal(id); }} />}
-      {differs && !draft && player.mii && (
+      {differs && !draft && (
         <button className="mii mii-load-local" type="button" disabled={!available || live.pending} onClick={() => {
-          wardrobe.keepMii(saved);
+          wardrobe.wear(saved);
           live.send(saved);
         }}>Lokalen Mii übernehmen</button>
       )}
@@ -195,8 +206,30 @@ export function LobbyFigurePicker({ player, wardrobe, socket, available }: {
       {draft && available && (
         <MiiEditor
           draft={draft}
-          onChange={chooseMii}
+          onChange={(next) => {
+            wardrobe.edit(draft, next);
+            show(next);
+          }}
           onClose={() => setDraft(undefined)}
+          slots={wardrobe.slots}
+          active={wardrobe.active}
+          onSelect={(index) => {
+            const mii = wardrobe.slots[index];
+            if (!mii) return;
+            wardrobe.select(index);
+            show(mii);
+          }}
+          onSave={() => wardrobe.append(draft)}
+          onRemove={(index) => {
+            const worn = wardrobe.slots[wardrobe.active];
+            const wasWorn = index === wardrobe.active && !!worn && sameMii(worn, draft);
+            const next = wardrobe.remove(index);
+            if (!next) {
+              // Der letzte Mii ist weg: zurück zum Tier.
+              setDraft(undefined);
+              chooseAnimal(player.character);
+            } else if (wasWorn) show(next);
+          }}
           pending={live.pending}
           status={live.text}
           storageNote={wardrobe.storageNote}

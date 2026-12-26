@@ -193,6 +193,14 @@ Der Starter-Katalog hat vollständige 3D-Registrys in `src/client/mii/meshParts.
 
 Der Szenenabbau meldet den Speicherstand über `window.__couch3d.releases`. Sichtprüfung und Laufzeitnachweis für 0 Geometrien und 0 Texturen stehen gemäß Prüfplan noch aus.
 
+### Stand M3
+
+Der Kleiderschrank hat den Umfang aus Abschnitt 3, jeweils in SVG und Three.js: 4 Kopfformen, 10 Frisuren, 8 Outfits, 6 Brustmotive mit „Einfarbig“, 4 Augenformen, 3 Nasen, 4 Münder, 5 Bart-Optionen mit „Ohne“ sowie 7 Kopfbedeckungen, 5 Brillen, 4 Halsschmuckstücke, 5 Rückenteile und 3 Gesichtsschmuckstücke. Dazu kommen 12 Haar-, 6 Augen- und 13 Stofffarben.
+
+Der Editor verwaltet bis zu drei lokale Plätze neben der Vorschau (Wechseln, Kopieren in freie Plätze, Löschen mit Rückfrage). Ein abweichender Look aus der Lobby belegt beim Öffnen einen freien Platz. Sind alle belegt, wird er nicht gespeichert. „Zufall“ nutzt abgestimmte Farbschemata, überwiegend natürliche Haarfarben und höchstens zwei Accessoires. Die Anleitung liegt in `docs/mii-wardrobe-guide.md`.
+
+Geprüft wurde nur `npm run typecheck`. Aussehen in 2D und 3D, Editor-Layout auf den Zielgrößen und die GPU-Freigabe sind noch nicht gesichtet.
+
 ### Verbindliche Prüfregeln
 
 Die einzige neue Testdatei ist `tests/customAvatar.test.ts`. Kurze, deterministische Fälle decken gültige Konfigurationen, Größen- und Typgrenzen, ungültige Slots und Farben, alte Speicherstände, defektes JSON, Tier-Fallback und unveränderte Auswahl nach Rollen-Overrides ab. Bestehende zentrale Tests wie `tests/leave.test.ts` und `tests/bots.test.ts` nur ändern, wenn Typänderungen das zwingend erfordern.
