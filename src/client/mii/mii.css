@@ -217,6 +217,66 @@ button.mii:focus-visible {
 .mii-editor .mii-swatches button[aria-pressed="true"] {
   box-shadow: 0 0 0 3px #f9f4e9, 0 0 0 5px #352946;
 }
+/* Feintuning: je Zeile − Wert +, alles mit dem Daumen erreichbar. */
+.mii-tuner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 850;
+  color: #58456c;
+}
+.mii-editor .mii-tuner-head button {
+  width: auto;
+  padding-inline: 10px;
+  border-color: transparent;
+  background: none;
+  color: #47345f;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.mii-steppers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(166px, 100%), 1fr));
+  gap: 6px;
+}
+.mii-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-radius: 12px;
+  background: #ece3f3;
+  font-size: 13px;
+  font-weight: 750;
+  text-align: center;
+  user-select: none;
+  touch-action: manipulation;
+}
+.mii-stepper output {
+  display: block;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.mii-editor .mii-stepper button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  justify-content: center;
+  font-size: 24px;
+}
+.mii-tuner button:disabled {
+  opacity: 0.38;
+}
+.mii-accessory + .mii-tuner {
+  margin-top: 4px;
+}
+.mii-tuner + .mii-accessory {
+  padding-top: 10px;
+  border-top: 1px solid #d6c9dd;
+}
 .mii-mark {
   flex: none;
   margin-inline-start: auto;

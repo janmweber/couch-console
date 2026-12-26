@@ -16,7 +16,8 @@ export type HunterPose = {
 };
 
 export function hunterFigure(k: Kit, character: number, color: string, seat: number) {
-  const fig = candidate(k, character, 0, true, { seat, compact: true, hideSlots: ["back"] });
+  // Die rechte Hand hält schon die Taschenlampe.
+  const fig = candidate(k, character, 0, true, { seat, compact: true, taken: ["rightHand"] });
   const root = new T.Group();
   // Beine wie beim Dieb im Museum, damit die Figur steht.
   const legs = new T.Group();
@@ -81,6 +82,7 @@ export function hunterFigure(k: Kit, character: number, color: string, seat: num
   });
   let wasOffline = false;
   let lie = 0; // 0 steht, 1 liegt
+  const rest = fig.wears.back ? 0.3 : 0.17; // Höhe im Liegen, Rucksack und Co. brauchen Platz
   return {
     root,
     update(t: number, dt: number, pose: HunterPose) {
@@ -100,7 +102,7 @@ export function hunterFigure(k: Kit, character: number, color: string, seat: num
       if (Math.abs(lie - (down ? 1 : 0)) < 0.01) lie = down ? 1 : 0;
       // Liegt auf dem Rücken, den Kopf hinter sich: um die Füße kippen und etwas anheben.
       fig.root.rotation.x = -(Math.PI / 2) * lie;
-      fig.root.position.set(shocked ? Math.sin(t * 70) * 0.03 : 0, -0.05 + 0.17 * lie, 0.45 * lie);
+      fig.root.position.set(shocked ? Math.sin(t * 70) * 0.03 : 0, -0.05 + rest * lie, 0.45 * lie);
       const walking = pose.walking && pose.state === "active";
       fig.parts.body.position.y = walking ? Math.abs(Math.sin(t * 11)) * 0.06 : 0.01 * Math.sin(t * 2);
       fig.parts.head.position.y = 2.112 + 0.015 * Math.sin(t * 2.3);
@@ -176,7 +178,7 @@ function ghostMaterial(clip?: T.Plane) {
 }
 
 export function ghostFigure(k: Kit, character: number, seat?: number) {
-  const fig = candidate(k, character, 0, true, { seat, role: "ghost", hideSlots: ["back", "eyewear"] });
+  const fig = candidate(k, character, 0, true, { seat, role: "ghost" });
   const root = new T.Group();
   // Unterhalb der Hüfte abgeschnitten (Weltebene, pro Frame nachgeführt), darunter ein wehender Schweif.
   const clip = new T.Plane(new T.Vector3(0, 1, 0), 0);
@@ -204,7 +206,7 @@ export function ghostFigure(k: Kit, character: number, seat?: number) {
   const eyeGeo = new T.SphereGeometry(0.075, 10, 8);
   for (const s of [-1, 1]) {
     const eye = new T.Mesh(eyeGeo, eyeMat);
-    eye.position.set(s * 0.22, 2.17, 0.6);
+    eye.position.set(s * 0.22, 2.17 + fig.eyeLift, 0.6);
     fig.root.add(eye);
   }
   const hip = 1.02 * scale; // lokale Hüfthöhe über dem Schwebepunkt

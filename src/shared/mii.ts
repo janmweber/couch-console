@@ -1,12 +1,15 @@
 import {
-  accessoryItem, miiAccessories, miiDefaults, miiFeatures, miiNaturalHair, miiPalettes, miiSchemes, miiSlotIds,
-  type AccessoryId, type ColorId, type FeatureId, type MiiSlot,
+  accessoryItem, miiAccessories, miiDefaults, miiFeatures, miiNaturalHair, miiPalettes, miiSchemes, miiSlotIds, miiTuning, tuningParts,
+  type AccessoryId, type ColorId, type FeatureId, type MiiSlot, type TuningField, type TuningPart,
 } from "./miiCatalog.ts";
 
 type Fabric = ColorId<"fabric">;
 export type MiiAccessory<S extends MiiSlot> =
   | "none"
   | { id: AccessoryId<S>; color?: Fabric; secondaryColor?: Fabric };
+
+// Nur Abweichungen von der Vorgabe, in ganzen Schritten laut `miiTuning`.
+export type MiiTuning = Partial<Record<TuningPart, Partial<Record<TuningField, number>>>>;
 
 export type MiiConfig = {
   v: 1;
@@ -31,11 +34,12 @@ export type MiiConfig = {
     chestPattern?: FeatureId<"chestPattern">;
   };
   accessories: { [S in MiiSlot]: MiiAccessory<S> };
+  tuning?: MiiTuning; // fehlt bei älteren Ständen und ohne Feintuning
 };
 
 export const defaultMii = { v: 1, ...miiDefaults } as const satisfies MiiConfig;
 const encoder = new TextEncoder();
-const fields = ["v", ...Object.keys(miiDefaults)];
+const fields = ["v", ...Object.keys(miiDefaults), "tuning"];
 const eyeFields = Object.keys(miiDefaults.eyes);
 const outfitFields = Object.keys(miiDefaults.outfit);
 const colorFields = ["id", "color", "secondaryColor"];
@@ -56,8 +60,11 @@ function record(value: unknown, fields: readonly string[]): Record<string, unkno
   return result;
 }
 
+// Von der üblichen Schreibweise dürfen nur bekannte Katalogeinträge abweichen, etwa `ribbedTank`.
+const featureIds = new Set<string>(Object.values(miiFeatures).flatMap((items) => items.map((item) => item.id)));
 function isId(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 24 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
+  return typeof value === "string" && value.length <= 24 &&
+    (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || featureIds.has(value));
 }
 
 function idOr<I extends string>(items: readonly { id: I }[], value: unknown, fallback: NoInfer<I>): I {
@@ -67,17 +74,59 @@ function idOr<I extends string>(items: readonly { id: I }[], value: unknown, fal
 function readAccessory<S extends MiiSlot>(slot: S, value: unknown): MiiAccessory<S> | undefined {
   if (value === "none") return value;
   const fields = record(value, colorFields);
-  if (!fields || !isId(fields.id)) return;
+  if (!fields || typeof fields.id !== "string" || fields.id.length > 24) return;
   for (const key of ["color", "secondaryColor"] as const) {
     if (Object.hasOwn(fields, key) && !isId(fields[key])) return;
   }
   const item = accessoryItem(slot, fields.id);
-  if (!item) return "none";
+  // Nur bekannte Katalogeinträge dürfen von der üblichen ID-Schreibweise abweichen.
+  if (!item) return isId(fields.id) ? "none" : undefined;
   return {
     id: item.id,
     ...(item.color && { color: idOr(miiPalettes.fabric, fields.color, item.color) }),
     ...(item.secondaryColor && { secondaryColor: idOr(miiPalettes.fabric, fields.secondaryColor, item.secondaryColor) }),
   };
+}
+
+const limitsOf = (part: TuningPart) =>
+  Object.entries(miiTuning[part].steps) as [TuningField, readonly [number, number]][];
+
+// Zu große Werte werden begrenzt, Nullen entfallen. Fremde Felder und falsche Typen weisen die Figur ab.
+function readTuning(value: unknown): MiiTuning | undefined {
+  const parts = record(value, tuningParts);
+  if (!parts) return;
+  const result: MiiTuning = {};
+  for (const part of tuningParts) {
+    if (parts[part] === undefined) continue;
+    const limits = limitsOf(part);
+    const given = record(parts[part], limits.map(([field]) => field));
+    if (!given) return;
+    const kept: Partial<Record<TuningField, number>> = {};
+    for (const [field, [min, max]] of limits) {
+      const step = given[field];
+      if (step === undefined) continue;
+      if (typeof step !== "number" || !Number.isFinite(step)) return;
+      const whole = Math.round(Math.min(max, Math.max(min, step)));
+      if (whole) kept[field] = whole;
+    }
+    if (Object.keys(kept).length) result[part] = kept;
+  }
+  return result;
+}
+
+function withTuning(mii: MiiConfig, tuning: MiiTuning): MiiConfig {
+  const { tuning: _, ...rest } = mii;
+  return Object.keys(tuning).length ? { ...rest, tuning } : rest;
+}
+// Ein Schritt am Handy. An der Grenze bleibt alles, wie es ist.
+export function tuneMii(mii: MiiConfig, part: TuningPart, field: TuningField, delta: number): MiiConfig {
+  const own = mii.tuning?.[part];
+  const next = readTuning({ ...mii.tuning, [part]: { ...own, [field]: (own?.[field] ?? 0) + delta } });
+  return next ? withTuning(mii, next) : mii;
+}
+export function resetTuning(mii: MiiConfig, part: TuningPart): MiiConfig {
+  const { [part]: _, ...rest } = mii.tuning ?? {};
+  return withTuning(mii, rest);
 }
 
 // Fehlerhafte Struktur wird abgelehnt. Alte IDs können einzeln auf die Vorgabe zurückfallen.
@@ -101,11 +150,17 @@ export function readMii(input: unknown): MiiConfig | undefined {
   const neck = readAccessory("neck", slots.neck);
   const back = readAccessory("back", slots.back);
   const faceExtra = readAccessory("faceExtra", slots.faceExtra);
-  if (!hat || !eyewear || !neck || !back || !faceExtra) return;
+  // Ältere Stände kennen diese beiden Slots noch nicht.
+  const hand = Object.hasOwn(slots, "hand") ? readAccessory("hand", slots.hand) : "none";
+  const belt = Object.hasOwn(slots, "belt") ? readAccessory("belt", slots.belt) : "none";
+  if (!hat || !eyewear || !neck || !back || !faceExtra || !hand || !belt) return;
+
+  const tuning = value.tuning === undefined ? {} : readTuning(value.tuning);
+  if (!tuning) return;
 
   if (encoder.encode(JSON.stringify(input)).byteLength > 2048) return;
   const { fabric } = miiPalettes;
-  return {
+  return withTuning({
     v: 1,
     skin: idOr(miiPalettes.skin, value.skin, defaultMii.skin),
     headShape: idOr(miiFeatures.headShape, value.headShape, defaultMii.headShape),
@@ -130,8 +185,8 @@ export function readMii(input: unknown): MiiConfig | undefined {
       shoeColor: idOr(fabric, outfit.shoeColor, defaultMii.outfit.shoeColor),
       chestPattern: idOr(miiFeatures.chestPattern, outfit.chestPattern, defaultMii.outfit.chestPattern),
     },
-    accessories: { hat, eyewear, neck, back, faceExtra },
-  };
+    accessories: { hat, eyewear, neck, back, faceExtra, hand, belt },
+  }, tuning);
 }
 
 // Gleich nach Normalisierung, unabhängig von der Reihenfolge der Schlüssel.
@@ -191,6 +246,8 @@ export function randomMii(): MiiConfig {
       neck: randomAccessory("neck", wanted, look.secondary),
       back: randomAccessory("back", wanted),
       faceExtra: randomAccessory("faceExtra", wanted),
+      hand: randomAccessory("hand", wanted, look.primary),
+      belt: randomAccessory("belt", wanted),
     },
   };
 }

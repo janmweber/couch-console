@@ -1,5 +1,5 @@
 import * as T from "three";
-import type { Kit } from "../../hunt/models.ts";
+import { isLit, type Kit } from "../../hunt/models.ts";
 import { candidate } from "../../studio/Cast.ts";
 
 export type Pose =
@@ -19,7 +19,8 @@ const sides = [-1, 1];
 // Ein Gast am Tisch: die Quizstudio-Figur ohne Studiostuhl auf einem dunklen Kneipenstuhl
 // mit Lehne in Platzfarbe. Posen über die freigelegten Teile (Körper, Kopf, Arme, Augen).
 export function patron(k: Kit, id: number, angle: number, color: string, seat: number) {
-  const figure = candidate(k, id, -angle, true, { seat, compact: true, hideSlots: ["back"] });
+  // Die rechte Hand führt Revolver und Flasche. Ein Rückenteil hängt neben der Stuhllehne.
+  const figure = candidate(k, id, -angle, true, { seat, compact: true, taken: ["rightHand"], chair: [0.6, 1.45, -0.42] });
   const { body, head, arms, gaze } = figure.parts;
   const root = figure.root;
 
@@ -32,9 +33,9 @@ export function patron(k: Kit, id: number, angle: number, color: string, seat: n
   root.add(k.batch(chair));
 
   // Eigene Materialkopien: so lässt sich jede Figur einzeln abdunkeln oder tönen.
-  const own = new Map<T.Material, T.MeshLambertMaterial>();
+  const own = new Map<T.Material, T.MeshLambertMaterial | T.MeshStandardMaterial>();
   root.traverse((o) => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) {
+    if (o instanceof T.Mesh && isLit(o.material)) {
       if (!own.has(o.material)) own.set(o.material, o.material.clone());
       o.material = own.get(o.material)!;
     }

@@ -1,7 +1,7 @@
 import * as T from "three";
 import { isCharacter } from "../../shared/protocol.ts";
 import { seated, type Appearance } from "../mii/appearance.ts";
-import { buildMii, heads, legColors } from "../mii/meshParts.ts";
+import { buildMii, heads, legColors, sneaker } from "../mii/meshParts.ts";
 import { coats, shirts } from "../Character.tsx";
 import type { Kit } from "../hunt/models.ts";
 
@@ -48,13 +48,17 @@ export function candidate(k: Kit, id: number, turn: number, booth = false, optio
     }
     batch(chair);
   }
-  const profile = booth ? options : {
-    ...options, ...seated, hideSlots: [...seated.hideSlots, ...(options.hideSlots ?? [])],
+  // Neben den Stuhl gehört ein Rückenteil auf die Seite, die der Kamera (Welt +z) zugewandt ist.
+  const near = turn > 0 ? -1 : 1;
+  const hook = booth ? options.chair : ([0.72, 1.14, -0.12] as const);
+  const profile: Appearance = {
+    ...options, ...(!booth && seated), chair: hook && [hook[0] * near, hook[1], hook[2]],
   };
   const parts = mii
     ? buildMii(k, body, head, mii, profile, !booth)
     : animalParts(k, body, head, animal, booth);
   const { arms, gaze } = parts;
+  if (parts.beside) root.add(parts.beside);
   // Tierposen behalten ihren bisherigen Startwert. Miis stehen auch ohne pose() aufrecht.
   if (mii) head.position.y = 2.112;
   const legs = mii && legColors(mii);
@@ -64,6 +68,8 @@ export function candidate(k: Kit, id: number, turn: number, booth = false, optio
     parts: { body, head, arms, gaze },
     legs,
     headForm: mii && heads[mii.headShape],
+    eyeLift: parts.eyeLift, // Feintuning der Augenhöhe, für Masken
+    wears: parts.wears,
     shortenHat: parts.shortenHat,
     buzz(t: number, press: number, early: boolean, win: boolean) {
       const cheer = win ? 1 - press : 0;
@@ -106,8 +112,17 @@ type Figure = ReturnType<typeof candidate>;
 export function runningLegs(k: Kit, fig: Figure, pants: string, shoes: string, cut: "small" | "round" | "sport") {
   return sides.map((s) => {
     const leg = new T.Group();
-    const color = fig.legs?.shoes ?? shoes;
-    k.tube(leg, fig.legs?.pants ?? pants, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
+    if (fig.legs) {
+      k.tube(leg, fig.legs.pants, 0, -0.37, 0, 0.118, 0.74, 0.142, 14);
+      k.ball(leg, fig.legs.pants, 0, 0, 0, 0.142, 0.09, 0.142);
+      sneaker(k, leg, fig.legs.shoes, 0, cut === "sport" ? -0.92 : -0.91, 0.045, cut === "small" ? 0.94 : cut === "round" ? 1 : 1.08);
+      k.batch(leg);
+      leg.position.set(s * 0.19, 0.9, 0);
+      fig.root.add(leg);
+      return leg;
+    }
+    const color = shoes;
+    k.tube(leg, pants, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
     if (cut === "sport") {
       k.ball(leg, "#fff6e6", 0, -0.87, 0.08, 0.19, 0.06, 0.27);
       k.ball(leg, color, 0, -0.79, 0.08, 0.185, 0.115, 0.26);
@@ -124,8 +139,10 @@ export function runningLegs(k: Kit, fig: Figure, pants: string, shoes: string, c
 export function standingLegs(k: Kit, g: T.Group, fig: Figure, color: string) {
   for (const s of sides) {
     const x = s * 0.17;
-    k.tube(g, fig.legs?.pants ?? color, x, 0.45, 0, 0.12, 0.9, 0.12, 8);
-    if (fig.legs) k.ball(g, fig.legs.shoes, x, 0.107, 0.065, 0.151, 0.107, 0.216);
+    if (fig.legs) {
+      k.tube(g, fig.legs.pants, x, 0.54, 0, 0.118, 0.72, 0.142, 14);
+      sneaker(k, g, fig.legs.shoes, x, 0, 0.045, 0.94);
+    } else k.tube(g, color, x, 0.45, 0, 0.12, 0.9, 0.12, 8);
   }
 }
 
@@ -303,7 +320,7 @@ function animalParts(k: Kit, body: T.Group, head: T.Group, id: number, booth: bo
   head.add(gaze);
   batch(body);
   body.add(head, ...arms);
-  return { arms, gaze, shortenHat: undefined };
+  return { arms, gaze, beside: undefined, eyeLift: 0, wears: { back: false, leftHand: false }, shortenHat: undefined };
 }
 
 export function presenter(k: Kit) {

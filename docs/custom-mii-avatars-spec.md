@@ -46,7 +46,7 @@ M1 beginnt mit einem kleinen, direkt spielbaren Starter-Set aus allen Merkmalsgr
 | Haare | `hairStyle` Glatze, kurz, Seitenscheitel, Locken, Bob, Pferdeschwanz, Zöpfe, Undercut, Iro, lang. `hairColor` natürliche und bunte Töne | kurz, dunkelbraun |
 | Gesicht | `eyes.style` Punkt, rund, Mandel, lachend und `eyes.color`. `brows` gerade, weich, markant. `nose` Punkt, rund, kantig. `mouth` Lächeln, Grinsen, neutral, erstaunt. `blush` und `freckles` unabhängig boolesch. `facialHair` keiner, Schnurrbart, Vollbart, Ziegenbart, Stoppeln in Haarfarbe | rund, braun, weich, rund, Lächeln, beide aus, kein Bart |
 | `outfit` | `outfitStyle` T-Shirt, Hoodie, Hemd mit Krawatte, Jacke, Kleid/Tunika, Sporttrikot, Latzhose, Pullover. `outfitPrimary`, `outfitSecondary`, `pantsColor`, `shoeColor`. Optionales `chestPattern` einfarbig, Streifen, Stern, Blitz, Herz, Nummer als festes Motiv | T-Shirt, Türkis, Creme, Marine, Weiß, einfarbig |
-| `accessories` | Genau fünf unabhängige Slots. Jeweils `"none"` oder ein Objekt mit `id` und optional `color` und `secondaryColor` aus erlaubten Paletten | alle `"none"` |
+| `accessories` | Sieben unabhängige Slots (fünf bis M3, dazu `hand` und `belt`). Jeweils `"none"` oder ein Objekt mit `id` und optional `color` und `secondaryColor` aus erlaubten Paletten | alle `"none"` |
 
 | Slot | Startkatalog | Üblicher Anker |
 |---|---|---|
@@ -55,6 +55,7 @@ M1 beginnt mit einem kleinen, direkt spielbaren Starter-Set aus allen Merkmalsgr
 | `neck` | Schal, Fliege, Kette, Halstuch | `neck` |
 | `back` | Rucksack, Mini-Umhang, Engelsflügel, Gitarre, Spielzeugschwert | `back` |
 | `faceExtra` | Pflaster, Stern-Sticker, Ohrringe | `eyes` mit Wangenversatz oder `ears` |
+| `belt` (seit M6) | Ledergürtel | `waist` |
 
 ### Typgeprüfte Registrys und Erweiterung
 
@@ -109,7 +110,7 @@ In `main.tsx` führt eine zentrale, reine Auflösung die sichtbaren Spieler und 
 **Bestehende Aufrufer.** Spielerporträts übergeben neben der Tiernummer den bereits sichtbaren Spielerplatz an `Avatar` oder `Face`. Die gemeinsame Auflösung liest den Mii nach Platz. Aufrufe für Rätseltiere und dekorative Figuren verwenden weiterhin nur ihre Tiernummer. Die Tiernummer bleibt auch in der Spielansicht gültig. M2 verwendet denselben Platzschlüssel in den 3D-Pfaden.
 
 - **SVG.** `src/client/Character.tsx` liest die Zuordnung für `Avatar` und `Face` aus einem Kontext neben `BotSeats`. Die Editorvorschau erhält den Entwurf direkt. Vor Zugriff auf `characters`, `coats` oder `shirts` zwischen Tier und Mii unterscheiden. Klasse `.avatar`, ViewBox 100 × 96, `side`, Blickgruppe `.face-turn` für Look Away und deutscher zugänglicher Name bleiben erhalten.
-- **3D.** Die dynamisch geladene Szene erhält denselben Resolver über ihr szenenlokales `Kit`. `src/client/studio/Cast.ts` löst die ID vor jedem Arrayzugriff auf. `candidate(k, id, turn, booth = false, options?)` behält seine bestehenden Argumente. Optionen umfassen `hideSlots` für beliebige der fünf Slots, Rollenprofil und bei Bedarf eine engere Silhouette. Reine Tieraufrufe und `presenter` bleiben unverändert.
+- **3D.** Die dynamisch geladene Szene erhält denselben Resolver über ihr szenenlokales `Kit`. `src/client/studio/Cast.ts` löst die ID vor jedem Arrayzugriff auf. `candidate(k, id, turn, booth = false, options?)` behält seine bestehenden Argumente. Optionen umfassen belegte Flächen (`taken`), einen Haken am Stuhl (`chair`), Rollenprofil und bei Bedarf eine engere Silhouette. Reine Tieraufrufe und `presenter` bleiben unverändert.
 - **Grenzen.** Porträtaufrufe reichen den Platz durch. Spielregeln behalten ihre bisherigen Daten. Szenenübergabe, direkte Farbzugriffe, eigene Gliedmaßen und Rollenrequisiten benötigen in M2 gezielte Anpassungen. Der Resolver ist an Raum und Ansicht gebunden. Caches nach Partie, Platz, normalisierter Auswahl und Profil abgrenzen. Bei Wechsel oder Resume aktualisieren, bei identischen Ticks wiederverwenden. Keine globale veränderliche Spielerliste.
 - **Darstellung.** Eigene warme Spielzeugoptik mit großem Kopf, kompaktem Körper, klarer Silhouette, dunkler Kontur, Augenlicht und wenigen großen Farbflächen. Haut und Augen bleiben unter Bühnenlicht unterscheidbar. Bei 36–48 px haben Frisur, Augen, Mund und Brille Vorrang vor Sommersprossen und Nähten. Kleine Porträts passen hohe Hüte ein. Die Ganzkörpervorschau zeigt Hose, Schuhe und Rückenteile. Spieler- und Rollenfarben bleiben an Ring, Schild und Pult unabhängig vom Outfit.
 
@@ -125,6 +126,7 @@ Festgelegte neutrale Anker für die Ganzkörper-SVG mit 100 × 180 Einheiten, Y 
 | `neck` | 50, 78 | 0, 1.69, 0 | Kragen und Halsschmuck |
 | `torso` | 50, 98 | 0, 1.36, 0 | Outfit und Brustmotiv |
 | `back` | 50, 96 | 0, 1.42, −0.39 | Träger und Rückenteil |
+| `waist` | 50, 129 | 0, 0.975, 0 | Gürtel am Übergang vom Oberteil zur Hose |
 
 Kopfformen und Körperbreiten liefern zentral die Korrekturen zur Oberfläche. `bodyBuild` variiert nur die Rumpfbreite und -tiefe um maximal 8 %. Kopfmitte bei Y 2.112, Schultergelenke bei X ±0.387, Y 1.53, Z 0.023, Griffpunkte, Fußebene, Sitzhöhe, Maßstab und Hitbox bleiben gleich. Beim Aufbau den Kopf bereits in Ruheposition setzen. Besonders `heist/Museum.ts` und der Geist rufen keine reguläre Studiopose auf.
 
@@ -134,9 +136,9 @@ Kopfformen und Körperbreiten liefern zentral die Korrekturen zur Oberfläche. `
 
 Beide Renderer erhalten denselben unveränderlichen Darstellungsplan. Von hinten nach vorn liegen Rückenteil, hintere Haare, Beine, Rumpf mit Muster, Arme, Hals, Kopf, Gesicht, Bart, vordere Haare, Gesichtsdetails, Brille und Hut. Bewegliche Teile und Rückansicht verwenden passende Teilflächen. In 3D kleine Oberflächenabstände gegen Flimmern vorsehen.
 
-1. Spielprofil reserviert zuerst benötigte Flächen. `hideSlots` entfernt nur die betreffenden Teile aus diesem Renderdurchgang. Eine Rollen-Kappe kann Haare auch bei ausgeblendetem eigenem Hut abflachen.
-2. Sichtbare Hüte mit `flattensHair` nutzen die flache Haarvariante. Seitliche Strähnen bleiben sichtbar. Langhaar und Zöpfe liegen bei Rückenbelegung seitlich. Kopfhörer verdecken nur kollidierende Ohrringe. Brillen haben Vorrang vor Stickern. Ein Schal ersetzt den äußeren Kragen und lässt das Brustmotiv tiefer beginnen.
-3. Bei Platzmangel zuerst kompakte Variante, dann nur das kollidierende Teil ausblenden. Die gewählten IDs und Farben bleiben in Sitzung und Speicher erhalten. Normale HUD-Porträts zeigen die eigene Figur, spielrelevante 2D-Ersatzfiguren dieselben Einschränkungen wie 3D.
+1. Spielprofil reserviert zuerst benötigte Flächen. Accessoires werden nie ausgeblendet, sie weichen aus: Hut an den Gürtel, Gegenstand in die linke Hand oder an die Hüfte, Rückenteil an die Hüfte, über den Schwimmreifen oder neben die Stuhllehne. Eine Rollen-Kappe kann Haare auch bei eigenem Hut am Gürtel abflachen.
+2. Sichtbare Hüte mit `flattensHair` nutzen die flache Haarvariante. Seitliche Strähnen bleiben sichtbar. Langhaar und Zöpfe liegen bei Rückenbelegung seitlich. Ohrringe hängen unter Kopfhörern tiefer, Sticker rutschen unter Brille und Maske. Ein Schal ersetzt den äußeren Kragen und lässt das Brustmotiv tiefer beginnen.
+3. Bei Platzmangel kompakte Variante oder Ausweichplatz, nie ausblenden. Die gewählten IDs und Farben bleiben in Sitzung und Speicher erhalten. Normale HUD-Porträts zeigen die eigene Figur, spielrelevante 2D-Ersatzfiguren dieselben Einschränkungen wie 3D.
 
 ### 3D-Lebenszyklus
 
@@ -147,6 +149,22 @@ Beide Renderer erhalten denselben unveränderlichen Darstellungsplan. Von hinten
 ## 6. Spielmatrix
 
 Die Pfade beziehen sich auf `src/client/`. Die Matrix beschreibt das erwartete Verhalten der bestehenden Aufrufer. Rollenprofile gehören zum Szenenaufruf. Der Katalog enthält keine Spielnamen.
+
+**Seit M5 bleibt jedes Accessoire in jedem 3D-Spiel sichtbar.** Diese Tabelle geht vor, wo die Matrix darunter noch „ausblenden“ nennt:
+
+| Spiel | Belegt | Accessoires des Spielers |
+|---|---|---|
+| Mario Chase | `head`, `back` | Hut links, Rückenteil rechts an der Hüfte |
+| Luigi’s Ghost Mansion | Jäger `rightHand` | Gegenstand links, Rückenteil am Rücken, im Liegen etwas höher. Der Geist trägt alles |
+| Museums-Einbruch | `head` | Hut am Gürtel, Brille über der Maske, Rückenteil am Rücken |
+| Quizduell, Schätzspiel | Stuhl | Rückenteil neben der Lehne, Gegenstand vor der Armlehne |
+| Reaktionsduell | `rightHand` | Gegenstand links |
+| Liar’s Bar, Kniffel | `rightHand`, Stuhl | Gegenstand links, Rückenteil neben der Lehne |
+| Casino | Stuhl nur mit Lehne | Rückenteil neben der Lehne |
+| Bumper Balls | `waist` | Rückenteil über dem Schwimmreifen |
+| Heiße Kartoffel | beide Hände | Gegenstand an der Hüfte, Rückenteil am Rücken |
+| Monopoly | nichts | alles am üblichen Platz |
+| Ebbe & Flut | `rightHand` | Gegenstand links, beim Fliegen hält nur die rechte Hand den Schirm |
 
 ### Im lokalen `main` enthalten
 
@@ -200,6 +218,34 @@ Der Kleiderschrank hat den Umfang aus Abschnitt 3, jeweils in SVG und Three.js: 
 Der Editor verwaltet bis zu drei lokale Plätze neben der Vorschau (Wechseln, Kopieren in freie Plätze, Löschen mit Rückfrage). Ein abweichender Look aus der Lobby belegt beim Öffnen einen freien Platz. Sind alle belegt, wird er nicht gespeichert. „Zufall“ nutzt abgestimmte Farbschemata, überwiegend natürliche Haarfarben und höchstens zwei Accessoires. Die Anleitung liegt in `docs/mii-wardrobe-guide.md`.
 
 Geprüft wurde nur `npm run typecheck`. Aussehen in 2D und 3D, Editor-Layout auf den Zielgrößen und die GPU-Freigabe sind noch nicht gesichtet.
+
+### Stand M4
+
+Server, Lobby und Protokoll erfüllten den Vertrag aus Abschnitt 4 bereits und blieben unverändert: strenge Prüfung mit `readMii`, gebundene Verbindung, Sperre während einer Partie, Tierwahl löscht den Mii, Bots ohne Mii.
+
+Geändert ist das Laden aus dem Gerätespeicher in `src/client/mii/wardrobe.ts`. Fehlende Angaben in einem Platz bekommen die Vorgabe, ein Accessoire ohne ID wird `"none"`. Falsche Typen, Versionen oder fremde Felder verwerfen nur diesen Platz. Als fremde Version, die unangetastet bleibt, zählt nur eine andere Versionsnummer. Ein Umschlag ohne Nummer gilt als defekt und wird ersetzt.
+
+Eine Migration ist derzeit nicht nötig: Der Stand aus M1 nutzt denselben Umschlag, und seit M1 wurde keine Katalog-ID entfernt oder umbenannt. Deshalb gibt es noch keine Alias-Tabelle.
+
+Geprüft wurden `npm run typecheck`, `npm run build` und `node --test tests/customAvatar.test.ts` (6 von 6 bestanden). Die unter M2 und M3 genannten Sichtprüfungen und der Nachweis der GPU-Freigabe stehen weiterhin aus.
+
+### Stand M5
+
+- **Feintuning.** `MiiConfig` hat das optionale Feld `tuning` mit ganzen Schritten für `eyes` (`y`, `spacing`, `scale`) sowie `brows`, `nose`, `mouth`, `eyewear` und `faceExtra` (`y`, `scale`). Grenzen stehen in `miiTuning` (`src/shared/miiCatalog.ts`). `readMii` rundet und begrenzt, Nullen entfallen, fremde Felder und falsche Typen weisen die Figur ab. Ohne Feld gilt überall 0, `v` bleibt 1. `appearance()` rechnet daraus `layout` für SVG und Three.js. Brauen und Brille folgen den Augen, Mundstücke dem Mund. Der Editor zeigt − / + in „Gesicht“ und „Accessoires“, je Bereich mit „Zurücksetzen“.
+- **2D.** Kein Schatten mehr im Gesicht, Augen mit eigenem `clipPath` je Figur, Hals und Kragen in fester Ebenenfolge, dichter „3-Tage-Bart“ (ID weiterhin `stubble`).
+- **3D.** Modellierter Hals, Ausschnitte und Kragen liegen auf dem Rumpf, Frisuren als geschlossene Kappe mit Strähnen, Sneaker mit Sohle und Zehenkappe, runde Hände mit Griff, abgestufter Glanz. Gelenke, Standhöhe und Hitbox sind unverändert.
+- **Accessoires** weichen aus, statt zu verschwinden (Abschnitt 6). Gespeicherte Auswahl und Katalog bleiben vollständig.
+
+Geprüft wurden `npm run typecheck`, `npm run build` und `node --test tests/customAvatar.test.ts` (11 von 11 bestanden). Danach im Browser angesehen, auf Wunsch und ohne Skript im Projekt: alle Frisuren und Outfits in 2D und 3D, die Tabs „Gesicht“ und „Accessoires“ bei 390 × 844 und die Figuren einzeln in den Posen der 3D-Spiele. Quizduell und Reaktionsduell liefen als vollständige Szene und meldeten nach dem Abbau 0 Geometrien und 0 Texturen. Ganze Partien, die übrigen vollständigen Szenen und echte Handys sind nicht geprüft.
+
+### Stand M6
+
+- **Slot `belt`.** `accessories.belt` ist `"none"` oder ein Stück mit optionaler Farbe. `readMii` prüft es wie jeden Slot. Fehlt das Feld in älteren Ständen, gilt `"none"`, `v` bleibt 1. Erster Eintrag ist `classicBelt` („Ledergürtel“).
+- **Lage.** Der Gürtel sitzt am Übergang vom Oberteil zur Hose, Höhe und Weite folgen Outfit und Körperbau. In 2D erscheint er nur in der Ganzkörperfigur. Verdecken Schwimmreifen, Schoß, Tisch oder Pult die Hüfte (Bumper Balls, Quizduell, Schätzspiel, Liar’s Bar, Kniffel, Casino, Reaktionsduell), rückt er in 3D nach oben.
+- **Neue Stücke.** Outfit `ribbedTank` („Feinripp-Tanktop“), Hut `durag`, Halsschmuck `dogCollar` („Hundechoker“) und Frisur `cornrows` („Braids“). Die ID `braids` bleibt bei den bestehenden „Zöpfen“.
+- **Textur.** Die Rippen des Tanktops sind die einzige Textur der Miis. `k.print` hält sie einmal je Kit, `k.dispose()` gibt sie mit frei.
+
+Geprüft wurde nur `npm run typecheck`. Aussehen in 2D und 3D, Lage in den Spielen und die GPU-Freigabe sind für diese Stücke noch nicht gesichtet, Tests und Build liefen noch nicht.
 
 ### Verbindliche Prüfregeln
 

@@ -107,8 +107,9 @@ function plane(size: number, map: T.Texture, options: T.MeshBasicMaterialParamet
 
 // Gemeinsames Gerüst: root (Ort, Blick) → tilt (kippt um die Hüfte) → Figur mit zwei Beinen.
 function body(k: Kit, character: number, seat: number | undefined, role: "crown" | "visor") {
+  // Kopf und Rücken gehören der Rolle, eigene Stücke hängen an der Hüfte.
   const fig = candidate(k, character, 0, true, {
-    seat, role, flattenHair: true, compact: true, hideSlots: ["hat", "back"],
+    seat, role, flattenHair: true, compact: true, taken: ["head", "back"],
   });
   const legs = runningLegs(k, fig, ink, ink, "small");
   const root = new T.Group(),

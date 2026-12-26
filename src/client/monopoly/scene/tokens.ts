@@ -1,7 +1,7 @@
 // Monopoly: Spielfiguren mit Sockelring in Platzfarbe: die Figur aus `studio/Cast.ts`, ein eigenes Modell oder ein
 // Bild-Aufsteller. Alle liefern dieselbe Form, die Szene kennt den Typ danach nicht mehr.
 import * as T from "three";
-import type { Kit } from "../../hunt/models.ts";
+import { isLit, type Kit } from "../../hunt/models.ts";
 import { candidate, runningLegs } from "../../studio/Cast.ts";
 import { copyModel } from "./models.ts";
 import { figureUnit, tokenSize, type TokenAsset } from "./resources.ts";
@@ -27,7 +27,7 @@ const sway = (own: number, speed: number, moving: boolean) => (moving ? Math.sin
 
 // Kopf der Spielerfigur als Muster für die Besitzstreifen, bei jeder Figurenart derselbe wie auf den Spielerkarten.
 export function headOf(k: Kit, character: number, seat: number): T.Object3D {
-  const fig = candidate(k, character, 0, true, { seat, compact: true, hideSlots: ["back", "neck"] });
+  const fig = candidate(k, character, 0, true, { seat, compact: true });
   const head = fig.parts.head.removeFromParent();
   head.position.set(0, 0, 0);
   // Die übrigen Geometrien gehören zum verworfenen Körper, das Material bleibt im Kit.
@@ -98,7 +98,7 @@ function castDoll(k: Kit, character: number, seat: number, color: string): Doll 
   // Ohne Stuhl hat die Figur aus Cast.ts keine Beine.
   const legs = runningLegs(k, fig, ink, color, "sport");
   root.traverse((o) => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) o.castShadow = o.receiveShadow = true;
+    if (o instanceof T.Mesh && isLit(o.material)) o.castShadow = o.receiveShadow = true;
   });
   return {
     root,

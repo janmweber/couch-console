@@ -1,6 +1,6 @@
 // Heiße Kartoffel: Figur aus Cast.ts mit Beinen, Schatten, Platzring und Posen.
 import * as T from "three";
-import type { Kit } from "../../hunt/models.ts";
+import { isLit, type Kit } from "../../hunt/models.ts";
 import { candidate, runningLegs } from "../../studio/Cast.ts";
 import type { Heat } from "../../../shared/potato.ts";
 import { fidgets, smooth, type Spot } from "../motion.ts";
@@ -25,7 +25,8 @@ export type Pose = {
 };
 
 export function potatoFigure(k: Kit, character: number, seat: number, color: string, spot: Spot, shade: T.Texture, soot: T.Material) {
-  const fig = candidate(k, character, 0, true, { seat, compact: true, hideSlots: ["back"] });
+  // Beide Hände gehören der Kartoffel, ein Gegenstand hängt am Gürtel.
+  const fig = candidate(k, character, 0, true, { seat, compact: true, taken: ["rightHand", "leftHand"] });
   const { body, head, arms, gaze } = fig.parts;
   // Ohne Stuhl hat die Figur aus Cast.ts keine Beine.
   const legs = runningLegs(k, fig, ink, color, "sport");
@@ -51,7 +52,7 @@ export function potatoFigure(k: Kit, character: number, seat: number, color: str
   const ring = flat(new T.RingGeometry(0.62, 0.76, 48), { color }, 0.035);
 
   fig.root.traverse((o) => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) o.castShadow = o.receiveShadow = true;
+    if (o instanceof T.Mesh && isLit(o.material)) o.castShadow = o.receiveShadow = true;
   });
 
   let sooty = false;
@@ -75,7 +76,7 @@ export function potatoFigure(k: Kit, character: number, seat: number, color: str
       if (down && !sooty) {
         sooty = true;
         fig.root.traverse((o) => {
-          if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) o.material = soot;
+          if (o instanceof T.Mesh && isLit(o.material)) o.material = soot;
         });
         ring.material.color.set("#8c8078");
         scorch.material.opacity = 0.9;
@@ -93,7 +94,7 @@ export function potatoFigure(k: Kit, character: number, seat: number, color: str
       // Umfallen, kurz liegen, dann hinsetzen: Beine nach vorn, Körper tiefer.
       const sit = down ? smooth((fallen - 1.5) / 0.6) : 0;
       const lying = down ? smooth(fallen / 0.35) * (1 - sit) : 0;
-      tilt.position.y = jump - 0.5 * sit + tread * 0.05 * Math.abs(Math.sin(t * fidget.rate));
+      tilt.position.y = jump - 0.5 * sit + (fig.wears.back ? 0.16 * lying : 0) + tread * 0.05 * Math.abs(Math.sin(t * fidget.rate));
       tilt.rotation.set(-1.35 * lying - 0.15 * sit + 0.22 * duck, 0, Math.sin(t * 24) * 0.05 * shake + Math.sin(t * fidget.rate) * 0.06 * tread);
       tilt.scale.y = 1 - 0.24 * duck;
       body.position.y = moving ? 0.014 * Math.sin(own * 2.2) : 0;

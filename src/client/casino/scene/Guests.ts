@@ -12,7 +12,8 @@ export const moodOf = (result?: CasinoResult): Mood =>
 
 // Spielfigur ohne Stuhl aus dem Quizstudio, blickt nach +z. Ihr Rumpf beginnt bei y = 0,85.
 export function guest(k: Kit, character: number, seat: number, chair = false) {
-  const { root, parts, pose } = candidate(k, character, 0, true, { seat, compact: true, hideSlots: chair ? ["back"] : [] });
+  // Am Barhocker hängt ein Rückenteil neben der Lehne.
+  const { root, parts, pose } = candidate(k, character, 0, true, { seat, compact: true, hipsHidden: true, chair: chair ? [0.78, 1.3, -0.5] : undefined });
   return {
     root,
     // `t` in Sekunden. Der Platz versetzt den Takt, damit nicht alle gleichzeitig nicken.

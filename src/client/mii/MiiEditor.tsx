@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { defaultMii, randomMii, sameMii, type MiiAccessory, type MiiConfig } from "../../shared/mii.ts";
+import { defaultMii, randomMii, resetTuning, sameMii, tuneMii, type MiiAccessory, type MiiConfig } from "../../shared/mii.ts";
 import {
   accessoryItem, miiAccessories, miiFeatures as features, miiPalettes as palettes,
-  miiSlots, miiTabs, type AccessoryId, type ColorId, type MiiSlot,
+  miiSlots, miiTabs, miiTuning, type AccessoryId, type ColorId, type FeatureId, type MiiSlot, type TuningField, type TuningPart,
 } from "../../shared/miiCatalog.ts";
 import { Avatar } from "../Character.tsx";
 import { miiPlaces } from "./wardrobe.ts";
@@ -51,6 +51,45 @@ function Swatches<I extends string>({ label, items, selected, pick }: {
         ))}
       </div>
     </fieldset>
+  );
+}
+
+const fieldNames: Record<TuningField, string> = { y: "Höhe", spacing: "Abstand", scale: "Größe" };
+
+// Feintuning in festen Schritten. Grenzen und Rundung kommen aus `tuneMii`, wie am Server.
+function Tuner({ part, mii, set, fitted }: {
+  part: TuningPart;
+  mii: MiiConfig;
+  set: (mii: MiiConfig) => void;
+  fitted?: boolean; // Stück mit fester Größe
+}) {
+  const { label, steps } = miiTuning[part];
+  const own = mii.tuning?.[part];
+  const rows = (Object.entries(steps) as [TuningField, readonly [number, number]][])
+    .filter(([field]) => !(fitted && field === "scale"));
+  return (
+    <div className="mii-options mii-tuner" role="group" aria-label={label + " anpassen"}>
+      <div className="mii-tuner-head">
+        <span>{label} anpassen</span>
+        <button type="button" disabled={!own} aria-label={label + " zurücksetzen"}
+          onClick={() => set(resetTuning(mii, part))}>Zurücksetzen</button>
+      </div>
+      <div className="mii-steppers">
+        {rows.map(([field, [min, max]]) => {
+          const value = own?.[field] ?? 0;
+          const name = `${label}, ${fieldNames[field]}`;
+          return (
+            <div key={field} className="mii-stepper" role="group" aria-label={name}>
+              <button type="button" aria-label={name + " verringern"} disabled={value <= min}
+                onClick={() => set(tuneMii(mii, part, field, -1))}>−</button>
+              <span>{fieldNames[field]} <output aria-live="polite">{value > 0 ? "+" + value : value < 0 ? "−" + -value : "0"}</output></span>
+              <button type="button" aria-label={name + " erhöhen"} disabled={value >= max}
+                onClick={() => set(tuneMii(mii, part, field, 1))}>+</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -107,6 +146,9 @@ export function MiiEditor({ draft, onChange, onClose, slots, active, onSelect, o
   const [doomed, setDoomed] = useState<number>();
   // Zählt Wechsel der ganzen Figur, damit die Vorschau kurz federt.
   const [swaps, setSwaps] = useState(0);
+  // Stofffarbe von vor dem letzten Outfit mit eigener Farbe, für den Weg zurück.
+  const cloth = useRef<ColorId<"fabric">>(undefined);
+  const extra = draft.accessories.faceExtra;
   const stored = slots[active] && sameMii(slots[active], draft) ? active : undefined;
   useEffect(() => {
     const el = modal.current;
@@ -119,6 +161,18 @@ export function MiiEditor({ draft, onChange, onClose, slots, active, onSelect, o
   }
   function outfit<K extends keyof MiiConfig["outfit"]>(key: K, value: MiiConfig["outfit"][K]) {
     change("outfit", { ...draft.outfit, [key]: value });
+  }
+  // Das Tanktop beginnt weiß. Wer es nur anprobiert, bekommt danach seine Stofffarbe zurück.
+  function dress(id: FeatureId<"outfitStyle">) {
+    const own = (style: FeatureId<"outfitStyle">) => {
+      const items: readonly { id: string; color?: ColorId<"fabric"> }[] = features.outfitStyle;
+      return items.find((item) => item.id === style)?.color;
+    };
+    const { outfitStyle: worn, outfitPrimary: color } = draft.outfit;
+    if (id === worn) return;
+    const next = own(id) ?? (own(worn) === color ? cloth.current : undefined) ?? color;
+    cloth.current = own(id) ? color : undefined;
+    change("outfit", { ...draft.outfit, outfitStyle: id, outfitPrimary: next });
   }
   function accessory<S extends MiiSlot>(slot: S, value: MiiAccessory<S>) {
     change("accessories", { ...draft.accessories, [slot]: value });
@@ -198,9 +252,13 @@ export function MiiEditor({ draft, onChange, onClose, slots, active, onSelect, o
               <>
                 <Tiles label="Augenform" items={features.eyeStyle} selected={draft.eyes.style} pick={(style) => change("eyes", { ...draft.eyes, style })} />
                 <Swatches label="Augenfarbe" items={palettes.eyes} selected={draft.eyes.color} pick={(color) => change("eyes", { ...draft.eyes, color })} />
+                <Tuner part="eyes" mii={draft} set={onChange} />
                 <Tiles label="Augenbrauen" items={features.brows} selected={draft.brows} pick={(id) => change("brows", id)} />
+                <Tuner part="brows" mii={draft} set={onChange} />
                 <Tiles label="Nase" items={features.nose} selected={draft.nose} pick={(id) => change("nose", id)} />
+                <Tuner part="nose" mii={draft} set={onChange} />
                 <Tiles label="Mund" items={features.mouth} selected={draft.mouth} pick={(id) => change("mouth", id)} />
+                <Tuner part="mouth" mii={draft} set={onChange} />
                 <Tiles label="Bart" items={features.facialHair} selected={draft.facialHair} pick={(id) => change("facialHair", id)} />
                 <fieldset className="mii-options">
                   <legend>Details</legend>
@@ -219,7 +277,7 @@ export function MiiEditor({ draft, onChange, onClose, slots, active, onSelect, o
             )}
             {tab === "clothes" && (
               <>
-                <Tiles label="Outfit" items={features.outfitStyle} selected={draft.outfit.outfitStyle} pick={(id) => outfit("outfitStyle", id)} />
+                <Tiles label="Outfit" items={features.outfitStyle} selected={draft.outfit.outfitStyle} pick={dress} />
                 <Swatches label="Stoff" items={palettes.fabric} selected={draft.outfit.outfitPrimary} pick={(id) => outfit("outfitPrimary", id)} />
                 <Swatches label="Akzent und Muster" items={palettes.fabric} selected={draft.outfit.outfitSecondary} pick={(id) => outfit("outfitSecondary", id)} />
                 <Tiles label="Brustmotiv" items={features.chestPattern} selected={draft.outfit.chestPattern ?? defaultMii.outfit.chestPattern} pick={(id) => outfit("chestPattern", id)} />
@@ -231,9 +289,15 @@ export function MiiEditor({ draft, onChange, onClose, slots, active, onSelect, o
               <>
                 <AccessoryTiles slot="hat" value={draft.accessories.hat} set={(item) => accessory("hat", item)} />
                 <AccessoryTiles slot="eyewear" value={draft.accessories.eyewear} set={(item) => accessory("eyewear", item)} />
+                {draft.accessories.eyewear !== "none" && <Tuner part="eyewear" mii={draft} set={onChange} />}
                 <AccessoryTiles slot="neck" value={draft.accessories.neck} set={(item) => accessory("neck", item)} />
                 <AccessoryTiles slot="back" value={draft.accessories.back} set={(item) => accessory("back", item)} />
                 <AccessoryTiles slot="faceExtra" value={draft.accessories.faceExtra} set={(item) => accessory("faceExtra", item)} />
+                {extra !== "none" && (
+                  <Tuner part="faceExtra" mii={draft} set={onChange} fitted={accessoryItem("faceExtra", extra.id)?.fitted} />
+                )}
+                <AccessoryTiles slot="hand" value={draft.accessories.hand} set={(item) => accessory("hand", item)} />
+                <AccessoryTiles slot="belt" value={draft.accessories.belt} set={(item) => accessory("belt", item)} />
               </>
             )}
           </div>

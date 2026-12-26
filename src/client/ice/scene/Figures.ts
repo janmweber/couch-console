@@ -2,7 +2,7 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bodyRadius, crystal, dash } from "../../../shared/ice.ts";
-import type { Kit } from "../../hunt/models.ts";
+import { isLit, type Kit } from "../../hunt/models.ts";
 import { candidate, runningLegs } from "../../studio/Cast.ts";
 import type { Shown } from "../motion.ts";
 import { crystalColor } from "./Mods.ts";
@@ -48,7 +48,8 @@ function swimRing(color: string) {
 }
 
 export function iceFigure(k: Kit, character: number, seat: number, color: string, shade: T.Texture, gray: T.Material) {
-  const fig = candidate(k, character, 0, true, { seat, compact: true, hideSlots: ["back"] });
+  // Um die Taille liegt der Schwimmreifen, ein Rückenteil sitzt darüber.
+  const fig = candidate(k, character, 0, true, { seat, compact: true, taken: ["waist"] });
   const legs = runningLegs(k, fig, ink, color, "sport");
   const ringPaint = new T.MeshLambertMaterial({ vertexColors: true });
   k.own(ringPaint);
@@ -58,7 +59,7 @@ export function iceFigure(k: Kit, character: number, seat: number, color: string
   fig.root.scale.setScalar(scale);
   const solid: { mesh: T.Mesh; own: T.Material }[] = [];
   fig.root.traverse((o) => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) {
+    if (o instanceof T.Mesh && isLit(o.material)) {
       o.castShadow = o.receiveShadow = true;
       solid.push({ mesh: o, own: o.material });
     }

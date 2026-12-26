@@ -289,10 +289,10 @@ export function exhibit(k: Kit, kind: Exhibit) {
   return g;
 }
 
-// Silhouette und Live-Figur des Diebs: vorhandene Figur ohne Stuhl plus Maske und Mütze.
+// Silhouette und Live-Figur des Diebs: vorhandene Figur ohne Stuhl plus Maske und Mütze. Der eigene Hut hängt am Gürtel.
 export function burglar(k: Kit, character: number, seat?: number) {
   const fig = candidate(k, character, 0, true, {
-    seat, role: "mask", flattenHair: true, compact: true, hideSlots: ["hat", "eyewear", "back"],
+    seat, role: "mask", flattenHair: true, compact: true, taken: ["head"],
   });
   const root = new T.Group();
   const extra = new T.Group();
@@ -300,11 +300,11 @@ export function burglar(k: Kit, character: number, seat?: number) {
   if (form) {
     // Die Maske liegt dicht auf der Kopfoberfläche, hinter den beweglichen Augen.
     const costume = new T.Group();
-    const mask = k.shape("mask-" + form.x, () => {
+    const mask = k.shape(["mask", form.x, fig.eyeLift].join(":"), () => {
       const strip = new T.PlaneGeometry(form.x * 1.77, 0.304, 28, 8);
       const p = strip.attributes.position;
       for (let i = 0; i < p.count; i++) {
-        const x = p.getX(i), y = p.getY(i) + 0.047;
+        const x = p.getX(i), y = p.getY(i) + 0.047 + fig.eyeLift;
         p.setXYZ(i, x, y, surface(form, x, y) + 0.012);
       }
       strip.computeVertexNormals();

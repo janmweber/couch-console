@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { readMii, sameMii, type MiiConfig } from "../../shared/mii.ts";
+import { defaultMii, readMii, sameMii, type MiiConfig } from "../../shared/mii.ts";
+import { miiSlotIds } from "../../shared/miiCatalog.ts";
 import { isCharacter } from "../../shared/protocol.ts";
 
 const wardrobeKey = "couch:miis:v1";
@@ -14,7 +15,31 @@ type SavedWardrobe = {
 };
 const empty: SavedWardrobe = { v: 1, mode: "animal", active: 0, slots: [] };
 
-function loadWardrobe(): { value: SavedWardrobe; restricted: boolean } {
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+
+// Der Gerätespeicher ist nachsichtiger als der Server: Fehlende Angaben bekommen die Vorgabe, Slots ohne
+// Stück „none“. Falsche Typen, Versionen und fremde Felder machen den Platz weiterhin unbrauchbar.
+function restoreMii(saved: unknown): MiiConfig | undefined {
+  if (!isObject(saved) || saved.v !== 1) return;
+  const { eyes, outfit, accessories } = saved;
+  if (!isObject(eyes) || !isObject(outfit) || !isObject(accessories)) return;
+  const slots: Record<string, unknown> = { ...defaultMii.accessories, ...accessories };
+  for (const slot of miiSlotIds) {
+    const item = slots[slot];
+    if (isObject(item) && item.id === undefined) slots[slot] = "none";
+  }
+  return readMii({
+    ...defaultMii,
+    ...saved,
+    eyes: { ...defaultMii.eyes, ...eyes },
+    outfit: { ...defaultMii.outfit, ...outfit },
+    accessories: slots,
+    tuning: isObject(saved.tuning) ? saved.tuning : undefined,
+  });
+}
+
+export function loadWardrobe(): { value: SavedWardrobe; restricted: boolean } {
   let text: string | null;
   try {
     text = localStorage.getItem(wardrobeKey);
@@ -26,12 +51,13 @@ function loadWardrobe(): { value: SavedWardrobe; restricted: boolean } {
   }
   try {
     const saved = JSON.parse(text);
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return { value: empty, restricted: false };
-    if (saved.v !== 1) return { value: empty, restricted: true };
+    if (!isObject(saved)) return { value: empty, restricted: false };
+    // Eine andere Versionsnummer stammt von einem anderen Stand und bleibt unangetastet, Kaputtes wird ersetzt.
+    if (saved.v !== 1) return { value: empty, restricted: typeof saved.v === "number" };
     // Jeder Platz wird einzeln geprüft, defekte fallen heraus.
-    const read: (MiiConfig | undefined)[] = Array.isArray(saved.slots) ? saved.slots.slice(0, miiPlaces).map(readMii) : [];
+    const read: (MiiConfig | undefined)[] = Array.isArray(saved.slots) ? saved.slots.slice(0, miiPlaces).map(restoreMii) : [];
     const slots = read.filter((mii): mii is MiiConfig => !!mii);
-    const current = Number.isInteger(saved.active) ? read[saved.active] : undefined;
+    const current = Number.isInteger(saved.active) ? read[saved.active as number] : undefined;
     return {
       value: {
         v: 1,

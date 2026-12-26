@@ -69,7 +69,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[], avatars:
     ball(props, warm, i * 0.37, 0.34, -5.7, 0.075);
   scene.add(batch(props));
   const toys = players.map(({ seat, character, x, span, color }) => {
-    const actor = candidate(k, character, 0, true, { seat });
+    // Die rechte Hand schlägt auf den Buzzer, ein Gegenstand wechselt in die linke.
+    const actor = candidate(k, character, 0, true, { seat, taken: ["rightHand"], hipsHidden: true });
     const scale = Math.min(1.075, span * 0.515);
     actor.root.scale.setScalar(scale);
     actor.root.position.set(x, 1.53 * (1 - scale), 0);

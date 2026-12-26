@@ -64,6 +64,8 @@ export const miiPalettes = {
 type Palette = keyof typeof miiPalettes;
 export type ColorId<P extends Palette> = (typeof miiPalettes)[P][number]["id"];
 
+// `color`: Stofffarbe, mit der ein Outfit beim Auswählen beginnt. Danach frei färbbar.
+type Feature = Item & { color?: ColorId<"fabric"> };
 export const miiFeatures = {
   headShape: [
     { id: "round", label: "Rund" },
@@ -87,6 +89,8 @@ export const miiFeatures = {
     { id: "braids", label: "Zöpfe" },
     { id: "undercut", label: "Undercut" },
     { id: "mohawk", label: "Iro" },
+    // „braids“ gehört schon den Zöpfen, IDs werden nie neu vergeben.
+    { id: "cornrows", label: "Braids" },
   ],
   eyeStyle: [
     { id: "dot", label: "Punkt" },
@@ -112,7 +116,7 @@ export const miiFeatures = {
   ],
   facialHair: [
     { id: "none", label: "Ohne" },
-    { id: "stubble", label: "Stoppeln" },
+    { id: "stubble", label: "3-Tage-Bart" },
     { id: "mustache", label: "Schnurrbart" },
     { id: "goatee", label: "Ziegenbart" },
     { id: "beard", label: "Vollbart" },
@@ -126,6 +130,7 @@ export const miiFeatures = {
     { id: "jersey", label: "Sporttrikot" },
     { id: "overalls", label: "Latzhose" },
     { id: "sweater", label: "Pullover" },
+    { id: "ribbedTank", label: "Feinripp-Tanktop", color: "white" },
   ],
   chestPattern: [
     { id: "plain", label: "Einfarbig" },
@@ -135,27 +140,40 @@ export const miiFeatures = {
     { id: "heart", label: "Herz" },
     { id: "number", label: "Nummer" },
   ],
-} as const satisfies Record<string, readonly Item[]>;
+} as const satisfies Record<string, readonly Feature[]>;
 
 export type FeatureId<K extends keyof typeof miiFeatures> = (typeof miiFeatures)[K][number]["id"];
 
 export const miiAnchors = {
   headTop: [50, 22],
   eyes: [50, 52],
+  mouth: [50, 69],
   ears: [15, 54],
   neck: [50, 78],
   torso: [50, 98],
   back: [50, 96],
+  rightHand: [22, 125],
+  leftHand: [78, 125],
+  hip: [69, 126],
+  waist: [50, 129],
 } as const;
 
 // Cast-Einheiten, +Y oben und +Z vorn. ears bezeichnet das Ankerpaar bei ±X.
 export const meshAnchors = {
   headTop: [0, 0.57, 0],
   eyes: [0, 0.047, 0.56],
+  mouth: [0, -0.246, 0], // Z folgt der Gesichtsfläche.
   ears: [0.65, 0, 0],
   neck: [0, 1.69, 0],
   torso: [0, 1.36, 0],
   back: [0, 1.42, -0.39],
+  // Relativ zum Drehpunkt des rechten Arms, damit das Stück mitschwingt.
+  rightHand: [0, -0.36, 0],
+  leftHand: [0, -0.36, 0],
+  // Gürtel, gemessen an der linken Hüfte. Rechts gilt x gespiegelt.
+  hip: [0.44, 0.9, 0],
+  // Übergang vom Oberteil zur Hose. Das Outfit verschiebt ihn, siehe `waist` in beiden Renderern.
+  waist: [0, 0.975, 0],
 } as const satisfies Record<keyof typeof miiAnchors, readonly [number, number, number]>;
 
 export const miiSlots = {
@@ -164,6 +182,8 @@ export const miiSlots = {
   neck: { label: "Halsschmuck", anchor: "neck", layer: "body" },
   back: { label: "Rücken", anchor: "back", layer: "back" },
   faceExtra: { label: "Gesichtsschmuck", anchor: "eyes", layer: "front" },
+  hand: { label: "In der Hand", anchor: "rightHand", layer: "front" },
+  belt: { label: "Gürtel", anchor: "waist", layer: "body" },
 } as const satisfies Record<string, { label: string; anchor: keyof typeof miiAnchors; layer: "back" | "body" | "front" }>;
 
 export type MiiSlot = keyof typeof miiSlots;
@@ -171,15 +191,18 @@ export const miiSlotIds = Object.keys(miiSlots) as MiiSlot[];
 
 // Bedeutung der Tags:
 // tall         hoher Hut, wird beim Fliegen gekürzt
-// coversEars   verdeckt Ohrschmuck
+// coversEars   Ohrschmuck hängt tiefer
 // coversCollar ersetzt den Kragen des Outfits, das Brustmotiv rückt tiefer
-// sticker      weicht Brille und Maske
-export type AccessoryTag = "tall" | "coversEars" | "coversCollar" | "sticker";
+// sticker      rutscht unter Brille und Maske
+// wrapsHair    liegt bis zum Haaransatz an: kein Pony, nur was darunter hervorfällt
+export type AccessoryTag = "tall" | "coversEars" | "coversCollar" | "sticker" | "wrapsHair";
 
 type AccessoryItem = Item & {
   color?: ColorId<"fabric">;
   secondaryColor?: ColorId<"fabric">;
   flattensHair?: boolean;
+  coversMouth?: boolean; // ersetzt den Mund, nur für Gesichtsschmuck
+  fitted?: boolean; // umschließt den Kopf, deshalb ohne eigene Größe
   dyed?: boolean; // „Zufall“ darf die Farbe an das Outfit anpassen
   anchor?: keyof typeof miiAnchors; // Abweichung vom Anker des Slots
   offset?: readonly [number, number];
@@ -196,6 +219,7 @@ export const miiAccessories = {
     { id: "headband", label: "Stirnband", color: "coral", secondaryColor: "white", dyed: true },
     { id: "headphones", label: "Kopfhörer", color: "sky", secondaryColor: "navy", tags: ["coversEars"] },
     { id: "cowboy", label: "Cowboyhut", color: "brown", secondaryColor: "gold", flattensHair: true, tags: ["tall"] },
+    { id: "durag", label: "Durag", color: "black", flattensHair: true, dyed: true, tags: ["wrapsHair"] },
   ],
   eyewear: [
     { id: "round-glasses", label: "Runde Brille", color: "navy" },
@@ -209,6 +233,7 @@ export const miiAccessories = {
     { id: "scarf", label: "Schal", color: "coral", secondaryColor: "cream", dyed: true, tags: ["coversCollar"] },
     { id: "chain", label: "Kette", color: "gold" },
     { id: "bandana", label: "Halstuch", color: "coral", secondaryColor: "white", dyed: true, tags: ["coversCollar"] },
+    { id: "dogCollar", label: "Hundechoker", color: "black", tags: ["coversCollar"] },
   ],
   back: [
     { id: "backpack", label: "Rucksack", color: "violet", secondaryColor: "gold" },
@@ -221,6 +246,17 @@ export const miiAccessories = {
     { id: "star-sticker", label: "Stern-Sticker", color: "gold", offset: [22, 12], meshOffset: [0.398, -0.208, 0.034], tags: ["sticker"] },
     { id: "plaster", label: "Pflaster", color: "cream", offset: [-21, 18], meshOffset: [-0.37, -0.275, 0.02] },
     { id: "earrings", label: "Ohrringe", color: "gold", anchor: "ears" },
+    { id: "lollipop", label: "Lutscher", color: "pink", secondaryColor: "white", offset: [0, 17], meshOffset: [0, -0.293, 0], coversMouth: true },
+    { id: "ballGag", label: "Ball-Gag", color: "black", anchor: "mouth", coversMouth: true, fitted: true },
+  ],
+  hand: [
+    { id: "mic", label: "Mikrofon", color: "black", secondaryColor: "silver" },
+    { id: "wand", label: "Zauberstab", color: "violet", secondaryColor: "gold" },
+    { id: "mug", label: "Becher", color: "coral", secondaryColor: "cream", dyed: true },
+    { id: "blackDildo", label: "Schwarzer Dildo" },
+  ],
+  belt: [
+    { id: "classicBelt", label: "Ledergürtel", color: "brown" },
   ],
 } as const satisfies Record<MiiSlot, readonly AccessoryItem[]>;
 
@@ -230,6 +266,8 @@ export type EyewearId = AccessoryId<"eyewear">;
 export type NeckId = AccessoryId<"neck">;
 export type BackId = AccessoryId<"back">;
 export type FaceExtraId = AccessoryId<"faceExtra">;
+export type HandId = AccessoryId<"hand">;
+export type BeltId = AccessoryId<"belt">;
 
 export function accessoryItem<S extends MiiSlot>(slot: S, id: string) {
   const items: readonly ((typeof miiAccessories)[S][number] & AccessoryItem)[] = miiAccessories[slot];
@@ -240,6 +278,20 @@ export function accessoryTagged(slot: MiiSlot, id: string, tag: AccessoryTag) {
   const items: readonly AccessoryItem[] = miiAccessories[slot];
   return !!items.find((item) => item.id === id)?.tags?.includes(tag);
 }
+
+// Feintuning in ganzen Schritten, 0 ist die Vorgabe. y zählt nach oben. Die Grenzen halten alles auf dem Kopf.
+// Was ein Schritt ausmacht, steht für 2D und 3D gemeinsam in src/client/mii/appearance.ts.
+export const miiTuning = {
+  eyes: { label: "Augen", steps: { y: [-4, 4], spacing: [-4, 4], scale: [-5, 5] } },
+  brows: { label: "Augenbrauen", steps: { y: [-3, 4], scale: [-5, 5] } },
+  nose: { label: "Nase", steps: { y: [-4, 4], scale: [-5, 5] } },
+  mouth: { label: "Mund", steps: { y: [-2, 4], scale: [-5, 4] } },
+  eyewear: { label: "Brille", steps: { y: [-4, 4], scale: [-4, 2] } },
+  faceExtra: { label: "Gesichtsschmuck", steps: { y: [-2, 4], scale: [-4, 3] } },
+} as const satisfies Record<string, { label: string; steps: Partial<Record<TuningField, readonly [min: number, max: number]>> }>;
+export type TuningField = "y" | "spacing" | "scale";
+export type TuningPart = keyof typeof miiTuning;
+export const tuningParts = Object.keys(miiTuning) as TuningPart[];
 
 // Abgestimmte Kombinationen für „Zufall“: Akzent hebt sich immer von Stoff und Hose ab.
 export const miiSchemes = [
@@ -276,5 +328,5 @@ export const miiDefaults = {
     outfitStyle: "tee", outfitPrimary: "teal", outfitSecondary: "cream",
     pantsColor: "navy", shoeColor: "white", chestPattern: "plain",
   },
-  accessories: { hat: "none", eyewear: "none", neck: "none", back: "none", faceExtra: "none" },
+  accessories: { hat: "none", eyewear: "none", neck: "none", back: "none", faceExtra: "none", hand: "none", belt: "none" },
 } as const;

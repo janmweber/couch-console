@@ -22,7 +22,8 @@ export type Pose = {
 };
 
 export function partyFigure(k: Kit, character: number, seat: number, color: string, shade: T.Texture) {
-  const fig = candidate(k, character, 0, true, { seat, movableHat: true });
+  // Die rechte Hand gehört dem Schirm, ein Gegenstand wechselt in die linke.
+  const fig = candidate(k, character, 0, true, { seat, movableHat: true, taken: ["rightHand"] });
   const { body, head, arms, gaze } = fig.parts;
   // Ohne Stuhl hat die Figur aus Cast.ts keine Beine.
   const legs = runningLegs(k, fig, ink, ink, "round");
@@ -68,7 +69,9 @@ export function partyFigure(k: Kit, character: number, seat: number, color: stri
       legs.forEach((leg, i) => (leg.rotation.x = (i ? 0.7 : -0.9) * swing + (i ? dangle : -dangle)));
       arms.forEach((arm, i) => {
         const side = i ? 1 : -1;
-        if (flying) arm.rotation.set(-2.9, 0, side * 0.2); // hält sich am Schirm fest
+        // Mit einem Gegenstand hält nur die rechte Hand den Schirm, die linke streckt ihn zur Seite.
+        if (flying && i && fig.wears.leftHand) arm.rotation.set(-0.5, 0, 0.9);
+        else if (flying) arm.rotation.set(-2.9, 0, side * 0.2); // hält sich am Schirm fest
         else if (cheer) arm.rotation.set(-2.75, 0, side * (0.25 + (moving ? 0.2 * Math.sin(own * 13) : 0)));
         else arm.rotation.set(-0.15 - 1.3 * push - 1.2 * swing, 0, side * (0.22 + 0.5 * swing));
       });
