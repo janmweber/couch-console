@@ -262,12 +262,14 @@ export function resolveMusic(view?: View): MusicState | null {
 
   if (view.party) {
     // Ebbe & Flut: ein heiterer Loop, im Endspurt etwas schneller. Vorbereitung und Siegerehrung klingen leiser.
-    const { phase, rush, paused } = view.party;
+    const { phase, rush, paused, bonus } = view.party;
     if (paused) return { track: "party", intensity: "calm", active: false };
-    // Im Minispiel klingt dessen Musik, auch dessen Stille.
+    // Im Minispiel klingt dessen Musik, auch dessen Stille. Auf der Regelseite davor und bei der Abrechnung danach
+    // klingt schon bzw. noch dessen Thema.
     const mini = miniOf(view.party);
     if (mini) return resolveMusic({ ...view, party: undefined, [mini.kind]: mini.view });
-    if (["setup", "loading", "ready", "bonus", "awards", "finished"].includes(phase))
+    if (bonus) return { track: bonus.game.kind, intensity: "calm", active: true };
+    if (["setup", "loading", "awards", "finished"].includes(phase))
       return { track: "party", intensity: "calm", active: true };
     return { track: "party", intensity: rush ? "rush" : "normal", active: true };
   }

@@ -456,7 +456,7 @@ Ein 3D-Brettspiel für zwei bis vier Personen, weitere schauen zu. Spec: [docs/p
 
 1. Am Laptop **Mario Party** wählen, dann Brett und Länge (5, 10 oder 15 Runden, Standard 10). Bei mehr als vier Personen wählt der Gastgeber, wer mitspielt.
 2. Wer dran ist, stößt am Handy das Zahlenfass an (1–10) und läuft los. An Abzweigungen, Shops, Perlen und Türmen fragt das Handy nach, ohne Zeitdruck. Alle beginnen mit 15 Münzen und einem Doppelfass.
-3. Nach jeder Runde folgt eines von sechs Minispielen. Vorher zeigt der Fernseher Regel und Preisgeld; es startet, sobald alle „Bereit!“ getippt haben oder der Gastgeber **Jetzt starten** drückt. Die sechs sind: Shy Guy Says, Look Away, Balloon Burst, Blinde Stoppuhr, Bowser's Big Blast oder Perfect Slice. Die ersten drei Plätze bekommen 10, 5 und 2 Münzen. Kein Spiel kommt zweimal hintereinander, und erst wenn alle sechs dran waren, wiederholt sich eines.
+3. Nach jeder Runde folgt eines von acht Minispielen. Vorher zeigt der Fernseher Regel und Preisgeld; es startet, sobald alle „Bereit!“ getippt haben oder der Gastgeber **Jetzt starten** drückt. Die acht sind: Shy Guy Says, Look Away, Balloon Burst, Blinde Stoppuhr, Bowser's Big Blast, Perfect Slice, Bumper Balls und Heiße Kartoffel (K.o.). Die ersten drei Plätze bekommen 10, 5 und 2 Münzen. In der ersten Runde ist die Würfelreihenfolge ausgelost, danach würfelt zuerst, wer im letzten Minispiel vorn lag. Kein Spiel kommt zweimal hintereinander, und erst wenn alle acht dran waren, wiederholt sich eines.
 4. In den letzten drei Runden zählen Blau und Rot doppelt (±6 statt ±3). Danach gibt es je eine Bonus-Perle für die meisten Felder, Gegenstände und Siege. Jedes Brett nennt seine Perlen anders (Leuchtperlen, Feuerkristalle, Schatztruhen) und hat eigene Feldformen. Es gewinnt, wer die meisten davon hat, bei Gleichstand entscheiden Münzen, dann Siege.
 
 | Brett | Schatz | Besonderheit |
@@ -1298,3 +1298,12 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `npm run typecheck` und `npm run build` bestanden, `node --test tests/bots.test.ts` mit 29 Tests bestanden. Danach lief die komplette Suite `npm test`: 538 Tests, 536 bestanden, 0 fehlgeschlagen, 2 übersprungen.
 - Mit simulierter Zeit spielten Bots jedes Spiel je einmal bis zum Endstand, dazu alle Varianten der Kneipe, beide Kniffel-Modi und alle vier Casino-Tische. Außerdem geprüft: Bots in der Lobby über Socket.IO, Beitritt und Ende mitten in der Partie, Revanche, getrennter Fernseher, Sicht der Bots und ein fehlerhafter Bot.
 - Nicht geprüft: die Oberfläche (Bot-Zeile, BOT-Zeichen) im Browser, Partien von Menschen gegen Bots und die Spielstärke.
+
+### Mario Party: Bumper Balls, Heiße Kartoffel und Zugfolge (27.12.2026)
+
+Lokal unter Windows ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden. Die komplette Suite `npm test`: 797 Tests, 795 bestanden, 0 fehlgeschlagen, 2 übersprungen.
+- Im Browser mit Fernseher (1280×720), einem Handy (390×844) und zwei Bots eine kurze Partie bis in Runde 3 gespielt, Bumper Balls und Heiße Kartoffel mit fest vorgegebener Reihenfolge. In Runde 2 und 3 entsprach die Würfelreihenfolge der Platzierung im Minispiel davor, keine Fehler in der Konsole.
+- Während der Heißen Kartoffel lief die Musik in deren Tempo (122 bpm, an den geplanten Tönen gemessen).
+- Nicht geprüft: echte Handys, der Klang selbst, die übrigen Bretter.

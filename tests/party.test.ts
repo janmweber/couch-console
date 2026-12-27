@@ -11,6 +11,7 @@ import { attachLobby } from "../src/server/lobby.ts";
 import { createRoundBonus, rankBonus, type RoundBonusAdapter } from "../src/server/party/bonus.ts";
 import { Party } from "../src/server/party/party.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
+import type { IceTvView } from "../src/shared/ice.ts";
 import {
   autoMs,
   boards,
@@ -755,7 +756,7 @@ test("Ohne ein einziges Handy endet jede Partie, danach und nach dispose() läuf
 
 // --- 5. Minispiele am Rundenende -----------------------------------------------------------------
 
-// Was alle sechs Ansichten gemeinsam haben, `role`, `me` und `playing` nur manche.
+// Was alle acht Ansichten gemeinsam haben, `role`, `me` und `playing` nur manche.
 type Inner = { id: string; step: number; phase: string; paused?: string; role?: string; me?: unknown; playing?: boolean; seats: { seat: number; points: number }[] };
 const inner = (view: PartyView) => view.bonus!.game.view as unknown as Inner;
 
@@ -787,22 +788,44 @@ test("Minispiel: erst alle bereit, Eingaben nur von Mitspielern, danach Münzen,
   assert.deepEqual([g.game.phase, g.view().round, g.view().bonus], ["round", 2, undefined]);
 });
 
-test("Beutel: alle sechs Minispiele, bevor eines wiederkommt, und nie zweimal hintereinander", () => {
+test("Zugfolge: ab der zweiten Runde nach der Platzierung im Minispiel, bei Gleichstand wie zuvor", (t) => {
+  freeze(t);
+  const g = table(t, { count: 4 });
+  assert.deepEqual(g.view().order, [1, 2, 3, 4]); // die erste Runde ist ausgelost
+  const play = (...scores: number[]) => {
+    g.scores.splice(0, Infinity, ...scores);
+    g.inside.endRound();
+    g.act(0, { type: "start" });
+    g.until("payout");
+    return g.view().order;
+  };
+  assert.deepEqual(play(0, 4, 7, 7), [3, 4, 2, 1]);
+  g.pass(payoutMs);
+  g.until("turn");
+  assert.equal(g.view().active, 3);
+  // Gleichstand oben und unten: Wer bisher früher dran war, bleibt es.
+  assert.deepEqual(play(5, 5, 9, 9), [3, 4, 2, 1]);
+  g.pass(payoutMs);
+  // Ein abgebrochenes Minispiel ohne Punkte ändert nichts.
+  assert.deepEqual(play(), [3, 4, 2, 1]);
+});
+
+test("Beutel: alle acht Minispiele, bevor eines wiederkommt, und nie zweimal hintereinander", () => {
   for (let seed = 0; seed < 40; seed++) {
     const next = createRoundBonus();
     const rng = seeded(seed);
-    const kinds = Array.from({ length: 18 }, (_, i) => {
+    const kinds = Array.from({ length: 24 }, (_, i) => {
       const bonus = next({ players: [], round: i + 1, rng, online: () => true, notify() {}, push() {} });
       const { kind } = bonus.view(0);
       bonus.dispose();
       return kind;
     });
-    for (const start of [0, 6, 12]) assert.deepEqual(kinds.slice(start, start + 6).sort(), [...miniKinds].sort(), "Seed " + seed);
+    for (const start of [0, 8, 16]) assert.deepEqual(kinds.slice(start, start + 8).sort(), [...miniKinds].sort(), "Seed " + seed);
     assert(kinds.every((kind, i) => kind !== kinds[i - 1]), "Seed " + seed);
   }
 });
 
-test("Alle sechs Minispiele: ganze Runde am Brett, je Platz die eigene Ansicht, Eingaben nur mit richtiger ID", (t) => {
+test("Alle acht Minispiele: ganze Runde am Brett, je Platz die eigene Ansicht, Eingaben nur mit richtiger ID", (t) => {
   freeze(t);
   const g = table(t, { count: 5, mini: true });
   const seen: MiniKind[] = [];
@@ -822,32 +845,47 @@ test("Alle sechs Minispiele: ganze Runde am Brett, je Platz die eigene Ansicht, 
     // Wer dran ist, entscheidet der Bot aus seiner eigenen Ansicht, so wie ein Handy.
     const memories = [1, 2, 3, 4].map(() => bot.memory());
     const context = (seat: number) =>
-      ({ game: structuredClone(g.view(seat)), seat, memory: memories[seat - 1], rng: seeded(seat), pace: "normal" }) as Parameters<typeof bot.act>[0];
+      ({ game: structuredClone(g.view(seat)), screen: g.view(0), seat, memory: memories[seat - 1], rng: seeded(seat), pace: "normal" }) as Parameters<
+        typeof bot.act
+      >[0];
     let seat = 0;
-    let delay: unknown;
-    for (let ms = 0; !seat; ms += 50) {
+    let sent: unknown;
+    for (let ms = 0; !sent; ms += 50) {
       assert(ms < 60_000, kind + ": niemand ist dran");
       g.pass(50);
+      let delay: unknown;
       seat = [1, 2, 3, 4].find((s) => (delay = bot.cue(context(s))?.delay) !== undefined) ?? 0;
+      if (!seat) continue;
+      if (typeof delay === "number") g.pass(delay);
+      sent = bot.act(context(seat));
     }
-    if (typeof delay === "number") g.pass(delay);
-    const [, , , action] = bot.act(context(seat)) as ["party", string, number, { type: "bonus"; input: MiniInput }];
+    const [, , , action] = sent as ["party", string, number, { type: "bonus"; input: MiniInput }];
     const { input } = action;
     assert.equal(input.id, inner(g.view()).id, kind);
     assert.equal(g.game.clockOf(input.id) !== undefined, kind === "stopwatch", kind);
-    const own = () => JSON.stringify(g.view(seat));
+    // Der Stick von Bumper Balls wirkt erst mit den nächsten Takten, und zu sehen ist er nur am Fernseher.
+    const own = () => JSON.stringify(kind === "ice" ? (g.view().bonus!.game.view as IceTvView).bodies.find((b) => b.seat === seat) : g.view(seat));
+    const settle = () => kind === "ice" && g.pass(500);
     const before = own();
     g.act(seat, { type: "bonus", input: { ...input, id: "falsch" } });
     g.act(5, { type: "bonus", input });
+    settle();
     assert.equal(own(), before, kind + ": fremde ID oder Zuschauer");
     g.act(seat, action);
+    settle();
     assert.notEqual(own(), before, kind + ": Eingabe kam nicht an");
 
     // Ohne weitere Eingaben kommt jedes Spiel selbst zum Ende.
     const coins = [1, 2, 3, 4].map((s) => g.figure(s).coins);
-    for (let ms = 0; g.game.phase === "bonus"; ms += 50) g.pass(50);
+    let ended = 0;
+    for (; g.game.phase === "bonus"; g.pass(50)) if (inner(g.view()).phase === "finished") ended += 50;
     assert.equal(inner(g.view()).phase, "finished", kind);
+    // Bumper Balls und Kartoffel zeigen erst noch ihr Schlussbild.
+    assert.equal(ended >= 6_000, kind === "ice" || kind === "potato", `${kind}: ${ended}`);
     const { ranks } = g.view().bonus!;
+    // Im K.o. der Kartoffel hat jeder seinen eigenen Platz.
+    if (kind === "potato") assert.deepEqual(ranks!.map((r) => [r.place, r.coins]), [[1, 10], [2, 5], [3, 2], [4, 0]]);
+    if (kind === "ice") assert(ranks!.every((r) => r.score > 0));
     assert.deepEqual(ranks!.map((r) => r.seat).sort(), [1, 2, 3, 4], kind);
     assert.deepEqual(ranks!.map((r) => g.figure(r.seat).coins - coins[r.seat - 1]), ranks!.map((r) => r.coins), kind);
     g.until("turn");

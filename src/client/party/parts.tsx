@@ -98,6 +98,8 @@ export const miniRules: Record<MiniKind, readonly [string, string]> = {
   stopwatch: ["Merk dir die Zielzeit, die Uhr verschwindet gleich.", "Zähl im Kopf weiter und stopp genau dort."],
   blast: ["Reihum drückt jeder am Handy einen Zünder.", "Genau einer ist scharf. Wer übrig bleibt, gewinnt."],
   slice: ["Zieh mit dem Finger einen Strich durch die Figur.", "Je gleicher die Hälften, desto besser."],
+  ice: ["Links steuern, rechts rammen: Schubs die anderen ins Wasser.", "Punkte gibt es fürs Rausschubsen und Übrigbleiben."],
+  potato: ["Hast du die Kartoffel, löse die Aufgabe und wirf sie weiter.", "Explodiert sie bei dir, bist du raus. Wer übrig bleibt, gewinnt."],
 };
 
 export function Prizes() {

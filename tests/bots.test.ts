@@ -539,7 +539,7 @@ const cases: Case[] = [
         const view = party?.view(0);
         if (view?.phase === "payout") {
           const { kind, view: mini } = view.bonus!.game;
-          minis.set(kind, { id: mini!.id, phase: mini!.phase, points: mini!.seats.map((s) => s.points) });
+          minis.set(kind, { id: mini!.id, phase: mini!.phase, points: view.bonus!.ranks!.map((r) => r.score) });
         }
         tab.notify();
       };
@@ -550,7 +550,7 @@ const cases: Case[] = [
       const sent = tab.actions.map(({ action }) => action[3] as { type: string; input?: MiniInput });
       // Das Doppelfass würfelt selbst, deshalb zählt jede Aktion auf dem Brett, nicht nur `roll`.
       assert(sent.filter((a) => a.type !== "bonus").length >= 10 * 4, "Jeder Bot würfelt in jeder Runde");
-      // Zehn Runden: Alle sechs Minispiele kommen dran, die Bots spielen mit und jedes endet von selbst.
+      // Zehn Runden: Alle acht Minispiele kommen dran, die Bots spielen mit und jedes endet von selbst.
       assert.deepEqual([...minis.keys()].sort(), [...miniKinds].sort());
       for (const [kind, { id, phase, points }] of minis) {
         assert.equal(phase, "finished", kind);
@@ -621,7 +621,7 @@ test("Revanche, Pause des Fernsehers und vorzeitiges Ende lassen keinen Timer zu
   assert.equal(ice.actions.length, 0);
 });
 
-test("Jeder Adapter sieht nur seinen Platz, das Fernsehbild gibt es in fünf Spielen", (t) => {
+test("Jeder Adapter sieht nur seinen Platz, das Fernsehbild gibt es in sechs Spielen", (t) => {
   freeze(t);
   const withScreen: GameField[] = [];
   for (const field of Object.keys(adapters) as GameField[]) {
@@ -647,7 +647,7 @@ test("Jeder Adapter sieht nur seinen Platz, das Fernsehbild gibt es in fünf Spi
     tab.manager.dispose();
     assert.equal(tab.manager.timers, 0);
   }
-  assert.deepEqual(withScreen.sort(), ["bomb", "hunt", "ice", "mansion", "pinpoint"]);
+  assert.deepEqual(withScreen.sort(), ["bomb", "hunt", "ice", "mansion", "party", "pinpoint"]);
 });
 
 test("Unbekanntes Spiel und fehlerhafter Adapter bringen den Server nicht zu Fall", (t) => {

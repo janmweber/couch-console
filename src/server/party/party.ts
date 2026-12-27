@@ -988,6 +988,9 @@ export class Party {
       player.coins += coins;
       if (score > 0 && place === 1) player.wins++;
     }
+    // Ab jetzt würfelt zuerst, wer im Minispiel vorn lag. Bei Gleichstand bleibt es bei der bisherigen Folge.
+    const places = new Map(this.ranks.map((r) => [r.seat, r.place]));
+    this.order.sort((a, b) => places.get(a)! - places.get(b)!);
     this.enter("payout");
   }
 

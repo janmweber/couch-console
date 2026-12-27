@@ -1,26 +1,66 @@
 import { miniOf, type MiniKind, type PartyView } from "../../../shared/party.ts";
 import { suggest } from "../../party/auto.ts";
-import type { BotContext, TurnAdapter } from "../types.ts";
+import type { BotContext, GameAction, LiveAdapter, TurnAdapter } from "../types.ts";
 import { balloon } from "./balloon.ts";
 import { blast } from "./blast.ts";
 import { flags } from "./flags.ts";
+import { ice } from "./ice.ts";
 import { lookaway } from "./lookaway.ts";
+import { potato } from "./potato.ts";
 import { slice } from "./slice.ts";
 import { stopwatch } from "./stopwatch.ts";
 
 // Die Bot-Adapter der Minispiele, unverändert. Gedächtnis und Ansicht kennt nur der jeweilige, deshalb `any`.
-const minis: Record<MiniKind, TurnAdapter<any, any>> = { flags, lookaway, balloon, stopwatch, blast, slice };
+const minis: Record<MiniKind, TurnAdapter<any, any> | LiveAdapter<any, any>> = {
+  flags,
+  lookaway,
+  balloon,
+  stopwatch,
+  blast,
+  slice,
+  ice,
+  potato,
+};
 
 type Memory = { id?: string; mini?: unknown }; // Gedächtnis des laufenden Minispiels
 
 // Das laufende Minispiel aus Sicht seines eigenen Adapters: Er bekommt nur die eingebettete Ansicht dieses Platzes.
-function embedded({ game, seat, memory, rng, pace }: BotContext<PartyView, Memory>) {
+function embedded(ctx: BotContext<PartyView, Memory>) {
+  const { game, seat, memory, rng, pace } = ctx;
   const play = miniOf(game);
-  if (!play || game.paused) return;
+  if (!play || game.paused || play.view.phase === "finished") return;
   const adapter = minis[play.kind];
   const { id } = play.view;
   if (memory.id !== id) Object.assign(memory, { id, mini: adapter.memory() });
-  return { adapter, id, context: { game: play.view, seat, memory: memory.mini, rng, pace } };
+  const context = {
+    game: play.view,
+    seat,
+    memory: memory.mini,
+    rng,
+    pace,
+    // Bumper Balls zeigt die Scholle nur am Fernseher.
+    get screen() {
+      return ctx.screen?.bonus?.game.view;
+    },
+  };
+  return { adapter, id, context };
+}
+
+// Die Aktion eines Minispiels als Eingabe `bonus` der Partie
+function relay(game: PartyView, id: string, step: number, action: unknown): GameAction {
+  return ["party", game.id, game.step, { type: "bonus", input: { id, step, action } }];
+}
+
+// Ein Takt-Spiel darf Stick und Rempler zugleich senden. Die Partie nimmt nur eine Aktion an, also gehen beide in eine.
+function live(game: PartyView, sent: readonly GameAction[]) {
+  const [first, second] = sent;
+  if (!first) return;
+  if (first[0] === "iceStick") {
+    const [, id, round, x, y] = first;
+    return relay(game, id, round, { type: "stick", x, y, dash: !!second });
+  }
+  const [, id, step, action] = first as [string, string, number, unknown];
+  return relay(game, id, step, action);
 }
 
 // Ebbe & Flut: Alle Entscheidungen auf dem Brett fallen in `suggest`, allein aus der Ansicht des eigenen Platzes: Weg,
@@ -35,8 +75,11 @@ export const party: TurnAdapter<PartyView, Memory> = {
       return !game.paused && game.role === "pad" && !game.ready!.includes(ctx.seat) ? { key: String(game.step), delay: "tap" } : undefined;
     if (game.phase === "bonus") {
       const mini = embedded(ctx);
-      const cue = mini?.adapter.cue(mini.context);
-      return cue && { key: `${mini!.id}:${cue.key}`, delay: cue.delay };
+      if (!mini) return;
+      // Ein Takt-Spiel läuft hier als Kette gleich langer Denkzeiten.
+      if ("every" in mini.adapter) return { key: mini.id, delay: mini.adapter.every };
+      const cue = mini.adapter.cue(mini.context);
+      return cue && { key: `${mini.id}:${cue.key}`, delay: cue.delay };
     }
     const ask = game.me?.ask;
     if (game.paused || !ask) return;
@@ -49,11 +92,13 @@ export const party: TurnAdapter<PartyView, Memory> = {
     if (game.phase === "ready") return game.paused ? undefined : ["party", game.id, game.step, { type: "ready" }];
     if (game.phase === "bonus") {
       const mini = embedded(ctx);
-      const sent = mini?.adapter.act(mini.context);
+      if (!mini) return;
+      if ("every" in mini.adapter) return live(game, mini.adapter.act(mini.context));
+      const sent = mini.adapter.act(mini.context);
       if (!sent) return;
-      // Alle sechs Minispiele senden [Event, Partie-ID, Schritt, Aktion].
+      // Alle Zug-Minispiele senden [Event, Partie-ID, Schritt, Aktion].
       const [, id, step, action] = sent as [string, string, number, unknown];
-      return ["party", game.id, game.step, { type: "bonus", input: { id, step, action } }];
+      return relay(game, id, step, action);
     }
     const action = game.paused ? undefined : suggest(game);
     return action && ["party", game.id, game.step, action];

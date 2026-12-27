@@ -1,5 +1,5 @@
 // Eisschollen-Arena: Fernseher mit Setup, HUD über der 3D-Bühne, Rundenende und Endstand (Spec 3.6).
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   awardTexts,
   emoteTexts,
@@ -12,6 +12,7 @@ import {
   type IceTvView,
 } from "../../shared/ice.ts";
 import { BotTag } from "../BotTag.tsx";
+import { Embedded } from "../show/parts.tsx";
 import { Avatar } from "../Character.tsx";
 import { colors } from "../duel/Booths.tsx";
 import { Crown } from "../potato/PotatoArt.tsx";
@@ -280,6 +281,7 @@ function Finale({
   lobby,
   late,
 }: Pick<Props, "game" | "online" | "again" | "lobby"> & { late: boolean }) {
+  const embedded = useContext(Embedded); // in Mario Party geht es von selbst zurück aufs Brett
   const { champions = [], awards = [] } = game;
   const named = (seats: number[]) => listed.format(game.seats.filter((s) => seats.includes(s.seat)).map((s) => s.name));
   const best = game.seats.filter((s) => champions.includes(s.seat));
@@ -331,14 +333,16 @@ function Finale({
         )}
       </div>
       <Knocks game={game} />
-      <div className="ic-options">
-        <button className="ic-go" disabled={!online} onClick={again}>
-          {game.rounds === 1 ? "Nochmal" : "Revanche"}
-        </button>
-        <button disabled={!online} onClick={lobby}>
-          Zur Spielauswahl
-        </button>
-      </div>
+      {!embedded && (
+        <div className="ic-options">
+          <button className="ic-go" disabled={!online} onClick={again}>
+            {game.rounds === 1 ? "Nochmal" : "Revanche"}
+          </button>
+          <button disabled={!online} onClick={lobby}>
+            Zur Spielauswahl
+          </button>
+        </div>
+      )}
     </section>
   );
 }

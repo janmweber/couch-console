@@ -80,8 +80,8 @@ export type BotContext<G, M> = {
   readonly spoken?: ReadonlyMap<number, Badge>;
 };
 
-// Hier steht ein Teil der Information für alle nur am Fernseher (Spec 1.4).
-export const tvFields: ReadonlySet<GameField> = new Set(["bomb", "ice", "hunt", "mansion", "pinpoint"]);
+// Hier steht ein Teil der Information für alle nur am Fernseher (Spec 1.4). `party` wegen Bumper Balls als Minispiel.
+export const tvFields: ReadonlySet<GameField> = new Set(["bomb", "ice", "hunt", "mansion", "pinpoint", "party"]);
 
 export type BotDelay = "tap" | "think" | "read" | "solve";
 // Ein neuer Schlüssel startet die Denkzeit, derselbe Schlüssel lässt sie weiterlaufen.

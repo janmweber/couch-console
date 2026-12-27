@@ -3,7 +3,9 @@
 import type { BalloonView } from "./balloon.ts";
 import type { BlastView } from "./blast.ts";
 import type { FlagsView } from "./flags.ts";
+import type { IceView } from "./ice.ts";
 import type { LookView } from "./lookaway.ts";
+import type { PotatoView } from "./potato.ts";
 import type { SliceView } from "./slice.ts";
 import type { SwView } from "./stopwatch.ts";
 import { harbor, towerIds, towerSpots, type HarborState, type TowerId, type TowerLevel } from "./partyBoards/harbor.ts";
@@ -238,9 +240,18 @@ export type PartyDuel = {
   winner?: number; // fehlt bei Gleichstand
 };
 // Die Minispiele am Rundenende. Ihre Ansichten reicht die Partie unverändert durch, je Platz die eigene.
-export const miniKinds = ["flags", "lookaway", "balloon", "stopwatch", "blast", "slice"] as const;
+export const miniKinds = ["flags", "lookaway", "balloon", "stopwatch", "blast", "slice", "ice", "potato"] as const;
 export type MiniKind = (typeof miniKinds)[number];
-export type MiniViews = { flags: FlagsView; lookaway: LookView; balloon: BalloonView; stopwatch: SwView; blast: BlastView; slice: SliceView };
+export type MiniViews = {
+  flags: FlagsView;
+  lookaway: LookView;
+  balloon: BalloonView;
+  stopwatch: SwView;
+  blast: BlastView;
+  slice: SliceView;
+  ice: IceView;
+  potato: PotatoView;
+};
 export type MiniPlay = { [K in MiniKind]: { kind: K; view: MiniViews[K] } }[MiniKind];
 // view fehlt, solange das Minispiel noch nicht läuft.
 export type RoundBonusView = { [K in MiniKind]: { kind: K; view?: MiniViews[K] } }[MiniKind];

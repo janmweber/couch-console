@@ -7,7 +7,9 @@ import type { ClientEvents, ServerEvents, View } from "../../shared/protocol.ts"
 import { BalloonGame } from "../balloon/BalloonGame.tsx";
 import { BlastGame } from "../blast/BlastGame.tsx";
 import { FlagsGame } from "../flags/FlagsGame.tsx";
+import { IceGame } from "../ice/IceGame.tsx";
 import { LookGame } from "../lookaway/LookGame.tsx";
+import { PotatoGame } from "../potato/PotatoGame.tsx";
 import { Embedded } from "../show/parts.tsx";
 import { SliceGame } from "../slice/SliceGame.tsx";
 import { StopwatchGame } from "../stopwatch/StopwatchGame.tsx";
@@ -17,13 +19,23 @@ type Link = Socket<ServerEvents, ClientEvents>;
 // Was das Minispiel als sein eigenes Event sendet, wird zur Eingabe `bonus` der Partie. Der Uhrenabgleich geht
 // unverändert hinaus, alles andere (Raum verlassen, Spiel starten) gibt es eingebettet nicht.
 function relay(socket: Link, id: string, step: number, kind: MiniKind): Link {
-  const emit = (event: string, ...args: unknown[]) => {
+  const sender = (volatile: boolean) => (event: string, ...args: unknown[]) => {
     if (event === "stopwatchSync") (socket.emit as (...all: unknown[]) => unknown).call(socket, event, ...args);
-    if (event !== kind) return;
-    const [mini, at, action] = args as [string, number, unknown];
-    socket.emit("party", id, step, { type: "bonus", input: { id: mini, step: at, action } });
+    // Der Stick von Bumper Balls hat als Einziges ein eigenes Event.
+    const stick = kind === "ice" && event === "iceStick";
+    if (event !== kind && !stick) return;
+    const [mini, at, x, y] = args as [string, number, unknown, unknown];
+    const action = stick ? { type: "stick", x, y } : x;
+    (volatile ? socket.volatile : socket).emit("party", id, step, { type: "bonus", input: { id: mini, step: at, action } });
   };
-  return { emit } as unknown as Link; // Die Minispiele rufen nur `emit` auf.
+  // Die Minispiele rufen nur `emit` auf, Bumper Balls fragt vorher die Verbindung ab.
+  return {
+    emit: sender(false),
+    volatile: { emit: sender(true) },
+    get connected() {
+      return socket.connected;
+    },
+  } as unknown as Link;
 }
 
 export function Mini({
@@ -55,8 +67,12 @@ export function Mini({
           <StopwatchGame game={mini.view} {...props} />
         ) : mini.kind === "blast" ? (
           <BlastGame game={mini.view} {...props} />
-        ) : (
+        ) : mini.kind === "slice" ? (
           <SliceGame game={mini.view} {...props} />
+        ) : mini.kind === "ice" ? (
+          <IceGame game={mini.view} {...props} />
+        ) : (
+          <PotatoGame game={mini.view} {...props} />
         )}
       </div>
     </Embedded.Provider>

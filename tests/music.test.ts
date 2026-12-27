@@ -6,6 +6,7 @@ import {
   resolveMusic,
   type MusicTrackId,
 } from "../src/client/music.ts";
+import { miniKinds } from "../src/shared/party.ts";
 
 function hostView(extra: Partial<View> = {}): View {
   return {
@@ -318,6 +319,16 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(party("awards", true), { track: "party", intensity: "calm", active: true });
   assert.deepEqual(party("finished"), { track: "party", intensity: "calm", active: true });
   assert.deepEqual(party("turn", true, true), { track: "party", intensity: "calm", active: false });
+  // Von der Regelseite bis zur Abrechnung gehört der Ton dem Minispiel, während des Spiels samt dessen Stille.
+  const bonus = (phase: string, kind: string, view?: object) =>
+    resolveMusic(hostView({ party: { phase, rush: false, bonus: { game: { kind, view } } } as unknown as View["party"] }));
+  for (const kind of miniKinds) {
+    assert.deepEqual(bonus("ready", kind), { track: kind, intensity: "calm", active: true });
+    assert.deepEqual(bonus("payout", kind, {}), { track: kind, intensity: "calm", active: true });
+  }
+  assert.deepEqual(bonus("bonus", "ice", { role: "tv", phase: "play" }), { track: "ice", intensity: "normal", active: true });
+  assert.deepEqual(bonus("bonus", "potato", { phase: "hot", heat: 2 }), { track: "potato", intensity: "rush", active: true });
+  assert.deepEqual(bonus("bonus", "stopwatch", { phase: "run" }), { track: "stopwatch", intensity: "calm", active: false });
 
   // Sofa-Casino: am Tisch lebhaft, im Raketenflug aus, sonst ruhig
   const casino = (phase: string, stage?: string, beat?: string) =>

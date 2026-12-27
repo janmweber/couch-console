@@ -1,6 +1,6 @@
 # Spec: „Ebbe & Flut“ – 3D-Party-Brettspiel auf Sonnen-Insel, Vulkan-Gipfel und Schatz-Hafen
 
-Stand: 26.12.2026 · Status: M1 bis M4 auf allen drei Brettern umgesetzt, die sechs Minispiele hängen am Rundenende-Hook (2.1). Neu: Bereit-Phase, Lade-Abgleich mit dem Fernseher, keine Fristen auf dem Brett, eigenes Aussehen je Brett (4.7). M2 bis M4 sind an TV und Handy noch nicht gespielt, die Neuerungen mit `npm test` geprüft, aber nicht im Browser. · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
+Stand: 27.12.2026 · Status: M1 bis M4 auf allen drei Brettern umgesetzt, acht Minispiele hängen am Rundenende-Hook (2.1), ihre Platzierung bestimmt die Zugfolge (1.9). Neu: Bereit-Phase, Lade-Abgleich mit dem Fernseher, keine Fristen auf dem Brett, eigenes Aussehen je Brett (4.7). M2 bis M4 sind an TV und Handy noch nicht gespielt, die Neuerungen mit `npm test` geprüft, aber nicht im Browser. · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
 
 2–4 Personen ziehen mit ihren Tierfiguren über ein Brett, sammeln Münzen und tauschen sie gegen Leuchtperlen. Nach jeder Brett-Runde spielen alle gleichzeitig ein kurzes Minispiel am Handy.
 Drei Bretter stehen zur Wahl: Auf der **Sonnen-Insel** wechselt alle drei Runden das Meer zwischen Ebbe und Flut und verändert die Wege (1.1 bis 1.7). Der **Vulkan-Gipfel** ist ein Aufstieg mit fester Perle am Ziel, schwankendem Preis und einem Berg, der alle drei Runden bebt (1.10). Im **Schatz-Hafen** gibt es keine Leuchtperle, dort bringen vier Türme Perlen, in die alle Münzen einzahlen (1.11).
@@ -142,7 +142,7 @@ Höchstens drei je Person, einer je Zug, immer vor dem Wurf. Ihr Bestand ist öf
 ### 1.9 Runden, Endspurt, Siegerehrung
 
 - **Setup:** genau zwei Optionen, Brett (Sonnen-Insel als Standard, Vulkan-Gipfel, Schatz-Hafen) und Rundenzahl: 5 (Kurz), 10 (Standard), 15 (Lang).
-- Die Zugfolge wird beim Start ausgelost und bleibt gleich.
+- Die Zugfolge der ersten Runde wird beim Start ausgelost. Ab dann würfelt zuerst, wer im Minispiel davor vorn lag; bei gleichem Platz bleibt es bei der bisherigen Folge, ein abgebrochenes Minispiel ändert also nichts. Die neue Folge steht schon bei der Abrechnung an den Spielerkarten.
 - **Endspurt:** In den letzten drei Runden zählen Blau und Rot doppelt (±6). Die Muschelbank bleibt bei +5.
 - **Drei Bonus-Perlen** nach der letzten Runde: meiste gelaufene Felder, meiste genutzte Gegenstände, meiste Siege (Duelle und erste Plätze am Rundenende). Sie zählen als `directPearls`, am Hafen bleibt also `pearls = directPearls + towerPearls`. Bei Gleichstand bekommen alle Führenden eine, bei Höchstwert 0 niemand.
 - **Rangfolge:** Perlen, dann Münzen, dann Siege. Danach teilen sich Gleiche den Platz.
@@ -279,10 +279,14 @@ type RoundBonusAdapter = (ctx: BonusContext) => RoundBonus;
 ```
 
 - **Bereit-Phase (`ready`):** Nach dem letzten Zug jeder Runde, auch der letzten, steht das Minispiel zuerst an. Der TV zeigt Titel, zwei Regelzeilen, Preisgeld, den Bereit-Stand aller und **Jetzt starten** (auch am Handy mit Host-Rechten), jedes Mitspieler-Handy Kurzregel und **Bereit!**. Bots gelten sofort als bereit. Es geht los, sobald alle verbundenen Menschen bereit sind oder der Host startet. Ist kein Mensch verbunden, startet es nach 2 s (`botStartMs`), getrennte Menschen bekommen vorher die Schonfrist aus 3.8. Kein Countdown.
-- Dann beginnt die Phase `bonus` und das Minispiel läuft sofort. Sobald `done` gilt (spätestens nach 240 s), rechnet `rankBonus` aus `scores()` Plätze und Prämien, die Phase `payout` zeigt sie 2,3 s. Danach folgen Brettwechsel, nächste Runde oder Siegerehrung.
-- **Eingebettete Spiele:** Shy Guy Says, Look Away, Balloon Burst, Blinde Stoppuhr, Bowser's Big Blast und Perfect Slice laufen mit ihren eigenen Server-Klassen, ohne Setup und mit einer Runde. Ihre internen Fristen bleiben. Ist 15 s lang kein Handy verbunden, geht es ohne Wertung zurück aufs Brett.
+- Dann beginnt die Phase `bonus` und das Minispiel läuft sofort. Sobald `done` gilt (spätestens nach 240 s), rechnet `rankBonus` aus `scores()` Plätze und Prämien, die Phase `payout` zeigt sie 2,3 s und übernimmt die Plätze als neue Zugfolge (1.9). Danach folgen Brettwechsel, nächste Runde oder Siegerehrung.
+- **Eingebettete Spiele:** Shy Guy Says, Look Away, Balloon Burst, Blinde Stoppuhr, Bowser's Big Blast, Perfect Slice, Bumper Balls und Heiße Kartoffel (als K.o.) laufen mit ihren eigenen Server-Klassen, ohne Setup und mit einer Runde. Ihre internen Fristen bleiben. Ist 15 s lang kein Handy verbunden, geht es ohne Wertung zurück aufs Brett.
+- **Wertung Bumper Balls:** wie im Spiel nach Punkten (Rausschubsen 1, Übrigbleiben 3, gemeinsam Letzte je 1), bei Gleichstand zählt, wer länger oben war. Wer im selben Takt als Letzter fällt, teilt sich den Platz.
+- **Wertung Heiße Kartoffel:** Reihenfolge des Ausscheidens, wer übrig bleibt, gewinnt.
+- **Schlussbild:** Bumper Balls und Heiße Kartoffel enden mit dem letzten Platscher oder Knall. Die Partie wartet dort noch 6 s (`lingerMs`), damit er und der Endstand zu sehen sind.
+- **Ton:** Von der Regelseite bis zur Abrechnung läuft das Thema des Minispiels, während des Spiels genau wie dort, also auch mit dessen Stille (etwa Blinde Stoppuhr ab Countdown).
 - Der Hook kennt weder Münzen noch Brett.
-- **Auswahl:** gemischter Beutel mit allen sechs, erst dann ein neuer. Nie zweimal hintereinander dasselbe.
+- **Auswahl:** gemischter Beutel mit allen acht, erst dann ein neuer. Nie zweimal hintereinander dasselbe.
 - **Ablauf je Minispiel (geplant):** `mgIntro` 4 s (Name, ein Satz, bewegtes Bild) → `mgPlay` → `mgReveal` 4–6 s (Auflösung, Plätze, Münzen).
 
 **Prämien:** 1. +10, 2. +5, 3. +2, 4. nichts.
@@ -353,7 +357,7 @@ type RoundBonusAdapter = (ctx: BonusContext) => RoundBonus;
 | `src/server/party/party.ts` | Zustandsautomat mit 50-ms-Takt, einziger Besitzer von Münzen und Positionen; `view(seat)` ist die einzige Stelle für Ansichten. Kennt kein einzelnes Brett |
 | `src/server/party/boards/` | `rules.ts` mit der Schnittstelle `BoardRules` (Perlen-Platz, Preis, Türme, Zoll, Ereignis, Rundenende, Wechsel), dazu `island.ts`, `volcano.ts` und `harbor.ts`. Leuchtperle, Türme und Wechsel sind je Brett optional |
 | `src/server/party/auto.ts` | `suggest(view, rng)`: Entscheidung auf dem Brett, genutzt von Autopilot **und** Bot |
-| `src/server/party/bonus.ts` | Schnittstelle `RoundBonusAdapter` fürs Rundenende, `rankBonus` und die sechs eingebetteten Minispiele |
+| `src/server/party/bonus.ts` | Schnittstelle `RoundBonusAdapter` fürs Rundenende, `rankBonus` und die acht eingebetteten Minispiele |
 | `src/server/bots/games/party.ts` | Bot-Adapter |
 | `src/client/party/` | `PartyGame.tsx`, `Screen.tsx`, `Pad.tsx`, `Choices.tsx` (Auswahlen am Handy), `Panels.tsx` (Tafeln am TV), `items.tsx` (Gegenstände), `BoardMap.tsx` (2D-Karte) mit `grounds.tsx` (Untergrund je Brett), `parts.tsx`, `motion.ts`, `cues.ts`, `sound.ts`, `party.css` |
 | `src/client/party/scene/` | gemeinsam: `scene.ts` (Figuren, Fass, Perle, Kamera), `Charms.ts` (Schutzblase, Fluch-Schnecke, Strudel), `Fx.ts` (zeichnet Ringe und Teilchen aus `../fx.ts`), `stage.ts` (Schnittstelle `BoardStage`), Felder, Licht, Wasser, Gelände, Natur, Stände, Stege (`jetty.ts`). Je Brett eine Kulisse mit `createStage` in `island/`, `volcano/` und `harbor/` |
@@ -367,7 +371,7 @@ type RoundBonusAdapter = (ctx: BonusContext) => RoundBonus;
 - `protocol.ts`: `party?: PartyView` in `View`, `"party"` in `start`, Events `party` und `partySync`.
 - `gameCatalog.ts`: Titel „Ebbe & Flut“, Kategorie `show`, 2–4 Personen, `supportsSpectators: true`, „ca. 6–17 Min.“ (bis zu den Minispielen „ca. 5–15 Min.“), Tags `3D`, `Brettspiel`, `Minispiele`. Dazu `allGameKinds`.
 - `lobby.ts`: `Room`, `gameFields`, beide Zweige in `view()`, `start` (auch das Aufräumen bei allen anderen Spielen), `leave`, `dispatch`, `partySync`.
-- `bots/types.ts`: `GameField` und `gameEvents`, **nicht** `tvFields`. `bots/registry.ts`: Adapter.
+- `bots/types.ts`: `GameField`, `gameEvents` und `tvFields` (nur wegen Bumper Balls als Minispiel, die Scholle steht allein im Fernsehbild). `bots/registry.ts`: Adapter.
 - `main.tsx`: Route und ID-Liste. `music.ts`: Tracks und `resolveMusic` (M2).
 
 ### 3.3 Zustandsautomat
