@@ -58,6 +58,7 @@ export const miiPalettes = {
     { id: "pink", label: "Bonbonrosa", hex: "#ff93c4" },
     { id: "brown", label: "Schokobraun", hex: "#94603f" },
     { id: "silver", label: "Silbergrau", hex: "#c3c5d6" },
+    { id: "platinum", label: "Platin", hex: "#e6ebf2" },
   ],
 } as const satisfies Record<string, readonly Color[]>;
 
@@ -130,7 +131,7 @@ export const miiFeatures = {
     { id: "jersey", label: "Sporttrikot" },
     { id: "overalls", label: "Latzhose" },
     { id: "sweater", label: "Pullover" },
-    { id: "ribbedTank", label: "Feinripp-Tanktop", color: "white" },
+    { id: "ribbedTank", label: "Wife Beater", color: "white" },
   ],
   chestPattern: [
     { id: "plain", label: "Einfarbig" },
@@ -234,6 +235,7 @@ export const miiAccessories = {
     { id: "chain", label: "Kette", color: "gold" },
     { id: "bandana", label: "Halstuch", color: "coral", secondaryColor: "white", dyed: true, tags: ["coversCollar"] },
     { id: "dogCollar", label: "Hundechoker", color: "black", tags: ["coversCollar"] },
+    { id: "icedDollarChain", label: "Iced-Out Chain", color: "platinum" },
   ],
   back: [
     { id: "backpack", label: "Rucksack", color: "violet", secondaryColor: "gold" },
@@ -254,9 +256,11 @@ export const miiAccessories = {
     { id: "wand", label: "Zauberstab", color: "violet", secondaryColor: "gold" },
     { id: "mug", label: "Becher", color: "coral", secondaryColor: "cream", dyed: true },
     { id: "blackDildo", label: "Schwarzer Dildo" },
+    { id: "hennessy", label: "Hennessy" },
   ],
   belt: [
     { id: "classicBelt", label: "Ledergürtel", color: "brown" },
+    { id: "lvBelt", label: "LV Gürtel" },
   ],
 } as const satisfies Record<MiiSlot, readonly AccessoryItem[]>;
 

@@ -442,7 +442,89 @@ const heartLens = "M0 10C-20-2-9-17 0-6 9-17 20-2 0 10Z";
 const glassesBridge = "M-5-1Q0-4 5-1M-28-1l-6-4m62 4 6-4";
 
 // `scale` braucht nur, was sich nicht um den eigenen Ursprung vergrößern lässt.
-type SvgPart = (color: string, secondary: string, scale: number) => ReactNode;
+// `portrait`: nur Kopf und Schultern sind zu sehen, unter dem Kinn bleiben wenige Zeilen.
+type SvgPart = (color: string, secondary: string, scale: number, portrait?: boolean) => ReactNode;
+
+// Glieder entlang der U-Kurve: x, y und Neigung. Links und rechts gespiegelt, unten in der Mitte eines.
+const cubanLinks = (() => {
+  const at = (t: number, a: number, b: number, c: number, d: number) =>
+    (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d;
+  const half = [0, 0.15, 0.3, 0.45, 0.6, 0.77].map((t) => {
+    const x = at(t, -19, -18, -10, 0), y = at(t, 2, 14, 20, 20);
+    const angle = Math.atan2(at(t + 0.01, 2, 14, 20, 20) - y, at(t + 0.01, -19, -18, -10, 0) - x) * 180 / Math.PI;
+    return [x, y, angle] as const;
+  });
+  return [...half, ...half.map(([x, y, angle]) => [-x, y, -angle] as const), [0, 20, 0] as const];
+})();
+const dollar = "M6.5-5.6C5.5-8.6 2.8-9.6-.2-9.6-4.2-9.6-6.8-7.8-6.8-5-6.8-1.7-3-.9 0 0 3 .9 6.8 1.7 6.8 5 6.8 7.8 4.2 9.6.2 9.6-3 9.6-5.7 8.6-6.6 5.6";
+const glint = "M0-4.6.9-.9 4.6 0 .9.9 0 4.6-.9.9-4.6 0-.9-.9Z";
+
+function IcedChain({ color, portrait }: { color: string; portrait?: boolean }) {
+  return (
+    <g>
+      <g transform={portrait ? "translate(0 1) scale(1 .5)" : undefined}>
+        {cubanLinks.map(([x, y, angle], i) => (
+          <g key={i} transform={`translate(${x} ${y}) rotate(${angle + (i % 2 ? 24 : -24)})`}>
+            <ellipse rx="4.2" ry="3" fill={color} strokeWidth="1.5" />
+            <path d="M-1.9 0H1.9" strokeWidth="1.3" opacity=".6" />
+            <circle cx="-1.2" cy="-1.5" r=".65" fill="white" stroke="none" />
+          </g>
+        ))}
+      </g>
+      {/* Öse und Anhänger. Im Porträt kleiner und direkt unter dem Kinn. */}
+      <g transform={portrait ? "translate(0 12) scale(.5)" : "translate(0 35)"}>
+        <path d="M0-18.5 3.6-14.5 0-10.5-3.6-14.5Z" fill={color} strokeWidth="1.6" />
+        <circle cy="-14.5" r=".9" fill="white" stroke="none" />
+        {/* Zwei durchlaufende Balken, darüber das fette S, jeweils erst die Kontur */}
+        <g fill="none" strokeLinecap="butt">
+          <path d="M-3-13.5V13.5M3-13.5V13.5" strokeWidth="5" />
+          <path d="M-3-12.4V12.4M3-12.4V12.4" stroke={color} strokeWidth="2.6" />
+          <path d={dollar} strokeWidth="8.6" strokeLinecap="round" />
+          <path d={dollar} stroke={color} strokeWidth="5.4" strokeLinecap="round" />
+        </g>
+        <g fill="white" stroke="none">
+          {[[5.6, -6.6], [1.6, -9.6], [-3.6, -8.8], [-6.6, -5], [-3.8, -1.6], [0, 0], [3.8, 1.6], [6.6, 5], [3.6, 8.8], [-1.6, 9.6], [-5.6, 6.8], [-3, -11.4], [3, 11.4]].map(([x, y]) => (
+            <path key={x + " " + y} d="M0-1.2 1.2 0 0 1.2-1.2 0Z" transform={`translate(${x} ${y})`} />
+          ))}
+          <path d={glint} transform="translate(7.5 -10)" />
+          <path d={glint} transform="translate(-8 7) scale(.75)" />
+        </g>
+      </g>
+      <path d={glint} transform={portrait ? "translate(-15 5) scale(.6)" : "translate(-15 13) scale(.8)"} fill="white" stroke="none" />
+    </g>
+  );
+}
+
+function LvBelt() {
+  const gold = useId();
+  const logo = "M-6-5H-1L-1.3-4H-2.5L-4.5 4H1L3 2H4L2.5 6H-8L-7.7 5H-6.7L-4.5-4H-6ZM-3-6H2V-5H.6L2.5.6 6-5H4.6V-6H9V-5H8L2 4H1L-2-5H-3Z";
+  return (
+    <g>
+      <defs>
+        <linearGradient id={gold} x2="25%" y2="100%">
+          <stop stopColor="#ffba25" /><stop offset=".32" stopColor="#fffbd8" />
+          <stop offset=".48" stopColor="#ffdc57" /><stop offset=".7" stopColor="#e69112" />
+          <stop offset="1" stopColor="#fff3a2" />
+        </linearGradient>
+      </defs>
+      <path d="M-20-5Q0 1 20-5V4Q0 10-20 4Z" fill="#432114" />
+      <g stroke="none" fill="#efb95b">
+        {[-1, 1].map(s => (
+          <g key={s} transform={`translate(${s * 13} 1) rotate(${-s * 12})`}>
+            <path d={logo} transform="scale(.36)" />
+            <path transform={`translate(${s * 4.7} 0)`} d="M0-2.5.7-.7 2 0 .7.7 0 2.5-.7.7-2 0-.7-.7Z" />
+          </g>
+        ))}
+      </g>
+      <g transform="translate(0 2.5)">
+        <path d={logo} transform="translate(0 .8)" fill="#995213" strokeWidth="1.5" />
+        <path d={logo} fill={`url(#${gold})`} stroke="#ffdf77" strokeWidth=".35" />
+        {[-6, -4, -2, 0, 2].map(x => <circle key={x} cx={x} cy="5" r=".55" fill="white" stroke="none" />)}
+        <path d="M6-9 6.5-6 9-5.5 6.5-5 6-2 5.5-5 3-5.5 5.5-6Z" fill="white" stroke="none" />
+      </g>
+    </g>
+  );
+}
 // Die Ankerkoordinaten kommen für jeden Slot aus dem gemeinsamen Katalog.
 const svgAccessories: { [S in MiiSlot]: Record<AccessoryId<S>, SvgPart> } = {
   hat: {
@@ -577,6 +659,7 @@ const svgAccessories: { [S in MiiSlot]: Record<AccessoryId<S>, SvgPart> } = {
         <path d="M-9 14h.1M9 14h.1M0 22h.1" stroke={secondary} strokeWidth="4" />
       </>
     ),
+    icedDollarChain: (color, _, __, portrait) => <IcedChain color={color} portrait={portrait} />,
     dogCollar: (color) => (
       <>
         <path d="M-12.6 1.5Q0 9.5 12.6 1.5L14 9.5Q0 19-14 9.5Z" fill={color} />
@@ -678,6 +761,21 @@ const svgAccessories: { [S in MiiSlot]: Record<AccessoryId<S>, SvgPart> } = {
   },
   // Um den Griff bei (0, 0); den Daumen legt MiiDrawing darüber.
   hand: {
+    hennessy: () => (
+      <g transform="rotate(12)" strokeWidth="1.2">
+        <path d="M-3-13H3V5C3 10 10 9 10 17V26Q10 29 7 29H-7Q-10 29-10 26V17C-10 9-3 10-3 5Z" fill="#692607" />
+        <path d="M-8 25V16Q-8 11-2 10H2Q8 11 8 16V25Z" fill="#bc530c" stroke="none" />
+        <rect x="-3.6" y="-16" width="7.2" height="7" rx="1" fill="#e6a438" />
+        <path d="M-3-14H3M-3-6H3M-7 27H7" stroke="#ffe590" />
+        <path d="M-1.5-9V6Q-1.5 9-6 11" fill="none" stroke="#fff5c3" opacity=".7" />
+        <g transform="translate(0 18) rotate(-12)" stroke="#d89a2e">
+          <path d="M-9-5Q0-9 9-5V3Q8 6 0 8-8 6-9 3Z" fill="#fff1cd" strokeWidth=".8" />
+          <path d="M-2-5 0-4 2-5V-3L0-1-2-3Z" fill="#8b3020" strokeWidth=".55" />
+          <path d="M-6-3Q-3-3-2-1M6-3Q3-3 2-1M-4 4H4" fill="none" strokeWidth=".55" />
+          <text y="2.4" textAnchor="middle" textLength="16" lengthAdjust="spacingAndGlyphs" fontFamily="serif" fontSize="3.4" fontWeight="bold" stroke="none" fill="#391909">HENNESSY</text>
+        </g>
+      </g>
+    ),
     blackDildo: () => (
       <g transform="rotate(-23)" fill="#15141c" stroke="#090910" strokeWidth="1.3">
         <rect x="-4.5" y="-25" width="9" height="34" rx="4.5" />
@@ -712,6 +810,7 @@ const svgAccessories: { [S in MiiSlot]: Record<AccessoryId<S>, SvgPart> } = {
   },
   // Um die Taille bei (0, 0). MiiDrawing passt Höhe und Breite an das Outfit an.
   belt: {
+    lvBelt: () => <LvBelt />,
     classicBelt: (color) => (
       <>
         <path d="M-20-3.6Q0 3.2 20-3.6V3.4Q0 10.2-20 3.4Z" fill={color} />
@@ -764,7 +863,9 @@ function colorsOf<S extends MiiSlot>(mii: MiiConfig, slot: S) {
   };
 }
 
-function Accessory<S extends MiiSlot>({ mii, slot, y: up = 0, scale = 1 }: { mii: MiiConfig; slot: S; y?: number; scale?: number }) {
+function Accessory<S extends MiiSlot>({ mii, slot, y: up = 0, scale = 1, portrait }: {
+  mii: MiiConfig; slot: S; y?: number; scale?: number; portrait?: boolean;
+}) {
   const worn = colorsOf(mii, slot);
   if (!worn) return null;
   const anchor = worn.item.anchor ?? miiSlots[slot].anchor;
@@ -775,7 +876,7 @@ function Accessory<S extends MiiSlot>({ mii, slot, y: up = 0, scale = 1 }: { mii
   const draw: SvgPart = svgAccessories[slot][worn.id];
   return (
     <g transform={`translate(${x + dx} ${y + dy - up})${pair || scale === 1 ? "" : ` scale(${scale})`}`}>
-      {draw(worn.color, worn.secondary, scale)}
+      {draw(worn.color, worn.secondary, scale, portrait)}
     </g>
   );
 }
@@ -839,7 +940,7 @@ export function MiiDrawing({ mii, full = false, side = false, options }: {
           </>
         )}
       </g>
-      <Accessory mii={mii} slot="neck" />
+      <Accessory mii={mii} slot="neck" portrait={!full} />
       <ellipse cx="15" cy="56" rx="7" ry="9" fill={skin} />
       <ellipse cx="85" cy="56" rx="7" ry="9" fill={skin} />
       <path d={headPaths[mii.headShape]} fill={skin} />

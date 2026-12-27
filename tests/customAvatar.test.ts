@@ -79,15 +79,41 @@ test("Hand-Slot wird bereinigt, alte Stände und Mund-Stücke bleiben gültig", 
   assert.equal(readMii(loose((mii) => { delete mii.accessories.hand; }))?.accessories.hand, "none");
   assert.equal(readMii(loose((mii) => { mii.accessories.hand = { id: "removed-item" }; }))?.accessories.hand, "none");
   assert.equal(readMii(loose((mii) => { mii.accessories.hand = 5; })), undefined);
-  assert.equal(readMii(loose((mii) => { delete mii.accessories.belt; }))?.accessories.belt, "none");
-  assert.equal(readMii(loose((mii) => { mii.accessories.belt = { id: "removed-belt" }; }))?.accessories.belt, "none");
-  assert.equal(readMii(loose((mii) => { mii.accessories.belt = true; })), undefined);
   assert.equal(readMii(loose((mii) => { mii.outfit.outfitStyle = "ribbedTank"; }))?.outfit.outfitStyle, "ribbedTank");
   assert.equal(readMii(loose((mii) => { mii.outfit.outfitStyle = "unknownTank"; })), undefined);
   assert.deepEqual(miiAccessories.faceExtra.filter((item) => "coversMouth" in item).map((item) => item.id), ["lollipop", "ballGag"]);
   const sucking = { ...dressed, accessories: { ...dressed.accessories, faceExtra: { id: "lollipop" } } } as MiiConfig;
   assert.equal(appearance(sucking).mouthCovered, true);
   assert.equal(appearance(dressed).mouthCovered, false);
+});
+
+test("Gürtel fehlen in alten Ständen und übernehmen nur zulässige Farben", () => {
+  const belt = (value: unknown) => readMii(loose((mii) => { mii.accessories.belt = value; }))?.accessories.belt;
+  assert.equal(readMii(loose((mii) => { delete mii.accessories.belt; }))?.accessories.belt, "none");
+  assert.equal(belt({ id: "removed-belt" }), "none");
+  assert.equal(belt(true), undefined);
+  assert.deepEqual(belt({ id: "classicBelt", color: "unknown" }), { id: "classicBelt", color: "brown" });
+  assert.deepEqual(belt({ id: "lvBelt", color: "red", secondaryColor: "gold" }), { id: "lvBelt" });
+});
+
+test("Iced-Out Chain beginnt in Platin und bleibt färbbar", () => {
+  const neck = (value: unknown) => readMii(loose((mii) => { mii.accessories.neck = value; }))?.accessories.neck;
+  assert.deepEqual(neck({ id: "icedDollarChain" }), { id: "icedDollarChain", color: "platinum" });
+  assert.deepEqual(neck({ id: "icedDollarChain", color: "gold", secondaryColor: "navy" }), { id: "icedDollarChain", color: "gold" });
+  assert.equal(miiPalettes.fabric.find((color) => color.id === "platinum")?.hex, "#e6ebf2");
+});
+
+test("Neue Stücke behalten Kategorie, ID und Anzeigenamen", () => {
+  const label = (items: readonly { id: string; label: string }[], id: string) => items.find(i => i.id === id)?.label;
+  assert.equal(label(miiAccessories.belt, "classicBelt"), "Ledergürtel");
+  assert.equal(label(miiAccessories.belt, "lvBelt"), "LV Gürtel");
+  assert.equal(label(miiFeatures.outfitStyle, "ribbedTank"), "Wife Beater");
+  assert.equal(label(miiAccessories.hat, "durag"), "Durag");
+  assert.equal(label(miiFeatures.hairStyle, "braids"), "Zöpfe");
+  assert.equal(label(miiFeatures.hairStyle, "cornrows"), "Braids");
+  assert.equal(label(miiAccessories.neck, "dogCollar"), "Hundechoker");
+  assert.equal(label(miiAccessories.neck, "icedDollarChain"), "Iced-Out Chain");
+  assert.equal(label(miiAccessories.hand, "hennessy"), "Hennessy");
 });
 
 test("Ball-Gag und Handstück behalten Farbe und Sichtbarkeit je Slot", () => {
@@ -113,7 +139,7 @@ test("Katalog hat eindeutige, stabile IDs und gültige Verweise", () => {
   for (const items of lists) {
     assert.equal(new Set(items.map((item) => item.id)).size, items.length);
     for (const item of items) {
-      assert.match(item.id, /^(?:[a-z0-9]+(?:-[a-z0-9]+)*|ballGag|blackDildo|ribbedTank|dogCollar|classicBelt)$/);
+      assert.match(item.id, /^(?:[a-z0-9]+(?:-[a-z0-9]+)*|ballGag|blackDildo|ribbedTank|dogCollar|classicBelt|lvBelt|icedDollarChain)$/);
       assert(item.id.length <= 24 && item.label);
     }
   }

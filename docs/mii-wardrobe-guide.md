@@ -24,7 +24,7 @@ Property 'rain-hat' is missing in type '{ cap: …; beanie: …; }' but required
 ## IDs
 
 - Kleinbuchstaben, Ziffern und Bindestriche, höchstens 24 Zeichen.
-  Die festen IDs `ballGag`, `blackDildo`, `dogCollar`, `classicBelt` und `ribbedTank` behalten als Ausnahmen ihre Großbuchstaben.
+  Die festen IDs `ballGag`, `blackDildo`, `dogCollar`, `classicBelt`, `lvBelt`, `icedDollarChain` und `ribbedTank` behalten als Ausnahmen ihre Großbuchstaben.
 - Die ID `braids` gehört den „Zöpfen“. Die Flechtfrisur „Braids“ heißt deshalb `cornrows`.
 - Nie umbenennen oder neu vergeben. Die ID liegt im Speicher der Handys. Eine entfernte ID fällt beim Lesen still auf
   „Ohne“ bzw. auf die Vorgabe zurück.
@@ -227,6 +227,14 @@ Keine eigenen Materialien, Texturen oder `new T.Mesh`. Braucht ein Teil eine Tex
 Haut und Stoff sind matt. `shine` am `MeshPart` gibt einem einzelnen Stück Glanz (Satin, Leder, Metall). Haare, Augen, Brillen und
 Hand-Requisiten bekommen in `buildMii` und `attach` über `k.polish(gruppe, rauheit)` sanften Glanz. Szenen, die Materialien
 tauschen oder Schatten setzen, prüfen deshalb mit `isLit` statt auf `MeshLambertMaterial`.
+
+Bei mehreren Oberflächen wie bei `lvBelt` und `hennessy` jede Teilgruppe einzeln mit `k.print` oder
+`k.polish(gruppe, rauheit, metallanteil)` abschließen. Dann am `MeshPart` `layered: true` setzen,
+damit `attach` die fertigen Teilgruppen samt UVs und Materialien erhält.
+
+Glänzendes Metall mit Textur (`icedDollarChain`): `k.print(gruppe, schlüssel, zeichnen, { roughness, metalness, glow })`.
+Die meisten Szenen haben keine Umgebungsspiegelung, `glow` lässt die Textur deshalb in der Teilefarbe selbst leuchten.
+`k.print` nimmt nur ein Mesh je Gruppe, viele gleiche Glieder vorher zu einer Geometrie zusammenfassen.
 
 ## Der optionale `.glb`-Hook
 

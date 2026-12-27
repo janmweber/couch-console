@@ -14,7 +14,7 @@ export function kit(smooth = false, looks?: SceneLooks) {
     return cache.get(key)!;
   }
   const lit = new T.MeshLambertMaterial({ vertexColors: true });
-  const glosses = new Map<number, T.Material>(); // je Rauheit eines für alle Figuren
+  const glosses = new Map<string, T.Material>(); // je Rauheit und Metallanteil eines für alle Figuren
   const prints = new Map<string, T.Material>(); // je Webmuster eines für alle Figuren
   const glow = new T.MeshBasicMaterial({ vertexColors: true });
   const dummy = new T.MeshBasicMaterial();
@@ -227,11 +227,12 @@ export function kit(smooth = false, looks?: SceneLooks) {
     return group;
   }
   // Wie batch, aber mit sanftem Glanz. `roughness` 1 ist matt, 0 spiegelt.
-  function polish(group: T.Group, roughness: number) {
-    let gloss = glosses.get(roughness);
+  function polish(group: T.Group, roughness: number, metalness = 0) {
+    const key = roughness + ":" + metalness;
+    let gloss = glosses.get(key);
     if (!gloss) {
-      gloss = new T.MeshStandardMaterial({ vertexColors: true, roughness });
-      glosses.set(roughness, gloss);
+      gloss = new T.MeshStandardMaterial({ vertexColors: true, roughness, metalness });
+      glosses.set(key, gloss);
       own(gloss);
     }
     batch(group);
@@ -240,19 +241,28 @@ export function kit(smooth = false, looks?: SceneLooks) {
   }
   // Ein einzelnes Teil mit Textur. Anders als bei batch bleiben seine UVs erhalten. Die Vertexfarben bleiben dabei,
   // damit Szenen das Material wie bei allen anderen Teilen tauschen können. Textur und Material gehören dem Kit.
-  function print(group: T.Group, key: string, draw: () => T.Texture) {
+  // `finish` macht daraus Metall. `glow` lässt die Textur in der Teilefarbe selbst leuchten, denn ohne
+  // Umgebungsspiegelung wirkt Metall in den meisten Szenen dunkel. Dann gibt es Textur und Material je Farbe.
+  function print(group: T.Group, key: string, draw: () => T.Texture, finish?: { roughness: number; metalness: number; glow: number }) {
+    const piece = group.children[0] as T.Mesh;
+    const tint = piece.userData.tint as T.Color;
+    if (finish) key = [key, tint.getHexString(), finish.roughness, finish.metalness, finish.glow].join(":");
     let cloth = prints.get(key);
     if (!cloth) {
       const map = draw();
       own(map);
-      cloth = new T.MeshLambertMaterial({ vertexColors: true, map });
+      cloth = finish
+        ? new T.MeshStandardMaterial({
+          vertexColors: true, map, roughness: finish.roughness, metalness: finish.metalness,
+          emissive: tint.clone(), emissiveMap: map, emissiveIntensity: finish.glow,
+        })
+        : new T.MeshLambertMaterial({ vertexColors: true, map });
       own(cloth);
       prints.set(key, cloth);
     }
-    const piece = group.children[0] as T.Mesh;
     piece.updateMatrix();
     const geo = piece.geometry.clone().applyMatrix4(piece.matrix);
-    const { r, g, b } = piece.userData.tint as T.Color;
+    const { r, g, b } = tint;
     geo.setAttribute("color", new T.Float32BufferAttribute(Array.from({ length: geo.attributes.position.count }, () => [r, g, b]).flat(), 3));
     own(geo);
     group.clear();

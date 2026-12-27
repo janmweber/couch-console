@@ -577,6 +577,10 @@ npm test
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
 
+### Eigene Miis: Gürtel, Hennessy und Iced-Out Chain (27.12.2026)
+
+Lokal unter Windows ausgeführt: `npm run typecheck` ohne Fehler, `npm test` 767 von 769 bestanden (2 übersprungen), `npm run build` erfolgreich. Für die Iced-Out Chain zusätzlich die 3D-Figur ohne Browser gebaut (alle Outfits, stehend und sitzend, Platin und Gold): nach `dispose()` blieb keine Geometrie, kein Material und keine Textur übrig. Nicht geprüft: Aussehen der Iced-Out Chain in 2D und 3D, echte Handys.
+
 ### Eigene Miis: Feintuning, Optik und Accessoires (26.12.2026)
 
 Lokal unter Windows ausgeführt: `npm run typecheck` ohne Fehler, `npm run build` erfolgreich, `node --test tests/customAvatar.test.ts` 11 von 11 bestanden. Im Browser angesehen: Figuren in 2D und 3D, Editor bei 390 × 844, Accessoires an einzelnen Figuren in den Posen der 3D-Spiele. Quizduell und Reaktionsduell gaben als vollständige Szene alles frei (0 Geometrien, 0 Texturen). Nicht geprüft: ganze Partien, die übrigen vollständigen Szenen, echte Handys.

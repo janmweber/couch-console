@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { defaultMii, type MiiConfig } from "../../shared/mii.ts";
 import {
   accessoryItem, accessoryTagged, meshAnchors, miiPalettes, miiSlots, miiSlotIds,
@@ -950,6 +951,7 @@ const patterns: Record<FeatureId<"chestPattern">, Detail> = {
 };
 
 type MeshPart = {
+  layered?: boolean; // Bereits mit k.print und k.polish fertiggestellt, UVs beim Anhängen erhalten.
   shine?: number; // Rauheit, wenn das Stück glänzt, sonst die Vorgabe des Slots
   draw(k: Kit, g: T.Group, color: string, trim: string, plan: Plan, form: Form): void;
   // Optionaler TV-Hook. Der registrierte Import liefert eine eigene, lokale
@@ -1055,6 +1057,263 @@ function wrapTail(top: number, end: number, wide: number, loft: number) {
   }
   geo.computeVertexNormals();
   return geo;
+}
+
+function monogramLeather() {
+  const map = texture(512, c => {
+    c.fillStyle = "#402014";
+    c.fillRect(0, 0, 512, 512);
+    c.fillStyle = "#f4be65";
+    for (const y of [26, 478]) c.fillRect(0, y, 512, 8);
+    c.font = "italic bold 290px Georgia, serif";
+    c.fillText("L", 5, 396, 160);
+    c.fillText("V", 77, 322, 184);
+    c.fill(new Path2D("M384 76 Q394 237 495 256 Q394 275 384 436 Q374 275 273 256 Q374 237 384 76"));
+    c.fillStyle = "#402014";
+    c.beginPath();
+    c.ellipse(384, 256, 19, 32, 0, 0, 2 * Math.PI);
+    c.fill();
+  });
+  map.wrapS = T.RepeatWrapping;
+  map.repeat.x = 14;
+  map.anisotropy = 8;
+  return map;
+}
+
+function cognacLabel() {
+  const map = texture(512, c => {
+    c.fillStyle = "#79300a";
+    c.fillRect(0, 0, 512, 512);
+    const shield = new Path2D("M16 66 Q256 -30 496 66 V330 Q496 430 256 494 Q16 430 16 330Z");
+    c.fillStyle = "#fff1cd";
+    c.fill(shield);
+    c.strokeStyle = "#dba042";
+    c.lineWidth = 17;
+    c.stroke(shield);
+    c.lineWidth = 7;
+    const crest = new Path2D("M207 96 L256 108 305 96 V151 Q305 186 256 211 Q207 186 207 151Z");
+    c.fillStyle = "#8c2716";
+    c.fill(crest);
+    c.stroke(crest);
+    c.fillStyle = "#e4ad46";
+    c.fill(new Path2D("M221 58 L240 76 256 48 272 76 291 58 283 89 H229Z M256 119 266 142 288 148 266 155 256 181 246 155 224 148 246 142Z"));
+    for (const s of sides) {
+      c.save();
+      c.translate(256, 0);
+      c.scale(s, 1);
+      c.stroke(new Path2D("M46 208 Q132 184 116 96 M90 185 Q140 178 148 146 M104 166 Q76 151 78 122 M28 386 H122"));
+      c.restore();
+    }
+    c.textAlign = "center";
+    c.fillStyle = "#391909";
+    c.font = "bold 104px Georgia, serif";
+    c.fillText("HENNESSY", 256, 334, 428);
+    c.fill(new Path2D("M256 369 273 386 256 403 239 386Z"));
+  });
+  map.anisotropy = 8;
+  return map;
+}
+
+// Diamant-Pavé: versetzte Steine mit hellen und dunkleren Facetten, dazwischen wenige Glanzpunkte. Weiß bis
+// Grau, der Farbton kommt aus der Teilefarbe.
+function pave() {
+  const size = 256, cell = size / 8, r = cell * 0.47;
+  const map = texture(size, (c) => {
+    c.fillStyle = "#8d919e";
+    c.fillRect(0, 0, size, size);
+    const facet = (x: number, y: number, ax: number, ay: number, bx: number, by: number, color: string) => {
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + ax, y + ay);
+      c.lineTo(x + bx, y + by);
+      c.closePath();
+      c.fill();
+    };
+    // Eine Reihe und Spalte über den Rand hinaus, so bleibt die Kachel nahtlos.
+    for (let row = 0; row <= 8; row++) for (let col = 0; col <= 8; col++) {
+      const x = (col + (row % 2) / 2) * cell, y = row * cell;
+      facet(x, y, 0, -r, r, 0, "#ffffff");
+      facet(x, y, r, 0, 0, r, "#c9cedd");
+      facet(x, y, 0, r, -r, 0, "#a6abbb");
+      facet(x, y, -r, 0, 0, -r, "#eef2ff");
+    }
+    c.fillStyle = "#ffffff";
+    for (const [x, y, s] of [[48, 40, 17], [176, 104, 13], [96, 184, 15], [224, 216, 11]]) {
+      c.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4, d = i % 2 ? s * 0.18 : s;
+        c.lineTo(x + Math.sin(a) * d, y + Math.cos(a) * d);
+      }
+      c.fill();
+    }
+  });
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.anisotropy = 8;
+  return map;
+}
+// Metall mit Pavé. Der Eigenglanz hält die Kette auch ohne Umgebungsspiegelung hell.
+const bling = { roughness: 0.16, metalness: 0.68, glow: 0.3 };
+
+// Fasst eigene Teilformen zu einer zusammen, damit ein Stück Textur und UVs gemeinsam behält.
+function merged(parts: T.BufferGeometry[]) {
+  const geo = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  return geo;
+}
+
+// Verlauf der Cuban-Link-Kette, `a` von −1 bis 1: vorn als weiche U-Kurve über die Brust, an den Seiten eng am Hals.
+// Werte für onTorso(), `lift` hält die Glieder über jedem Stoff.
+const chainFront = (a: number) => [-0.1 + 1.2 * Math.abs(a) ** 1.9, 0.27 * Math.sin(a * Math.PI / 2)] as const;
+function chainPath(low: number) {
+  const front = Array.from({ length: 33 }, (_, i) => {
+    const [q, x] = chainFront(i / 16 - 1);
+    return onTorso(q, x, 0.046, low);
+  });
+  // Hinten um den Nacken: über die rechte Schulter, den Rücken und die linke Schulter zurück nach vorn.
+  const end = Math.acos(0.27 / girth(1.1));
+  const back = Array.from({ length: 13 }, (_, i) => {
+    const a = (i + 1) / 14, turn = end - a * (Math.PI + 2 * end);
+    const q = 1.1 + 0.15 * Math.sin(a * Math.PI);
+    return onTorso(q, girth(q) * Math.cos(turn), 0.042, low, Math.sin(turn) < 0 ? -1 : 1);
+  });
+  return [...front, ...back];
+}
+
+// Breite, flach liegende Glieder, abwechselnd gekippt und verdreht: so greifen sie wie beim Cuban Link ineinander.
+function cubanChain(low: number) {
+  const path = chainPath(low);
+  const curve = new T.CatmullRomCurve3(path.map(({ at }) => new T.Vector3(...at)), true);
+  const normals = path.map(({ normal }) => new T.Vector3(...normal));
+  const link = new T.TorusGeometry(0.031, 0.0155, 6, 14);
+  const count = Math.round(curve.getLength() / 0.049 / 2) * 2;
+  const along = new T.Vector3(), out = new T.Vector3(), side = new T.Vector3(), at = new T.Vector3();
+  const frame = new T.Matrix4(), turn = new T.Matrix4();
+  const links = Array.from({ length: count }, (_, i) => {
+    const t = i / count, s = i % 2 ? 1 : -1;
+    curve.getPointAt(t, at);
+    curve.getTangentAt(t, along);
+    const u = curve.getUtoTmapping(t, 0) * path.length, j = Math.floor(u) % path.length;
+    out.copy(normals[j]).lerp(normals[(j + 1) % path.length], u - Math.floor(u));
+    out.addScaledVector(along, -out.dot(along)).normalize();
+    side.crossVectors(out, along);
+    const geo = link.clone();
+    geo.applyMatrix4(turn.makeRotationZ(s * 0.3).multiply(frame.makeScale(1.25, 1, 1)));
+    geo.applyMatrix4(turn.makeRotationX(s * 0.42));
+    geo.applyMatrix4(frame.makeBasis(along, side, out).setPosition(at));
+    const uv = geo.attributes.uv;
+    for (let n = 0; n < uv.count; n++) uv.setXY(n, uv.getX(n) * 2, uv.getY(n));
+    return geo;
+  });
+  link.dispose();
+  return merged(links);
+}
+
+// Das „$“ um (0, 0), halbe Höhe des S ist 1. `grow` verbreitert es für die dunkle Fassung.
+const dollarCurve = () => new T.CatmullRomCurve3([
+  [0.66, 0.56], [0.42, 0.9], [-0.05, 1], [-0.55, 0.86], [-0.7, 0.5], [-0.48, 0.18], [0, 0],
+  [0.48, -0.18], [0.7, -0.5], [0.55, -0.86], [0.05, -1], [-0.42, -0.9], [-0.66, -0.56],
+].map(([x, y]) => new T.Vector3(x, y, 0)));
+const dollarSize = 0.105;
+function dollarShapes(grow: number) {
+  const curve = dollarCurve(), half = 0.25 + grow, steps = 36;
+  const left: T.Vector2[] = [], right: T.Vector2[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const p = curve.getPoint(i / steps), d = curve.getTangent(i / steps);
+    left.push(new T.Vector2(p.x - d.y * half, p.y + d.x * half).multiplyScalar(dollarSize));
+    right.push(new T.Vector2(p.x + d.y * half, p.y - d.x * half).multiplyScalar(dollarSize));
+  }
+  const s = new T.Shape([...left, ...right.reverse()]);
+  const bars = sides.map((side) => {
+    const x = side * 0.27, w = 0.095 + grow, h = 1.5 + grow;
+    return new T.Shape([[x - w, -h], [x + w, -h], [x + w, h], [x - w, h]]
+      .map(([px, py]) => new T.Vector2(px, py).multiplyScalar(dollarSize)));
+  });
+  return { s, bars };
+}
+// Ausgezogener Anhänger mit Fase, Rückseite bei z = 0. Die Balken sind flacher als das S, sonst flimmert die Kreuzung.
+function dollarBody(grow: number, depth: number, bevel: number) {
+  const { s, bars } = dollarShapes(grow);
+  const extrude = (shape: T.Shape, deep: number) => new T.ExtrudeGeometry(shape, {
+    depth: deep, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.6, bevelSegments: 2,
+  });
+  const geo = merged([extrude(s, depth), ...bars.map((bar) => extrude(bar, depth * 0.66))]);
+  // Extrude-UVs sind Formkoordinaten. Eine Pavé-Kachel ist 0,1 groß.
+  const uv = geo.attributes.uv;
+  for (let n = 0; n < uv.count; n++) uv.setXY(n, uv.getX(n) * 10, uv.getY(n) * 10);
+  return geo;
+}
+
+// Vierzackiger Glanzstern.
+function glintShape(size: number) {
+  return new T.Shape(Array.from({ length: 8 }, (_, i) => {
+    const a = (i * Math.PI) / 4, r = i % 2 ? size * 0.17 : size;
+    return new T.Vector2(Math.sin(a) * r, Math.cos(a) * r);
+  }));
+}
+
+function icedChain(k: Kit, g: T.Group, color: string, plan: Plan) {
+  const low = lower(plan);
+  const chest = group(g, 0, meshAnchors.torso[1] - meshAnchors.neck[1], 0);
+  const shade = blend(color, ink, 0.72);
+
+  const links = group(chest, 0, 0, 0);
+  k.put(links, k.shape("mii-iced-links-" + low, () => cubanChain(low)), color, 0, 0, 0, 1, 1, 1);
+  k.print(links, "mii-pave", pave, bling);
+  // Dunkle Seele unter den Gliedern: Sie trennt die Kette auch von weißem Stoff.
+  const core = group(chest, 0, 0, 0);
+  cord(k, core, shade, 0.014, chainPath(low).map(({ at, normal }): Point =>
+    [at[0] - normal[0] * 0.014, at[1] - normal[1] * 0.014, at[2] - normal[2] * 0.014]));
+  k.polish(core, 0.35, 0.4);
+
+  // Der Anhänger hängt frei vor Brustmotiv und Knopfleiste, unten leicht zum Körper geneigt.
+  const pendant = group(chest, 0, plan.compact ? -0.205 : -0.233, 0.443);
+  pendant.rotation.x = 0.12;
+  if (plan.compact) pendant.scale.setScalar(0.84);
+
+  // Diamantbesetzte Öse zwischen unterstem Glied und dem „$“
+  const bail = group(pendant, 0, 0, 0);
+  k.put(bail, k.shape("mii-iced-bail", () => {
+    const geo = new T.TorusGeometry(0.027, 0.012, 10, 20);
+    geo.scale(0.85, 1.25, 1);
+    return geo;
+  }), color, 0, 0.172, 0.012, 1, 1, 1);
+  k.print(bail, "mii-pave", pave, bling);
+
+  const rim = group(pendant, 0, 0, -0.012);
+  k.put(rim, k.shape("mii-iced-rim", () => dollarBody(0.11, 0.016, 0)), shade, 0, 0, 0, 1, 1, 1);
+  k.polish(rim, 0.3, 0.45);
+  const body = group(pendant, 0, 0, 0);
+  k.put(body, k.shape("mii-iced-dollar", () => dollarBody(0, 0.03, 0.009)), color, 0, 0, 0.004, 1, 1, 1);
+  k.print(body, "mii-pave", pave, bling);
+
+  // Gefasste Steine auf dem S und an den Balkenenden
+  const stones = group(pendant, 0, 0, 0.044);
+  const cut = k.shape("mii-strass", () => new T.OctahedronGeometry(1));
+  const curve = dollarCurve();
+  for (let i = 0; i <= 14; i++) {
+    const p = curve.getPoint(i / 14);
+    k.put(stones, cut, white, p.x * dollarSize, p.y * dollarSize, 0, 0.0095, 0.0095, 0.007);
+  }
+  for (const s of sides) for (const end of sides)
+    k.put(stones, cut, white, s * 0.27 * dollarSize, end * 1.33 * dollarSize, -0.012, 0.0085, 0.0085, 0.007);
+  k.polish(stones, 0.05, 0.25);
+
+  // Drei weiße Glanzsterne: zwei am Anhänger, einer an der Kette.
+  const glints = group(chest, 0, 0, 0);
+  const [q, x] = chainFront(-0.62);
+  const onChain = onTorso(q, x, 0.09, low).at;
+  k.put(glints, k.shape("mii-iced-glints-" + [low, !!plan.compact].join(":"), () => {
+    const spot = (size: number, at: Point) =>
+      new T.ExtrudeGeometry(glintShape(size), { depth: 0.002, bevelEnabled: false }).translate(...at);
+    // Sterne am Anhänger folgen seiner Lage und Größe.
+    const hang = (px: number, py: number): Point => {
+      const s = pendant.scale.x;
+      return [px * s, pendant.position.y + py * s, pendant.position.z + (0.062 + py * 0.12) * s];
+    };
+    return merged([spot(0.055, hang(0.078, 0.092)), spot(0.04, hang(-0.076, -0.082)), spot(0.038, onChain)]);
+  }), "#ffffff", 0, 0, 0, 1, 1, 1);
+  k.print(glints, "mii-pave", pave, { roughness: 0.1, metalness: 0, glow: 1 });
 }
 
 const accessories: { [S in MiiSlot]: Record<AccessoryId<S>, MeshPart> } = {
@@ -1226,6 +1485,10 @@ const accessories: { [S in MiiSlot]: Record<AccessoryId<S>, MeshPart> } = {
         for (const [q, x] of [[0.95, -0.09], [0.95, 0.09], [0.5, 0]]) k.ball(chest, trim, ...onTorso(q, x, 0.03).at, 0.022, 0.022, 0.012);
       },
     },
+    icedDollarChain: {
+      layered: true,
+      draw: (k, g, c, _, plan) => icedChain(k, g, c, plan),
+    },
     dogCollar: {
       shine: 0.32,
       draw(k, g, c) {
@@ -1365,6 +1628,36 @@ const accessories: { [S in MiiSlot]: Record<AccessoryId<S>, MeshPart> } = {
     },
   },
   hand: {
+    hennessy: {
+      layered: true,
+      draw(k, g, _c, _trim, plan) {
+        const held = grip(g, 0.22, plan, true);
+        const side = plan.places.hand === "left" ? 1 : -1;
+        const hip = plan.places.hand === "hip";
+        // Der Hals liegt in der Faust, der Bauch schwingt nach außen. Am Hüftanker bleibt das Glas senkrecht.
+        held.position.x = side * (hip ? 0.15 : plan.chair ? 0.055 : 0.018);
+        held.position.z = hip ? 0.12 : 0.016;
+        held.rotation.z = hip ? 0 : side * 0.36;
+        const glass = group(held, 0, 0, 0);
+        k.put(glass, k.shape("mii-cognac", () => new T.LatheGeometry([
+          [0, -0.435], [0.105, -0.435], [0.12, -0.429], [0.127, -0.415],
+          [0.13, -0.39], [0.13, -0.245], [0.126, -0.22], [0.115, -0.195],
+          [0.094, -0.174], [0.064, -0.156], [0.048, -0.14], [0.041, -0.12],
+          [0.038, -0.09], [0.038, 0.155], [0, 0.155],
+        ].map(([r, y]) => new T.Vector2(r, y)), 48)), "#8c3609", 0, 0, 0, 1, 1, 1);
+        k.tube(glass, "#4a1908", 0, -0.415, 0, 0.129, 0.017, 0.126, 48);
+        k.polish(glass, 0.13);
+        const foil = group(held, 0, 0, 0);
+        k.tube(foil, "#f7b739", 0, 0.164, 0, 0.047, 0.087, 0.044, 32);
+        for (const y of [0.094, 0.138, 0.2]) k.tube(foil, "#ffe49a", 0, y, 0, 0.049, 0.012, 0.049, 32);
+        k.polish(foil, 0.23, 0.48);
+        const label = group(held, 0, -0.317, 0);
+        k.put(label, k.shape("mii-cognac-label", () =>
+          new T.CylinderGeometry(0.132, 0.132, 0.145, 32, 1, true, -1.02, 2.04)
+        ), "#ffffff", 0, 0, 0, 1, 1, 1);
+        k.print(label, "mii-hennessy", cognacLabel);
+      },
+    },
     blackDildo: {
       draw(k, g, _c, _trim, plan) {
         const held = grip(g, 0.72, plan);
@@ -1405,6 +1698,46 @@ const accessories: { [S in MiiSlot]: Record<AccessoryId<S>, MeshPart> } = {
   },
   // Um die Gürtellinie bei y = 0. Höhe und Weite kommen aus plan.waist, so passt jeder Gürtel zu jedem Outfit.
   belt: {
+    lvBelt: {
+      layered: true,
+      draw(k, g, _c, _trim, { waist: [, top, bottom] }) {
+        const h = beltHalf * 1.32;
+        const slope = (top - bottom) / (2 * beltHalf);
+        const radius = (top + bottom) / 2 + 0.018;
+        const strap = group(g, 0, 0, 0);
+        k.put(strap, k.shape(["mii-lv", top, bottom].join(":"), () =>
+          new T.CylinderGeometry(radius + slope * h, radius - slope * h, 2 * h, 64, 1, true)
+        ), "#ffffff", 0, 0, 0, 1, 1, 0.91);
+        k.print(strap, "mii-monogram", monogramLeather);
+        const edges = group(g, 0, 0, 0);
+        for (const s of sides) {
+          const r = radius + s * slope * h;
+          k.put(edges, k.shape("mii-lv-edge-" + r, () => new T.RingGeometry(r - 0.045, r, 64)),
+            "#532916", 0, s * h, 0, 1, 0.91, 1).rotation.x = -s * Math.PI / 2;
+        }
+        k.polish(edges, 0.42);
+        const buckle = group(g, 0, 0, radius * 0.91);
+        buckle.rotation.x = Math.atan(slope * 0.91);
+        const gold = group(buckle, 0, 0, 0);
+        k.box(gold, "#9d5612", 0, 0, 0, 0.16, 0.065, 0.035, true);
+        // Die beiden Buchstaben überlappen sich auf unterschiedlichen Ebenen.
+        const letter = (id: string, z: number, points: [number, number][]) => {
+          const shape = k.shape("mii-lv-" + id, () => new T.ExtrudeGeometry(
+            new T.Shape(points.map(([x, y]) => new T.Vector2(x, y))),
+            { depth: 2, bevelThickness: 0.28, bevelSize: 0.2, bevelSegments: 3 },
+          ));
+          k.put(gold, shape, "#ffcb41", 0, 0, z, 0.014, 0.014, 0.014);
+        };
+        letter("L", 0.014, [[-6,5],[-1,5],[-1.3,4],[-2.5,4],[-4.5,-4],[1,-4],[3,-2],[4,-2],[2.5,-6],[-8,-6],[-7.7,-5],[-6.7,-5],[-4.5,4],[-6,4]]);
+        letter("V", 0.041, [[-3,6],[2,6],[2,5],[0.6,5],[2.5,-0.6],[6,5],[4.6,5],[4.6,6],[9,6],[9,5],[8,5],[2,-4],[1,-4],[-2,5],[-3,5]]);
+        k.polish(gold, 0.16, 0.78);
+        const gems = group(buckle, 0, 0, 0);
+        const cut = k.shape("mii-strass", () => new T.OctahedronGeometry(1));
+        for (const x of [-6, -4, -2, 0, 2]) k.put(gems, cut, "#fffdeb", x * 0.014, -0.07, 0.046, 0.01, 0.01, 0.009);
+        for (const x of [-1, 6.7]) k.put(gems, cut, "#ffffff", x * 0.014, 0.077, 0.073, 0.014, 0.014, 0.012);
+        k.polish(gems, 0.08);
+      },
+    },
     classicBelt: {
       shine: 0.4,
       draw(k, g, c, _, { waist: [, top, bottom] }) {
@@ -1529,6 +1862,10 @@ function attach<S extends MiiSlot>(k: Kit, slot: S, seat: Seat, plan: Plan, f: F
   const main = fabric(selection.color ?? item.color ?? "navy");
   const trim = fabric(selection.secondaryColor ?? item.secondaryColor ?? "cream");
   part.draw(k, g, main, trim, loose ? { ...plan, loose, compact: true } : plan, f);
+  if (part.layered) {
+    later.push(() => { parent.add(spot); });
+    return;
+  }
   const load = part.glb;
   const shine = slot === "hand" && selection.id === "blackDildo" ? 0.18 : part.shine ?? gloss[slot];
   // Nur hohe Hüte werden gekürzt, alles andere bleibt im Kopf-Batch.
