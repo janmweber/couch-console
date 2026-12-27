@@ -268,10 +268,10 @@ export type CardFace = { id: string; color?: ColorId; def: PublicCard; image?: H
 
 Heller, warmer Spielzeug-Look nach dem Vorbild von `hunt/looks.ts`:
 
-- **Licht:** `ACESFilmicToneMapping`, warme Hauptsonne, kühles Fülllicht, Gegenlicht für die Umrisse, `HemisphereLight`, weiche Schatten (`PCFShadowMap`, 2048 px). Presets in `moods.ts`: `day` hell und freundlich · `sunset` tiefe Sonne durchs Fenster · `night` Lampenlicht und Lichterkette.
+- **Licht:** `ACESFilmicToneMapping`, warme Hauptsonne, kühles Fülllicht, Gegenlicht für die Umrisse, `HemisphereLight`, weiche Schatten (`PCFShadowMap`, 2048 px), dazu gemalte Kontaktschatten unter Tisch, Hockern, Kartenstapeln und Deko (`scene/shade.ts`). Presets in `moods.ts`: `day` hell und freundlich · `sunset` tiefe Sonne durchs Fenster · `night` Lampenlicht und Lichterkette.
 - **Raum:** gemütliches Spielzimmer mit runder Wand, Fenster, Regal mit Spieleschachteln, Pflanze und Girlande. Alles hinten und niedrig, nichts vor dem Tisch.
-- **Tisch:** rund, weicher Filz, profilierter Rand, Leuchtkante in der aktiven Farbe, Logo (`logo.png`, sonst der Editionsname). `tableStyle` wechselt Material und Kante.
-- **Richtungsring:** leuchtendes Band mit zwölf Pfeilen um die Tischmitte, läuft in Spielrichtung. Richtungswechsel: Die Pfeile kippen in 0,35 s um und laufen zurück. Farbwahl: Das Band blitzt auf und füllt sich in der neuen Farbe.
+- **Tisch:** rund, tiefer Filz mit Fasern und Verlauf zum Rand, profilierter Holzrand mit Maserung, Leuchtkante in der aktiven Farbe, Logo (`logo.png`, sonst der Editionsname). `tableStyle` wechselt Material und Kante.
+- **Richtungsring:** weich leuchtendes Band mit zwölf plastischen Pfeilen um die Tischmitte, läuft in Spielrichtung. Richtungswechsel: Die Pfeile überschlagen sich in 0,35 s und laufen zurück. Farbwahl: Das Band blitzt auf und füllt sich in der neuen Farbe.
 - Karten, Ring und Leuchtkante mit `toneMapped: false`, sonst verblassen die vier Farben unter ACES.
 - **Effekte:** `+2`/`+4` Schockwelle und Zahl zum Opfer · Aussetzen Sperrschild über der Figur · Richtungswechsel Wirbel · Farbwahl Farbfontäne · Tausch zwei Lichtbögen · UNO goldener Schriftzug über der Figur · Sieg Konfetti.
 
@@ -551,7 +551,7 @@ type UnoEvent = { n: number; seat: number; other?: number; amount?: number; card
 - **Maße:** Tischhöhe 1,18 (passt zu den Figuren aus `Cast.ts`), Tischradius 3,2, Sitze bei 4,1, Ring bei 1,75. Karte 0,9 × 1,35, Nachziehstapel links und Ablage rechts der Mitte.
 - **Sitzordnung:** ein Bogen von 290°, vorn zur Kamera bleibt eine Lücke. Bei acht Personen sind das 2,9 Einheiten Abstand je Sitz. So verdeckt niemand den Tisch, und alle Gesichter bleiben sichtbar; die vordersten Figuren drehen sich halb zur Kamera. Die Kneipe macht es genauso. **[Entscheidung 3]**
 - **Kamera:** 3/4-Ansicht, 48° Höhe, Bildwinkel 30°, Abstand rund 16. Der Tisch füllt damit die gut 800 px zwischen den HUD-Spalten. Leichtes Heranfahren bei UNO und Sieg, sonst ruhig.
-- **Handfächer:** Vor jeder Figur schweben ihre Karten, nur Rückseiten, höchstens 12 sichtbar. Die genaue Zahl steht im HUD.
+- **Handfächer:** Jede Figur hält ihre Karten klein und gewölbt vor der Brust, Rückseiten nach außen, höchstens 12 sichtbar. Viele Karten überlappen stärker. Die genaue Zahl steht im HUD.
 - **Kartenflug:** Ablegen 0,42 s im flachen Bogen mit Drehung und kleinem Aufprall, Endlage bis ±14° verdreht, fest aus `n` berechnet. Ziehen 0,3 s je Karte, 0,09 s versetzt. Tausch und Karussell: Ganze Fächer wandern in 1,2 s.
 - **Budget:** höchstens 220 Draw Calls samt Schatten. Alle Kartenrücken sind eine `InstancedMesh`. Vorderseiten entstehen erst beim Ablegen als 384 × 576 px große `CanvasTexture`, höchstens 16 im Cache (rund 19 MB, gerechnet).
 - **`prefers-reduced-motion`:** Karten erscheinen direkt am Ziel und leuchten kurz auf, Ringpfeile stehen, keine Kamerafahrt, keine Partikel.
@@ -560,10 +560,10 @@ type UnoEvent = { n: number; seat: number; other?: number; amount?: number; card
 
 3D-Karten sind nur rund 76 px breit und aus 3 m nicht sicher lesbar. **Alles Spielwichtige steht deshalb auch im Overlay.**
 
-- **Spielerkarten:** bis zu vier links, vier rechts, je 212 × 112 px, in der Reihenfolge am Tisch (links von unten nach oben, rechts von oben nach unten). `Avatar`, Name, `<BotTag seat />`, Kartenzahl groß (mindestens 32 px). Am Zug: weiß-goldener Rahmen mit Uhr. Eine Karte: pulsierendes „UNO!“ bzw. „1 Karte“. Offline und Autopilot als Symbol.
+- **Spielerkarten:** bis zu vier links, vier rechts, je 220 × 112 px, in der Reihenfolge am Tisch (links von unten nach oben, rechts von oben nach unten). `Avatar`, darüber `<BotTag seat />`, Name, Kartenzahl groß (mindestens 32 px). Am Zug: weiß-goldener Rahmen mit Uhr. Eine Karte: pulsierendes „UNO!“ bzw. „1 Karte“. Offline und Autopilot als Symbol.
 - **Unten rechts:** oberste Karte groß (112 × 168 px), daneben die aktive Farbe als Fläche mit Symbol und Name, darüber der Richtungspfeil.
 - **Mitte oben:** Statuszeile „Ada ist dran“, „Ben wählt eine Farbe …“, bei offener Strafe groß „+6“ mit Hinweis „Kontern oder nehmen“.
-- **Aktionsbanner** in der Mitte, höchstens 1,4 s: „+4 für Cem!“, „Ada wirft dazwischen!“, „Erwischt, Ben!“, bei eigenen Karten Name und `flavorText`. Schrift mindestens 40 px, immer nur eines, neue verdrängen alte.
+- **Aktionsbanner** unten in der Mitte vor dem Tisch, damit beide Stapel frei bleiben, höchstens 1,4 s: „+4 für Cem!“, „Ada wirft dazwischen!“, „Erwischt, Ben!“, bei eigenen Karten Name und `flavorText`. Titel 34 px, Zusatz 24 px, immer nur eines, neue verdrängen alte.
 - **Frei:** unten links 76 × 76 px für das Zahnrad von `GameMenu`. Die linke Spalte endet darüber.
 - **Endstand:** direkt nach dem letzten Kartenflug. Rangliste mit Restkarten und Punkten, die Siegerfigur jubelt, großer Knopf „Nochmal“, daneben „Zur Spielauswahl“.
 - **Ohne WebGL:** `Flat.tsx` zeichnet denselben Tisch als SVG mit `Avatar`-Köpfen, Stapeln, Richtungsring und fliegenden Karten. HUD und Banner sind dieselben, alles bleibt spielbar.

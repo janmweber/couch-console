@@ -62,9 +62,9 @@ export interface UnoThemePlugin extends CardArt {
 export type ThemeFactory = () => UnoThemePlugin;
 
 const defaults: Palette = {
-  room: "#f3d9b1",
-  felt: "#2f6f63",
-  rim: "#9a5b34",
+  room: "#ead2b0",
+  felt: "#28665a",
+  rim: "#8c5230",
   accent: "#ffc857",
   cardBack: "#2b2350",
   ink: "#241b3a",

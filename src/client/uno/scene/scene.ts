@@ -26,12 +26,16 @@ import { createFigure, type Mood } from "./figures.ts";
 import type { SceneLooks } from "../../mii/appearance.ts";
 import { createFlights } from "./flights.ts";
 import { loadResources, type Resources } from "./resources.ts";
+import { cardShadow } from "./shade.ts";
 
 export type Reading = { game: UnoView; at: number }; // at: Ankunft der Ansicht, performance.now()
 type World = ReturnType<typeof build>;
 
 const flat = -Math.PI / 2; // liegende Karte
-const upright = -0.62; // Karte im Fächer, zur Kamera gekippt
+const upright = -0.42; // Karte im Fächer, oben leicht zur Figur geneigt
+// Alle Karten drehen sich um einen Punkt knapp unter dem Fächer, wie in einer Hand. Viele rücken enger zusammen.
+const spreadOf = (n: number) => Math.min(0.17, 1.1 / Math.max(1, n));
+const fanRadius = 0.42;
 const maxEffectS = 3;
 const camera0 = { distance: 16.2, elevation: layout.cameraElevation, y: 1.05, z: -0.05 };
 
@@ -142,6 +146,15 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, re
     );
     stack.castShadow = stack.receiveShadow = true;
     scene.add(stack);
+    // Weiche Schatten unter Stapel und Ablage, knapp über dem Filz und unter dem Rahmen
+    const under = cardShadow(ctx.own, layout.card.w, layout.card.h);
+    const shades = { pile: under, discard: under.clone() };
+    for (const key of ["pile", "discard"] as const) {
+      const { x, y, z, yaw } = anchors[key];
+      shades[key].position.set(x, y - 0.004, z);
+      shades[key].rotation.y = yaw;
+      scene.add(shades[key]);
+    }
     // Bei reduzierter Bewegung fliegt nichts: Dafür leuchtet kurz ein Rahmen um die neue Karte.
     const halo = new T.Mesh(
       new T.PlaneGeometry(layout.card.w + 0.24, layout.card.h + 0.24).rotateX(-Math.PI / 2),
@@ -159,7 +172,8 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, re
       figure.root.position.set(spot.x, spot.y, spot.z);
       figure.root.rotation.y = yaw;
       scene.add(figure.root);
-      return { seat, spot, yaw, fan: layout.fan(spot), figure, mood: undefined as { is: Mood; until: number } | undefined };
+      // `fan` ist die Ruhelage für Effekte und Flüge, der Fächer selbst folgt den Händen.
+      return { seat, spot, yaw, fan: layout.fan({ ...spot, yaw }), figure, mood: undefined as { is: Mood; until: number } | undefined };
     });
     const memberOf = (seat?: number) => crew.find((c) => c.seat === seat);
 
@@ -237,12 +251,17 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, re
     const local = new T.Vector3();
     const turn = new T.Euler(0, 0, 0, "YXZ");
     function inFan({ x, y, z, yaw }: Anchor, i: number, n: number): CardPose {
-      const spread = Math.min(0.16, 1.15 / Math.max(1, n));
-      const angle = (i - (n - 1) / 2) * spread;
-      const radius = 1.5;
-      local.set(Math.sin(angle) * radius, (Math.cos(angle) - 1) * radius, i * 0.006).applyEuler(turn.set(upright, yaw, 0));
+      const middle = i - (n - 1) / 2;
+      const angle = middle * spreadOf(n);
+      local.set(Math.sin(angle) * fanRadius, (Math.cos(angle) - 1) * fanRadius, middle * 0.005).applyEuler(turn.set(upright, yaw, 0));
       return { x: x + local.x, y: y + local.y, z: z + local.z, yaw, tilt: upright, turn: -angle, scale: layout.fanScale };
     }
+    // Fächer dort, wo die Hände der Figur gerade sind
+    const palm = new T.Vector3();
+    const inHand = ({ spot, yaw, fan, figure }: (typeof crew)[number]): Anchor => {
+      palm.copy(figure.grip).applyAxisAngle(T.Object3D.DEFAULT_UP, yaw);
+      return { x: spot.x + palm.x, y: spot.y + palm.y, z: spot.z + palm.z, yaw: fan.yaw };
+    };
     const between = (a: CardPose, b: CardPose, p: number, high: number): CardPose => {
       const q = ease(p);
       return {
@@ -266,9 +285,26 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, re
       }
       flash = moving ? Math.max(0, flash - pace / 0.7) : 0;
 
-      // Stapel, Ablage und alle Fächer
+      const winners = game.phase === "finished" ? (game.results ?? []).filter((r) => r.rank === 1).map((r) => r.seat) : [];
+      const active = memberOf(game.actor ?? winners[0]); // am Ende schauen alle zur Person, die gewonnen hat
+      for (const c of crew) {
+        const seat = game.seats.find((s) => s.seat === c.seat);
+        if (c.mood && time > c.mood.until) c.mood = undefined;
+        const mood: Mood = winners.includes(c.seat)
+          ? "cheer"
+          : !seat?.online
+            ? "sleep"
+            : (c.mood?.is ?? (active === c && game.actor !== undefined ? "turn" : "idle"));
+        const eye = active && active !== c ? active.spot : middle;
+        const wanted = Math.atan2(eye.x - c.spot.x, eye.z - c.spot.z) - c.yaw;
+        const look = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(wanted), Math.cos(wanted))));
+        c.figure.update(time, pace, { mood, look, holding: !!seat?.handCount, moving: moving && !game.paused });
+      }
+
+      // Stapel, Ablage und alle Fächer. Erst nach den Figuren, die Karten folgen ihren Händen.
       const thick = 0.012 + game.pileCount * 0.005;
-      stack.visible = game.pileCount > 0;
+      stack.visible = shades.pile.visible = game.pileCount > 0;
+      shades.discard.visible = game.discard.length > 0;
       stack.scale.y = thick;
       stack.position.set(anchors.pile.x, anchors.pile.y + thick / 2, anchors.pile.z);
       const onPile: CardPose = { ...anchors.pile, y: anchors.pile.y + thick + 0.004, tilt: flat, turn: 0, scale: 1 };
@@ -277,13 +313,15 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, re
       const elapsed = game.clock ? game.clock.total - game.clock.left + (game.paused ? 0 : now - at) : 0;
       const dealing = game.phase === "deal" && moving ? dealt(elapsed, crew.length, game.rules.startingHand) : undefined;
       const carried = flights.carried(time);
-      crew.forEach(({ seat, fan }, i) => {
+      crew.forEach((c, i) => {
+        const { seat } = c;
         const held = game.seats.find((s) => s.seat === seat)?.handCount ?? 0;
         // Wandert gerade eine Hand hierher, liegt sie noch nicht da.
         const coming = carried.some((h) => h.to === seat);
         const count = dealing ? dealing.arrived[i] : coming ? 0 : Math.max(0, held - flights.pending(seat, time));
         const n = Math.min(layout.fanMost, count);
-        for (let j = 0; j < n; j++) cards.back(inFan(fan, j, n));
+        const hand = inHand(c);
+        for (let j = 0; j < n; j++) cards.back(inFan(hand, j, n));
       });
       for (const { seat, p } of dealing?.flying ?? []) cards.back(between(onPile, inFan(crew[seat].fan, 0, 1), p, 0.7));
       for (const { seat, p } of flights.drawing(time)) {
@@ -308,22 +346,6 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, re
       });
 
       halo.visible = !moving && !!game.top && (game.phase === "settle" || game.phase === "choose");
-
-      const winners = game.phase === "finished" ? (game.results ?? []).filter((r) => r.rank === 1).map((r) => r.seat) : [];
-      const active = memberOf(game.actor ?? winners[0]); // am Ende schauen alle zur Person, die gewonnen hat
-      for (const c of crew) {
-        const seat = game.seats.find((s) => s.seat === c.seat);
-        if (c.mood && time > c.mood.until) c.mood = undefined;
-        const mood: Mood = winners.includes(c.seat)
-          ? "cheer"
-          : !seat?.online
-            ? "sleep"
-            : (c.mood?.is ?? (active === c && game.actor !== undefined ? "turn" : "idle"));
-        const eye = active && active !== c ? active.spot : middle;
-        const wanted = Math.atan2(eye.x - c.spot.x, eye.z - c.spot.z) - c.yaw;
-        const look = Math.max(-0.8, Math.min(0.8, Math.atan2(Math.sin(wanted), Math.cos(wanted))));
-        c.figure.update(time, pace, { mood, look, moving: moving && !game.paused });
-      }
 
       const state: ThemeState = {
         t: time,

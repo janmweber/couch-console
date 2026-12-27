@@ -132,11 +132,11 @@
 .uno .un-pair {
   display: flex;
   align-items: center;
-  gap: calc(var(--u) * 24);
+  gap: calc(var(--u) * 16);
 }
 .uno .un-pair > div {
   order: 1;
-  border: calc(var(--u) * 5) solid var(--hue);
+  border: calc(var(--u) * 4) solid var(--hue);
   border-radius: 50%;
   background: var(--night);
   animation: un-meet 0.8s ease-out both;
@@ -146,12 +146,12 @@
 }
 .uno .un-pair .avatar {
   display: block;
-  width: calc(var(--u) * 92);
-  height: calc(var(--u) * 92);
+  width: calc(var(--u) * 56);
+  height: calc(var(--u) * 56);
 }
 .uno .un-pair b {
   order: 2;
-  font-size: calc(var(--u) * 60);
+  font-size: calc(var(--u) * 38);
 }
 @keyframes un-meet {
   from {
@@ -183,14 +183,14 @@
 .uno .un-seat {
   position: relative;
   display: grid;
-  grid-template-columns: calc(var(--u) * 58) minmax(0, 1fr);
+  grid-template-columns: calc(var(--u) * 54) minmax(0, 1fr);
   grid-template-rows: calc(var(--u) * 30) minmax(0, 1fr);
-  column-gap: calc(var(--u) * 10);
+  column-gap: calc(var(--u) * 9);
   align-items: center;
   box-sizing: border-box;
-  width: calc(var(--u) * 212);
+  width: calc(var(--u) * 220);
   height: calc(var(--u) * 112);
-  padding: calc(var(--u) * 8) calc(var(--u) * 10);
+  padding: calc(var(--u) * 8) calc(var(--u) * 9);
   border-radius: calc(var(--u) * 13);
   border-left: calc(var(--u) * 7) solid var(--hue);
   background: var(--plate);
@@ -208,15 +208,25 @@
 }
 .uno .un-seat .avatar {
   grid-row: 1 / 3;
-  width: calc(var(--u) * 58);
-  height: calc(var(--u) * 58);
+  width: calc(var(--u) * 54);
+  height: calc(var(--u) * 54);
 }
 .uno .un-who {
   display: flex;
   align-items: center;
   min-width: 0;
-  font-size: calc(var(--u) * 20);
+  font-size: calc(var(--u) * 19);
   font-weight: 800;
+}
+/* Über der Figur statt neben dem Namen, sonst bliebe von „Robo-Ute“ nur „Rob…“ */
+.uno .un-who .bot-tag.bot-tag {
+  position: absolute;
+  top: calc(var(--u) * 5);
+  left: calc(var(--u) * 36);
+  margin: 0;
+  font-size: calc(var(--u) * 11);
+  line-height: 1;
+  transform: translateX(-50%);
 }
 .uno .un-count {
   display: flex;
@@ -234,7 +244,7 @@
 .uno .un-seat .un-timer {
   position: absolute;
   bottom: calc(var(--u) * 6);
-  left: calc(var(--u) * 39);
+  left: calc(var(--u) * 36);
   z-index: 1;
   background: #fffaf0;
   color: var(--night);
@@ -317,53 +327,54 @@
   line-height: 1.1;
 }
 
+/* Unten in der Mitte vor dem Tisch: Nachziehstapel und Ablage bleiben immer frei. */
 .uno .un-banner {
   position: absolute;
-  top: 40%;
+  bottom: calc(var(--u) * 18);
   left: 50%;
   display: grid;
   justify-items: center;
   box-sizing: border-box;
   width: max-content;
-  max-width: calc(var(--u) * 760);
+  max-width: calc(var(--u) * 460);
   overflow-wrap: anywhere;
-  padding: calc(var(--u) * 12) calc(var(--u) * 34);
-  border: calc(var(--u) * 5) solid #fffaf0;
-  border-radius: calc(var(--u) * 20);
+  padding: calc(var(--u) * 8) calc(var(--u) * 24);
+  border: calc(var(--u) * 4) solid #fffaf0;
+  border-radius: calc(var(--u) * 16);
   background: var(--card, var(--night));
   color: var(--on-card, #fff);
-  box-shadow: 0 calc(var(--u) * 12) calc(var(--u) * 40) #0008;
+  box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 22) #0007;
   text-align: center;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   animation: un-pop 1.4s both;
   pointer-events: none;
 }
 .uno .un-banner strong {
-  font-size: calc(var(--u) * 54);
+  font-size: calc(var(--u) * 34);
   line-height: 1.1;
 }
 .uno .un-banner span {
-  font-size: calc(var(--u) * 40);
+  font-size: calc(var(--u) * 24);
   line-height: 1.15;
   font-weight: 700;
 }
 @keyframes un-pop {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.6);
+    transform: translateX(-50%) scale(0.6);
   }
   12% {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.06);
+    transform: translateX(-50%) scale(1.06);
   }
   20%,
   85% {
     opacity: 1;
-    transform: translate(-50%, -50%);
+    transform: translateX(-50%);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%);
+    transform: translateX(-50%);
   }
 }
 

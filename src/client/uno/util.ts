@@ -76,7 +76,7 @@ const moves: ReadonlySet<UnoEvent["kind"]> = new Set(["play", "jump", "draw", "p
 
 export type Banner = { title: string; sub?: string; pair?: [number, number] }; // pair: wer mit wem tauscht
 
-// Ein Ereignis als Banner in der Tischmitte. Was der Kartenflug schon zeigt, bekommt keines.
+// Ein Ereignis als Banner unten vor dem Tisch. Was der Kartenflug schon zeigt, bekommt keines.
 export function bannerOf(game: UnoView, event: UnoEvent): Banner | undefined {
   const { edition } = game;
   const { labels } = edition;

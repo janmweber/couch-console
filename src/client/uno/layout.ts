@@ -7,7 +7,7 @@ export const seatRadius = 4.1;
 export const sitHeight = 0.88; // Oberkante der Hocker, darauf stehen eigene Modelle und Aufsteller
 export const ring = { inner: 1.58, outer: 1.92 };
 export const card = { w: 0.9, h: 1.35, r: 0.1 };
-export const fanScale = 0.56;
+export const fanScale = 0.36; // eine Handkarte ist gut halb so breit wie der Oberkörper
 export const fanMost = 12; // mehr Karten zeigt ein Fächer nicht, die genaue Zahl steht im HUD
 
 export const pile: Anchor = { x: -0.62, y: tableHeight + 0.01, z: 0, yaw: 0 };
@@ -28,13 +28,21 @@ export const around = (angle: number, radius: number) => ({ x: Math.sin(angle) *
 export const seats = (count: number): Anchor[] =>
   angles(count).map((angle) => ({ ...around(angle, seatRadius), y: 0, yaw: Math.max(-80 * deg, Math.min(80 * deg, -angle)) }));
 
-// Handfächer vor der Figur, über der Tischkante
-export const fan = (seat: Anchor): Anchor => ({
-  x: seat.x * 0.8,
-  y: tableHeight + 0.42,
-  z: seat.z * 0.8,
-  yaw: seat.yaw * 0.55,
+// Mitte des Handfächers in Figurenmaß: vor der Brust, unter dem Kinn und noch hinter der Tischkante.
+export const hold = { y: 1.58, z: 0.64 };
+const fanYaw = 0.85; // Fächer an den Seiten drehen sich etwas zur Kamera, sonst sähe man nur ihre Kante
+
+// Handfächer vor der Figur, in ihrer Blickrichtung
+export const fan = ({ x, y, z, yaw }: Anchor): Anchor => ({
+  x: x + Math.sin(yaw) * hold.z,
+  y: y + hold.y,
+  z: z + Math.cos(yaw) * hold.z,
+  yaw: yaw * fanYaw,
 });
 
 // Über dem Kopf der Figur, deren Fächer hier steht. Hinten bleibt der Punkt so unter der Statuszeile des HUD.
-export const crown = ({ x, z }: Anchor) => ({ x: x / 0.8, y: 2.6, z: z / 0.8 + 0.45 });
+export const crown = ({ x, z, yaw }: Anchor) => ({
+  x: x - Math.sin(yaw / fanYaw) * hold.z,
+  y: 2.6,
+  z: z - Math.cos(yaw / fanYaw) * hold.z + 0.45,
+});

@@ -2,7 +2,9 @@
 // hinten niedrig an der Wand steht. Vor dem Tisch steht nichts.
 import * as T from "three";
 import { canvasTexture, paint } from "../../../monopoly/scene/canvas.ts";
+import { contactShadows, softDisc, type Spot } from "../../scene/shade.ts";
 import type { ThemeContext, ThemePart } from "../types.ts";
+import { grain } from "./grain.ts";
 import { moods, type MoodLook } from "./moods.ts";
 
 const wallRadius = 8.6;
@@ -12,11 +14,12 @@ function floor(c: CanvasRenderingContext2D) {
   const boards = 8;
   const high = 1024 / boards;
   for (let i = 0; i < boards; i++) {
-    c.fillStyle = ["#d9a870", "#d29f66", "#deb07a", "#cd9a62"][(i * 3) % 4];
+    c.fillStyle = ["#c69b70", "#c0956a", "#caa277", "#bb9066"][(i * 3) % 4];
     c.fillRect(0, i * high, 1024, high);
-    c.fillStyle = "#7a4c2430";
-    c.fillRect(0, i * high, 1024, 5);
-    c.fillRect((i * 389) % 1024, i * high, 5, high);
+    grain(c, i * high, high, i, "#6b45251c");
+    c.fillStyle = "#4e301b40";
+    c.fillRect(0, i * high, 1024, 4);
+    c.fillRect((i * 389) % 1020, i * high, 4, high);
   }
 }
 
@@ -27,17 +30,28 @@ function rug(c: CanvasRenderingContext2D) {
     c.arc(512, 512, r, 0, 2 * Math.PI);
     c.fill();
   };
-  disc(510, "#f6e7cb");
-  disc(486, "#d9694f");
-  disc(446, "#f6e7cb");
-  disc(430, "#4f86a8");
-  c.fillStyle = "#f6e7cb";
-  for (let i = 0; i < 40; i++) {
-    const a = (i / 40) * 2 * Math.PI;
+  const line = (r: number, color: string, width: number) => {
+    c.strokeStyle = color;
+    c.lineWidth = width;
     c.beginPath();
-    c.arc(512 + 466 * Math.cos(a), 512 + 466 * Math.sin(a), 9, 0, 2 * Math.PI);
+    c.arc(512, 512, r, 0, 2 * Math.PI);
+    c.stroke();
+  };
+  const cream = "#e8dac0";
+  disc(510, cream);
+  disc(490, "#b0645a");
+  disc(450, cream);
+  disc(440, "#4b6b7b");
+  line(422, cream + "99", 3);
+  c.fillStyle = cream + "cc";
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * 2 * Math.PI;
+    c.beginPath();
+    c.arc(512 + 470 * Math.cos(a), 512 + 470 * Math.sin(a), 5.5, 0, 2 * Math.PI);
     c.fill();
   }
+  // Geflochten, in feinen Runden
+  for (let r = 9; r < 508; r += 7) line(r, "#1d120c17", 2.5);
 }
 
 // Vier Scheiben mit weichem Rand
@@ -57,7 +71,7 @@ const lampOf = ({ color, power, at }: MoodLook["sun"]) => {
 const at = (angle: number, r: number) => ({ x: Math.sin(angle) * r, z: -Math.cos(angle) * r });
 
 // Lichterkette in den Farben der Karten, in Bögen von Pfosten zu Pfosten
-function lights({ kit: k, edition }: ThemeContext, glow: number): ThemePart {
+function lights({ kit: k, edition, own }: ThemeContext, glow: number): ThemePart {
   const root = new T.Group();
   const { radius, reach, high, dip, spans, perSpan } = chain;
   const point = (p: number) => {
@@ -73,51 +87,58 @@ function lights({ kit: k, edition }: ThemeContext, glow: number): ThemePart {
     k.tube(posts, "#a9683c", x, high / 2, z, 0.045, high, 0.035, 10);
     k.ball(posts, "#fff3dc", x, high + 0.03, z, 0.07);
   }
+  const count = spans * perSpan;
+  const hangs = Array.from({ length: count }, (_, i) => point((i + 0.5) / count));
+  for (const { x, y, z } of hangs) k.tube(posts, "#3b2d3d", x, y - 0.02, z, 0.04, 0.08, 0.03, 8); // Fassungen
   root.add(k.batch(posts));
 
-  const count = spans * perSpan;
   const bulb = new T.MeshBasicMaterial({ toneMapped: false });
-  const bulbs = new T.InstancedMesh(new T.SphereGeometry(0.075, 10, 8), bulb, count);
-  // Lichthof, zur Kamera geneigt
+  const bulbs = new T.InstancedMesh(new T.SphereGeometry(0.075, 14, 10).scale(1, 1.25, 1), bulb, count);
+  // Lichthof, zur Kamera geneigt und knapp vor der Birne: Seine helle Mitte ist zugleich ihr Glühfaden.
   const shine = new T.MeshBasicMaterial({
+    map: own(softDisc()),
     transparent: true,
-    opacity: 0.3 * glow,
+    opacity: 0.8 * glow,
     depthWrite: false,
     blending: T.AdditiveBlending,
     toneMapped: false,
   });
-  const halos = new T.InstancedMesh(new T.CircleGeometry(0.24, 20).rotateX(-0.84), shine, count);
+  const halos = new T.InstancedMesh(new T.PlaneGeometry(0.72, 0.72).rotateX(-0.84).translate(0, 0.09, 0.08), shine, count);
   halos.visible = glow > 0;
   const tones = Object.values(edition.colors).map(({ hex }) => new T.Color(hex));
   const matrix = new T.Matrix4();
-  for (let i = 0; i < count; i++) {
-    const { x, y, z } = point((i + 0.5) / count);
-    matrix.makeTranslation(x, y - 0.08, z);
+  const warm = new T.Color("#ffd591");
+  hangs.forEach(({ x, y, z }, i) => {
+    matrix.makeTranslation(x, y - 0.14, z);
     bulbs.setMatrixAt(i, matrix);
     halos.setMatrixAt(i, matrix);
-    // Tagsüber mattes Glas, sonst leuchtend
-    const tone = tones[i % 4].clone().lerp(new T.Color("#fff6dd"), 0.15 + 0.3 * glow);
+    // Tagsüber glimmen sie nur
+    const tone = tones[i % 4].clone().lerp(warm, 0.25 + 0.25 * glow);
     bulbs.setColorAt(i, tone);
-    halos.setColorAt(i, tone);
-  }
+    halos.setColorAt(i, tone.lerp(warm, 0.35));
+  });
   root.add(bulbs, halos);
   return {
     root,
     update(_, { t, moving, party }) {
-      if (glow) shine.opacity = glow * (0.3 + (moving ? (party ? 0.16 * Math.sin(t * 6) : 0.05 * Math.sin(t * 1.3)) : 0));
+      if (glow) shine.opacity = glow * (0.8 + (moving ? (party ? 0.2 * Math.sin(t * 6) : 0.08 * Math.sin(t * 1.3)) : 0));
     },
   };
 }
+
+// Bauklötze, wo sonst der Beistelltisch steht
+const blocks: [number, number, number][] = [[-5.4, 0.25, -4.9], [-4.85, 0.25, -5.15], [-5.15, 0.75, -5]];
+const shelfAndPlant: Spot[] = [{ x: 0, z: -7.4, w: 7, d: 2.3 }, { x: 5, z: -5.6, w: 1.9 }];
 
 function furniture({ kit: k, edition, models }: ThemeContext) {
   const things = new T.Group();
   for (let i = -16; i <= 16; i++) {
     const { x, z } = at(i * 0.095, wallRadius - 0.08);
-    k.box(things, "#fff3dc", x, 0.17, z, 0.86, 0.34, 0.1).rotation.y = -i * 0.095;
+    k.box(things, "#f0e2ca", x, 0.17, z, 0.86, 0.34, 0.1).rotation.y = -i * 0.095;
   }
   // Regal mit Spieleschachteln
-  k.box(things, "#a9683c", 0, 0.45, -7.5, 5.2, 0.9, 0.8, true);
-  k.box(things, "#c98a55", 0, 0.94, -7.5, 5.5, 0.1, 0.95, true);
+  k.box(things, "#8f5a38", 0, 0.45, -7.5, 5.2, 0.9, 0.8, true);
+  k.box(things, "#b57b4d", 0, 0.94, -7.5, 5.5, 0.1, 0.95, true);
   const tones = Object.values(edition.colors).map((c) => c.hex);
   for (let i = 0; i < 7; i++) {
     const high = 0.26 + ((i * 5) % 3) * 0.09;
@@ -125,15 +146,13 @@ function furniture({ kit: k, edition, models }: ThemeContext) {
     k.box(things, "#fff6e0", -2.2 + i * 0.73, 1 + high + 0.012, -7.45, 0.34, 0.02, 0.2);
   }
   // Pflanze
-  k.tube(things, "#e07a4f", 5, 0.4, -5.6, 0.42, 0.8, 0.54, 24);
+  k.tube(things, "#c66f4d", 5, 0.4, -5.6, 0.42, 0.8, 0.54, 24);
   k.tube(things, "#5a3a28", 5, 0.81, -5.6, 0.5, 0.03, 0.5, 24);
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4;
     const leaf = k.ball(things, i % 2 ? "#4f9d57" : "#3d8549", 5 + 0.34 * Math.cos(a), 1.2 + (i % 3) * 0.2, -5.6 + 0.34 * Math.sin(a), 0.15, 0.48, 0.09);
     leaf.rotation.set(0.5 * Math.sin(a), -a, -0.5 * Math.cos(a));
   }
-  // Bauklötze, wo sonst der Beistelltisch steht
-  const blocks: [number, number, number][] = [[-5.4, 0.25, -4.9], [-4.85, 0.25, -5.15], [-5.15, 0.75, -5]];
   if (!models.prop) blocks.forEach(([x, y, z], i) => (k.box(things, tones[i], x, y, z, 0.5, 0.5, 0.5, true).rotation.y = i * 0.5));
   return things;
 }
@@ -149,7 +168,7 @@ export function room(ctx: ThemeContext): ThemePart & { sun: T.DirectionalLight }
   const sun = lampOf(mood.sun);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 3;
+  sun.shadow.radius = 5; // weicher Rand
   sun.shadow.normalBias = 0.04;
   Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
   root.add(sun, lampOf(mood.fill), lampOf(mood.back), new T.HemisphereLight(mood.sky, mood.ground, mood.ambient));
@@ -168,6 +187,10 @@ export function room(ctx: ThemeContext): ThemePart & { sun: T.DirectionalLight }
     models.prop.position.set(-5.2, 0.54, -4.9);
     root.add(side, models.prop);
   }
+  // Kontaktschatten der Deko, über Boden und Teppich
+  const things: Spot[] = models.prop ? [{ x: -5.2, z: -4.9, w: 2.5 }] : models.room ? [] : blocks.slice(0, 2).map(([x, , z]) => ({ x, z, w: 1.15 }));
+  if (!models.room) things.push(...shelfAndPlant);
+  if (things.length) root.add(contactShadows(own, things, 0.022, 0.5));
   // Ein eigener Raum ersetzt Boden, Wand und Einrichtung, das Licht bleibt.
   if (models.room) {
     root.add(models.room);
@@ -201,9 +224,9 @@ export function room(ctx: ThemeContext): ThemePart & { sun: T.DirectionalLight }
   );
   daylight.position.set(5.6, 0.03, -2.6);
   daylight.rotation.y = 0.5;
-  const things = furniture(ctx);
-  k.batch(things).traverse((o) => (o.castShadow = o.receiveShadow = true));
+  const deco = furniture(ctx);
+  k.batch(deco).traverse((o) => (o.castShadow = o.receiveShadow = true));
   const garland = lights(ctx, mood.bulbs);
-  root.add(ground, carpet, wall, daylight, things, garland.root);
+  root.add(ground, carpet, wall, daylight, deco, garland.root);
   return { root, sun, update: garland.update };
 }
