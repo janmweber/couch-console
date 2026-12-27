@@ -43,7 +43,7 @@ M1 beginnt mit einem kleinen, direkt spielbaren Starter-Set aus allen Merkmalsgr
 | Bereich | Felder und Umfang bis M3 | Standard |
 |---|---|---|
 | Version und Körper | `v: 1`, `skin` mit mindestens acht hellen bis tiefdunklen Tönen, `headShape` rund, oval, kantig, herzförmig, `bodyBuild` normal, schlank, stämmig | mittlerer Ton, rund, normal |
-| Haare | `hairStyle` Glatze, kurz, Seitenscheitel, Locken, Bob, Pferdeschwanz, Zöpfe, Undercut, Iro, lang. `hairColor` natürliche und bunte Töne | kurz, dunkelbraun |
+| Haare | `hairStyle` Glatze, kurz, Seitenscheitel, Locken, Bob, Pferdeschwanz, Zöpfe, Undercut, Iro, lang, Braids, Wellen, lange Locken, Wellenbob, Pony, Dutt, Space Buns, Pixie. `hairColor` natürliche und bunte Töne, wahlweise mit blonden Strähnen (`streaks`) | kurz, dunkelbraun |
 | Gesicht | `eyes.style` Punkt, rund, Mandel, lachend und `eyes.color`. `brows` gerade, weich, markant. `nose` Punkt, rund, kantig. `mouth` Lächeln, Grinsen, neutral, erstaunt. `blush` und `freckles` unabhängig boolesch. `facialHair` keiner, Schnurrbart, Vollbart, Ziegenbart, Stoppeln in Haarfarbe | rund, braun, weich, rund, Lächeln, beide aus, kein Bart |
 | `outfit` | `outfitStyle` T-Shirt, Hoodie, Hemd mit Krawatte, Jacke, Kleid/Tunika, Sporttrikot, Latzhose, Pullover. `outfitPrimary`, `outfitSecondary`, `pantsColor`, `shoeColor`. Optionales `chestPattern` einfarbig, Streifen, Stern, Blitz, Herz, Nummer als festes Motiv | T-Shirt, Türkis, Creme, Marine, Weiß, einfarbig |
 | `accessories` | Sieben unabhängige Slots (fünf bis M3, dazu `hand` und `belt`). Jeweils `"none"` oder ein Objekt mit `id` und optional `color` und `secondaryColor` aus erlaubten Paletten | alle `"none"` |
@@ -258,3 +258,9 @@ Am Ende von M4 gilt einmalig diese Reihenfolge.
 1. `npm run typecheck`
 2. `npm run build`
 3. `node --test tests/customAvatar.test.ts` und nur falls nötig die tatsächlich angepassten zentralen Testdateien im selben gezielten Aufruf ergänzen.
+
+### Stand M7
+
+- Sieben weitere Frisuren: Wellen, lange Locken, Wellenbob, Pony, Dutt, Space Buns und Pixie, in SVG und 3D.
+- `streaks: true` legt blonde Strähnen über jede Haarfarbe; ohne Strähnen fehlt das Feld, alte Stände bleiben unverändert gültig.
+  In SVG übernimmt das ein Muster, in 3D die Vertexfarben der Haargruppe. Auf blondem und platinblondem Haar weicht der Strähnenton ab (`streakTone`).

@@ -111,6 +111,8 @@ test("Neue Stücke behalten Kategorie, ID und Anzeigenamen", () => {
   assert.equal(label(miiAccessories.hat, "durag"), "Durag");
   assert.equal(label(miiFeatures.hairStyle, "braids"), "Zöpfe");
   assert.equal(label(miiFeatures.hairStyle, "cornrows"), "Braids");
+  assert.equal(label(miiFeatures.hairStyle, "waves"), "Wellen");
+  assert.equal(label(miiFeatures.hairStyle, "long-curls"), "Lange Locken");
   assert.equal(label(miiAccessories.neck, "dogCollar"), "Hundechoker");
   assert.equal(label(miiAccessories.neck, "icedDollarChain"), "Iced-Out Chain");
   assert.equal(label(miiAccessories.hand, "hennessy"), "Hennessy");
@@ -130,6 +132,15 @@ test("Ball-Gag und Handstück behalten Farbe und Sichtbarkeit je Slot", () => {
   assert.equal(busy.mouthCovered, true);
   assert.deepEqual(busy.accessories, mii.accessories);
   assert.equal(busy.places.hand, "hip");
+});
+
+test("Blonde Strähnen sind optional und fehlen ohne Haken im Stand", () => {
+  const read = (streaks: unknown) => readMii(loose((mii) => { (mii as Record<string, unknown>).streaks = streaks; }));
+  assert.equal(read(true)?.streaks, true);
+  for (const off of [false, undefined]) assert.equal(Object.hasOwn(read(off)!, "streaks"), false);
+  assert.equal(read("ja"), undefined);
+  assert.equal(sameMii(defaultMii, { ...defaultMii, streaks: false }), true);
+  assert.equal(sameMii(defaultMii, { ...defaultMii, streaks: true }), false);
 });
 
 test("Katalog hat eindeutige, stabile IDs und gültige Verweise", () => {

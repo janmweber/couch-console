@@ -1,4 +1,4 @@
-import { appearance, type Appearance } from "./appearance.ts";
+import { appearance, streakTone, type Appearance } from "./appearance.ts";
 import { useId, type ReactNode } from "react";
 import { defaultMii, type MiiConfig } from "../../shared/mii.ts";
 import {
@@ -203,6 +203,64 @@ const hair: Record<FeatureId<"hairStyle">, Hair | null> = {
         <Plait x={89.5} y={48} count={7} color={color} lean={-2} size={1.12} />
       </>
     ),
+  },
+  waves: {
+    back: "M13 46Q13 12 50 12T87 46C96 56 86 66 93 76S88 92 95 100Q92 112 80 106 72 118 62 108L62 80H38L38 108Q28 118 20 106 8 112 5 100 12 92 7 76S4 56 13 46Z",
+    split: "M18 36C8 48 14 58 6 68S12 86 3 100Q8 116 18 108 28 112 28 98L30 56ZM82 36C92 48 86 58 94 68S88 86 97 100Q92 116 82 108 72 112 72 98L70 56Z",
+    front: "M14 74C8 28 24 12 50 12S92 28 86 74Q80 80 76 72 84 62 77 54T76 40Q62 36 50 24 38 36 24 40 21 46 23 54T24 72Q20 80 14 74Z",
+    flat: "M14 74 15 32H85L86 74Q80 80 76 72 84 62 77 54T76 40Q50 36 24 40 21 46 23 54T24 72Q20 80 14 74Z",
+    shine: "M27 27Q37 18 46 19",
+  },
+  "long-curls": {
+    back: "M15 42Q4 34 16 27 14 14 30 17 34 5 50 11 66 5 70 17 86 14 84 27 96 34 85 42 98 50 89 60 100 70 90 79 99 90 88 97 92 110 78 108 72 118 62 108L62 80H38L38 108Q28 118 22 108 8 110 12 97 1 90 10 79 0 70 11 60 2 50 15 42Z",
+    split: "M18 36Q4 44 11 54 0 64 10 73 1 84 11 92 6 106 18 105 28 114 29 98L30 56ZM82 36Q96 44 89 54 100 64 90 73 99 84 89 92 94 106 82 105 72 114 71 98L70 56Z",
+    front: "M15 72Q7 68 13 60 5 52 14 45 5 34 18 30 14 16 29 19 33 7 49 13 65 6 70 18 86 15 84 30 95 35 86 45 95 53 87 60 93 69 84 72 74 70 79 61 72 54 78 45 70 34 60 40 50 32 40 40 30 34 22 45 28 54 21 61 26 70 22 76 18 78 15 72Z",
+    flat: "M15 72Q7 68 13 60 5 52 14 45L15 32H85L86 45Q95 53 87 60 93 69 84 72 74 70 79 61 72 54 78 45 60 36 50 36 32 34 22 45 28 54 21 61 26 70 22 76 18 78 15 72Z",
+    shine: "M23 29Q27 22 34 24M48 18Q54 15 59 20",
+  },
+  "wavy-bob": {
+    back: "M14 41Q14 15 50 15T86 41C95 50 86 58 93 66S90 80 92 82Q82 96 70 86 50 92 30 86 18 96 8 82C10 80 0 74 7 66S5 50 14 41Z",
+    front: "M13 66C6 58 16 52 12 44 12 18 28 13 50 13S88 18 88 44C84 52 94 58 87 66Q92 76 82 78 74 76 78 68 84 60 77 52T76 40Q60 40 44 28 36 40 24 42 21 48 23 54T22 68Q26 78 18 78 8 76 13 66Z",
+    flat: "M13 66C6 58 16 52 12 44L14 32H86L88 44C84 52 94 58 87 66Q92 76 82 78 74 76 78 68 84 60 77 52T76 40Q50 36 24 42 21 48 23 54T22 68Q26 78 18 78 8 76 13 66Z",
+    shine: "M25 29Q37 19 52 19",
+  },
+  bangs: {
+    back: "M13 46Q13 12 50 12T87 46L92 110Q78 116 66 108L62 80H38L34 108Q22 116 8 110Z",
+    split: "M18 36Q8 70 8 108 18 114 27 108L30 56ZM82 36Q92 70 92 108 82 114 73 108L70 56Z",
+    front: "M13 80C10 26 24 12 50 12S90 26 87 80Q81 83 77 78L78 46Q74 35 66 36 58 38 50 35 40 38 32 35 24 36 22 46L23 78Q19 83 13 80Z",
+    flat: "M13 80 15 32H85L87 80Q81 83 77 78L78 46Q74 35 66 36 50 34 32 35 24 36 22 46L23 78Q19 83 13 80Z",
+    shine: "M26 26Q38 17 54 19",
+  },
+  bun: {
+    front: "M15 54C9 28 24 17 50 17S91 28 85 54L79 47Q78 32 62 30 50 40 38 30 22 32 21 47Z",
+    flat: "M15 54 16 33H84L85 54 79 47Q76 37 50 36 24 37 21 47Z",
+    shine: "M28 28Q37 21 47 22",
+    top: (color) => (
+      <>
+        <circle cx="50" cy="13" r="11.5" fill={color} />
+        <path d="M43 15Q42 6 51 6T57 14Q54 19 49 17M40 20Q50 25 60 20" fill="none" strokeWidth="1.4" opacity=".55" />
+      </>
+    ),
+    extra: (color) => <path d="M19 44C13 56 22 62 17 76M81 44C87 56 78 62 83 76" fill="none" stroke={color} strokeWidth="3" />,
+  },
+  "space-buns": {
+    front: "M15 55C9 27 25 15 50 15S91 27 85 55L79 46Q74 30 50 22 26 30 21 46Z",
+    flat: "M15 55 16 33H84L85 55 79 46Q74 36 50 34 26 36 21 46Z",
+    shine: "M38 24Q42 20 47 19",
+    top: (color) => (
+      <>
+        <circle cx="24" cy="19" r="12" fill={color} />
+        <circle cx="76" cy="19" r="12" fill={color} />
+        <path d="M18 21Q17 12 25 12T31 19M82 21Q83 12 75 12T69 19" fill="none" strokeWidth="1.4" opacity=".55" />
+        <path d="M27 30 33 26M73 30 67 26" stroke="#f47779" strokeWidth="4" />
+      </>
+    ),
+    extra: (color) => <path d="M19 45C15 55 22 62 18 72M81 45C85 55 78 62 82 72" fill="none" stroke={color} strokeWidth="3" />,
+  },
+  pixie: {
+    front: "M15 58C7 32 18 13 44 14 56 6 66 12 68 14 84 16 89 30 87 42Q89 52 84 60L79 50Q80 40 72 36 66 44 58 44 62 40 60 36 46 48 24 46L22 52Q22 58 19 62Z",
+    flat: "M15 56 16 32H84L85 56 79 48Q76 37 62 38 46 44 24 44L20 60Z",
+    shine: "M30 25Q44 17 62 21",
   },
 };
 
@@ -894,6 +952,8 @@ export function MiiDrawing({ mii, full = false, side = false, options }: {
   const primary = fabricColor(outfit.outfitPrimary);
   const clothes = outfits[outfit.outfitStyle];
   const haircut = hair[mii.hairStyle];
+  // Strähnen sind ein Wellenmuster in der Haarfarbe, so bekommt sie jede Frisur.
+  const hairFill = mii.streaks ? `url(#${id}-streaks)` : hairColor;
   const behind = backTaken ? haircut?.split ?? haircut?.back : haircut?.back;
   const mouth = mouthPaths[mii.mouth];
   const back = colorsOf(mii, "back");
@@ -907,10 +967,17 @@ export function MiiDrawing({ mii, full = false, side = false, options }: {
   return (
     <g stroke={ink} strokeWidth="2.3" strokeLinejoin="round" strokeLinecap="round">
       {full && <ellipse cx="50" cy="167" rx="33" ry="5" fill={ink} opacity=".13" stroke="none" />}
+      {mii.streaks && haircut && (
+        <pattern id={`${id}-streaks`} patternUnits="userSpaceOnUse" width="21" height="30">
+          <rect width="21" height="30" fill={hairColor} stroke="none" />
+          <path d="M4 0Q7.5 7.5 4 15T4 30" fill="none" stroke={streakTone(mii)} strokeWidth="3" />
+          <path d="M14 0Q17 7.5 14 15T14 30" fill="none" stroke={streakTone(mii)} strokeWidth="1.2" />
+        </pattern>
+      )}
       <Accessory mii={mii} slot="back" />
       {hat && hatBack && <g transform={`translate(${miiAnchors.headTop.join(" ")})`}>{hatBack(hat.color, hat.secondary, 1)}</g>}
-      {behind && <path d={behind} fill={hairColor} />}
-      {haircut?.behind?.(hairColor)}
+      {behind && <path d={behind} fill={hairFill} />}
+      {haircut?.behind?.(hairFill)}
       {full && (
         <g>
           <path d="M32 126H68L70 153H54L50 140 46 153H30Z" fill={fabricColor(outfit.pantsColor)} />
@@ -969,10 +1036,10 @@ export function MiiDrawing({ mii, full = false, side = false, options }: {
         </g>
       </g>
       {haircut?.shaved && !hairWrapped && <path d={haircut.shaved} fill={hairColor} fillOpacity=".45" stroke="none" />}
-      {haircut && !hairWrapped && <path d={flatten ? haircut.flat ?? haircut.front : haircut.front} fill={hairColor} />}
+      {haircut && !hairWrapped && <path d={flatten ? haircut.flat ?? haircut.front : haircut.front} fill={hairFill} />}
       {haircut?.shine && !flatten && <path d={haircut.shine} stroke={gloss} fill="none" opacity=".32" />}
-      {!flatten && haircut?.top?.(hairColor, skin)}
-      {haircut?.extra?.(hairColor)}
+      {!flatten && haircut?.top?.(hairFill, skin)}
+      {haircut?.extra?.(hairFill)}
       {onEars && <Accessory mii={mii} slot="faceExtra" {...extraAt} />}
       <Accessory mii={mii} slot="hat" />
     </g>

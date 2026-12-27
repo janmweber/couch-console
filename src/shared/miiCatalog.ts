@@ -92,6 +92,13 @@ export const miiFeatures = {
     { id: "mohawk", label: "Iro" },
     // „braids“ gehört schon den Zöpfen, IDs werden nie neu vergeben.
     { id: "cornrows", label: "Braids" },
+    { id: "waves", label: "Wellen" },
+    { id: "long-curls", label: "Lange Locken" },
+    { id: "wavy-bob", label: "Wellenbob" },
+    { id: "bangs", label: "Pony" },
+    { id: "bun", label: "Dutt" },
+    { id: "space-buns", label: "Space Buns" },
+    { id: "pixie", label: "Pixie" },
   ],
   eyeStyle: [
     { id: "dot", label: "Punkt" },

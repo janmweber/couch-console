@@ -6,7 +6,7 @@ import {
   type AccessoryId, type ColorId, type FeatureId, type MiiSlot,
 } from "../../shared/miiCatalog.ts";
 import { texture, type Kit } from "../hunt/models.ts";
-import { appearance, faceUnit, type Appearance } from "./appearance.ts";
+import { appearance, faceUnit, streakTone, type Appearance } from "./appearance.ts";
 
 // Alle Formen laufen über das Kit (k.shape, k.put, k.batch), so gibt k.dispose() sie frei.
 const ink = "#322439", white = "#fffaf3";
@@ -55,8 +55,8 @@ function shell(power: number, form?: Form) {
 // Geschlossene Haarkappe: vom Scheitel bis zum Haaransatz, an den Seiten bis zu den Ohren, hinten bis in den Nacken.
 // `swell` hebt die Fläche je Richtung an, `edge` läuft vom Scheitel (0) bis zum Saum (1).
 const hairline = (a: number) => 1.65 - 0.64 * Math.cos(a); // Winkel vom Scheitel, `a` 0 ist vorn
-function hairCap(power: number, swell?: (dir: T.Vector3, edge: number) => number) {
-  const [cols, rows] = swell ? [72, 44] : [36, 26];
+function hairCap(power: number, swell?: (dir: T.Vector3, edge: number) => number, fine = false) {
+  const [cols, rows] = swell || fine ? [72, 44] : [36, 26];
   // Knapp unter π, sonst lässt Three.js am unteren Rand jedes zweite Dreieck weg und der Saum wird gezackt.
   const geo = new T.SphereGeometry(1, cols, rows, 0, Math.PI * 2, 0, Math.PI - 1e-3);
   geo.rotateY(-Math.PI / 2); // Naht in den Nacken
@@ -254,6 +254,71 @@ function sweep(k: Kit, g: T.Group, c: string, s: number) {
   strand(k, g, c, [-s * 0.25, 0.52, 0.24, 0.05], [-s * 0.41, 0.39, 0.29, 0.1], [...on(-s * 0.57, 0.17, 0.03), 0.03]);
 }
 
+// Lange Seitensträhnen, glatt an den Schultern vorbei. Sitzt etwas auf dem Rücken, weichen sie weiter aus.
+function curtain(k: Kit, g: T.Group, c: string, plan: Plan) {
+  const end = plan.compact ? -0.58 : -0.8;
+  const x = plan.backTaken ? 0.71 : 0.655;
+  for (const s of sides) for (const [z, inset] of [[0.15, 1], [-0.03, 1.02], [-0.21, 0.97]])
+    strand(k, g, c, [s * 0.44, 0.4, z * 0.9, 0.1], [s * x * inset, 0.08, z, 0.135], [s * (x + 0.045) * inset, -0.33, z * 0.95, 0.13], [s * (x + 0.02) * inset, end, z * 0.75, 0.035]);
+}
+// Die Haarmasse im Rücken. Mit Rucksack oder Umhang entfällt sie.
+function fall(k: Kit, g: T.Group, c: string, plan: Plan) {
+  if (plan.backTaken) return;
+  for (const s of sides) k.ball(g, c, s * 0.42, -0.12, -0.3, 0.2, 0.4, 0.18);
+  if (!plan.compact) k.put(g, k.shape("mii-fall", () => new T.SphereGeometry(1, 64, 40)), c, 0, -0.18, -0.33, 0.64, 0.66, 0.3);
+}
+// Glatte Ponyfransen über der Stirn.
+function fringe(k: Kit, g: T.Group, c: string) {
+  for (const i of [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) {
+    const x = i * 0.165;
+    strand(k, g, c, [x * 0.8, 0.55, 0.16, 0.07], [...on(x * 0.94, 0.43, 0.005), 0.125], [...on(x, 0.32, -0.015), 0.115], [...on(x * 1.02, 0.225, 0.005), 0.05]);
+  }
+}
+// Lange gewellte Seitensträhne: Unterhalb der Schläfe schwingt sie abwechselnd nach außen und innen.
+function wavy(k: Kit, g: T.Group, c: string, s: number, x: number, z: number, end: number, phase: number) {
+  const steps = 8;
+  strand(k, g, c, [s * 0.43, 0.41, z * 0.9, 0.095], ...Array.from({ length: steps }, (_, i): Knot => {
+    const t = i / (steps - 1);
+    return [s * (x + 0.05 * Math.sin(i * 1.9 + phase)), 0.12 + (end - 0.12) * t, z * (1 - 0.25 * t), i === steps - 1 ? 0.035 : 0.128];
+  }));
+}
+// Korkenzieherlocke: eine Strähne, die sich im Fallen um ihre eigene Achse dreht.
+function ringlet(k: Kit, g: T.Group, c: string, x: number, top: number, z: number, end: number, phase: number) {
+  const steps = Math.round((top - end) / 0.05);
+  strand(k, g, c, ...Array.from({ length: steps + 1 }, (_, i): Knot => {
+    const a = phase + i * Math.PI * 0.4;
+    return [x + 0.055 * Math.sin(a), top + ((end - top) * i) / steps, z + 0.055 * Math.cos(a), i === steps ? 0.03 : 0.078];
+  }));
+}
+// Hochgesteckter Knoten: eine Kugel mit einer darumgewickelten Strähne.
+function knot(k: Kit, g: T.Group, c: string, x: number, y: number, z: number, r: number) {
+  k.ball(g, c, x, y, z, r, r * 0.85, r);
+  strand(k, g, c, ...Array.from({ length: 13 }, (_, i): Knot => {
+    const a = (i * Math.PI) / 3, t = i / 12, wide = r * (0.95 - 0.55 * t * t);
+    return [x + wide * Math.sin(a), y - r * 0.45 + r * 1.25 * t, z + wide * Math.cos(a), r * (i === 12 ? 0.08 : 0.28)];
+  }));
+}
+// Feine lose Strähnen vor den Ohren, bei hochgestecktem Haar.
+function wisps(k: Kit, g: T.Group, c: string) {
+  for (const s of sides)
+    strand(k, g, c, [s * 0.56, 0.32, 0.3, 0.035], [s * 0.66, 0.1, 0.26, 0.038], [s * 0.63, -0.1, 0.28, 0.028], [s * 0.66, -0.25, 0.27, 0.008]);
+}
+
+// Blonde Strähnen: Die Haargruppe ist ein einziges Netz mit Vertexfarben. So bleiben Materialtausch und Klonen
+// der Szenen unberührt. Nur Punkte in der Haarfarbe werden aufgehellt, Haargummi und Stoppeln nicht.
+function streak(locks: T.Group, base: string, tone: string) {
+  const { position, color } = (locks.children[0] as T.Mesh).geometry.attributes;
+  const from = new T.Color(base), to = new T.Color(tone), c = new T.Color();
+  for (let i = 0; i < position.count; i++) {
+    c.fromBufferAttribute(color, i);
+    if (Math.abs(c.r - from.r) + Math.abs(c.g - from.g) + Math.abs(c.b - from.b) > 1e-4) continue;
+    // Bahnen rund um den Kopf, nach unten gewellt.
+    const u = (Math.abs(Math.atan2(position.getX(i), position.getZ(i)) + 0.09 * Math.sin(position.getY(i) * 13)) / 0.56) % 1;
+    c.lerp(to, smooth(0.18, 0.07, Math.abs(u - 0.5)));
+    color.setXYZ(i, c.r, c.g, c.b);
+  }
+}
+
 // Cornrows: Jede Bahn läuft in einer Ebene x = const vom Stirnansatz bis in den Nacken.
 const headSize = [0.68, 0.57, 0.566] as const; // runder Kopf, die Haargruppe passt ihn an die Kopfform an
 const rowPaths = [-3, -2, -1, 0, 1, 2, 3].map((i): Point[] => {
@@ -338,21 +403,13 @@ const hair: Record<FeatureId<"hairStyle">, Hair> = {
       for (const s of sides) for (const [z, inset] of [[0.18, 1], [0, 1], [-0.19, 0.95], [-0.36, 0.78]])
         strand(k, g, c, [s * 0.42 * inset, 0.4, z * 0.9, 0.1], [s * 0.66 * inset, 0.12, z, 0.14], [s * 0.69 * inset, -0.2, z, 0.145], [s * 0.57 * inset, -0.46, z * 0.85, 0.06]);
       if (!plan.compact && !plan.backTaken) k.ball(g, c, 0, -0.12, -0.33, 0.55, 0.38, 0.22);
-      if (!plan.flattenHair) for (const i of [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) {
-        const x = i * 0.165;
-        strand(k, g, c, [x * 0.8, 0.55, 0.16, 0.07], [...on(x * 0.94, 0.43, 0.005), 0.125], [...on(x, 0.32, -0.015), 0.115], [...on(x * 1.02, 0.225, 0.005), 0.05]);
-      }
+      if (!plan.flattenHair) fringe(k, g, c);
     },
   },
   long: {
     draw(k, g, c, plan) {
-      const end = plan.compact ? -0.58 : -0.8;
-      // Sitzt etwas auf dem Rücken, fallen die Strähnen seitlich daran vorbei.
-      const x = plan.backTaken ? 0.71 : 0.655;
-      for (const s of sides) for (const [z, inset] of [[0.15, 1], [-0.03, 1.02], [-0.21, 0.97]])
-        strand(k, g, c, [s * 0.44, 0.4, z * 0.9, 0.1], [s * x * inset, 0.08, z, 0.135], [s * (x + 0.045) * inset, -0.33, z * 0.95, 0.13], [s * (x + 0.02) * inset, end, z * 0.75, 0.035]);
-      if (!plan.backTaken) for (const s of sides) k.ball(g, c, s * 0.42, -0.12, -0.3, 0.2, 0.4, 0.18);
-      if (!plan.compact && !plan.backTaken) k.put(g, k.shape("mii-fall", () => new T.SphereGeometry(1, 28, 20)), c, 0, -0.18, -0.33, 0.64, 0.66, 0.3);
+      curtain(k, g, c, plan);
+      fall(k, g, c, plan);
       if (!plan.flattenHair) sweep(k, g, c, -1);
     },
   },
@@ -424,6 +481,87 @@ const hair: Record<FeatureId<"hairStyle">, Hair> = {
         const color = i % 2 ? "#dfe3ee" : "#f2c65c";
         k.tube(g, color, x, y + 0.005, z, 0.058, 0.05, 0.058, 14);
         for (const d of sides) k.put(g, torus(k, "cuff-edge", 0.16), color, x, y + 0.005 + d * 0.023, z, 0.058, 0.058, 0.058).rotation.x = Math.PI / 2;
+      }
+    },
+  },
+  waves: {
+    draw(k, g, c, plan) {
+      const end = plan.compact ? -0.58 : -0.8;
+      for (const s of sides) for (const [i, z] of [0.15, -0.03, -0.21].entries())
+        wavy(k, g, c, s, plan.backTaken ? 0.73 : 0.675, z, end + i * 0.02, i * 1.4);
+      fall(k, g, c, plan);
+      if (!plan.flattenHair) sweep(k, g, c, 1);
+    },
+  },
+  "long-curls": {
+    curly: true,
+    draw(k, g, c, plan) {
+      hair.curls.draw(k, g, c, plan);
+      const end = plan.compact ? -0.56 : -0.76;
+      const x = plan.backTaken ? 0.75 : 0.7;
+      for (const s of sides) {
+        for (const [i, z] of [0.13, -0.07, -0.27].entries()) {
+          strand(k, g, c, [s * 0.48, 0.38, z, 0.1], [s * x, 0.12, z, 0.09]);
+          ringlet(k, g, c, s * x, 0.14, z, end + i * 0.03, i * 2.1);
+        }
+      }
+      fall(k, g, c, plan);
+      if (!plan.backTaken) for (const [i, at] of [-0.4, -0.2, 0, 0.2, 0.4].entries())
+        ringlet(k, g, c, at, 0.02, -0.57 + at * at * 0.45, end - 0.04 + (i % 2) * 0.05, i * 1.7);
+    },
+  },
+  "wavy-bob": {
+    draw(k, g, c, plan) {
+      for (const s of sides) for (const [i, [z, inset]] of [[0.18, 1], [0, 1], [-0.19, 0.95], [-0.36, 0.78]].entries()) {
+        const lift = (i % 2) * 0.05;
+        strand(k, g, c, [s * 0.42 * inset, 0.4, z * 0.9, 0.1], [s * 0.7 * inset, 0.17 - lift, z, 0.135], [s * 0.64 * inset, 0 - lift, z, 0.12],
+          [s * 0.75 * inset, -0.18 - lift, z, 0.135], [s * 0.66 * inset, -0.33 - lift, z * 0.9, 0.115], [s * 0.74 * inset, -0.45 - lift, z * 0.85, 0.045]);
+      }
+      if (!plan.compact && !plan.backTaken) k.ball(g, c, 0, -0.12, -0.33, 0.55, 0.38, 0.22);
+      if (!plan.flattenHair) sweep(k, g, c, -1);
+    },
+  },
+  bangs: {
+    draw(k, g, c, plan) {
+      curtain(k, g, c, plan);
+      fall(k, g, c, plan);
+      if (!plan.flattenHair) fringe(k, g, c);
+    },
+  },
+  bun: {
+    draw(k, g, c, plan) {
+      wisps(k, g, c);
+      if (plan.flattenHair) return;
+      sweep(k, g, c, 1);
+      knot(k, g, c, 0, 0.71, -0.07, 0.27);
+    },
+  },
+  "space-buns": {
+    draw(k, g, c, plan) {
+      wisps(k, g, c);
+      if (plan.flattenHair) return;
+      for (const s of sides) {
+        for (const j of [0, 1])
+          strand(k, g, c, [s * 0.03, 0.56 - j * 0.03, 0.16 + j * 0.1, 0.05], [s * 0.2, 0.48 - j * 0.04, 0.32 + j * 0.06, 0.11],
+            [...on(s * 0.41, 0.34 - j * 0.04, 0.03), 0.1], [...on(s * 0.58, 0.14, 0.04), 0.035]);
+        knot(k, g, c, s * 0.43, 0.6, -0.04, 0.24);
+        k.put(g, torus(k, "band", 0.2), "#f47779", s * 0.35, 0.49, -0.04, 0.22, 0.22, 0.22).rotation.set(Math.PI / 2, 0, -s * 0.62, "ZXY");
+      }
+    },
+  },
+  pixie: {
+    draw(k, g, c, { flattenHair }) {
+      for (const s of sides) {
+        strand(k, g, c, [s * 0.6, 0.31, 0.22, 0.09], [s * 0.665, 0.11, 0.24, 0.07], [s * 0.61, -0.05, 0.33, 0.01]);
+        // Spitzen im Nacken.
+        strand(k, g, c, [s * 0.5, 0.08, -0.36, 0.11], [s * 0.45, -0.19, -0.39, 0.075], [s * 0.37, -0.34, -0.37, 0.012]);
+      }
+      if (flattenHair) return;
+      sweep(k, g, c, -1);
+      // Fransige Spitzen geben dem Oberkopf Fülle.
+      for (const i of [0, 1, 2, 3]) {
+        const x = -0.22 + i * 0.15;
+        strand(k, g, c, [x * 0.6 - 0.08, 0.6, -0.08, 0.08], [x, 0.61, 0.14, 0.105], [...on(x + 0.2, 0.42 - i * 0.02, 0.07), 0.018]);
       }
     },
   },
@@ -966,10 +1104,13 @@ const earX = (f: Form) => meshAnchors.ears[0] * f.x / heads.round.x;
 function mouthBand(k: Kit, g: T.Group, f: Form, plan: Plan) {
   const hair = plan.hairStyle;
   const plaits = hair === "braids" || hair === "cornrows";
-  const wide = hair === "long" || hair === "bob" || plaits;
+  const loose = hair === "waves" || hair === "long-curls";
+  const flowing = loose || hair === "long" || hair === "bangs";
+  const bobbed = hair === "bob" || hair === "wavy-bob";
+  const wide = flowing || bobbed || plaits;
   const pony = hair === "ponytail";
-  const radius = hair === "long" ? (plan.backTaken ? 0.87 : 0.79)
-    : plaits ? 0.84 : hair === "bob" ? 0.77 : 0.68;
+  const radius = flowing ? (plan.backTaken ? 0.87 : 0.79) + (loose ? 0.03 : 0)
+    : plaits ? 0.84 : bobbed ? 0.77 : 0.68;
   const depth = surface(f, 0, meshAnchors.mouth[1]);
   const band = k.shape(`mii-mouth-band-${wide}-${pony}-${f.power}`, () => {
     const geo = new T.TorusGeometry(1, 0.018, 8, 64);
@@ -1407,7 +1548,8 @@ const accessories: { [S in MiiSlot]: Record<AccessoryId<S>, MeshPart> } = {
         // Lehne und Rucksack beginnen gleich unter dem Nacken, dort bleibt das Tuch kurz.
         const end = plan.chair ? -0.36 : plan.backTaken ? -0.48 : plan.compact ? -0.66 : -0.84;
         const free = !plan.compact && !plan.backTaken;
-        const loft = plan.loose ? 0 : plan.hairStyle === "cornrows" ? 0.08 : plan.hairStyle === "long" && free ? 0.13 : plan.hairStyle === "bob" && free ? 0.04 : 0;
+        const loft = plan.loose ? 0 : plan.hairStyle === "cornrows" ? 0.08
+          : ["long", "bangs", "waves", "long-curls"].includes(plan.hairStyle) && free ? 0.13 : ["bob", "wavy-bob"].includes(plan.hairStyle) && free ? 0.04 : 0;
         k.put(cap, k.shape(["mii-durag-tail", end, loft].join(":"), () => wrapTail(-0.13, end, 0.24 - end * 0.27, loft)), c, 0, 0, 0, 1, 1, 1);
         for (const s of sides)
           strand(k, cap, blend(c, white, 0.08), [s * 0.03, -0.13, back - 0.03, 0.03], [s * 0.11, -0.21, back - 0.05, 0.036], [s * 0.16, -0.33, back - 0.04, 0.034], [s * 0.17, -0.42, back - 0.03, 0.028]);
@@ -1973,7 +2115,8 @@ export function buildMii(k: Kit, body: T.Group, head: T.Group, mii: MiiConfig, o
       const wide = f.power > 2 ? 1.07 : 1;
       k.put(locks, k.shape("mii-curls-" + flat, () => curlCap(flat)), hairColor, 0, 0, 0, 0.69 * wide, 0.588 * wide, 0.58 * wide);
     } else {
-      const cap = k.shape("mii-hair-" + f.power, () => hairCap(f.power));
+      // Strähnen brauchen dichtere Punkte, sonst zackt ihr Rand.
+      const cap = k.shape(["mii-hair", f.power, !!mii.streaks].join("-"), () => hairCap(f.power, undefined, mii.streaks));
       if (cut.shaved) k.put(locks, cap, blend(skin, hairColor, 0.55), 0, 0, 0, 0.69, 0.579, 0.576);
       else k.put(locks, cap, hairColor, 0, 0, 0, 0.701, flat ? 0.581 : 0.634, 0.59);
     }
@@ -2045,6 +2188,7 @@ export function buildMii(k: Kit, body: T.Group, head: T.Group, mii: MiiConfig, o
   for (const [part, roughness] of [[locks, 0.62], [metal, 0.25]] as const) {
     if (!part.children.length) continue;
     head.add(k.polish(part, roughness));
+    if (part === locks && mii.streaks) streak(part, hairColor, streakTone(mii));
     if (plan.hairWrapped) tuck(part);
   }
   if (gaze.children.length) head.add(k.polish(gaze, 0.3));

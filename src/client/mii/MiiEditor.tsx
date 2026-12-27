@@ -273,6 +273,12 @@ export function MiiEditor({ draft, onChange, onClose, slots, active, onSelect, o
               <>
                 <Tiles label="Frisur" items={features.hairStyle} selected={draft.hairStyle} pick={(id) => change("hairStyle", id)} />
                 <Swatches label="Haarfarbe" items={palettes.hair} selected={draft.hairColor} pick={(id) => change("hairColor", id)} />
+                <fieldset className="mii-options"><legend>Extras</legend><div className="mii-tiles">
+                  <button type="button" aria-pressed={!!draft.streaks} disabled={draft.hairStyle === "bald"}
+                    onClick={() => change("streaks", !draft.streaks || undefined)}>
+                    Blonde Strähnen{draft.streaks && <span className="mii-mark" aria-hidden="true">✓</span>}
+                  </button>
+                </div></fieldset>
               </>
             )}
             {tab === "clothes" && (

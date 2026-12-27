@@ -18,6 +18,7 @@ export type MiiConfig = {
   bodyBuild: FeatureId<"bodyBuild">;
   hairStyle: FeatureId<"hairStyle">;
   hairColor: ColorId<"hair">;
+  streaks?: boolean; // blonde Strähnen, fehlt ohne
   eyes: { style: FeatureId<"eyeStyle">; color: ColorId<"eyes"> };
   brows: FeatureId<"brows">;
   nose: FeatureId<"nose">;
@@ -39,7 +40,7 @@ export type MiiConfig = {
 
 export const defaultMii = { v: 1, ...miiDefaults } as const satisfies MiiConfig;
 const encoder = new TextEncoder();
-const fields = ["v", ...Object.keys(miiDefaults), "tuning"];
+const fields = ["v", ...Object.keys(miiDefaults), "streaks", "tuning"];
 const eyeFields = Object.keys(miiDefaults.eyes);
 const outfitFields = Object.keys(miiDefaults.outfit);
 const colorFields = ["id", "color", "secondaryColor"];
@@ -135,6 +136,7 @@ export function readMii(input: unknown): MiiConfig | undefined {
   if (!value || value.v !== 1 || typeof value.blush !== "boolean" || typeof value.freckles !== "boolean") return;
   const ids = ["skin", "headShape", "bodyBuild", "hairStyle", "hairColor", "brows", "nose", "mouth", "facialHair"];
   if (!ids.every((key) => isId(value[key]))) return;
+  if (value.streaks !== undefined && typeof value.streaks !== "boolean") return;
 
   const eyes = record(value.eyes, eyeFields);
   if (!eyes || !eyeFields.every((key) => isId(eyes[key]))) return;
@@ -167,6 +169,7 @@ export function readMii(input: unknown): MiiConfig | undefined {
     bodyBuild: idOr(miiFeatures.bodyBuild, value.bodyBuild, defaultMii.bodyBuild),
     hairStyle: idOr(miiFeatures.hairStyle, value.hairStyle, defaultMii.hairStyle),
     hairColor: idOr(miiPalettes.hair, value.hairColor, defaultMii.hairColor),
+    ...(value.streaks === true && { streaks: true }),
     eyes: {
       style: idOr(miiFeatures.eyeStyle, eyes.style, defaultMii.eyes.style),
       color: idOr(miiPalettes.eyes, eyes.color, defaultMii.eyes.color),
@@ -225,6 +228,7 @@ export function randomMii(): MiiConfig {
     bodyBuild: randomId(f.bodyBuild),
     hairStyle: chance(0.05) ? "bald" : randomId(f.hairStyle.filter((item) => item.id !== "bald")),
     hairColor: chance(0.82) ? pick(miiNaturalHair) : randomId(p.hair),
+    ...(chance(0.12) && { streaks: true }),
     eyes: { style: randomId(f.eyeStyle), color: randomId(p.eyes) },
     brows: randomId(f.brows),
     nose: randomId(f.nose),

@@ -19,6 +19,10 @@ export type Appearance = {
   role?: "crown" | "visor" | "mask" | "ghost";
 };
 
+// Farbe der blonden Strähnen. Auf hellem Haar weicht sie ab, sonst sähe man sie nicht.
+export const streakTone = ({ hairColor }: MiiConfig) =>
+  hairColor === "blond" ? "#fdf0c2" : hairColor === "platinum" ? "#e0a84a" : "#efc36a";
+
 export const seated = { compact: true } as const satisfies Appearance;
 export const bodyWidth: Record<FeatureId<"bodyBuild">, number> = { regular: 1, slim: 0.92, sturdy: 1.08 };
 
