@@ -252,7 +252,7 @@ export const miiAccessories = {
     { id: "sword", label: "Spielzeugschwert", color: "silver", secondaryColor: "gold" },
   ],
   faceExtra: [
-    { id: "star-sticker", label: "Stern-Sticker", color: "gold", offset: [22, 12], meshOffset: [0.398, -0.208, 0.034], tags: ["sticker"] },
+    { id: "star-sticker", label: "Stern-Sticker", offset: [22, 12], meshOffset: [0.398, -0.208, 0.034], tags: ["sticker"] },
     { id: "plaster", label: "Pflaster", color: "cream", offset: [-21, 18], meshOffset: [-0.37, -0.275, 0.02] },
     { id: "earrings", label: "Ohrringe", color: "gold", anchor: "ears" },
     { id: "lollipop", label: "Lutscher", color: "pink", secondaryColor: "white", offset: [0, 17], meshOffset: [0, -0.293, 0], coversMouth: true },

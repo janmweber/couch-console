@@ -7,6 +7,7 @@ import {
 } from "../../shared/miiCatalog.ts";
 import { texture, type Kit } from "../hunt/models.ts";
 import { appearance, faceUnit, streakTone, type Appearance } from "./appearance.ts";
+import { rainbowStarBands } from "./rainbowStar.ts";
 
 // Alle Formen laufen über das Kit (k.shape, k.put, k.batch), so gibt k.dispose() sie frei.
 const ink = "#322439", white = "#fffaf3";
@@ -224,8 +225,14 @@ const boltPoints: [number, number][] = [
   [0.15, 1], [-0.7, -0.15], [-0.08, -0.15], [-0.35, -1], [0.72, 0.25], [0.08, 0.25], [0.5, 1],
 ];
 
-function star(k: Kit, g: T.Group, color: string, radius: number) {
-  plate(k, g, "star", color, starPoints, radius, radius * 0.08);
+function rainbowStar(k: Kit, g: T.Group, radius: number) {
+  for (const { color, polygons } of rainbowStarBands) {
+    const shape = k.shape("mii-rainbow-star-" + color, () => new T.ExtrudeGeometry(
+      polygons.map((polygon) => new T.Shape(polygon.map(([x, y]) => new T.Vector2(x, y)))),
+      { depth: 1, bevelEnabled: false },
+    ));
+    k.put(g, shape, color, 0, 0, 0, radius, radius, radius * 0.08);
+  }
 }
 
 function torus(k: Kit, key: string, tube: number, arc = Math.PI * 2) {
@@ -1082,7 +1089,7 @@ const patterns: Record<FeatureId<"chestPattern">, Detail> = {
     for (const y of [-0.054, 0.054])
       line(k, g, c, 0.028, [-0.223, y, -0.061], [-0.118, y, -0.017], [0, y, 0], [0.118, y, -0.017], [0.223, y, -0.061]);
   },
-  star: (k, g, c) => star(k, g, c, 0.15),
+  star: (k, g) => rainbowStar(k, g, 0.16),
   bolt: (k, g, c) => void plate(k, g, "bolt", c, boltPoints, 0.155, 0.014),
   heart: (k, g, c) => void plate(k, g, "heart", c, heartPoints, 0.135, 0.014),
   number: (k, g, c) => line(k, g, c, 0.033, [-0.09, 0.115, 0], [0.095, 0.115, 0], [-0.03, -0.13, 0]),
@@ -1732,7 +1739,7 @@ const accessories: { [S in MiiSlot]: Record<AccessoryId<S>, MeshPart> } = {
     },
   },
   faceExtra: {
-    "star-sticker": { draw: (k, g, c) => star(k, g, c, 0.089) },
+    "star-sticker": { draw: (k, g) => rainbowStar(k, g, 0.098) },
     plaster: {
       draw(k, g, c) {
         const strip = group(g, 0, 0, 0);

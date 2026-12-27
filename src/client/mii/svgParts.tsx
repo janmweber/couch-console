@@ -1,4 +1,5 @@
 import { appearance, streakTone, type Appearance } from "./appearance.ts";
+import { rainbowStarBands } from "./rainbowStar.ts";
 import { useId, type ReactNode } from "react";
 import { defaultMii, type MiiConfig } from "../../shared/mii.ts";
 import {
@@ -13,6 +14,19 @@ const black = "#24192c";
 const star = "M0-8 2.4-2.7 8-2.4 3.8 1.5 5.2 7 0 4.2-5.2 7-3.8 1.5-8-2.4-2.4-2.7Z";
 const gloss = "#fff8ef";
 const white = "#fffaf3";
+
+const rainbowStarPaths = rainbowStarBands.map(({ color, polygons }) => ({
+  color,
+  d: polygons.map((polygon) => `M${polygon.map(([x, y]) => `${x},${-y}`).join(" ")}Z`).join(""),
+}));
+
+function RainbowStar({ radius }: { radius: number }) {
+  return (
+    <g transform={`scale(${radius})`} stroke="none">
+      {rainbowStarPaths.map(({ color, d }) => <path key={color} fill={color} d={d} />)}
+    </g>
+  );
+}
 
 export function fabricColor(id: ColorId<"fabric">) {
   return miiPalettes.fabric.find((color) => color.id === id)?.hex ?? miiPalettes.fabric[0].hex;
@@ -426,7 +440,7 @@ const outfits: Record<FeatureId<"outfitStyle">, OutfitPart> = {
 const chestPatterns: Record<FeatureId<"chestPattern">, (color: string) => ReactNode> = {
   plain: () => null,
   stripes: (color) => <path d="M-13-5H13M-13 4H13" stroke={color} strokeWidth="4" />,
-  star: (color) => <path d={star} fill={color} stroke="none" transform="scale(1.25)" />,
+  star: () => <RainbowStar radius={11.5} />,
   bolt: (color) => <path d="M2-12-8 3H-1L-4 13 9-4H1L6-12Z" fill={color} stroke="none" />,
   heart: (color) => <path d="M0 10C-18-3-7-15 0-5 7-15 18-3 0 10Z" fill={color} stroke="none" />,
   number: (color) => <path d="M-7-9H8L-2 11" stroke={color} strokeWidth="5" fill="none" />,
@@ -779,7 +793,7 @@ const svgAccessories: { [S in MiiSlot]: Record<AccessoryId<S>, SvgPart> } = {
     ),
   },
   faceExtra: {
-    "star-sticker": (color) => <path d={star} transform="scale(.68)" fill={color} strokeWidth="1.7" />,
+    "star-sticker": () => <RainbowStar radius={6.7} />,
     plaster: (color) => (
       <g transform="rotate(-24)" strokeWidth="1.5">
         <rect x="-10" y="-4.5" width="20" height="9" rx="4.5" fill={color} />
