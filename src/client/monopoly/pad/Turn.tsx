@@ -12,7 +12,7 @@ export function Say({ game, self, children }: { game: MonopolyView; self?: Seat;
   const { dice, phase } = game;
   const landed = dice && (phase === "moving" || phase === "notice" || phase === "card" || phase === "manage");
   return (
-    <div className="mp-say" aria-live="polite">
+    <div className="mn-say" aria-live="polite">
       {landed && !askedBy(game.me?.can) && <DicePair dice={dice} />}
       <h1>{title}</h1>
       {text && <p>{text}</p>}
@@ -80,7 +80,7 @@ export function Actions(props: Props) {
   if (phase === "trade") return <Answer {...props} />;
   if (phase === "debt") return can.bankrupt ? <Debts {...props} /> : null;
   if (!askedBy(can)) return null;
-  const button = (type: "roll" | "bail" | "pardon" | "buy" | "decline" | "next" | "end", look: "mp-big" | "mp-quiet", label: ReactNode) =>
+  const button = (type: "roll" | "bail" | "pardon" | "buy" | "decline" | "next" | "end", look: "mn-big" | "mn-quiet", label: ReactNode) =>
     can[type] && (
       <Tap className={look} disabled={!online} tap={() => send({ type })}>
         {label}
@@ -91,22 +91,22 @@ export function Actions(props: Props) {
   return (
     <>
       {buying && <DeedCard edition={edition} tile={tile} short />}
-      <div className="mp-buttons" data-pair={(can.buy && can.decline) || undefined}>
+      <div className="mn-buttons" data-pair={(can.buy && can.decline) || undefined}>
         {button(
           "roll",
-          "mp-big",
+          "mn-big",
           self.jail !== undefined
             ? `Würfeln (Versuch ${self.jail + 1} von ${jailTries})`
             : game.again
               ? "Noch einmal würfeln"
               : "Würfeln",
         )}
-        {button("bail", "mp-quiet", "Kaution · " + money(edition, rules.bail))}
-        {button("pardon", "mp-quiet", "Karte einsetzen")}
-        {button("buy", "mp-big", "Kaufen · " + (isProperty(tile) ? money(edition, tile.price) : ""))}
-        {button("decline", "mp-quiet", "Versteigern")}
-        {button("next", "mp-big", "Weiter")}
-        {button("end", "mp-big", "Zug beenden")}
+        {button("bail", "mn-quiet", "Kaution · " + money(edition, rules.bail))}
+        {button("pardon", "mn-quiet", "Karte einsetzen")}
+        {button("buy", "mn-big", "Kaufen · " + (isProperty(tile) ? money(edition, tile.price) : ""))}
+        {button("decline", "mn-quiet", "Versteigern")}
+        {button("next", "mn-big", "Weiter")}
+        {button("end", "mn-big", "Zug beenden")}
       </div>
     </>
   );
@@ -123,21 +123,21 @@ function Bids({ game, self, online, send }: Props) {
     return (
       <>
         {card}
-        {auction.leader !== self.seat && <p className="mp-note mp-center">Du bist bei dieser Auktion raus.</p>}
+        {auction.leader !== self.seat && <p className="mn-note mn-center">Du bist bei dieser Auktion raus.</p>}
       </>
     );
   return (
     <>
       {card}
-      {!bids?.length && <p className="mp-note mp-center">Zu wenig Bargeld. Geld gibt es unter „Mein Besitz“.</p>}
-      <div className="mp-buttons">
-        <div className="mp-bids" key={auction.price}>
+      {!bids?.length && <p className="mn-note mn-center">Zu wenig Bargeld. Geld gibt es unter „Mein Besitz“.</p>}
+      <div className="mn-buttons">
+        <div className="mn-bids" key={auction.price}>
           {edition.rules.bidSteps.map((by) => {
             const to = auction.price + by;
             return (
               <Tap
                 key={by}
-                className="mp-big"
+                className="mn-big"
                 disabled={!online || !bids?.includes(to)}
                 tap={() => send({ type: "bid", n: auction.n, to })}
               >
@@ -147,7 +147,7 @@ function Bids({ game, self, online, send }: Props) {
             );
           })}
         </div>
-        <Tap className="mp-quiet" disabled={!online} tap={() => send({ type: "pass", n: auction.n })}>
+        <Tap className="mn-quiet" disabled={!online} tap={() => send({ type: "pass", n: auction.n })}>
           Passen
         </Tap>
       </div>
@@ -162,7 +162,7 @@ function Answer({ game, self, online, send }: Props) {
   const [gives, gets] = trade.from === self.seat ? [trade.give, trade.get] : [trade.get, trade.give];
   return (
     <>
-      <div className="mp-swap" data-many={Math.max(gives.tiles.length, gets.tiles.length) > 4 || undefined}>
+      <div className="mn-swap" data-many={Math.max(gives.tiles.length, gets.tiles.length) > 4 || undefined}>
         <div>
           <h2>Du bekommst</h2>
           <BundleList game={game} bundle={gets} />
@@ -172,19 +172,19 @@ function Answer({ game, self, online, send }: Props) {
           <BundleList game={game} bundle={gives} />
         </div>
       </div>
-      <div className="mp-buttons" data-pair={answer}>
+      <div className="mn-buttons" data-pair={answer}>
         {answer && (
           <>
-            <Tap className="mp-big" disabled={!online} tap={() => send({ type: "answer", n: trade.n, accept: true })}>
+            <Tap className="mn-big" disabled={!online} tap={() => send({ type: "answer", n: trade.n, accept: true })}>
               Annehmen
             </Tap>
-            <Tap className="mp-quiet" disabled={!online} tap={() => send({ type: "answer", n: trade.n, accept: false })}>
+            <Tap className="mn-quiet" disabled={!online} tap={() => send({ type: "answer", n: trade.n, accept: false })}>
               Ablehnen
             </Tap>
           </>
         )}
         {withdraw && (
-          <Tap className="mp-quiet" disabled={!online} tap={() => send({ type: "withdraw", n: trade.n })}>
+          <Tap className="mn-quiet" disabled={!online} tap={() => send({ type: "withdraw", n: trade.n })}>
             Zurückziehen
           </Tap>
         )}
@@ -201,12 +201,12 @@ function Debts({ game, self, online, send }: Props) {
   if (asking)
     return (
       <>
-        <p className="mp-note mp-center">Wirklich aufgeben? Du verlierst alles und scheidest aus.</p>
-        <div className="mp-buttons" data-pair>
-          <Tap key="stay" className="mp-big" tap={() => setAsking(false)}>
+        <p className="mn-note mn-center">Wirklich aufgeben? Du verlierst alles und scheidest aus.</p>
+        <div className="mn-buttons" data-pair>
+          <Tap key="stay" className="mn-big" tap={() => setAsking(false)}>
             Weiterspielen
           </Tap>
-          <Tap key="quit" className="mp-quiet mp-danger" disabled={!online} tap={() => send({ type: "bankrupt" })}>
+          <Tap key="quit" className="mn-quiet mn-danger" disabled={!online} tap={() => send({ type: "bankrupt" })}>
             Bankrott
           </Tap>
         </div>
@@ -214,16 +214,16 @@ function Debts({ game, self, online, send }: Props) {
     );
   const relief = pay ? undefined : nextRelief(edition, deeds, self.seat);
   return (
-    <div className="mp-buttons">
+    <div className="mn-buttons">
       {pay && (
-        <Tap className="mp-big" disabled={!online} tap={() => send({ type: "pay" })}>
+        <Tap className="mn-big" disabled={!online} tap={() => send({ type: "pay" })}>
           Begleichen
         </Tap>
       )}
       {relief && (
         <Tap
           key={relief.type + relief.tile + (deeds[relief.tile]?.level ?? 0)}
-          className="mp-big"
+          className="mn-big"
           disabled={!online}
           tap={() =>
             send(relief.type === "sell" ? { type: "sell", tile: relief.tile, to: relief.to } : { type: "mortgage", tile: relief.tile })
@@ -234,8 +234,8 @@ function Debts({ game, self, online, send }: Props) {
           <small>+{money(edition, relief.amount)}</small>
         </Tap>
       )}
-      {!pay && !relief && <p className="mp-note mp-center">Zu Geld machen lässt sich nichts mehr. Vielleicht hilft ein Handel?</p>}
-      <Tap className="mp-quiet mp-danger" disabled={!online} tap={() => setAsking(true)}>
+      {!pay && !relief && <p className="mn-note mn-center">Zu Geld machen lässt sich nichts mehr. Vielleicht hilft ein Handel?</p>}
+      <Tap className="mn-quiet mn-danger" disabled={!online} tap={() => setAsking(true)}>
         Bankrott erklären
       </Tap>
     </div>

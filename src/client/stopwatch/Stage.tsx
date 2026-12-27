@@ -89,7 +89,7 @@ export function Stage({ game, clock, online }: { game: SwTvView; clock: Clock; o
             data-winner={result.winner || undefined}
             style={{ ...hue(result.seat), "--x": x, "--y": y, opacity: 0 } as CSSProperties}
           >
-            <Avatar id={game.seats.find((s) => s.seat === result.seat)?.character ?? 0} />
+            <Avatar id={game.seats.find((s) => s.seat === result.seat)?.character ?? 0} seat={result.seat} />
             {result.stoppedMs !== undefined && <span>{timeText(result.stoppedMs)}</span>}
             <strong>{offText(result)}</strong>
             {game.settled && result.exact && <span className="sw-exact">Punktlandung!</span>}

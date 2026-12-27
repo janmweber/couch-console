@@ -13,7 +13,7 @@ export function Results({ game }: { game: UnoView }) {
         return (
           <li key={seat} className={rank === 1 ? "first" : ""} style={seatStyle(seat)}>
             <span className="show-place">{rank}.</span>
-            {player && <Avatar id={player.character} />}
+            {player && <Avatar id={player.character} seat={seat} />}
             <span className="show-name">{nameOf(game, seat)}</span>
             <BotTag seat={seat} />
             <strong>{cards ? `${cardsText(cards)} · ${countPoints(points)}` : "fertig"}</strong>

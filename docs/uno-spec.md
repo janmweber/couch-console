@@ -672,9 +672,12 @@ Nur `scene/` und `themes/` importieren `three`, ausgenommen `*.cards.ts` und `th
 - `tests/uno.test.ts`, README-Abschnitt, Absatz in `CLAUDE.md`
 
 **Stand M4 (26.12.2026):** umgesetzt. `npm run typecheck` und `npm run build` sind sauber, die sechs Testdateien aus der Tabelle unten laufen mit 127 Tests durch. Die volle Suite und der Browser liefen nicht.
+
 - Die Pause gilt jetzt auch, wenn kein Mensch am Tisch mehr verbunden ist. Am Fernseher steht dann „Pause: Kein Handy verbunden“.
 - Der Autopilot zählt nur Spielzeit, in der Pause also nicht. UNO ruft er ohne die 1,5 s Wartezeit, sonst wäre er in der Schonfrist zu spät dran. Am Fernseher steht an der Figur „🤖 Auto“.
 - Behoben: Zwischenwerfen auf die aufgedeckte Startkarte (Stand M2) ging bisher nicht.
+
+Vor dem Merge nach `main` (27.12.2026) kamen die eigenen Miis dazu, und `npm test` lief komplett (789 von 791 bestanden, 2 übersprungen). Der Browser lief weiterhin nicht.
 
 | Wann | Befehle |
 |---|---|

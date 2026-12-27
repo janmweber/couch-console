@@ -69,7 +69,7 @@ export function Summary({
                 <td>{rank}.</td>
                 <td>
                   <div className="cs-person">
-                    <Avatar id={account.character} />
+                    <Avatar id={account.character} seat={account.seat} />
                     <span className="cs-name">
                       {account.name}
                       <BotTag seat={seat} />

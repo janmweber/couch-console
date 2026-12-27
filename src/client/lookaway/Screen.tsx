@@ -30,7 +30,7 @@ function Box({ game, seat, beat }: { game: LookView; seat: LookSeat; beat: Beat 
       data-away={away || undefined}
     >
       <div className="la-door">
-        {away ? <span className="la-role">Fänger</span> : <Avatar id={seat.character} />}
+        {away ? <span className="la-role">Fänger</span> : <Avatar id={seat.character} seat={seat.seat} />}
         {look && <Arrow dir={look.dir} />}
         {caught && !game.look?.spared && <span className="la-stamp">✕ Erwischt!</span>}
       </div>
@@ -58,7 +58,7 @@ function Places({ seats }: { seats: LookSeat[] }) {
         .map((s) => (
           <li key={s.seat} className={s.place === 1 ? "first" : ""} style={hue(s.seat)}>
             <span className="show-place">{s.place}.</span>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span className="show-name">{s.name}</span>
             <BotTag seat={s.seat} />
           </li>
@@ -74,7 +74,7 @@ function Champions({ game }: { game: LookView }) {
         .filter((s) => game.winners?.includes(s.seat))
         .map((s) => (
           <span key={s.seat} style={hue(s.seat)}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
           </span>
         ))}
     </div>
@@ -161,7 +161,7 @@ export function LookScreen({
       </div>
       <div className="la-stage">
         <div className="la-caller" data-dir={look?.caller} style={catcher && hue(catcher.seat)}>
-          {catcher ? <Catcher key={catcher.seat} character={catcher.character} /> : <Owl />}
+          {catcher ? <Catcher key={catcher.seat} character={catcher.character} seat={catcher.seat} /> : <Owl />}
           {dirs.map((dir) => (
             <span
               key={dir}

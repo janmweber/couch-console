@@ -13,20 +13,20 @@ export function Watch({ game, note }: { game: MonopolyView; note: string }) {
   const [picked, setPicked] = useState<number>();
   const seat = seatOf(game, picked) ?? seatOf(game, game.actor) ?? seats[0];
   return (
-    <div className="mp-watch">
+    <div className="mn-watch">
       <Say game={game}>
-        <p className="mp-note">{note}</p>
+        <p className="mn-note">{note}</p>
       </Say>
-      <div className="mp-watch-seats" role="group" aria-label="Mitspieler">
+      <div className="mn-watch-seats" role="group" aria-label="Mitspieler">
         {seats.map((s) => (
           <Tap
             key={s.seat}
-            className="mp-watch-seat"
+            className="mn-watch-seat"
             style={seatStyle(s.seat)}
             pressed={s === seat}
             tap={() => setPicked(picked === s.seat ? undefined : s.seat)}
           >
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span>
               <span className="show-name">{s.name}</span>
               <small>{s.out !== undefined ? "bankrott" : s.online ? money(edition, s.cash) : "offline"}</small>
@@ -35,7 +35,7 @@ export function Watch({ game, note }: { game: MonopolyView; note: string }) {
         ))}
       </div>
       <Holdings game={game} seat={seat} />
-      <ul className="mp-watch-log" aria-label="Zuletzt">
+      <ul className="mn-watch-log" aria-label="Zuletzt">
         {log
           .slice(-4)
           .reverse()
@@ -53,18 +53,18 @@ function Holdings({ game, seat }: { game: MonopolyView; seat: Seat }) {
   const { labels } = edition;
   const groups = useMemo(() => families(edition), [edition.rev]);
   return (
-    <section className="mp-holdings" style={seatStyle(seat.seat)} aria-label={"Besitz von " + seat.name}>
+    <section className="mn-holdings" style={seatStyle(seat.seat)} aria-label={"Besitz von " + seat.name}>
       <h2>
         <span className="show-name">{seat.name}</span>
         <BotTag seat={seat.seat} />
         <span>Vermögen {money(edition, seat.worth)}</span>
       </h2>
-      <div className="mp-holding-grid">
+      <div className="mn-holding-grid">
         {groups.map(({ color, tiles }) => {
           const first = edition.tiles[tiles[0]];
           return (
-            <div key={tiles[0]} className="mp-holding" style={{ "--pip": color, "--ink": inkOn(color) } as CSSProperties}>
-              <span className="mp-holding-name">
+            <div key={tiles[0]} className="mn-holding" style={{ "--pip": color, "--ink": inkOn(color) } as CSSProperties}>
+              <span className="mn-holding-name">
                 {first.type === "street" ? edition.groups[first.group].name : first.type === "station" ? labels.station : labels.utility}
               </span>
               {tiles.map((tile) => {
@@ -74,7 +74,7 @@ function Holdings({ game, seat }: { game: MonopolyView; seat: Seat }) {
                 return (
                   <span
                     key={tile}
-                    className="mp-holding-lot"
+                    className="mn-holding-lot"
                     data-own={!!deed || undefined}
                     data-pledged={deed?.mortgaged}
                     role="img"

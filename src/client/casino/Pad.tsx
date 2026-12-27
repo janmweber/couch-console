@@ -39,7 +39,7 @@ export function CasinoPad({
   return (
     <div className="cs-hand" style={hue(player.seat)}>
       <div className="cs-bar">
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
         <span className="cs-name">{player.name}</span>
         {account && (
           <>
@@ -366,7 +366,7 @@ function Standings({ game }: { game: CasinoView }) {
         const playing = table?.stage === "play" && a.inPlay > 0;
         return (
           <li key={a.seat} style={hue(a.seat)} data-off={!a.online || undefined}>
-            <Avatar id={a.character} />
+            <Avatar id={a.character} seat={a.seat} />
             <span className="cs-name">
               {a.name}
               <BotTag seat={a.seat} />

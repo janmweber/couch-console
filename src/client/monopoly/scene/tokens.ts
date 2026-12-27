@@ -1,8 +1,8 @@
 // Monopoly: Spielfiguren mit Sockelring in Platzfarbe: die Figur aus `studio/Cast.ts`, ein eigenes Modell oder ein
 // Bild-Aufsteller. Alle liefern dieselbe Form, die Szene kennt den Typ danach nicht mehr.
 import * as T from "three";
-import type { Kit } from "../../hunt/models.ts";
-import { candidate } from "../../studio/Cast.ts";
+import { isLit, type Kit } from "../../hunt/models.ts";
+import { candidate, runningLegs } from "../../studio/Cast.ts";
 import { copyModel } from "./models.ts";
 import { figureUnit, tokenSize, type TokenAsset } from "./resources.ts";
 import { createStandee } from "./standee.ts";
@@ -26,10 +26,19 @@ const plinth = 0.16; // Sockelhöhe in Figurenmaß
 const sway = (own: number, speed: number, moving: boolean) => (moving ? Math.sin(own * speed) : 0);
 
 // Kopf der Spielerfigur als Muster für die Besitzstreifen, bei jeder Figurenart derselbe wie auf den Spielerkarten.
-export const headOf = (k: Kit, character: number): T.Object3D => candidate(k, character, 0, true).parts.head;
+export function headOf(k: Kit, character: number, seat: number): T.Object3D {
+  const fig = candidate(k, character, 0, true, { seat, compact: true });
+  const head = fig.parts.head.removeFromParent();
+  head.position.set(0, 0, 0);
+  // Die übrigen Geometrien gehören zum verworfenen Körper, das Material bleibt im Kit.
+  fig.root.traverse((part) => {
+    if (part instanceof T.Mesh) part.geometry.dispose();
+  });
+  return head;
+}
 
-export function createToken(k: Kit, character: number, color: string, asset?: TokenAsset): TokenFigure {
-  if (!asset) return stand(k, color, castDoll(k, character, color));
+export function createToken(k: Kit, character: number, seat: number, color: string, asset?: TokenAsset): TokenFigure {
+  if (!asset) return stand(k, color, castDoll(k, character, seat, color));
   if (asset.type === "glb") return stand(k, color, rigidDoll(copyModel(asset.root), character), asset.base);
   const cut = createStandee(asset.cutout, asset.height, tokenSize.width, 0.06 / figureUnit);
   // Ein Aufsteller zeigt nie nur seine Kante: Er dreht sich höchstens halb in die Zugrichtung.
@@ -82,22 +91,14 @@ function stand(k: Kit, color: string, { root: body, phase, turn, move }: Doll, b
 }
 
 // Die couch-console-Figur mit Armen, Kopf und Beinen
-function castDoll(k: Kit, character: number, color: string): Doll {
-  const { root, parts } = candidate(k, character, 0, true);
+function castDoll(k: Kit, character: number, seat: number, color: string): Doll {
+  const fig = candidate(k, character, 0, true, { seat });
+  const { root, parts } = fig;
   const { body, head, arms, gaze } = parts;
   // Ohne Stuhl hat die Figur aus Cast.ts keine Beine.
-  const legs = [-1, 1].map((side) => {
-    const leg = new T.Group();
-    k.tube(leg, ink, 0, -0.42, 0, 0.12, 0.84, 0.13, 8);
-    k.ball(leg, "#fff6e6", 0, -0.87, 0.08, 0.19, 0.06, 0.27);
-    k.ball(leg, color, 0, -0.79, 0.08, 0.185, 0.115, 0.26);
-    k.batch(leg);
-    leg.position.set(side * 0.19, 0.9, 0);
-    root.add(leg);
-    return leg;
-  });
+  const legs = runningLegs(k, fig, ink, color, "sport");
   root.traverse((o) => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) o.castShadow = o.receiveShadow = true;
+    if (o instanceof T.Mesh && isLit(o.material)) o.castShadow = o.receiveShadow = true;
   });
   return {
     root,

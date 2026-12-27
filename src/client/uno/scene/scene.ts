@@ -23,6 +23,7 @@ import { seatColor } from "../util.ts";
 import { createCards, type CardPose } from "./cards.ts";
 import { disposeRenderer, disposeTable, dropPart, type TableParts } from "./dispose.ts";
 import { createFigure, type Mood } from "./figures.ts";
+import type { SceneLooks } from "../../mii/appearance.ts";
 import { createFlights } from "./flights.ts";
 import { loadResources, type Resources } from "./resources.ts";
 
@@ -41,10 +42,10 @@ export async function prepare(plugin: string | undefined, read: () => Reading, s
     resources.dispose();
     throw Error("Das Spiel wurde verlassen");
   }
-  return (canvas) => mount(canvas, themes, resources, read);
+  return (canvas, avatars) => mount(canvas, themes, resources, read, avatars);
 }
 
-function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Resources, read: () => Reading) {
+function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Resources, read: () => Reading, avatars: SceneLooks) {
   let renderer: T.WebGLRenderer;
   try {
     renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
@@ -60,7 +61,7 @@ function mount(canvas: HTMLCanvasElement, themes: ThemeFactory[], resources: Res
   let problem: unknown = Error("Kein Theme gefunden");
   for (const theme of themes) {
     try {
-      world = build(renderer, theme, read().game, resources);
+      world = build(renderer, theme, read().game, resources, avatars);
       break;
     } catch (error) {
       console.warn("UNO-Theme lässt sich nicht aufbauen", error);
@@ -90,11 +91,11 @@ function effectFor({ kind, amount = 0 }: UnoEvent): EffectKind | undefined {
   if (kind === "uno" || kind === "caught" || kind === "win") return kind;
 }
 
-function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, resources: Resources) {
+function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, resources: Resources, avatars: SceneLooks) {
   const { edition } = first;
   const scene = new T.Scene();
   const theme = make();
-  const table: TableParts = { theme, scene, owned: [], kept: resources.owned, kit: kit(true) };
+  const table: TableParts = { theme, scene, owned: [], kept: resources.owned, kit: kit(true, avatars) };
   const dispose = () => disposeTable(table);
   try {
     renderer.toneMapping = T.NoToneMapping;
@@ -153,7 +154,7 @@ function build(renderer: T.WebGLRenderer, make: ThemeFactory, first: UnoView, re
     const spots = anchors.seats(first.seats.length);
     const crew = first.seats.map(({ seat, character, token }, i) => {
       const spot = spots[i];
-      const figure = createFigure(table.kit, character, seatColor(seat), token === undefined ? undefined : resources.tokens.get(token));
+      const figure = createFigure(table.kit, character, seat, seatColor(seat), token === undefined ? undefined : resources.tokens.get(token));
       const yaw = figure.turn(spot.yaw);
       figure.root.position.set(spot.x, spot.y, spot.z);
       figure.root.rotation.y = yaw;

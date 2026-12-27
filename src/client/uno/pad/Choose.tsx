@@ -42,7 +42,7 @@ export function ChooseTarget({ game, locked, send }: Props) {
             disabled={locked}
             tap={() => send({ type: "target", seat: s.seat })}
           >
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <strong>{s.name}</strong>
             <small>{s.online ? cardsText(s.handCount) : `${cardsText(s.handCount)} · offline`}</small>
           </Tap>

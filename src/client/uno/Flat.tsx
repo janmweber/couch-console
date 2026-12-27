@@ -105,7 +105,7 @@ export function Flat({ game }: { game: UnoView }) {
               data-off={!s.online || undefined}
               data-won={winners.has(s.seat) || undefined}
             >
-              <Avatar id={s.character} />
+              <Avatar id={s.character} seat={s.seat} />
               <strong aria-label={cardsText(s.handCount)}>{s.handCount}</strong>
               <span className="show-name">{s.name}</span>
             </li>

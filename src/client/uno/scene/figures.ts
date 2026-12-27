@@ -1,7 +1,7 @@
 // UNO: Figuren am Tisch: die eigene Figur aus `studio/Cast.ts`, ein eigenes Modell oder ein Bild-Aufsteller. `update` ist für
 // alle gleich, die Szene kennt den Typ danach nicht mehr (Spec 2.5).
 import * as T from "three";
-import type { Kit } from "../../hunt/models.ts";
+import { isLit, type Kit } from "../../hunt/models.ts";
 import { copyModel } from "../../monopoly/scene/models.ts";
 import { createStandee } from "../../monopoly/scene/standee.ts";
 import { candidate } from "../../studio/Cast.ts";
@@ -16,8 +16,8 @@ export type Figure = {
   update(t: number, dt: number, pose: FigurePose): void;
 };
 
-export function createFigure(k: Kit, character: number, color: string, asset?: TokenAsset): Figure {
-  if (!asset) return castFigure(k, character);
+export function createFigure(k: Kit, character: number, seat: number, color: string, asset?: TokenAsset): Figure {
+  if (!asset) return castFigure(k, character, seat);
   if (asset.type === "glb") return rigidFigure(copyModel(asset.root), character);
   // Der Aufsteller steckt in einem Sockel in Platzfarbe.
   const body = new T.Group();
@@ -51,19 +51,21 @@ const stances: Record<Mood, Joints> = {
   sleep: { lean: 0.12, lift: -0.04, nod: 0.5, reach: -0.6, spread: 0.08, eyes: 0.12 },
 };
 
-function castFigure(k: Kit, character: number): Figure {
-  const { root, parts } = candidate(k, character, 0, true);
+function castFigure(k: Kit, character: number, seat: number): Figure {
+  // Der Tisch verdeckt die Hüfte.
+  const { root, parts, legs: mii } = candidate(k, character, 0, true, { seat, compact: true, hipsHidden: true });
   const { body, head, arms, gaze } = parts;
   // Ohne Stuhl hat die Figur aus Cast.ts keine Beine.
   const legs = new T.Group();
+  const pants = mii?.pants ?? ink;
   for (const s of [-1, 1]) {
-    k.ball(legs, ink, s * 0.2, 0.97, 0.3, 0.17, 0.15, 0.34);
-    k.tube(legs, ink, s * 0.2, 0.7, 0.52, 0.12, 0.5, 0.13, 10);
-    k.ball(legs, "#fff6e6", s * 0.2, 0.44, 0.6, 0.16, 0.1, 0.24);
+    k.ball(legs, pants, s * 0.2, 0.97, 0.3, 0.17, 0.15, 0.34);
+    k.tube(legs, pants, s * 0.2, 0.7, 0.52, 0.12, 0.5, 0.13, 10);
+    k.ball(legs, mii?.shoes ?? "#fff6e6", s * 0.2, 0.44, 0.6, 0.16, 0.1, 0.24);
   }
   root.add(k.batch(legs));
   root.traverse((o) => {
-    if (o instanceof T.Mesh && o.material instanceof T.MeshLambertMaterial) o.castShadow = o.receiveShadow = true;
+    if (o instanceof T.Mesh && isLit(o.material)) o.castShadow = o.receiveShadow = true;
   });
 
   const now = { ...stances.idle, look: 0 };

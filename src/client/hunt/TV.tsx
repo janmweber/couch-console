@@ -11,7 +11,7 @@ export default function TV({ game }: { game: HuntHostView }) {
   latest.current = game;
   const mode = useScene(
     canvas,
-    () => import("./scene.ts").then(({ mount }) => (el: HTMLCanvasElement) => mount(el, () => latest.current)),
+    () => import("./scene.ts").then(({ mount }) => (el, looks) => mount(el, () => latest.current, looks)),
     "Mario Chase",
   );
   return (

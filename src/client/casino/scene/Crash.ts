@@ -50,7 +50,7 @@ const plumeRate = 12; // Schwaden je Flugsekunde
 
 export const crashScene: SceneFactory = (ctx) => {
   const root = new T.Group();
-  const k = ctx.own(kit());
+  const k = ctx.own(kit(false, ctx.avatars));
   const add = <M extends T.Object3D>(object: M, parent: T.Object3D = root) => {
     parent.add(object);
     return object;

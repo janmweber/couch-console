@@ -98,7 +98,7 @@ export const rouletteScene: SceneFactory = (ctx) => {
   }
 
   // Croupier und Gäste, vom Tisch bis zur Brust verdeckt
-  const k = ctx.own(kit());
+  const k = ctx.own(kit(false, ctx.avatars));
   const owl = presenter(k);
   owl.root.scale.setScalar(0.62);
   owl.root.position.set(owlX, -1.25, rowZ);

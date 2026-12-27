@@ -206,7 +206,7 @@ function Crew({ game }: { game: BalloonPadView }) {
     <ol className="show-ranks bl-watch" aria-label="Mitspieler">
       {game.seats.map((s) => (
         <li key={s.seat} style={hue(s.seat)}>
-          <Avatar id={s.character} />
+          <Avatar id={s.character} seat={s.seat} />
           <span className="show-name">{s.name}</span>
           <BotTag seat={s.seat} />
           <span className="bl-value" data-done={s.done || undefined}>

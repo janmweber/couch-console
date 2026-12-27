@@ -86,7 +86,7 @@ export function TradeTab({
   const stepper = (by: number) => (
     <Tap
       key={by}
-      className="mp-step"
+      className="mn-step"
       disabled={!holder || (by < 0 ? !bundle.cash : bundle.cash >= holder.cash)}
       tap={() => cash(by)}
     >
@@ -96,13 +96,13 @@ export function TradeTab({
   );
   const line = (one: Bundle) => bundleRows(game, one).map(({ text }) => text).join(", ") || "nichts";
   return (
-    <div className="mp-trade">
-      <div className="mp-trade-pick">
-        <div className="mp-partners" role="group" aria-label="Mitspieler">
+    <div className="mn-trade">
+      <div className="mn-trade-pick">
+        <div className="mn-partners" role="group" aria-label="Mitspieler">
           {others.map((s) => (
             <Tap
               key={s.seat}
-              className="mp-partner"
+              className="mn-partner"
               style={seatStyle(s.seat)}
               pressed={s === partner}
               tap={() => {
@@ -111,16 +111,16 @@ export function TradeTab({
                 setDraft({ to: s.seat, give, get: empty });
               }}
             >
-              <Avatar id={s.character} />
+              <Avatar id={s.character} seat={s.seat} />
               <span className="show-name">{s.name}</span>
             </Tap>
           ))}
         </div>
-        <div className="mp-sides" role="group" aria-label="Seite">
+        <div className="mn-sides" role="group" aria-label="Seite">
           {(["give", "get"] as const).map((key) => (
             <Tap
               key={key}
-              className="mp-side-tab"
+              className="mn-side-tab"
               pressed={side === key}
               disabled={key === "get" && !partner}
               tap={() => {
@@ -132,7 +132,7 @@ export function TradeTab({
             </Tap>
           ))}
         </div>
-        <div className="mp-lot-chips">
+        <div className="mn-lot-chips">
           {lots.slice(at * pageSize, (at + 1) * pageSize).map((index) => {
             const tile = edition.tiles[index];
             const on = bundle.tiles.includes(index);
@@ -140,7 +140,7 @@ export function TradeTab({
               isProperty(tile) && (
                 <Tap
                   key={index}
-                  className="mp-chip"
+                  className="mn-chip"
                   style={{ "--pip": colorOf(edition, tile) } as CSSProperties}
                   pressed={on}
                   tap={() => change({ tiles: on ? bundle.tiles.filter((i) => i !== index) : [...bundle.tiles, index] })}
@@ -151,13 +151,13 @@ export function TradeTab({
               )
             );
           })}
-          {!lots.length && <p className="mp-note mp-center">Keine Grundstücke zum Tauschen</p>}
+          {!lots.length && <p className="mn-note mn-center">Keine Grundstücke zum Tauschen</p>}
         </div>
-        <div className="mp-extras">
+        <div className="mn-extras">
           <Pager at={at} pages={pages} turn={setPage} />
           {!!holder?.pardons && (
             <Tap
-              className="mp-chip mp-pardon"
+              className="mn-chip mn-pardon"
               pressed={bundle.pardons > 0}
               tap={() => change({ pardons: (bundle.pardons + 1) % (holder.pardons + 1) })}
             >
@@ -166,21 +166,21 @@ export function TradeTab({
           )}
         </div>
       </div>
-      <div className="mp-trade-sum">
-        <div className="mp-cash-row">
+      <div className="mn-trade-sum">
+        <div className="mn-cash-row">
           {large > small && stepper(-large)}
           {stepper(-small)}
           <strong>{money(edition, bundle.cash)}</strong>
           {stepper(small)}
           {large > small && stepper(large)}
         </div>
-        <div className="mp-deal">
+        <div className="mn-deal">
           <p>
             <span>Du gibst: {line(give)}</span>
             <span>Du bekommst: {line(get)}</span>
           </p>
           <Tap
-            className="mp-big"
+            className="mn-big"
             disabled={!online || !!problem}
             tap={() => partner && send({ type: "offer", to: partner.seat, give, get })}
           >

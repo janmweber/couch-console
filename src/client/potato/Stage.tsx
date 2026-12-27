@@ -16,8 +16,8 @@ export function Stage({ game }: { game: PotatoView }) {
     () =>
       import("./scene/scene.ts").then(
         ({ mount }) =>
-          (el: HTMLCanvasElement) =>
-            mount(el, layer.current!, () => latest.current),
+          (el, looks) =>
+            mount(el, layer.current!, () => latest.current, looks),
       ),
     "Heiße Kartoffel",
   );

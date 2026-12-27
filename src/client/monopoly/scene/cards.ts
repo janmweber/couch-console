@@ -14,7 +14,7 @@ const riseS = 0.55;
 const fallS = 0.45;
 const topY = 0.18; // Oberkante des Stapels
 const reach = 6; // so weit vor der Kamera hängt die Karte
-const grown = 1.83; // deckt sich mit .mp-draw bei 30° Blickwinkel
+const grown = 1.83; // deckt sich mit .mn-draw bei 30° Blickwinkel
 const tilt = { chance: 0.4, chest: -0.4 };
 const decks = ["chance", "chest"] as const;
 

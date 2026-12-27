@@ -1,16 +1,39 @@
+import type { SceneLooks } from "../mii/appearance.ts";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
+// Matte Kit-Flächen und die leicht glänzenden Teile der Miis. Schatten, Ruß, Grau und Lichtkarten gelten für beide.
+export const isLit = (m: unknown): m is T.MeshLambertMaterial | T.MeshStandardMaterial =>
+  m instanceof T.MeshLambertMaterial || m instanceof T.MeshStandardMaterial;
+
 // Build from reusable solids. Collapse each rigid group to a single draw call.
-export function kit(smooth = false) {
+export function kit(smooth = false, looks?: SceneLooks) {
   const cache = new Map<string, T.BufferGeometry>();
   function shape(key: string, build: () => T.BufferGeometry) {
     if (!cache.has(key)) cache.set(key, build());
     return cache.get(key)!;
   }
   const lit = new T.MeshLambertMaterial({ vertexColors: true });
+  const glosses = new Map<string, T.Material>(); // je Rauheit und Metallanteil eines für alle Figuren
+  const prints = new Map<string, T.Material>(); // je Webmuster eines für alle Figuren
   const glow = new T.MeshBasicMaterial({ vertexColors: true });
   const dummy = new T.MeshBasicMaterial();
+  // Auch unvollständige Figuren und abgetrennte Teile gehören zum Kit.
+  // disposeTree meldet bereits freigegebene Ressourcen über ihr dispose-Event ab.
+  type Resource = T.Material | T.BufferGeometry | T.Texture;
+  const owned = new Set<Resource>();
+  function own(resource: Resource) {
+    if (owned.has(resource)) return;
+    owned.add(resource);
+    const forget = () => {
+      owned.delete(resource);
+      resource.removeEventListener("dispose", forget);
+    };
+    resource.addEventListener("dispose", forget);
+  }
+  own(lit);
+  own(glow);
+  own(dummy);
   function put(
     g: T.Object3D,
     geom: T.BufferGeometry,
@@ -156,15 +179,18 @@ export function kit(smooth = false) {
           geometry = shape("box", () => new T.BoxGeometry());
         }
       }
-      const { position, normal: n } = geometry.attributes;
+      const { position, normal: n, color: paint } = geometry.attributes;
       mat.multiplyMatrices(inverse, o.matrixWorld);
       normal.getNormalMatrix(mat);
-      const c: T.Color = o.userData.tint;
+      const c = new T.Color();
       const base = verts.length / 3;
       const ix = geometry.index;
       for (let i = 0; i < (ix?.count ?? position.count); i++)
         indices.push(base + (ix ? ix.getX(i) : i));
       for (let j = 0; j < position.count; j++) {
+        c.copy(o.userData.tint);
+        // Formen mit eigenem Farbverlauf (3-Tage-Bart) mischen ihn mit der Teilefarbe.
+        if (paint) c.setRGB(c.r * paint.getX(j), c.g * paint.getY(j), c.b * paint.getZ(j), T.LinearSRGBColorSpace);
         v.fromBufferAttribute(position, j).applyMatrix4(mat);
         verts.push(v.x, v.y, v.z);
         v.fromBufferAttribute(n, j).applyNormalMatrix(normal);
@@ -186,7 +212,7 @@ export function kit(smooth = false) {
     group.traverse((o) => {
       if (o instanceof T.Mesh && o.material !== dummy) {
         o.geometry.dispose();
-        o.material.dispose();
+        if (o.material !== lit && o.material !== glow && ![...glosses.values(), ...prints.values()].includes(o.material)) o.material.dispose();
       }
     });
     group.clear();
@@ -196,20 +222,73 @@ export function kit(smooth = false) {
     if (norms.length)
       geo.setAttribute("normal", new T.Float32BufferAttribute(norms, 3));
     geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    own(geo);
     group.add(new T.Mesh(geo, bright || bake ? glow : lit));
     return group;
   }
+  // Wie batch, aber mit sanftem Glanz. `roughness` 1 ist matt, 0 spiegelt.
+  function polish(group: T.Group, roughness: number, metalness = 0) {
+    const key = roughness + ":" + metalness;
+    let gloss = glosses.get(key);
+    if (!gloss) {
+      gloss = new T.MeshStandardMaterial({ vertexColors: true, roughness, metalness });
+      glosses.set(key, gloss);
+      own(gloss);
+    }
+    batch(group);
+    (group.children[0] as T.Mesh).material = gloss;
+    return group;
+  }
+  // Ein einzelnes Teil mit Textur. Anders als bei batch bleiben seine UVs erhalten. Die Vertexfarben bleiben dabei,
+  // damit Szenen das Material wie bei allen anderen Teilen tauschen können. Textur und Material gehören dem Kit.
+  // `finish` macht daraus Metall. `glow` lässt die Textur in der Teilefarbe selbst leuchten, denn ohne
+  // Umgebungsspiegelung wirkt Metall in den meisten Szenen dunkel. Dann gibt es Textur und Material je Farbe.
+  function print(group: T.Group, key: string, draw: () => T.Texture, finish?: { roughness: number; metalness: number; glow: number }) {
+    const piece = group.children[0] as T.Mesh;
+    const tint = piece.userData.tint as T.Color;
+    if (finish) key = [key, tint.getHexString(), finish.roughness, finish.metalness, finish.glow].join(":");
+    let cloth = prints.get(key);
+    if (!cloth) {
+      const map = draw();
+      own(map);
+      cloth = finish
+        ? new T.MeshStandardMaterial({
+          vertexColors: true, map, roughness: finish.roughness, metalness: finish.metalness,
+          emissive: tint.clone(), emissiveMap: map, emissiveIntensity: finish.glow,
+        })
+        : new T.MeshLambertMaterial({ vertexColors: true, map });
+      own(cloth);
+      prints.set(key, cloth);
+    }
+    piece.updateMatrix();
+    const geo = piece.geometry.clone().applyMatrix4(piece.matrix);
+    const { r, g, b } = tint;
+    geo.setAttribute("color", new T.Float32BufferAttribute(Array.from({ length: geo.attributes.position.count }, () => [r, g, b]).flat(), 3));
+    own(geo);
+    group.clear();
+    group.add(new T.Mesh(geo, cloth));
+    return group;
+  }
+  function dispose() {
+    looks?.signal.removeEventListener("abort", dispose);
+    cache.forEach((g) => g.dispose());
+    cache.clear();
+    for (const resource of owned) resource.dispose();
+    owned.clear();
+  }
+  looks?.signal.addEventListener("abort", dispose, { once: true });
   return {
+    looks,
+    own,
+    shape,
+    put,
     box,
     ball,
     tube,
     batch,
-    dispose() {
-      cache.forEach((g) => g.dispose());
-      lit.dispose();
-      glow.dispose();
-      dummy.dispose();
-    },
+    polish,
+    print,
+    dispose,
   };
 }
 export type Kit = ReturnType<typeof kit>;

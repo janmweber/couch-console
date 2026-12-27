@@ -177,7 +177,7 @@ export function DicePad({
     <div className={"bar-pad dice-pad" + (myTurn ? " my-turn" : "")} style={style}>
       <div className="pad-head">
         <div className="pad-me">
-          <Avatar id={mine.character} />
+          <Avatar id={mine.character} seat={mine.seat} />
           <div>
             <b>{mine.name}</b>
             <small>{mine.alive ? (mine.dice ?? 0) + " Würfel" : "vergiftet"}</small>

@@ -107,7 +107,7 @@ function Standings({ game, final = false }: { game: PartyView; final?: boolean }
       {ranking(game.seats).map(({ who, place }) => (
         <li key={who.seat} style={seatStyle(who.seat)} data-active={who.seat === game.active || (final && place === 1) || undefined} data-off={!who.online || undefined}>
           {final && <strong>{place}.</strong>}
-          <Avatar id={who.character} />
+          <Avatar id={who.character} seat={who.seat} />
           <span className="show-name">{who.name}</span>
           <BotTag seat={who.seat} />
           {!final && who.items.length > 0 && (
@@ -137,7 +137,7 @@ function Bout({ game }: { game: PartyView }) {
   const side = (s: typeof a) =>
     s && (
       <p className="mp-who" style={seatStyle(s.seat)}>
-        <Avatar id={s.character} />
+        <Avatar id={s.character} seat={s.seat} />
         <span className="show-name">{s.name}</span>
       </p>
     );

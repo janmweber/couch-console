@@ -15,8 +15,8 @@ export default function TV({ game }: { game: MansionPublic }) {
     () =>
       import("./scene.ts").then(
         ({ mount }) =>
-          (el: HTMLCanvasElement) =>
-            mount(el, () => latest.current, layer.current!),
+          (el, looks) =>
+            mount(el, () => latest.current, layer.current!, looks),
       ),
     "Luigi's Ghost Mansion",
   );

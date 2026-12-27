@@ -35,7 +35,7 @@ export function Watch({ game, note }: { game: UnoView; note: string }) {
             data-active={s.seat === actor || undefined}
             data-off={!s.online || undefined}
           >
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span className="show-name">{s.name}</span>
             <BotTag seat={s.seat} />
             <strong aria-label={cardsText(s.handCount)} data-one={s.handCount === 1 || undefined}>

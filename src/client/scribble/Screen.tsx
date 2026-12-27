@@ -28,7 +28,7 @@ function Scores({ game }: { game: ScribbleView }) {
           }
           style={hue(p.seat)}
         >
-          <Avatar id={p.character} />
+          <Avatar id={p.character} seat={p.seat} />
           <div className="scribble-who">
             <span className="scribble-name">
               {p.name}
@@ -208,7 +208,7 @@ function Side({ game }: { game: ScribbleView }) {
           .sort((a, b) => b.points - a.points)
           .map(({ seat, points }) => (
             <li key={seat} style={hue(seat)}>
-              <Avatar id={seatOf(game, seat)?.character ?? 0} />
+              <Avatar id={seatOf(game, seat)?.character ?? 0} seat={seat} />
               <span className="scribble-name">
                 {seat === game.drawer && "✎ "}
                 {nameOf(game, seat)}
@@ -312,7 +312,7 @@ export function ScribbleScreen({
       </div>
       {game.phase === "choose" ? (
         <div className="scribble-intro" role="status">
-          <Avatar id={drawer?.character ?? 0} />
+          <Avatar id={drawer?.character ?? 0} seat={drawer?.seat} />
           <h1>
             {t.choosing(name)}
             <BotTag seat={game.drawer ?? 0} />

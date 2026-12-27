@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../../mii/appearance.ts";
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { CasinoView, TableKind } from "../../../shared/casino/types.ts";
@@ -23,13 +24,13 @@ const haze = "#3a1710";
 
 // Gemeinsame 3D-Bühne des Abends: ein Renderer, eine Halle, eine Kamera. Gewechselt wird nur der Tisch darin.
 // `read` liefert die Host-Ansicht, `labels` den Kasten mit den HUD-Schildern (data-anchor).
-export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels: () => HTMLElement | null) {
+export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels: () => HTMLElement | null, avatars: SceneLooks) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.1;
-  const report = track("casino");
   const scene = new T.Scene();
+  const report = track("casino", { signal: avatars.signal, renderer, root: scene });
   const backdrop = new T.Color(haze);
   const fog = new T.Fog(haze, 26, 66); // lässt die hinteren Tische weich verschwinden
   scene.background = backdrop;
@@ -55,7 +56,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels:
   lamps.add(new T.HemisphereLight("#fff1d6", "#6b2f1c", 1.4), key, back);
   scene.add(lamps);
 
-  const hall = buildHall();
+  const hall = buildHall(avatars);
   scene.add(hall.root);
 
   let current: { kind: TableKind; table: TableScene; owned: { dispose(): void }[] } | undefined;
@@ -71,8 +72,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels:
   function clearTable() {
     if (!current) return;
     scene.remove(current.table.root);
-    disposeTree(current.table.root);
-    for (const resource of current.owned) resource.dispose();
+    const seen = disposeTree(current.table.root);
+    for (const resource of current.owned) if (!seen.has(resource)) resource.dispose();
     current = undefined;
   }
   function swap(kind?: TableKind) {
@@ -85,6 +86,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels:
     }
     const owned: { dispose(): void }[] = [];
     const table = scenes[kind]({
+      avatars,
       own(resource) {
         owned.push(resource);
         return resource;
@@ -192,8 +194,8 @@ export function mount(canvas: HTMLCanvasElement, read: () => SceneInput, labels:
 }
 
 // Teppich, Mahagonitäfelung, Messingsäulen, Kronleuchter und Tische im Hintergrund.
-function buildHall() {
-  const k = kit();
+function buildHall(avatars: SceneLooks) {
+  const k = kit(false, avatars);
   const root = new T.Group();
   const centre = new T.Group(); // Filztisch für Setup, Lounge und Kassensturz
   root.add(centre);

@@ -150,7 +150,7 @@ function Estimate({ game, players }: Props) {
               className={"show-plate" + (player.online ? "" : " off") + (p.right ? " hit" : "")}
               style={hue(p.seat)}
             >
-              <Avatar id={player.character} />
+              <Avatar id={player.character} seat={player.seat} />
               <div>
                 <span className="show-name">
                   {p.name}

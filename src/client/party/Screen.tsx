@@ -141,7 +141,7 @@ function Prepare({ game, players, online, send, back }: Props) {
                 disabled={!online || (!plays && (picked.length >= maxPlayers || !c.online))}
                 onClick={() => toggle(c.seat)}
               >
-                <Avatar id={c.character} />
+                <Avatar id={c.character} seat={c.seat} />
                 {c.name}
                 <BotTag seat={c.seat} />
               </button>
@@ -164,7 +164,7 @@ function Card({ seat, corner, active, turn }: { seat: PartySeat; corner: number;
   const { amount, count } = useChange(seat.coins);
   return (
     <section className="mp-card" data-corner={corner} data-active={active || undefined} data-off={!seat.online || undefined} style={seatStyle(seat.seat)}>
-      <Avatar id={seat.character} />
+      <Avatar id={seat.character} seat={seat.seat} />
       <div>
         <p className="mp-who">
           <span className="show-name">{seat.name}</span>
@@ -196,7 +196,7 @@ function Finale({ game, ...rest }: Props) {
         {ranks.map(({ who, place }) => (
           <li key={who.seat} style={seatStyle(who.seat)} data-first={place === 1 || undefined}>
             <strong>{place}.</strong>
-            <Avatar id={who.character} />
+            <Avatar id={who.character} seat={who.seat} />
             <span className="show-name">{who.name}</span>
             <BotTag seat={who.seat} />
             <span className="mp-purse">

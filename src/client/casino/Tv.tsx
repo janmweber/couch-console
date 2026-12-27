@@ -35,11 +35,12 @@ export function CasinoTv({
   const input = useArrival(game);
   const mode = useScene(
     canvas,
-    () => import("./scene/Hall.ts").then(({ mount }) => (el) =>
+    () => import("./scene/Hall.ts").then(({ mount }) => (el, looks) =>
           mount(
             el,
             () => input.current,
             () => labels.current,
+            looks,
           )),
     "3D-Casino",
   );

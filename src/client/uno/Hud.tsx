@@ -38,7 +38,7 @@ function Player({ game, seat }: { game: UnoView; seat: Seat }) {
   const asked = active && (game.phase === "turn" || game.phase === "choose");
   return (
     <li className="un-seat" style={seatStyle(seat.seat)} data-active={active || undefined} data-off={!seat.online || undefined}>
-      <Avatar id={seat.character} />
+      <Avatar id={seat.character} seat={seat.seat} />
       {/* Die Uhr sitzt an der Figur, neben Kartenzahl und „UNO!“ wäre kein Platz. */}
       {asked && clock && (
         <span className="un-timer" role="timer" data-low={clock.seconds <= 5 || undefined}>
@@ -125,7 +125,7 @@ export function Hud({ game }: { game: UnoView }) {
             <div className="un-pair" aria-hidden="true">
               {banner.pair.map((seat, i) => (
                 <div key={seat} style={seatStyle(seat)} data-side={i ? "right" : "left"}>
-                  <Avatar id={seatOf(game, seat)?.character ?? 0} />
+                  <Avatar id={seatOf(game, seat)?.character ?? 0} seat={seat} />
                 </div>
               ))}
               <b>⇄</b>

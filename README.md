@@ -8,6 +8,8 @@ Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß
 
 Beim Beitritt auf dem Handy eine der acht Tierfiguren antippen oder automatisch nach Platz zuweisen lassen. In der Lobby könnt ihr eure Wahl bis zum Spielstart ändern. Mehrere Spieler dürfen dasselbe Tier wählen. Die Figur bleibt beim Neuladen und beim Spielwechsel erhalten.
 
+Statt eines Tiers lässt sich unter **Mein Mii** eine eigene Figur gestalten: Kopf, Gesicht, Haare, Kleidung und Accessoires, dazu „Zufall“ und bis zu drei Plätze im Browser des Handys. Die TV-Lobby zeigt jede Änderung, in den Spielen erscheint dieselbe Figur. Nach dem Wiederverbinden gilt der Stand am Server, ein Wechsel zurück auf ein Tier löst den Mii ab. Bots bleiben Tiere. Neue Kleidungsstücke beschreibt [die Kleiderschrank-Anleitung](docs/mii-wardrobe-guide.md).
+
 Auf dem Fernseher sitzen die gewählten Tiere im 3D-Studio vor der Eule am Pult. Die Bühne nutzt Three.js und WebGL 2. Ohne WebGL zeigt der Browser automatisch das gezeichnete Studio. Die Handys laden die 3D-Szene nicht. Ein Häkchen am Sitz zeigt eine abgegebene Antwort. Nach der Auflösung jubeln die Figuren mit richtiger Antwort. Die Sitzordnung bleibt während der Partie gleich.
 
 ## Installieren und starten
@@ -589,6 +591,24 @@ npm test
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
 
+### Eigene Miis: Gürtel, Hennessy und Iced-Out Chain (27.12.2026)
+
+Lokal unter Windows ausgeführt: `npm run typecheck` ohne Fehler, `npm test` 767 von 769 bestanden (2 übersprungen), `npm run build` erfolgreich. Für die Iced-Out Chain zusätzlich die 3D-Figur ohne Browser gebaut (alle Outfits, stehend und sitzend, Platin und Gold): nach `dispose()` blieb keine Geometrie, kein Material und keine Textur übrig. Nicht geprüft: Aussehen der Iced-Out Chain in 2D und 3D, echte Handys.
+
+### Eigene Miis: Feintuning, Optik und Accessoires (26.12.2026)
+
+Lokal unter Windows ausgeführt: `npm run typecheck` ohne Fehler, `npm run build` erfolgreich, `node --test tests/customAvatar.test.ts` 11 von 11 bestanden. Im Browser angesehen: Figuren in 2D und 3D, Editor bei 390 × 844, Accessoires an einzelnen Figuren in den Posen der 3D-Spiele. Quizduell und Reaktionsduell gaben als vollständige Szene alles frei (0 Geometrien, 0 Texturen). Nicht geprüft: ganze Partien, die übrigen vollständigen Szenen, echte Handys.
+
+### Eigene Miis (Meilenstein 4, 26.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`: ohne Fehler.
+- `npm run build`: erfolgreich, mit dem Vite-Hinweis auf Chunks über 500 kB.
+- `node --test tests/customAvatar.test.ts`: 6 von 6 bestanden. Abgedeckt sind Validator, Katalog, Rollenprofile ohne Änderung der Auswahl, defekter Gerätespeicher sowie Lobby mit Änderung, Wiederverbinden, verdrängter Verbindung und Rückkehr zum Tier.
+
+Nicht geprüft: Aussehen der Miis in 2D und 3D, Editor-Layout auf Handy und TV, Test mit echten Handys, Freigabe der GPU-Ressourcen zur Laufzeit. Die übrigen Testdateien liefen nicht.
+
 ### UNO (Meilenstein 4, 26.12.2026)
 
 Lokal unter Windows mit Node.js 26 ausgeführt:
@@ -597,6 +617,8 @@ Lokal unter Windows mit Node.js 26 ausgeführt:
 - `node --test` für `tests/uno.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts`, `tests/music.test.ts`, `tests/bots.test.ts` und `tests/remote.test.ts`: 127 Tests bestanden. Die komplette Suite `npm test` lief nicht.
 - `tests/uno.test.ts` (18 Tests) prüft Editionen samt fehlerhafter Dateien und der Vorlage aus der Anleitung, Dateiliste, Klassik- und Chaos-Regeln, jeden Effekt-Baustein, UNO-Ruf und Erwischen, Bot-Entscheidungen, Pause, Autopilot und Geheimhaltung. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mittendrin.
 - Nicht geprüft: 3D-Tisch, 2D-Tisch, Bildrate, Freigabe der Grafikressourcen, Ton und Bedienung im Browser, eigene Modelle, Figuren und Themes sowie echte Handys.
+
+Nach dem Zusammenführen mit `main` (27.12.2026) zeigt UNO auch die eigenen Miis, an Porträts und Figuren am Tisch. `npm run typecheck` ohne Fehler, `npm test` komplett 789 von 791 bestanden (2 übersprungen), `npm run build` erfolgreich. Die Miis in UNO sind nicht im Browser angesehen.
 
 ### Monopoly (Meilenstein 4, 25.12.2026)
 

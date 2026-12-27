@@ -138,7 +138,7 @@ function RoundEnd({ game, players }: Props) {
       {winner && (
         <div className="bb-hero" style={hue(winner.seat)}>
           <Crown />
-          <Avatar id={winner.character} />
+          <Avatar id={winner.character} seat={winner.seat} />
         </div>
       )}
       <h1>
@@ -159,7 +159,7 @@ function Finale({ game, players, online, again, lobby }: Props) {
         {heroes.map((h) => (
           <div key={h.seat} className="bb-hero" style={hue(h.seat)}>
             <Crown />
-            <Avatar id={h.character} />
+            <Avatar id={h.character} seat={h.seat} />
           </div>
         ))}
       </div>
@@ -168,7 +168,7 @@ function Finale({ game, players, online, again, lobby }: Props) {
         {order.map((s) => (
           <li key={s.seat} className={"show-plate" + (rankOf(game, s.points) === 1 ? " first" : "")} style={hue(s.seat)}>
             <strong>{rankOf(game, s.points)}.</strong>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span className="show-name">{s.name}</span>
             <BotTag seat={s.seat} />
             {/* In einer einzelnen Runde sagt der Platz schon alles. */}

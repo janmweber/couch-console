@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../mii/appearance.ts";
 // Lampionjagd: 3D-Split-Screen am TV (Spec 3.2–3.5). Wird per import() geladen, nie auf Handys.
 // Ein Renderer, eine Szene, eine Canvas; je Fänger ein Viewport mit Scissor. `read` liefert die Host-Ansicht,
 // die Szene hält keinen eigenen Spielzustand.
@@ -24,17 +25,17 @@ const levels = [
   { maxFps: 30, maxPixelRatio: 0.8 },
 ];
 
-export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
+export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView, avatars: SceneLooks) {
   // Besetzung und Arena stehen je Runde fest (neue Runde = neue Szene, siehe Key in Hunt.tsx).
   const first = read();
   const f = first.chasers.length;
   const tiles = layout(f);
   const renderer = new T.WebGLRenderer({ canvas, antialias: f <= 2, powerPreference: "high-performance" });
-  const report = track("hunt");
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.shadowMap.enabled = false;
   renderer.setClearColor("#0d0a16");
   const scene = new T.Scene();
+  const report = track("hunt", { signal: avatars.signal, renderer, root: scene });
   const look = lookFor(first.arena);
   const fog = applyLook(renderer, scene, look);
 
@@ -43,22 +44,23 @@ export function mount(canvas: HTMLCanvasElement, read: () => HuntHostView) {
   const shut = opaque(g, false),
     open = opaque(g, true);
   const world = kit(),
-    cast = kit(f <= 2);
+    cast = kit(f <= 2, avatars);
   const arena = buildArena(world, g, look);
   scene.add(arena.root);
   const character = (seat?: number) => first.members.find((m) => m.seat === seat)?.character ?? 0;
 
   const chasers = first.chasers.map((c) => {
-    const fig = chaserFigure(cast, character(c.seat), c.slot);
+    const fig = chaserFigure(cast, character(c.seat), c.slot, c.seat);
     scene.add(fig.root);
     return {
       seat: c.seat, slot: c.slot, fig, x: c.x, z: c.z, yaw: c.yaw, turn: 0, cam: chaserCamera(c),
       pose: c.pose as Pose, hitAt: -Infinity, dustAt: 0, splashAt: 0,
     };
   });
-  const runner = runnerFigure(cast, character(first.members.find((m) => m.runner)?.seat));
+  const runnerSeat = first.members.find((m) => m.runner)?.seat;
+  const runner = runnerFigure(cast, character(runnerSeat), runnerSeat);
   const cover = createCover(g);
-  cover.apply(runner.root);
+  cover.apply(runner.root, cast);
   runner.root.visible = false;
   scene.add(runner.root);
   const fox = { x: 0, z: 0, yaw: 0, shown: false };

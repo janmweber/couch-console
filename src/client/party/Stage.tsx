@@ -24,8 +24,8 @@ export function Stage({ game }: { game: PartyView }) {
     () =>
       loadScene(game.board.id).then(
         ([{ mount }, { createStage }]) =>
-          (el: HTMLCanvasElement) =>
-            mount(el, layer.current!, () => latest.current, createStage),
+          (el, looks) =>
+            mount(el, layer.current!, () => latest.current, createStage, looks),
       ),
     "Ebbe & Flut",
   );

@@ -92,7 +92,7 @@ export function Stage({ game, online }: { game: BalloonTvView; online: boolean }
         const at = { ...hue(s.seat), "--at": x, "--wide": Math.min(width - 8, 210) } as CSSProperties;
         return (
           <div key={s.seat} className="bl-station" style={at} data-off={!s.online || undefined}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <div className="bl-plate">
               <span className="show-name">{s.name}</span>
               <span className="bl-status" data-done={(game.phase === "pump" && s.done) || undefined}>

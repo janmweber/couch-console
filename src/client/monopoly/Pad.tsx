@@ -51,7 +51,7 @@ export function MonopolyPad({ game, player, online, send }: Props) {
       <>
         <PadHead player={player} />
         <Wait title="Monopoly" text="Würfle am Handy, kaufe und bebaue Straßen und kassiere Miete. Gleich geht es los.">
-          <p className="mp-note">Edition: {edition.title}</p>
+          <p className="mn-note">Edition: {edition.title}</p>
           {game.tokens && <Figures key={edition.id} tokens={game.tokens} player={player} online={online} send={send} />}
         </Wait>
       </>
@@ -78,7 +78,7 @@ export function MonopolyPad({ game, player, online, send }: Props) {
   return (
     <>
       <div className="show-me" style={seatStyle(player.seat)}>
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
         <span className="show-name">{player.name}</span>
         {playing && <strong>{money(edition, playing.cash)}</strong>}
         {asked && <Timer game={game} />}
@@ -86,11 +86,11 @@ export function MonopolyPad({ game, player, online, send }: Props) {
       {!playing && <Watch game={game} note={self ? "Du bist bankrott und schaust jetzt zu." : "Du schaust zu. " + next} />}
       {playing && shown === "turn" && (
         <>
-          <div className="mp-act">
+          <div className="mn-act">
             <Say game={game} self={playing} />
             <Actions key={game.step} game={game} self={playing} online={online} send={send} />
           </div>
-          <div className="mp-own" data-compact={compact}>
+          <div className="mn-own" data-compact={compact}>
             <Pips game={game} seat={playing.seat} />
             {playing.pardons > 0 && (
               <span>
@@ -98,7 +98,7 @@ export function MonopolyPad({ game, player, online, send }: Props) {
               </span>
             )}
           </div>
-          <ul className="mp-others" data-compact={compact} aria-label="Mitspieler">
+          <ul className="mn-others" data-compact={compact} aria-label="Mitspieler">
             {game.seats
               .filter((s) => s !== playing)
               .map((s) => (
@@ -114,11 +114,11 @@ export function MonopolyPad({ game, player, online, send }: Props) {
         <TradeTab game={game} self={playing} online={online} draft={draft} setDraft={setDraft} send={send} />
       )}
       {playing && (
-        <div className="mp-tabs" role="group" aria-label="Bereiche">
+        <div className="mn-tabs" role="group" aria-label="Bereiche">
           {(Object.keys(tabs) as Tab[]).map((key) => (
-            <Tap key={key} className="mp-tab" pressed={shown === key} tap={() => setTab(key)}>
+            <Tap key={key} className="mn-tab" pressed={shown === key} tap={() => setTab(key)}>
               {tabs[key]}
-              {key === "turn" && asked && shown !== "turn" && <span className="mp-dot" role="img" aria-label="Du bist gefragt" />}
+              {key === "turn" && asked && shown !== "turn" && <span className="mn-dot" role="img" aria-label="Du bist gefragt" />}
             </Tap>
           ))}
         </div>
@@ -151,13 +151,13 @@ function Other({ game, seat }: { game: MonopolyView; seat: Seat }) {
       data-out={out || undefined}
       data-off={(!seat.online && !out) || undefined}
     >
-      <Avatar id={seat.character} />
+      <Avatar id={seat.character} seat={seat.seat} />
       <div>
-        <div className="mp-other-name">
+        <div className="mn-other-name">
           <span className="show-name">{seat.name}</span>
           <BotTag seat={seat.seat} />
         </div>
-        <span className="mp-other-cash">
+        <span className="mn-other-cash">
           {out ? "bankrott" : money(edition, seat.cash)}
           {!out && (seat.online ? seat.jail !== undefined && " · ⛓" : " · offline")}
         </span>

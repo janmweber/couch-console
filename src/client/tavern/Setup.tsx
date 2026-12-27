@@ -106,7 +106,7 @@ export function SetupScreen({
                       change({ seats: seated ? setup.seats.filter((s) => s !== c.seat) : [...setup.seats, c.seat] })
                     }
                   >
-                    <Avatar id={c.character} />
+                    <Avatar id={c.character} seat={c.seat} />
                     <span>
                       {c.name}
                       <BotTag seat={c.seat} />
@@ -142,7 +142,7 @@ export function SetupPad({ game, seat }: { game: TavernView; seat: number }) {
       <h1>{title}</h1>
       {me && (
         <div className="pad-portrait">
-          <Avatar id={me.character} />
+          <Avatar id={me.character} seat={me.seat} />
         </div>
       )}
       <p className="pad-big">{seated ? "Du sitzt am Tisch" : "Du schaust zu"}</p>

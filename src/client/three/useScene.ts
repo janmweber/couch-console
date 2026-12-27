@@ -1,7 +1,9 @@
-import { useEffect, useState, type RefObject } from "react";
+import { AvatarLooks } from "../Character.tsx";
+import type { SceneLooks } from "../mii/appearance.ts";
+import { useContext, useRef, useEffect, useState, type RefObject } from "react";
 
 export type SceneMode = "loading" | "ready" | "fallback";
-export type Mount = (canvas: HTMLCanvasElement) => () => void;
+export type Mount = (canvas: HTMLCanvasElement, looks: SceneLooks) => () => void;
 
 // Lädt eine TV-Szene per dynamischem import(), wechselt bei Ladefehler oder verlorenem
 // WebGL-Kontext auf den 2D-Fallback und räumt beim Unmount auf.
@@ -11,36 +13,47 @@ export function useScene(
   load: () => Promise<Mount>,
   label: string,
 ): SceneMode {
+  // Partie und ggf. Rolle sind über den React-Key gebunden. Auch später
+  // aufgebaute Casino-Tische lesen die aktuelle, normalisierte Zuordnung.
+  const looks = useContext(AvatarLooks);
+  const latest = useRef(looks);
+  latest.current = looks;
   const [mode, setMode] = useState<SceneMode>("loading");
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    let stopped = false;
+    const life = new AbortController();
+    const { signal } = life;
     let dispose: (() => void) | undefined;
-    function fallback() {
+    function close() {
       el!.removeEventListener("webglcontextlost", fallback);
-      dispose?.();
+      const cleanup = dispose;
       dispose = undefined;
-      if (!stopped) setMode("fallback");
+      try {
+        cleanup?.();
+      } finally {
+        life.abort();
+      }
+    }
+    function fallback() {
+      if (signal.aborted) return;
+      close();
+      setMode("fallback");
     }
     el.addEventListener("webglcontextlost", fallback);
     load()
       .then((mount) => {
-        if (stopped) return;
-        dispose = mount(el);
-        setMode("ready");
+        if (signal.aborted) return;
+        dispose = mount(el, { at: (seat) => latest.current[seat], signal });
+        if (signal.aborted) close();
+        else setMode("ready");
       })
       .catch((e) => {
-        if (stopped) return;
+        if (signal.aborted) return;
         console.warn(label + " nicht verfügbar", e);
         fallback();
       });
-    return () => {
-      stopped = true;
-      el.removeEventListener("webglcontextlost", fallback);
-      dispose?.();
-      dispose = undefined;
-    };
+    return close;
   }, []);
   return mode;
 }

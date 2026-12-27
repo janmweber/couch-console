@@ -109,7 +109,7 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
               const picked = game.setup.runner === m.seat;
               return (
                 <button key={m.seat} disabled={!online} aria-pressed={picked} onClick={() => send({ type: "runner", seat: m.seat })}>
-                  <Avatar id={m.character} />
+                  <Avatar id={m.character} seat={m.seat} />
                   <strong>
                     {m.name}
                     <BotTag seat={m.seat} />
@@ -141,7 +141,7 @@ function Setup({ game, view, socket, online, send }: ScreenProps) {
                       aria-pressed={playing}
                       onClick={() => send({ type: "watch", seat, on: playing })}
                     >
-                      <Avatar id={p?.character ?? 0} />
+                      <Avatar id={p?.character ?? 0} seat={p?.seat} />
                       <strong>
                         {p?.name}
                         <BotTag seat={seat} />
@@ -257,7 +257,7 @@ function Result({ game, view, socket, online, send }: ScreenProps) {
           const role = b.seat === runner ? "Läufer" : game.members.some((m) => m.seat === b.seat) ? "Fänger" : "Zuschauer";
           return (
             <li key={b.seat}>
-              <Avatar id={p?.character ?? 0} />
+              <Avatar id={p?.character ?? 0} seat={p?.seat} />
               <strong>
                 {p?.name}
                 <BotTag seat={b.seat} />

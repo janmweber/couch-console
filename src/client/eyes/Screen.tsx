@@ -63,7 +63,7 @@ function Setup({ game, online, send, back }: Props) {
       <ul className="ey-crew">
         {game.seats.map((s) => (
           <li key={s.seat} style={seatStyle(s.seat)} data-off={!s.online || undefined}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <strong>
               {s.name}
               <BotTag seat={s.seat} />
@@ -115,7 +115,7 @@ function Question({ game, online }: Pick<Props, "game" | "online">) {
       <ul className="ey-chips" aria-label="Wer schon geantwortet hat">
         {game.seats.map((s) => (
           <li key={s.seat} style={seatStyle(s.seat)} data-done={s.locked || undefined} data-off={!s.online || undefined}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <strong>
               {s.name}
               <BotTag seat={s.seat} />
@@ -145,7 +145,7 @@ function Reveal({ game }: Pick<Props, "game">) {
                 {game.seats
                   .filter((s) => reveal.answers.some((a) => a.seat === s.seat && a.choice === i))
                   .map((s) => (
-                    <Avatar key={s.seat} id={s.character} />
+                    <Avatar key={s.seat} id={s.character} seat={s.seat} />
                   ))}
               </span>
             )}
@@ -157,7 +157,7 @@ function Reveal({ game }: Pick<Props, "game">) {
           const choice = reveal.answers.find((a) => a.seat === s.seat)?.choice;
           return (
             <li key={s.seat} style={seatStyle(s.seat)} data-done={(settled && gain(s.seat) > 0) || undefined}>
-              <Avatar id={s.character} />
+              <Avatar id={s.character} seat={s.seat} />
               <strong>
                 {s.name}
                 <BotTag seat={s.seat} />
@@ -182,7 +182,7 @@ function Finale({ game, online, again, lobby }: Props) {
         {ranking(game).map((s) => (
           <li key={s.seat} style={seatStyle(s.seat)}>
             <span>{s.place}.</span>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <strong>
               {s.name}
               <BotTag seat={s.seat} />

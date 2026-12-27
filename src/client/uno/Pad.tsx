@@ -90,7 +90,7 @@ export function UnoPad({ game, player, online, send }: Props) {
   return (
     <div className="un-play">
       <div className="show-me" style={seatStyle(player.seat)}>
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
         <span className="show-name">{player.name}</span>
         <strong>{cardsText(hand.length)}</strong>
         {asked && clock && (

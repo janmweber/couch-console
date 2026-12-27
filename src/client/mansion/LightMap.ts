@@ -4,6 +4,7 @@
 // kein Schattenwurf nötig, kein Licht durch Wände, und der sichtbare Kegel ist exakt die Trefferprüfung.
 import * as T from "three";
 import { depth, lamp, width } from "../../shared/mansion.ts";
+import { isLit } from "../hunt/models.ts";
 
 const N = lamp.rays;
 
@@ -223,12 +224,12 @@ export function patchMaterial(material: T.Material, light: T.Texture, gain = 1.6
   material.needsUpdate = true;
 }
 
-// Alle Lambert-Materialien eines Teilbaums anbinden (Kit-Material, Böden, Figuren).
+// Alle beleuchteten Materialien eines Teilbaums anbinden (Kit-Material, Böden, Figuren).
 export function patchTree(root: T.Object3D, light: T.Texture) {
   root.traverse((o) => {
     const mesh = o as T.Mesh;
     if (!mesh.isMesh) return;
     const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    for (const m of list) if (m instanceof T.MeshLambertMaterial) patchMaterial(m, light);
+    for (const m of list) if (isLit(m)) patchMaterial(m, light);
   });
 }

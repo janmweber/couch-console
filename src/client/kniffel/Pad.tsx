@@ -64,7 +64,7 @@ export function KniffelPad({
   return (
     <div className="kn-play" style={{ "--hue": seatColor(game, seat) } as CSSProperties}>
       <div className="kn-head">
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
         <strong aria-live="polite">
           {game.paused
             ? "Pause – der Fernseher fehlt"
@@ -242,7 +242,7 @@ function Cell({
         <span>{categoryNames[category]}</span>
         <small>{label}</small>
       </span>
-      {owner && <Avatar id={owner.character} />}
+      {owner && <Avatar id={owner.character} seat={owner.seat} />}
       <strong>{can ? (option.kind === "strike" ? "✕" : option.points) : entry ? (entry.points || "✕") : ""}</strong>
     </button>
   );
@@ -282,7 +282,7 @@ function Finish({ game, player }: { game: KniffelView; player: Player }) {
     <div className="kn-wait" style={{ "--hue": seatColor(game, player.seat) } as CSSProperties}>
       <h1>{won ? "Gewonnen!" : me ? `Platz ${place}` : "Partie vorbei"}</h1>
       <div className="kn-portrait">
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
       </div>
       {me && (
         <strong>

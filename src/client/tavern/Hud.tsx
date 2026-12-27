@@ -155,7 +155,7 @@ export function Hud({
               className={"bar-plate" + (active ? " active" : "") + (s.alive ? "" : " out") + (s.online ? "" : " off")}
               style={{ "--hue": seatColor(game, s.seat) } as CSSProperties}
             >
-              {flat && <Avatar id={s.character} />}
+              {flat && <Avatar compact id={s.character} seat={s.seat} />}
               <div className="plate-main">
                 <b>
                   {s.name}
@@ -296,7 +296,7 @@ export function Hud({
         <div className="finale-box">
           {game.winner != null && (
             <div className="winner-face">
-              <Avatar id={game.seats.find((s) => s.seat === game.winner)!.character} />
+              <Avatar id={game.seats.find((s) => s.seat === game.winner)!.character} seat={game.winner} />
             </div>
           )}
           <p className="finale-title">{news.big}</p>

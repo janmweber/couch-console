@@ -39,7 +39,7 @@ function Scores({ game }: { game: CahView }) {
             className={"cah-seat" + (p.online ? "" : " off") + (czar ? " czar" : "")}
             style={{ "--hue": colors[p.seat - 1] } as CSSProperties}
           >
-            <Avatar id={p.character} />
+            <Avatar id={p.character} seat={p.seat} />
             <span className="cah-name">{p.name}</span>
             <BotTag seat={p.seat} />
             {(game.phase === "select" || (game.phase === "judge" && game.mode === "vote")) &&
@@ -255,7 +255,7 @@ export function CahScreen({
           .filter((p) => game.champions?.includes(p.seat))
           .map((p) => (
             <div className="cah-champion" key={p.seat}>
-              <Avatar id={p.character} />
+              <Avatar id={p.character} seat={p.seat} />
               <h1>
                 {p.name}
                 <BotTag seat={p.seat} />
@@ -383,7 +383,7 @@ export function CahScreen({
                   <span className="cah-tag">
                     {author ? (
                       <>
-                        <Avatar id={author.character} /> {author.name}
+                        <Avatar id={author.character} seat={author.seat} /> {author.name}
                       </>
                     ) : bot ? (
                       <>

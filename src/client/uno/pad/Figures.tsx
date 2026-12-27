@@ -37,7 +37,7 @@ export function Figures({
             >
               <span className="un-figure-face" aria-hidden="true">
                 {cast ? (
-                  <Avatar id={player.character} />
+                  <Avatar id={player.character} seat={player.seat} />
                 ) : image && !broken.includes(image) ? (
                   <img src={image} alt="" draggable={false} onError={() => setBroken((all) => [...all, image])} />
                 ) : (

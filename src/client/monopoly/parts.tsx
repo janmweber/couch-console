@@ -9,7 +9,7 @@ export function Timer({ game }: { game: MonopolyView }) {
   const clock = useClock(game);
   if (!clock || !deciding(game)) return null;
   return (
-    <span className="mp-timer" role="timer" data-low={clock.seconds <= 10 || undefined}>
+    <span className="mn-timer" role="timer" data-low={clock.seconds <= 10 || undefined}>
       {clock.seconds}
     </span>
   );
@@ -17,7 +17,7 @@ export function Timer({ game }: { game: MonopolyView }) {
 
 export function DicePair({ dice }: { dice: Dice }) {
   return (
-    <span className="mp-dice">
+    <span className="mn-dice">
       <Die value={dice[0]} />
       <Die value={dice[1]} />
     </span>
@@ -27,13 +27,13 @@ export function DicePair({ dice }: { dice: Dice }) {
 // Farbtupfer eines Grundstücks
 export function Swatch({ edition, tile }: { edition: PublicEdition; tile: number }) {
   const property = edition.tiles[tile];
-  return isProperty(property) ? <span className="mp-swatch" style={{ background: colorOf(edition, property) }} /> : null;
+  return isProperty(property) ? <span className="mn-swatch" style={{ background: colorOf(edition, property) }} /> : null;
 }
 
 // Eine Seite eines Tauschs
 export function BundleList({ game, bundle }: { game: MonopolyView; bundle: Bundle }) {
   return (
-    <ul className="mp-bundle">
+    <ul className="mn-bundle">
       {bundleRows(game, bundle).map(({ text, tile }) => (
         <li key={text}>
           {tile !== undefined && <Swatch edition={game.edition} tile={tile} />}
@@ -51,7 +51,7 @@ export function Pips({ game, seat }: { game: MonopolyView; seat: number }) {
   const mine = (index: number) => deeds[index]?.owner === seat;
   const count = groups.reduce((sum, { tiles }) => sum + tiles.filter(mine).length, 0);
   return (
-    <span className="mp-pips" role="img" aria-label={count + (count === 1 ? " Grundstück" : " Grundstücke")}>
+    <span className="mn-pips" role="img" aria-label={count + (count === 1 ? " Grundstück" : " Grundstücke")}>
       {groups.map(({ color, tiles }) => (
         <span key={tiles[0]} style={{ "--pip": color } as CSSProperties}>
           {tiles.map((index) => (
@@ -72,8 +72,8 @@ export function DeedCard({ edition, tile, short = false }: { edition: PublicEdit
   const color = colorOf(edition, tile);
   const rows = rentRows(edition, tile);
   return (
-    <div className="mp-deed" data-short={short || undefined}>
-      <div className="mp-deed-head" style={{ background: color, color: inkOn(color) }}>
+    <div className="mn-deed" data-short={short || undefined}>
+      <div className="mn-deed-head" style={{ background: color, color: inkOn(color) }}>
         <span>{tile.type === "street" ? edition.groups[tile.group].name : edition.labels[tile.type]}</span>
         <strong>{tile.name}</strong>
       </div>

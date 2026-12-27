@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useScene } from "../three/useScene.ts";
+import { useRef } from "react";
 import { Studio } from "../Studio.tsx";
 import { BotTag } from "../BotTag.tsx";
 import { hue } from "../show/parts.tsx";
 import type { Player, QuizState } from "../../shared/protocol.ts";
 
 export type CastMember = {
+  seat: number;
   character: number;
   x: number;
   win: boolean;
@@ -19,7 +21,6 @@ export function QuizStudio({
   players: Player[];
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [mode, setMode] = useState<"loading" | "ready" | "fallback">("loading");
   const done = game.phase === "finished";
   const best = Math.max(...game.scores.map((s) => s.points));
   const size = Math.ceil(game.scores.length / 2);
@@ -48,34 +49,11 @@ export function QuizStudio({
   });
   const current = useRef(cast);
   current.current = cast;
-  useEffect(() => {
-    let stopped = false;
-    let dispose: (() => void) | undefined;
-    const el = canvas.current!;
-    function fallback() {
-      dispose?.();
-      dispose = undefined;
-      setMode("fallback");
-    }
-    el.addEventListener("webglcontextlost", fallback);
-    import("./Scene.ts")
-      .then(({ mount }) => {
-        if (stopped) return;
-        dispose = mount(el, () => current.current);
-        setMode("ready");
-      })
-      .catch((e) => {
-        if (!stopped) {
-          console.warn("3D-Studio nicht verfügbar", e);
-          fallback();
-        }
-      });
-    return () => {
-      stopped = true;
-      el.removeEventListener("webglcontextlost", fallback);
-      dispose?.();
-    };
-  }, []);
+  const mode = useScene(
+    canvas,
+    () => import("./Scene.ts").then((m) => (el, looks) => m.mount(el, () => current.current, looks)),
+    "3D-Studio",
+  );
   return (
     <div className="quiz-studio">
       {mode !== "ready" && <Studio game={game} players={players} />}

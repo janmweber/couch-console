@@ -1,20 +1,23 @@
+import { release, track } from "../three/dispose.ts";
+import type { SceneLooks } from "../mii/appearance.ts";
 import * as T from "three";
 import { kit, texture } from "../hunt/models.ts";
 import { candidate } from "../studio/Cast.ts";
 import type { Station } from "./Booths.tsx";
 
-export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
+export function mount(canvas: HTMLCanvasElement, read: () => Station[], avatars: SceneLooks) {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
     antialias: true,
   });
   const scene = new T.Scene();
+  const report = track("duel", { signal: avatars.signal, renderer, root: scene });
   // The cabinet panels align with their accessible labels at every resolution.
   const camera = new T.OrthographicCamera(-6, 6, 3.9, -0.6, 0.1, 80);
   camera.position.set(0, 3.35, 20);
   camera.lookAt(0, 0, 0);
-  const k = kit(true);
+  const k = kit(true, avatars);
   const { ball, tube, box, batch } = k;
   scene.add(new T.HemisphereLight("#fffbff", "#f6c1dc", 1.82));
   for (const [x, y, z, power, color] of [
@@ -65,8 +68,9 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
   for (let i = -40; i <= 40; i++)
     ball(props, warm, i * 0.37, 0.34, -5.7, 0.075);
   scene.add(batch(props));
-  const toys = players.map(({ character, x, span, color }) => {
-    const actor = candidate(k, character, 0, true);
+  const toys = players.map(({ seat, character, x, span, color }) => {
+    // Die rechte Hand schlägt auf den Buzzer, ein Gegenstand wechselt in die linke.
+    const actor = candidate(k, character, 0, true, { seat, taken: ["rightHand"], hipsHidden: true });
     const scale = Math.min(1.075, span * 0.515);
     actor.root.scale.setScalar(scale);
     actor.root.position.set(x, 1.53 * (1 - scale), 0);
@@ -175,14 +179,6 @@ export function mount(canvas: HTMLCanvasElement, read: () => Station[]) {
   frame = requestAnimationFrame(draw);
   return () => {
     cancelAnimationFrame(frame);
-    scene.traverse((m) => {
-      if (m instanceof T.Mesh) {
-        m.geometry.dispose();
-        m.material.map?.dispose();
-        m.material.dispose();
-      }
-    });
-    k.dispose();
-    renderer.dispose();
+    release(renderer, scene, [k], report);
   };
 }
