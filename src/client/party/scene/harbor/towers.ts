@@ -145,7 +145,7 @@ const plans: Record<TowerLevel, (p: Parts) => void> = {
     storey(p, 0.64, 2.42, 3.12, true, true);
     hat(p, 0.94, 3.16, 0.92);
   },
-  // Prachtturm: Zinnenkranz, Erker, goldene Dachkrone und darüber die Laterne für die Perle
+  // Prachtturm: Zinnenkranz, Erker, goldene Dachkrone und darüber die Laterne für die Schatztruhe
   3(p) {
     base(p);
     keep(p, 0.88, 1.54, true);
@@ -194,7 +194,7 @@ const plans: Record<TowerLevel, (p: Parts) => void> = {
     box(plaster, [0.3, 3.7], [0.28, 3.82], span.plaster, stuccoLow);
   },
 };
-const pearlY = 4.05;
+const lanternY = 4.05;
 
 // Fahnenmast je Stufe: Fuß und Länge. Auf dem Prachtturm steht der Mast an der im Bild rechten Ecke, oben sitzt dort die Laterne.
 // Schild: Höhe und wie weit rechts von der Turmmitte es beginnt. So liegt es vor Wasser oder Hauswand und nie vor einem Feld.
@@ -263,9 +263,30 @@ export function createTowers(looks: Looks, toyLook: T.Material, goldLook: T.Mate
   const bannerCloth = new T.ExtrudeGeometry(bannerShape, { depth: 0.02, bevelEnabled: false }),
     poleShape = new T.CylinderGeometry(0.022, 0.03, 1, 8).translate(0, 0.5, 0),
     ringShape = new T.TorusGeometry(0.95 * across, 0.04, 8, 4).rotateZ(Math.PI / 4).rotateX(Math.PI / 2);
-  // Perle in der Laterne des Prachtturms
-  const pearlShape = new T.SphereGeometry(0.15, 24, 18),
-    pearlLook = new T.MeshStandardMaterial({ color: "#fff4dc", roughness: 0.18, emissive: "#ffb648", emissiveIntensity: 0.65 });
+  // Schatztruhe in der Laterne des Prachtturms
+  const chestWood = new T.MeshStandardMaterial({ color: "#8a4f22", roughness: 0.6, emissive: "#5a2a06", emissiveIntensity: 0.5 }),
+    chestGold = new T.MeshStandardMaterial({ color: "#ffca45", roughness: 0.25, metalness: 0.5, emissive: "#c47800", emissiveIntensity: 0.6 });
+  const chestBox = new T.BoxGeometry(0.3, 0.13, 0.2),
+    chestLid = new T.CylinderGeometry(0.1, 0.1, 0.3, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2),
+    chestBand = new T.BoxGeometry(0.035, 0.15, 0.22),
+    chestHoop = new T.TorusGeometry(0.102, 0.016, 8, 16, Math.PI).rotateY(Math.PI / 2),
+    chestLock = new T.BoxGeometry(0.055, 0.065, 0.02);
+  function chest() {
+    const g = new T.Group();
+    const bit = (shape: T.BufferGeometry, look: T.Material, x: number, y: number, z = 0) => {
+      const mesh = new T.Mesh(shape, look);
+      mesh.position.set(x, y, z);
+      g.add(mesh);
+    };
+    bit(chestBox, chestWood, 0, -0.065);
+    bit(chestLid, chestWood, 0, 0);
+    for (const x of [-0.09, 0.09]) {
+      bit(chestBand, chestGold, x, -0.065);
+      bit(chestHoop, chestGold, x, 0);
+    }
+    bit(chestLock, chestGold, 0, -0.012, 0.108);
+    return g;
+  }
   const soft = texture(128, (c) => {
     const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
     for (const [at, tone] of [[0, "#ffe7a6"], [0.35, "#ffc65a77"], [1, "#ffae3000"]] as const) g.addColorStop(at, tone);
@@ -274,7 +295,7 @@ export function createTowers(looks: Looks, toyLook: T.Material, goldLook: T.Mate
   });
   const goal = new T.Vector3();
   const add = { transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false } as const;
-  const haloLook = new T.SpriteMaterial({ map: soft, opacity: 0.75, ...add });
+  const haloLook = new T.SpriteMaterial({ map: soft, opacity: 0.55, ...add });
 
   function signAt(id: TowerId, level: TowerLevel, out = new T.Vector3()) {
     const [y, right] = id === "A" || id === "B" ? beside : masts[level].sign;
@@ -291,11 +312,11 @@ export function createTowers(looks: Looks, toyLook: T.Material, goldLook: T.Mate
         if (geometry.attributes.position.count) g.add(meshOf(geometry, material));
       if (shape.lit.attributes.position.count) g.add(new T.Mesh(shape.lit, litLook));
       if (level === 3) {
-        const pearl = new T.Mesh(pearlShape, pearlLook),
+        const treasure = chest(),
           halo = new T.Sprite(haloLook);
-        pearl.position.y = halo.position.y = pearlY;
-        halo.scale.setScalar(1.5);
-        g.add(pearl, halo);
+        treasure.position.y = halo.position.y = lanternY;
+        halo.scale.setScalar(1.2);
+        g.add(treasure, halo);
       }
       g.visible = false;
       g.rotation.y = towerTurn[id];

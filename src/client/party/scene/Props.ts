@@ -1,4 +1,4 @@
-// Ebbe & Flut: Zahlenfass und Podest der Leuchtperle.
+// Ebbe & Flut: Zahlenfass und Podest des Schatzes (Leuchtperle am Strand, Feuerkristall am Vulkan).
 import * as T from "three";
 import { barrelMax } from "../../../shared/party.ts";
 import { texture } from "../../hunt/models.ts";
@@ -78,8 +78,42 @@ function scallop() {
 
 const sparkles = 12;
 
-// Podest der Leuchtperle: Steinstufen mit Goldrand, dahinter eine goldene Muschel (nur am Meer) oder ein Goldreif,
-// davor schwebt die Perle.
+// Sechsseitiger Kristall mit Spitzen oben und unten
+const crystal = () => new T.LatheGeometry([[0.001, -0.36], [0.19, -0.17], [0.21, 0.13], [0.001, 0.43]].map(([x, y]) => new T.Vector2(x, y)), 6);
+
+// Feuerkristall mit drei Splittern, die sich mit ihm drehen
+function fireCrystal() {
+  const look = new T.MeshStandardMaterial({ color: "#ff3b2f", roughness: 0.12, metalness: 0.3, emissive: "#c01400", emissiveIntensity: 0.35, flatShading: true });
+  const gem = new T.Mesh(crystal(), look);
+  const shard = crystal().scale(0.4, 0.4, 0.4);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * 2 * Math.PI;
+    const bit = new T.Mesh(shard, look);
+    bit.position.set(0.28 * Math.sin(a), -0.17, 0.28 * Math.cos(a));
+    bit.rotation.set(0.5 * Math.cos(a), 0, -0.5 * Math.sin(a));
+    gem.add(bit);
+  }
+  return gem;
+}
+
+// Perlmutt: warm, mit leichtem Farbspiel. Ein Band aus Glanzflecken macht die Drehung sichtbar.
+function seaPearl() {
+  const sheen = texture(256, (c) => {
+    c.fillStyle = "#fff4dc";
+    c.fillRect(0, 0, 256, 256);
+    c.filter = "blur(14px)";
+    ["#ffb9d2", "#fff6e2", "#b9e6ff", "#ffcf74", "#fff6e2", "#ffb39c", "#cdf0cf", "#ffd98c"].forEach((tone, i) => {
+      c.fillStyle = tone;
+      c.beginPath();
+      c.ellipse(16 + i * 32, 128 + 50 * Math.sin(i * 2.1), 22, 74, 0.5, 0, 2 * Math.PI);
+      c.fill();
+    });
+  });
+  return new T.Mesh(new T.SphereGeometry(0.3, 36, 24), new T.MeshStandardMaterial({ map: sheen, roughness: 0.16, emissive: "#ff9f3a", emissiveIntensity: 0.16 }));
+}
+
+// Podest des Schatzes: Steinstufen mit Goldrand. Am Strand dahinter eine goldene Muschel und davor die Perle, am Vulkan
+// Obsidianzacken und der Feuerkristall.
 export function createShrine(tone = "#ffe9bf", sea = true) {
   const root = new T.Group();
   const stone = new T.MeshStandardMaterial({ color: tone, roughness: 0.6 });
@@ -98,26 +132,21 @@ export function createShrine(tone = "#ffe9bf", sea = true) {
   solid(step(0.45, 0.17), stone, 0.12);
   solid(new T.TorusGeometry(0.4, 0.03, 10, 44).rotateX(Math.PI / 2), gold, 0.295);
   solid(new T.CylinderGeometry(0.15, 0.24, 0.16, 24), gold, 0.36);
-  const back = sea ? solid(scallop(), gold, 0.36) : solid(new T.TorusGeometry(0.46, 0.06, 14, 56), gold, 0.86);
-  back.position.z = sea ? -0.12 : -0.2;
-  back.rotation.x = sea ? -0.38 : -0.2;
+  if (sea) {
+    const shell = solid(scallop(), gold, 0.36);
+    shell.position.z = -0.12;
+    shell.rotation.x = -0.38;
+  } else {
+    const obsidian = new T.MeshStandardMaterial({ color: "#2b1f2c", roughness: 0.22, metalness: 0.35, flatShading: true });
+    for (const [x, z, high, lean] of [[-0.42, -0.14, 0.78, 0.22], [0, -0.34, 1.2, 0], [0.42, -0.14, 0.78, -0.22], [-0.27, -0.29, 0.5, 0.1], [0.27, -0.29, 0.5, -0.1]]) {
+      const spike = solid(new T.ConeGeometry(0.13, high, 5), obsidian, 0.12 + high / 2);
+      spike.position.x = x;
+      spike.position.z = z;
+      spike.rotation.z = lean;
+    }
+  }
 
-  // Perlmutt: warm, mit leichtem Farbspiel. Ein Band aus Glanzflecken macht die Drehung sichtbar.
-  const sheen = texture(256, (c) => {
-    c.fillStyle = "#fff4dc";
-    c.fillRect(0, 0, 256, 256);
-    c.filter = "blur(14px)";
-    ["#ffb9d2", "#fff6e2", "#b9e6ff", "#ffcf74", "#fff6e2", "#ffb39c", "#cdf0cf", "#ffd98c"].forEach((tone, i) => {
-      c.fillStyle = tone;
-      c.beginPath();
-      c.ellipse(16 + i * 32, 128 + 50 * Math.sin(i * 2.1), 22, 74, 0.5, 0, 2 * Math.PI);
-      c.fill();
-    });
-  });
-  const pearl = new T.Mesh(
-    new T.SphereGeometry(0.3, 36, 24),
-    new T.MeshStandardMaterial({ map: sheen, roughness: 0.16, emissive: "#ff9f3a", emissiveIntensity: 0.16 }),
-  );
+  const pearl = sea ? seaPearl() : fireCrystal();
   pearl.castShadow = true;
 
   const soft = (stops: [number, string][]) =>
@@ -128,13 +157,13 @@ export function createShrine(tone = "#ffe9bf", sea = true) {
       c.fillRect(0, 0, 128, 128);
     });
   const add = { transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false } as const;
-  const halo = new T.Sprite(new T.SpriteMaterial({ map: soft([[0, "#ffdc82"], [0.4, "#ffb63c88"], [0.7, "#ff9d1e22"], [1, "#ff9d1e00"]]), opacity: 0.4, ...add }));
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: soft(sea ? [[0, "#ffdc82"], [0.4, "#ffb63c88"], [0.7, "#ff9d1e22"], [1, "#ff9d1e00"]] : [[0, "#ffb070"], [0.4, "#ff5a1e88"], [0.7, "#ff2a0022"], [1, "#ff2a0000"]]), opacity: sea ? 0.4 : 0.22, ...add }));
   const pool = new T.Mesh(
     new T.PlaneGeometry(2.7, 2.7).rotateX(-Math.PI / 2),
-    new T.MeshBasicMaterial({ map: soft([[0, "#ffc24a"], [0.45, "#ffae3266"], [1, "#ff9d1e00"]]), opacity: 0.26, ...add }),
+    new T.MeshBasicMaterial({ map: soft(sea ? [[0, "#ffc24a"], [0.45, "#ffae3266"], [1, "#ff9d1e00"]] : [[0, "#ff6a24"], [0.45, "#ff451466"], [1, "#ff2a0000"]]), opacity: 0.26, ...add }),
   );
   pool.position.y = 0.05;
-  const orbit = new T.Mesh(new T.TorusGeometry(0.4, 0.014, 8, 56), new T.MeshBasicMaterial({ color: "#ffd766", toneMapped: false }));
+  const orbit = new T.Mesh(new T.TorusGeometry(0.4, 0.014, 8, 56), new T.MeshBasicMaterial({ color: sea ? "#ffd766" : "#ff8a3a", toneMapped: false }));
 
   const star = texture(64, (c) => {
     c.fillStyle = "#fff3c4";
@@ -148,7 +177,7 @@ export function createShrine(tone = "#ffe9bf", sea = true) {
   });
   const dust = new T.Group();
   const flakes = Array.from({ length: sparkles }, () => {
-    const s = new T.Sprite(new T.SpriteMaterial({ map: star, ...add }));
+    const s = new T.Sprite(new T.SpriteMaterial({ map: star, color: sea ? "#ffffff" : "#ff8c42", ...add }));
     dust.add(s);
     return s;
   });

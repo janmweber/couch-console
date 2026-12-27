@@ -6,7 +6,7 @@ import { Face } from "../Character.tsx";
 import { fxOf } from "./fx.ts";
 import { grounds } from "./grounds.tsx";
 import { centerOf, flatOf, flatten, groundOf, pearlAt, shift } from "./motion.ts";
-import { fieldLooks, seatColor } from "./parts.tsx";
+import { fieldLooks, seatColor, shellEdge, TreasureArt } from "./parts.tsx";
 
 // Fassung der Felder und Farbe der Wege, je Brett
 const trims = {
@@ -14,6 +14,22 @@ const trims = {
   volcano: { rim: "#e3a94a", way: "#f2c66a" },
   harbor: { rim: "#e6cf9a", way: "#efe2c4" },
 } as const;
+
+// Umriss eines Felds, je Brett wie die Platten der 3D-Szene: Muschel am Strand, Basaltsäule am Vulkan, Fassdeckel im Hafen
+const outline = (points: number, radius: (angle: number) => number) =>
+  "M" +
+  Array.from({ length: points }, (_, i) => {
+    const a = (i / points) * 2 * Math.PI,
+      r = radius(a);
+    return `${(Math.cos(a) * r).toFixed(3)} ${(Math.sin(a) * r).toFixed(3)}`;
+  }).join("L") +
+  "Z";
+const shapes = {
+  island: outline(72, (a) => 0.78 * shellEdge(a)),
+  volcano: outline(6, () => 0.84),
+  harbor: outline(36, () => 0.76),
+} as const;
+const rivets = Array.from({ length: 8 }, (_, i) => ((i + 0.5) / 8) * 2 * Math.PI);
 
 // Feld, auf dem eine Figur gerade zu sehen ist. Laufende Figuren rücken Feld für Feld vor.
 function useSpots(game: PartyView) {
@@ -78,12 +94,14 @@ export function BoardMap({ game, tv = false }: { game: PartyView; tv?: boolean }
         const way = ways.includes(id);
         return (
           <g key={id} transform={`translate(${at.x} ${at.y})`} opacity={reachable(id) ? 1 : 0.35}>
-            <circle
-              r="0.76"
+            <path
+              d={shapes[board.id]}
               fill={look.color}
               stroke={way ? "#ffd23f" : zone === "risk" ? "#ff7a2a" : trim.rim}
               strokeWidth={way ? 0.34 : zone === "risk" ? 0.24 : 0.14}
+              strokeLinejoin="round"
             />
+            {board.id === "harbor" && rivets.map((a) => <circle key={a} cx={Math.cos(a) * 0.76} cy={Math.sin(a) * 0.76} r="0.075" fill="#8a5a08" />)}
             {look.path && (
               <path
                 transform="translate(-.56 -.56) scale(.0112)"
@@ -105,9 +123,8 @@ export function BoardMap({ game, tv = false }: { game: PartyView; tv?: boolean }
         );
       })}
       {pearl && (
-        <g transform={`translate(${pearl.x} ${pearl.y})`}>
-          <circle r="0.95" fill="#ff9fb8" stroke="#b34468" strokeWidth="0.14" />
-          <circle r="0.55" fill="#f2fffd" stroke="#4fbfb8" strokeWidth="0.12" />
+        <g transform={`translate(${pearl.x} ${pearl.y}) scale(.085) translate(-12 -12)`}>
+          <TreasureArt board={board.id} />
         </g>
       )}
       {Top && <Top game={game} />}

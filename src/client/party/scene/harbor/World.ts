@@ -202,7 +202,7 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
     fields,
     marks: marksOf(harbor.fields, plateR),
     floor: build.floor,
-    rim: (f) => (f.kind === "tower" ? "#e9b84e" : "#cbbfa6"), // Turm-Felder tragen einen goldenen Ring.
+    rim: (f) => (f.kind === "tower" ? "#e9b84e" : "#8f6038"), // Fassholz, Turm-Felder tragen einen goldenen Ring.
     pebbles: [],
     toy,
     sharp,

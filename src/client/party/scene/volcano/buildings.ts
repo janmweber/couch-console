@@ -128,7 +128,7 @@ export function buildLedges(stone: Builder) {
 /* Gipfel-Tempel */
 
 const gold = "#ffc443";
-// Dunkler Stufentempel mit Goldkanten. Vorn das Gipfel-Feld, dahinter in der Mitte der Altar mit der Leuchtperle.
+// Dunkler Stufentempel mit Goldkanten. Vorn das Gipfel-Feld, dahinter in der Mitte der Altar mit dem Feuerkristall.
 export function buildTemple(b: Builder, shiny: Builder, stone: Builder) {
   const { x, half, front, back, altar } = temple;
   for (const { out, front: near, back: far, y, tone } of tiers) {

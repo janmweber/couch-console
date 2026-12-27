@@ -45,9 +45,10 @@
   --card-2: #ddcba4;
   --accent: #a44f2c;
 }
-/* Perle: Muschel nur auf der Insel, sonst Goldfassung */
-.party[data-board="island"] .mp-setting,
-.party:not([data-board="island"]) .mp-shellback {
+/* Schatz-Zeichen: je Brett eines der drei */
+.party[data-board="island"] .mp-icon [data-of]:not([data-of="island"]),
+.party[data-board="volcano"] .mp-icon [data-of]:not([data-of="volcano"]),
+.party[data-board="harbor"] .mp-icon [data-of]:not([data-of="harbor"]) {
   display: none;
 }
 .show .mp-icon {

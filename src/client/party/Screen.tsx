@@ -7,6 +7,7 @@ import {
   minPlayers,
   ranking,
   roundOptions,
+  type BoardId,
   type PartyAction,
   type PartyRounds,
   type PartySeat,
@@ -19,7 +20,7 @@ import { Encore, Setup } from "../show/parts.tsx";
 import { useAutoSeats } from "../useAutoSeats.ts";
 import { ItemIcon, Pocket } from "./items.tsx";
 import { AwardList, Change, Panel } from "./Panels.tsx";
-import { BoardStatus, boardTaglines, Coin, headline, newsItem, Pearl, seatStyle, gameTitle } from "./parts.tsx";
+import { BoardStatus, boardTaglines, Coin, headline, newsItem, Pearl, pearlText, seatStyle, gameTitle } from "./parts.tsx";
 import { loadScene, Stage } from "./Stage.tsx";
 
 type Props = {
@@ -66,7 +67,7 @@ export function PartyScreen(props: Props) {
             <BoardStatus game={game} />
           </header>
           {game.seats.map((s, i) => (
-            <Card key={s.seat} seat={s} corner={i} active={s.seat === game.active} turn={game.order.indexOf(s.seat) + 1} />
+            <Card key={s.seat} seat={s} board={game.board.id} corner={i} active={s.seat === game.active} turn={game.order.indexOf(s.seat) + 1} />
           ))}
           <Panel game={game} online={props.online} send={props.send} />
           <div className="mp-banner" role="status">
@@ -167,7 +168,7 @@ function useChange(coins: number) {
   return seen.current;
 }
 
-function Card({ seat, corner, active, turn }: { seat: PartySeat; corner: number; active: boolean; turn: number }) {
+function Card({ seat, board, corner, active, turn }: { seat: PartySeat; board: BoardId; corner: number; active: boolean; turn: number }) {
   const { amount, count } = useChange(seat.coins);
   return (
     <section className="mp-card" data-corner={corner} data-active={active || undefined} data-off={!seat.online || undefined} style={seatStyle(seat.seat)}>
@@ -178,7 +179,7 @@ function Card({ seat, corner, active, turn }: { seat: PartySeat; corner: number;
           <BotTag seat={seat.seat} />
         </p>
         <p className="mp-purse">
-          <span aria-label={seat.pearls + " Perlen"}>
+          <span aria-label={pearlText(seat.pearls, board)}>
             <Pearl /> {seat.pearls}
           </span>
           <span aria-label={seat.coins + " Münzen"}>
@@ -207,7 +208,7 @@ function Finale({ game, ...rest }: Props) {
             <span className="show-name">{who.name}</span>
             <BotTag seat={who.seat} />
             <span className="mp-purse">
-              <span aria-label={who.pearls + " Perlen"}>
+              <span aria-label={pearlText(who.pearls, game.board.id)}>
                 <Pearl /> {who.pearls}
               </span>
               <span aria-label={who.coins + " Münzen"}>

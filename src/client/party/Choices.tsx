@@ -19,7 +19,7 @@ import {
 import { investIn, raidIn, stakeOf, topStake, towerSpots, type HarborTower, type TowerId } from "../../shared/partyBoards/harbor.ts";
 import { Avatar } from "../Character.tsx";
 import { ItemIcon, itemHint, itemName } from "./items.tsx";
-import { Coin, coinText, Pearl, pearlText, seatOf, seatStyle, towerStand } from "./parts.tsx";
+import { Coin, coinText, Pearl, pearlText, seatOf, seatStyle, towerStand, treasures } from "./parts.tsx";
 
 const settleMs = 250; // so lange zählt nach einem Wechsel kein Druck, damit ein Doppeltipp nichts auswählt
 
@@ -147,7 +147,7 @@ function Aim({
           return (
             <Press key={seat} className="mp-tile" seat={seat} usable={usable} act={() => send({ target: seat })}>
               <Rival seat={s}>
-                {pearlText(s?.pearls ?? 0)} · {coinText(s?.coins ?? 0)}
+                {pearlText(s?.pearls ?? 0, game.board.id)} · {coinText(s?.coins ?? 0)}
                 {s?.shield && item === "curse" ? " · hat ein Schild!" : ""}
               </Rival>
             </Press>
@@ -251,12 +251,12 @@ export function Steal({ game, ask, self, usable, send }: Props<"steal">) {
       {ask.pearls.length > 0 && (
         <section>
           <h2>
-            <Pearl /> Perle klauen · {pearlFee} Münzen
+            <Pearl /> {treasures[game.board.id].one} klauen · {pearlFee} Münzen
           </h2>
           <div className="mp-grid">
             {ask.pearls.map((seat) => (
               <Press key={seat} className="mp-tile" seat={seat} usable={usable && rich} act={() => send({ type: "steal", loot: "pearl", target: seat })}>
-                <Rival seat={seatOf(game, seat)}>{rich ? pearlText(seatOf(game, seat)?.directPearls ?? 0) + shielded(seat) : poor}</Rival>
+                <Rival seat={seatOf(game, seat)}>{rich ? pearlText(seatOf(game, seat)?.directPearls ?? 0, game.board.id) + shielded(seat) : poor}</Rival>
               </Press>
             ))}
           </div>
@@ -349,7 +349,7 @@ export function Grant({ game, self, usable, send }: Omit<Props<"grant">, "ask">)
           const after = tower && investIn(tower, self.seat, grantCoins);
           return (
             <TowerTile key={id} game={game} id={id} self={self} usable={usable} act={() => send({ type: "grant", tower: id })}>
-              <span>{after && `dein Einsatz: ${stakeOf(after, self.seat)}${after.owner === self.seat && after.level ? ` · ${after.level}★` : ""}`}</span>
+              <span>{after && `dein Einsatz: ${stakeOf(after, self.seat)}${after.owner === self.seat && after.level ? ` · ${pearlText(after.level, "harbor")}` : ""}`}</span>
             </TowerTile>
           );
         })}

@@ -2,7 +2,7 @@
 import { barrelMax, type PartyAction, type PartySeat, type PartyView } from "../../shared/party.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
-import { awardLooks, awardText, Coin, coinText, duelText, miniRules, miniTitle, Pearl, Prizes, rushStarts, seatOf, seatStyle } from "./parts.tsx";
+import { awardLooks, awardText, Coin, coinText, duelText, miniRules, miniTitle, Pearl, Prizes, treasures, rushStarts, seatOf, seatStyle } from "./parts.tsx";
 
 type Props = { game: PartyView; online: boolean; send: (action: PartyAction) => void };
 
@@ -149,7 +149,7 @@ function Award({ game }: { game: PartyView }) {
   return (
     <div key={award.kind} className="mp-panel mp-award">
       <h2>
-        <Pearl /> BONUS-PERLE {game.awards!.length}
+        <Pearl /> BONUS-{treasures[game.board.id].one.toUpperCase()} {game.awards!.length}
       </h2>
       <p>{title}</p>
       <div className="mp-winners">
@@ -176,7 +176,7 @@ function Award({ game }: { game: PartyView }) {
 export function AwardList({ game }: { game: PartyView }) {
   if (!game.awards?.length) return null;
   return (
-    <ul className="mp-awards" aria-label="Bonus-Perlen">
+    <ul className="mp-awards" aria-label={`Bonus-${treasures[game.board.id].many}`}>
       {game.awards.map(({ kind, seats }) => (
         <li key={kind}>
           <Pearl />

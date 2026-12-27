@@ -1,8 +1,8 @@
 // Ebbe & Flut: Untergrund der 2D-Karte je Brett.
 import type { ReactNode } from "react";
 import type { BoardId, PartyView } from "../../shared/party.ts";
-import { towerSpots, type TowerId } from "../../shared/partyBoards/harbor.ts";
-import { coinText, seatColor, tideName, towerStand } from "./parts.tsx";
+import { topStake, towerSpots, type TowerId } from "../../shared/partyBoards/harbor.ts";
+import { coinText, seatColor, tideName, towerStand, TreasureArt } from "./parts.tsx";
 
 type Part = (props: { game: PartyView }) => ReactNode;
 type GroundLook = { box: string; label: (game: PartyView) => string; Ground: Part; Top?: Part };
@@ -141,9 +141,20 @@ function HarborTop({ game: { board } }: { game: PartyView }) {
         </text>
         <g transform={`translate(${aside[tower.id] ?? 0} -1.75)`}>
           <rect x="-1.9" y="-0.68" width="3.8" height="1.36" rx="0.68" fill="#08304d" stroke={color} strokeWidth="0.16" />
-          <text y="0.4" textAnchor="middle" fontSize="1.1" fontWeight="800" fill="#fff">
-            {towerStand(tower)}
-          </text>
+          {tower.owner === undefined ? (
+            <text y="0.4" textAnchor="middle" fontSize="1.1" fontWeight="800" fill="#fff">
+              frei
+            </text>
+          ) : (
+            <>
+              <text x="0.5" y="0.4" textAnchor="end" fontSize="1.1" fontWeight="800" fill="#fff">
+                {topStake(tower)}·{tower.level}
+              </text>
+              <g transform="translate(.6 -.52) scale(.044)">
+                <TreasureArt board="harbor" />
+              </g>
+            </>
+          )}
         </g>
       </g>
     );
@@ -158,7 +169,7 @@ export const grounds: Record<BoardId, GroundLook> = {
   },
   volcano: {
     box: "-14.6 -9.3 29.2 17.6",
-    label: ({ price }) => `Vulkan-Gipfel, die Perle kostet ${coinText(price)}`,
+    label: ({ price }) => `Vulkan-Gipfel, der Feuerkristall kostet ${coinText(price)}`,
     Ground: VolcanoGround,
     Top: VolcanoTop,
   },

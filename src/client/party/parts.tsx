@@ -44,8 +44,8 @@ export const fieldLooks: Record<BoardId, Record<FieldKind, FieldLook>> = {
   island: beach,
   volcano: {
     ...beach,
-    // Goldfunke
-    blue: { color: "#2f66a8", ink: "#ffd35c", path: "M50 16q5 29 34 34-29 5-34 34-5-29-34-34 29-5 34-34zM76 18v12M70 24h12" },
+    // Vulkan mit Rauchfahne
+    blue: { color: "#2f66a8", ink: "#ffd35c", path: "M10 80l28-38 6 8 6-8 6 8 6-8 28 38zM48 29a7 7 0 1 0-.1 0M64 16a4 4 0 1 0-.1 0" },
     // Flamme
     red: { color: "#c8321c", ink: "#ffe0a8", path: "M52 14q4 18 18 30 8 9 8 21a28 20 0 0 1-56 0q0-12 9-22 1 9 9 12-4-23 12-41zM50 82q-11-3-8-13l8-10 8 10q3 10-8 13z" },
     // Ausbruch: Funkenkranz um das Fragezeichen
@@ -55,6 +55,8 @@ export const fieldLooks: Record<BoardId, Record<FieldKind, FieldLook>> = {
     // Diebesmaske
     steal: { color: "#6a3aa8", ink: "#ffe6a3", path: "M14 40q20-10 36 3 16-13 36-3-1 26-20 26-11 0-16-11-5 11-16 11-19 0-20-26zM27 48h11M62 48h11" },
     versus: { color: "#b53a70", ink: "#ffe6a3", text: "VS" },
+    // Feuerkristall im Gipfel-Tempel
+    summit: { color: "#e8a417", path: "M50 10l13 20v52H37V30zM37 82L17 70l4-28 16 18M63 82l20-16-7-30-13 20" },
   },
   harbor: {
     ...beach,
@@ -75,7 +77,16 @@ export const fieldLooks: Record<BoardId, Record<FieldKind, FieldLook>> = {
 
 const listed = new Intl.ListFormat("de", { type: "conjunction" });
 export const coinText = (n: number) => n + (n === 1 ? " Münze" : " Münzen");
-export const pearlText = (n: number) => n + (n === 1 ? " Perle" : " Perlen");
+// Was man auf jedem Brett sammelt (intern überall „pearl“): Leuchtperlen am Strand, Feuerkristalle am Vulkan und
+// Schatztruhen im Hafen. a, the, this, dat, to: die Wörter davor im passenden Fall.
+export const treasures: Record<BoardId, { name: string; one: string; many: string; a: string; the: string; this: string; dat: string; to: string }> = {
+  island: { name: "Leuchtperle", one: "Perle", many: "Perlen", a: "eine", the: "die", this: "Diese", dat: "der", to: "zur" },
+  volcano: { name: "Feuerkristall", one: "Kristall", many: "Kristalle", a: "einen", the: "der", this: "Diesen", dat: "dem", to: "zum" },
+  harbor: { name: "Schatztruhe", one: "Truhe", many: "Truhen", a: "eine", the: "die", this: "Diese", dat: "der", to: "zur" },
+};
+export const pearlText = (n: number, board: BoardId) => `${n} ${n === 1 ? treasures[board].one : treasures[board].many}`;
+// Umriss eines Felds: Muschelrand am Strand. Faktor auf den Radius, für die 3D-Platten und die Karte.
+export const shellEdge = (angle: number) => 0.955 + 0.085 * Math.abs(Math.sin(6 * angle));
 export const tideName = { ebb: "Ebbe", flood: "Flut" } as const;
 export const gameTitle = gameCatalog.find((g) => g.kind === "party")!.title;
 export const miniTitle = (kind: MiniKind) => gameCatalog.find((g) => g.kind === kind)!.title;
@@ -103,8 +114,8 @@ export function Prizes() {
 
 export const boardTaglines: Record<BoardId, string> = {
   island: "Lauft über die Sonnen-Insel, sammelt Münzen und kauft Leuchtperlen. Das Meer ändert die Wege.",
-  volcano: "Klettert zum Gipfel-Tempel und kauft Leuchtperlen, wenn der Preis stimmt. Alle drei Runden bebt der Berg.",
-  harbor: "Zahlt im Vorbeilaufen in die vier Hafen-Türme ein. Wer am meisten drin hat, besitzt den Turm und seine Perlen.",
+  volcano: "Klettert zum Gipfel-Tempel und kauft Feuerkristalle, wenn der Preis stimmt. Alle drei Runden bebt der Berg.",
+  harbor: "Zahlt im Vorbeilaufen in die vier Hafen-Türme ein. Wer am meisten drin hat, besitzt den Turm und seine Schatztruhen.",
 };
 // Beschriftung der Wege an einer Abzweigung
 export function wayName(board: BoardId, to: PartyNode) {
@@ -139,7 +150,7 @@ export function headline(game: PartyView): string {
       if (effect?.kind === "toll") return `${name} zahlt ${coinText(effect.amount)} Zoll`;
       return `${name} läuft ${roll} ${roll === 1 ? "Feld" : "Felder"}` + (effect?.kind === "shut" ? " · Tasche voll, kein Shop" : "");
     case "ask":
-      return name + " " + (asking ? askTexts[asking] : "");
+      return name + " " + (asking === "pearl" ? `steht vor ${treasures[game.board.id].dat} ${treasures[game.board.id].name}` : asking ? askTexts[asking] : "");
     case "duel":
     case "clash":
       return duel ? duelText(game) : "";
@@ -152,11 +163,11 @@ export function headline(game: PartyView): string {
       return award ? awardText(game, award) : "";
     }
     case "pearl":
-      return name + " hat eine Leuchtperle!" + (game.board.id === "volcano" ? ` Neuer Preis: ${coinText(game.price)}` : "");
+      return `${name} hat ${treasures[game.board.id].a} ${treasures[game.board.id].name}!` + (game.board.id === "volcano" ? ` Neuer Preis: ${coinText(game.price)}` : "");
     case "tower":
       return effect?.kind === "tower" ? investText(game, effect) : "";
     case "fly":
-      return (effect?.kind === "fly" && !effect.bought ? "Ohne Perle: " : "") + name + " fliegt zurück ins Start-Camp";
+      return (effect?.kind === "fly" && !effect.bought ? `Ohne ${treasures[game.board.id].one}: ` : "") + name + " fliegt zurück ins Start-Camp";
     case "shift":
       return shiftText(game);
     default:
@@ -164,9 +175,8 @@ export function headline(game: PartyView): string {
   }
 }
 
-const askTexts: Record<NonNullable<PartyView["asking"]>, string> = {
+const askTexts: Record<Exclude<NonNullable<PartyView["asking"]>, "pearl">, string> = {
   path: "wählt den Weg",
-  pearl: "steht vor der Leuchtperle",
   tower: "steht am Turm",
   shop: "schaut sich im Shop um",
   steal: "steht am Klau-Stand",
@@ -217,7 +227,7 @@ function effectText(game: PartyView): string {
     case "steal":
       if (effect.blocked) return `Abgewehrt! Der Schild von ${nameOf(effect.from)} hält ${name} auf`;
       return effect.loot === "pearl"
-        ? `${name} klaut ${nameOf(effect.from)} eine Leuchtperle!`
+        ? `${name} klaut ${nameOf(effect.from)} ${treasures[game.board.id].a} ${treasures[game.board.id].name}!`
         : `${name} klaut ${nameOf(effect.from)} ${coinText(effect.amount)}`;
     case "raid":
       return raidText(game, effect);
@@ -252,9 +262,10 @@ export const awardLooks: Record<AwardKind, { title: string; unit: (n: number) =>
   wins: { title: "Meiste Duell- und Rundensiege", unit: (n) => n + (n === 1 ? " Sieg" : " Siege") },
 };
 export function awardText(game: PartyView, { seats }: NonNullable<PartyView["awards"]>[number]) {
-  if (!seats.length) return "Diese Bonus-Perle bekommt niemand";
+  const { this: that, a, one } = treasures[game.board.id];
+  if (!seats.length) return `${that} Bonus-${one} bekommt niemand`;
   const names = listed.format(seats.map((s) => seatOf(game, s)?.name ?? ""));
-  return `${names} ${seats.length > 1 ? "bekommen je" : "bekommt"} eine Bonus-Perle!`;
+  return `${names} ${seats.length > 1 ? "bekommen je" : "bekommt"} ${a} Bonus-${one}!`;
 }
 
 // Gegenstand, um den es im Banner gerade geht. Ein Schild zeigt auch, dass etwas abgewehrt wurde.
@@ -288,13 +299,20 @@ function shiftText({ board, effect, seats }: PartyView) {
 /* Türme am Schatz-Hafen */
 
 // Einsatz des Besitzers und Stufe, auf Fernseher und Handy gleich geschrieben
-export const towerStand = (tower: HarborTower) => (tower.owner === undefined ? "frei" : `${topStake(tower)} · ${tower.level}★`);
+export const towerStand = (tower: HarborTower) => (tower.owner === undefined ? "frei" : `${topStake(tower)} · ${pearlText(tower.level, "harbor")}`);
 const towerStyle = ({ owner }: HarborTower) => (owner === undefined ? undefined : seatStyle(owner));
 // Schild an einem Turm der 3D-Szene, die es an seinen Platz schiebt
 export function TowerSign({ tower }: { tower: HarborTower }) {
   return (
     <div className="mp-tower" data-sign={tower.id} data-owned={!!tower.level || undefined} style={towerStyle(tower)}>
-      {tower.id} · {towerStand(tower)}
+      {tower.id} ·{" "}
+      {tower.owner === undefined ? (
+        "frei"
+      ) : (
+        <>
+          {topStake(tower)} · {tower.level} <Pearl />
+        </>
+      )}
     </div>
   );
 }
@@ -357,7 +375,7 @@ export function statusLine({ board, round, rounds, price, rush }: PartyView) {
   const parts = [`Runde ${round}/${rounds}`];
   if (rush) parts.push("Endspurt ×2");
   if (board.id === "island") parts.push(`${tideName[board.tide]}, ${left(board.tideLeft)}`, `Zoll ${board.toll}`);
-  if (board.id === "volcano") parts.push(`Perle ${coinText(price)}`, `${left(board.rumbleLeft)} bis zum Grollen`);
+  if (board.id === "volcano") parts.push(`Kristall ${coinText(price)}`, `${left(board.rumbleLeft)} bis zum Grollen`);
   return parts.join(" · ");
 }
 
@@ -370,14 +388,42 @@ export function Coin() {
     </svg>
   );
 }
+// Das Zeichen des Schatzes in einem Quadrat von 24 × 24, auch auf der Karte
+export function TreasureArt({ board }: { board: BoardId }) {
+  if (board === "volcano")
+    return (
+      <g strokeLinejoin="round">
+        <path d="M12 1l6 7v8l-6 7-6-7V8z" fill="#ff5a24" stroke="#7a1606" strokeWidth="1.6" />
+        <path d="M12 1v22M6 8l6 3 6-3" fill="none" stroke="#ffc36b" strokeWidth="1.2" />
+        <path d="M4.5 13l3 4v5l-4-3zM19.5 13l-3 4v5l4-3z" fill="#ff9a2e" stroke="#7a1606" strokeWidth="1.2" />
+      </g>
+    );
+  if (board === "harbor")
+    return (
+      <g strokeLinejoin="round">
+        <path d="M2 10q0-7 6-7h8q6 0 6 7z" fill="#a8672f" stroke="#43260f" strokeWidth="1.6" />
+        <path d="M2 10h20v11H2z" fill="#8a4f22" stroke="#43260f" strokeWidth="1.6" />
+        <path d="M6 3.6V21M18 3.6V21M2 11h20" fill="none" stroke="#ffcf4a" strokeWidth="2" />
+        <rect x="9.6" y="9" width="4.8" height="6" rx="1" fill="#ffe08a" stroke="#8a5a08" strokeWidth="1.2" />
+      </g>
+    );
+  return (
+    <g>
+      <path d="M12 22L2 12Q2 3 12 2q10 1 10 10z" fill="#ff9fb8" stroke="#b34468" strokeWidth="1.6" strokeLinejoin="round" />
+      <circle cx="12" cy="12.5" r="6.2" fill="#f2fffd" stroke="#4fbfb8" strokeWidth="1.6" />
+      <circle cx="10.2" cy="10.6" r="1.7" fill="#fff" />
+    </g>
+  );
+}
+// Alle drei liegen übereinander, welcher zu sehen ist, entscheidet party.css je Brett.
 export function Pearl() {
   return (
     <svg className="mp-icon" viewBox="0 0 24 24" aria-hidden="true">
-      {/* Muschel auf der Insel, sonst eine Goldfassung. Welche zu sehen ist, entscheidet party.css je Brett. */}
-      <path className="mp-shellback" d="M12 22L2 12Q2 3 12 2q10 1 10 10z" fill="#ff9fb8" stroke="#b34468" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle className="mp-setting" cx="12" cy="12" r="10" fill="#e3a62c" stroke="#8a5a08" strokeWidth="1.6" />
-      <circle cx="12" cy="12.5" r="6.2" fill="#f2fffd" stroke="#4fbfb8" strokeWidth="1.6" />
-      <circle cx="10.2" cy="10.6" r="1.7" fill="#fff" />
+      {(Object.keys(treasures) as BoardId[]).map((board) => (
+        <g key={board} data-of={board}>
+          <TreasureArt board={board} />
+        </g>
+      ))}
     </svg>
   );
 }

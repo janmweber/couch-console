@@ -144,7 +144,7 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
     marks,
     floor: build.floor,
     // Risiko-Felder tragen einen glutroten Ring, der Gipfel einen goldenen, die Sammelpunkte einen grünen.
-    rim: (f) => (f.zone === "risk" ? "#ff7440" : f.kind === "summit" ? "#ffcb57" : refugeNodes.includes(f.id) ? "#9ee0a0" : "#5a4642"),
+    rim: (f) => (f.zone === "risk" ? "#ff7440" : f.kind === "summit" ? "#ffcb57" : refugeNodes.includes(f.id) ? "#9ee0a0" : "#57484a"),
     pebbles: [],
     toy,
     sharp,

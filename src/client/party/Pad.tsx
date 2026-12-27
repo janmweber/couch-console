@@ -15,7 +15,6 @@ import {
   stakeOf,
   stakeSteps,
   takeoverCost,
-  topStake,
   type HarborTower,
 } from "../../shared/partyBoards/harbor.ts";
 import type { Player } from "../../shared/protocol.ts";
@@ -26,7 +25,7 @@ import { BoardMap } from "./BoardMap.tsx";
 import { Grant, Press, Shop, Steal, Toll, Turn, Versus } from "./Choices.tsx";
 import { ItemIcon, itemName, Pocket } from "./items.tsx";
 import { flatOf } from "./motion.ts";
-import { boardTaglines, Coin, coinText, headline, miniRules, miniTitle, Pearl, pearlText, Prizes, rushStarts, seatOf, seatStyle, statusLine, gameTitle, wayName } from "./parts.tsx";
+import { boardTaglines, Coin, coinText, headline, miniRules, miniTitle, Pearl, pearlText, Prizes, treasures, rushStarts, seatOf, seatStyle, statusLine, gameTitle, towerStand, wayName } from "./parts.tsx";
 
 type Props = { game: PartyView; player: Player; online: boolean; send: (action: PartyAction) => void };
 
@@ -57,7 +56,7 @@ export function PartyPad(props: Props) {
             <div className="mp-own">
               <p className="mp-purse">
                 <span>
-                  <Pearl /> {pearlText(mine.pearls)}
+                  <Pearl /> {pearlText(mine.pearls, game.board.id)}
                 </span>
                 <span>
                   <Coin /> {coinText(mine.coins)}
@@ -148,7 +147,7 @@ function Standings({ game, final = false }: { game: PartyView; final?: boolean }
             </span>
           )}
           <span className="mp-purse">
-            <span aria-label={pearlText(who.pearls)}>
+            <span aria-label={pearlText(who.pearls, game.board.id)}>
               <Pearl /> {who.pearls}
             </span>
             <span aria-label={coinText(who.coins)}>
@@ -181,7 +180,7 @@ function Bout({ game }: { game: PartyView }) {
 }
 
 // Ergebnisse, die einen selbst betreffen, stehen in der eigenen Zeile statt der allgemeinen.
-function ownNews({ phase, bonus, duel, awards }: PartyView, seat: number) {
+function ownNews({ phase, bonus, duel, awards, board }: PartyView, seat: number) {
   if (phase === "duel" && duel?.ready.includes(seat)) return "Dein Fass rollt …";
   if (phase === "clash" && duel?.rolls && duel.seats.includes(seat)) {
     const i = duel.seats.indexOf(seat);
@@ -192,10 +191,10 @@ function ownNews({ phase, bonus, duel, awards }: PartyView, seat: number) {
   }
   const rank = phase === "payout" ? bonus?.ranks?.find((r) => r.seat === seat) : undefined;
   if (rank) return `Rundenbonus: Platz ${rank.place}` + (rank.coins ? `, +${coinText(rank.coins)}` : "");
-  if (phase === "awards" && awards?.at(-1)?.seats.includes(seat)) return "Du bekommst eine Bonus-Perle!";
+  if (phase === "awards" && awards?.at(-1)?.seats.includes(seat)) return `Du bekommst ${treasures[board.id].a} Bonus-${treasures[board.id].one}!`;
 }
 
-function title(ask: PartyAsk) {
+function title(ask: PartyAsk, board: BoardId) {
   switch (ask.kind) {
     case "roll":
       return "Du bist dran!";
@@ -204,7 +203,7 @@ function title(ask: PartyAsk) {
     case "tower":
       return `Turm ${ask.tower}: einzahlen?`;
     case "pearl":
-      return "Eine Leuchtperle!";
+      return board === "volcano" ? "Ein Feuerkristall!" : "Eine Leuchtperle!";
     case "shop":
       return "Willkommen im Shop!";
     case "steal":
@@ -229,7 +228,7 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
   return (
     <div className="mp-ask">
       <h1 role="status">
-        {title(ask)}
+        {title(ask, game.board.id)}
       </h1>
       {ask.kind === "roll" ? (
         <Turn {...props} ask={ask} />
@@ -260,7 +259,7 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
             <Press key={way.to} className={way.risk ? "mp-way mp-risk" : "mp-way"} usable={usable} act={() => send({ type: "path", to: way.to })}>
               <Arrow board={game.board.id} from={at} to={way.to} />
               <strong>{wayName(game.board.id, way.to)}</strong>
-              <span>{way.tower ? towerNote(game, way) : `${note(game, way)} · ${way.distance} bis zur Perle`}</span>
+              <span>{way.tower ? towerNote(game, way) : `${note(game, way)} · ${way.distance} bis ${treasures[game.board.id].to} ${treasures[game.board.id].one}`}</span>
             </Press>
           ))}
         </div>
@@ -282,7 +281,7 @@ function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
           </Press>
           <Press className="mp-way" usable={usable} act={() => send({ type: "pearl", buy: false })}>
             <strong>Weiterlaufen</strong>
-            <span>ohne Perle</span>
+            <span>ohne {treasures[game.board.id].one}</span>
           </Press>
         </div>
       )}
@@ -326,7 +325,7 @@ function Invest({
         </div>
         <div>
           <dt>{tower.owner === undefined ? "Besitz" : mine ? "Du führst" : "Es führt"}</dt>
-          <dd>{tower.owner === undefined ? "noch frei" : `${mine ? "" : seatOf(game, tower.owner)?.name + " "}${topStake(tower)} · ${tower.level}★`}</dd>
+          <dd>{tower.owner === undefined ? "noch frei" : `${mine ? "" : seatOf(game, tower.owner)?.name + " "}${towerStand(tower)}`}</dd>
         </div>
         <div data-goal>
           <dt>{goal.name}</dt>
@@ -361,15 +360,15 @@ function Invest({
 function outcome(before: HarborTower, after: HarborTower, seat: number) {
   if (after.owner !== seat) return `dann fehlen ${takeoverCost(after, seat)}`;
   const next = nextLevelCost(after, seat);
-  if (before.owner !== undefined && before.owner !== seat) return `Übernehmen · ${after.level}★`;
-  if (after.level > before.level) return `Stufe ${after.level} · ${after.level}★`;
-  return next ? `dann fehlen ${next} bis ${after.level + 1}★` : "mehr Vorsprung";
+  if (before.owner !== undefined && before.owner !== seat) return `Übernehmen · ${pearlText(after.level, "harbor")}`;
+  if (after.level > before.level) return `Stufe ${after.level} · ${pearlText(after.level, "harbor")}`;
+  return next ? `dann fehlen ${next} bis zur ${after.level + 1}. Truhe` : "mehr Vorsprung";
 }
 
 function towerNote(game: PartyView, { tower: id, distance }: PartyPath) {
   const tower = towerIn(game, id)!;
   const owner = seatOf(game, tower.owner)?.name;
-  return `${distance} ${distance === 1 ? "Feld" : "Felder"} bis Turm ${id} · ${owner ? `${owner} ${topStake(tower)} · ${tower.level}★` : "noch frei"}`;
+  return `${distance} ${distance === 1 ? "Feld" : "Felder"} bis Turm ${id} · ${owner ? `${owner} ${towerStand(tower)}` : "noch frei"}`;
 }
 
 function note({ board }: PartyView, { toll, risk }: PartyPath) {
@@ -403,7 +402,7 @@ function Result({ game, player }: Props) {
   return (
     <Wait
       title={mine.place === 1 ? "Gewonnen!" : `Platz ${mine.place} von ${ranks.length}`}
-      text={`${pearlText(mine.who.pearls)} und ${coinText(mine.who.coins)}`}
+      text={`${pearlText(mine.who.pearls, game.board.id)} und ${coinText(mine.who.coins)}`}
     >
       <Standings game={game} final />
     </Wait>
