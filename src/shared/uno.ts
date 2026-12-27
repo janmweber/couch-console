@@ -131,6 +131,7 @@ export type Seat = {
   character: number;
   token?: string; // Figur aus edition.tokens, fehlt bei der eigenen Figur
   online: boolean;
+  auto?: true; // getrennt, der Autopilot entscheidet
   handCount: number;
   uno?: true; // hat gerufen und hält genau eine Karte
 };
@@ -193,6 +194,8 @@ export const owedMs = 2_400; // so lange bleibt das Fenster ohne Ruf mindestens 
 export const playMs = 650;
 export const swapMs = 1_400; // Handtausch und Karussell: die Fächer wandern
 export const drawMs = (cards: number) => Math.min(1_400, 350 + 90 * cards);
+export const awayMs = 10_000; // so lange getrennt (Spielzeit), dann entscheidet der Autopilot
+export const pilotMs = 1_500; // so lange lässt er jede Entscheidung stehen
 
 // ---------- Regeln ----------
 

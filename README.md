@@ -182,6 +182,20 @@ Trennt sich der Fernseher oder ist kein Mensch mehr verbunden, steht die Partie 
 
 Eigene Editionen, Bilder, Figuren, Töne und ganze 3D-Welten: [Monopoly anpassen](docs/monopoly-customization.md).
 
+## UNO
+
+Eine schnelle Runde für zwei bis acht Personen: 3D-Tisch am Fernseher, die eigenen Karten am Handy. Wer später beitritt, schaut zu.
+
+1. Am Laptop **UNO** wählen, Edition und Modus einstellen, dann **Los geht’s**. Jede Person bekommt sieben Karten.
+2. Gelegt wird eine Karte mit gleicher Farbe, gleicher Zahl oder gleichem Zeichen, `wild`-Karten passen immer. Am Handy Finger auf die Karte, loslassen legt sie. Sonst **Ziehen**; passt die gezogene Karte, darf man sie sofort legen.
+3. Wer nur noch eine Karte hat, ruft **UNO!**. Wird es vergessen, tippen die anderen auf **ERWISCHT!**, dann gibt es zwei Strafkarten.
+4. **Chaos** (Standard): `+2` und `+4` stapeln, dieselbe Karte darf jederzeit dazwischengeworfen werden, die `7` tauscht die Hand mit einer Person, die `0` lässt alle Hände weiterwandern. **Klassik** lässt das weg.
+5. Wer zuerst keine Karte mehr hat, gewinnt. Die Rangliste folgt den Punkten der Restkarten.
+
+Trennt sich der Fernseher oder ist kein Mensch mehr verbunden, steht die Partie mit allen Fristen still. Für einzelne getrennte Handys spielt nach zehn Sekunden ein Autopilot: Er legt oder zieht, wählt Farbe und Person und ruft UNO, wirft aber nie dazwischen und erwischt niemanden. Wer zurückkommt, spielt sofort selbst weiter.
+
+Eigene Editionen, Karten, Figuren, Bilder, Töne und 3D-Themes: [UNO anpassen](docs/uno-customization.md).
+
 ## Cards Against Humanity
 
 Ein bitterböses Kartenspiel ab 18 für drei bis acht Personen, komplett in 2D.
@@ -574,6 +588,15 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### UNO (Meilenstein 4, 26.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/uno.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts`, `tests/music.test.ts`, `tests/bots.test.ts` und `tests/remote.test.ts`: 127 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/uno.test.ts` (18 Tests) prüft Editionen samt fehlerhafter Dateien und der Vorlage aus der Anleitung, Dateiliste, Klassik- und Chaos-Regeln, jeden Effekt-Baustein, UNO-Ruf und Erwischen, Bot-Entscheidungen, Pause, Autopilot und Geheimhaltung. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mittendrin.
+- Nicht geprüft: 3D-Tisch, 2D-Tisch, Bildrate, Freigabe der Grafikressourcen, Ton und Bedienung im Browser, eigene Modelle, Figuren und Themes sowie echte Handys.
 
 ### Monopoly (Meilenstein 4, 25.12.2026)
 

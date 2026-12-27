@@ -4,6 +4,7 @@
 // diese Fortsetzung durch die des Werfers (Spec 3.4).
 import { randomUUID } from "node:crypto";
 import {
+  awayMs,
   chooseMs,
   dealMs,
   drawMs,
@@ -19,6 +20,7 @@ import {
   modes,
   nextSeat,
   owedMs,
+  pilotMs,
   playable,
   playMs,
   pointsOf,
@@ -47,7 +49,7 @@ import { Deck } from "./deck.ts";
 import { currentEditions, type Edition } from "./editions.ts";
 import { project, usableTokens } from "./view.ts";
 
-export type Person = { seat: number; name: string; character: number };
+export type Person = { seat: number; name: string; character: number; bot?: boolean };
 export type Carry = { edition: string; mode: Mode; tokens?: ReadonlyMap<number, string> }; // was „Nochmal“ übernimmt
 export type Options = {
   rng?: Rng;
@@ -66,7 +68,7 @@ export class Uno {
   private readonly editions: readonly Edition[];
   private edition: Edition;
   private assets: AssetManifest;
-  private players: (Person & { token?: string })[] = [];
+  private players: (Person & { token?: string; away: number })[] = []; // away: so lange schon getrennt, in Spielzeit
   private picks = new Map<number, string>(); // Figurenwahl vor dem Start: Platz → Figur
   // Hände und Nachziehstapel. Nach außen gehen nur die eigene Hand und Anzahlen.
   #secret?: { hands: Map<number, HandCard[]>; deck: Deck };
@@ -134,9 +136,12 @@ export class Uno {
   private get live() {
     return this.phase !== "setup" && this.phase !== "finished";
   }
-  // Ohne Fernseher sieht niemand den Tisch: Alle Fristen stehen.
+  // Ohne Fernseher sieht niemand den Tisch: Alle Fristen stehen. Ebenso, wenn von den Menschen am Tisch niemand
+  // verbunden ist, sonst spielten Bots und Autopilot allein zu Ende.
   private get paused() {
-    return this.live && !this.online(0);
+    if (!this.live) return false;
+    const humans = this.players.filter((p) => !p.bot);
+    return !this.online(0) || (humans.length > 0 && !humans.some((p) => this.online(p.seat)));
   }
   private get rules() {
     return rulesFor(this.edition, this.mode);
@@ -281,12 +286,13 @@ export class Uno {
     const players = this.roster().filter((p) => this.online(p.seat)).slice(0, maxPlayers);
     if (players.length < minPlayers) return;
     const tokens = this.handOut(players.map((p) => p.seat));
-    this.players = players.map((p) => ({ ...p, token: tokens.get(p.seat) }));
+    this.players = players.map((p) => ({ ...p, token: tokens.get(p.seat), away: 0 }));
     const deck = new Deck(this.rng, this.edition);
     const hands = new Map<number, HandCard[]>(players.map((p) => [p.seat, []]));
     for (let i = 0; i < this.rules.startingHand; i++)
       for (const hand of hands.values()) hand.push(deck.draw(() => undefined)!);
     this.#secret = { hands, deck };
+    this.jumpable = true; // auch auf die aufgedeckte Startkarte
     const first = players[this.rng.int(players.length)].seat;
     this.timer = setInterval(() => this.tick(), tickMs);
     this.timer.unref();
@@ -305,15 +311,31 @@ export class Uno {
   }
 
   private tick() {
+    // Wer zurück ist, hat sofort selbst wieder das Wort, mit der Restzeit der laufenden Phase. Das gilt auch in der Pause.
+    for (const p of this.players) if (this.online(p.seat)) p.away = 0;
     if (!this.live || this.paused) return;
     this.time += tickMs;
     this.elapsed += tickMs;
+    for (const p of this.players) if (!this.online(p.seat) && (p.away += tickMs) === awayMs) this.notify();
     const { owed } = this;
     if (owed && !owed.open && this.time - owed.since >= graceMs) {
       owed.open = true;
       this.notify();
     }
     if (this.elapsed >= this.total) this.#then?.();
+    else this.cover();
+  }
+
+  // Vertritt Getrennte (Spec 3.10): nach `awayMs`, jede Entscheidung `pilotMs` nach Beginn ihrer Phase. Er ruft UNO,
+  // wirft aber nie dazwischen und erwischt niemanden.
+  private cover() {
+    const absent = (seat: number) => this.players.some((p) => p.seat === seat && p.away >= awayMs);
+    if (this.owed && absent(this.owed.seat)) return this.call(this.owed.seat);
+    const { actor, phase } = this;
+    if (phase !== "turn" && phase !== "drawn" && phase !== "choose") return;
+    if (actor === undefined || this.elapsed < pilotMs || !absent(actor)) return;
+    const action = suggest(this.view(actor));
+    if (action) this.act(actor, this.step, action);
   }
 
   private note(event: Omit<UnoEvent, "n">) {
@@ -613,15 +635,19 @@ export class Uno {
         rules: this.rules,
         assets: this.assets,
         picks: this.picks,
-        seats: this.players.map((p) => ({
-          seat: p.seat,
-          name: p.name,
-          character: p.character,
-          token: p.token,
-          online: this.online(p.seat),
-          handCount: this.hand(p.seat).length,
-          uno: this.safe.has(p.seat) || undefined,
-        })),
+        seats: this.players.map((p) => {
+          const online = this.online(p.seat);
+          return {
+            seat: p.seat,
+            name: p.name,
+            character: p.character,
+            token: p.token,
+            online,
+            auto: live && !online && p.away >= awayMs ? (true as const) : undefined,
+            handCount: this.hand(p.seat).length,
+            uno: this.safe.has(p.seat) || undefined,
+          };
+        }),
         actor: this.actor,
         direction: this.direction,
         color: deck?.top.color,

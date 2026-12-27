@@ -1,6 +1,6 @@
 # Spec: „UNO“ – 3D-Kartentisch mit austauschbaren Editionen und Themes
 
-Stand: 26.12.2026 · Status: M1 bis M3 umgesetzt, nur die Typprüfung ist gelaufen (Stand siehe Abschnitt 7) · intern `kind: "uno"`, Raumfeld `room.uno`, Wurzelklasse `.uno`, CSS-Präfix `un-`
+Stand: 26.12.2026 · Status: M1 bis M4 umgesetzt, Browser und echte Geräte sind nicht geprüft (Stand siehe Abschnitt 7) · intern `kind: "uno"`, Raumfeld `room.uno`, Wurzelklasse `.uno`, CSS-Präfix `un-`
 
 2–8 Personen spielen eine schnelle Runde UNO: 3D-Tisch am TV, die eigenen Karten als reines 2D am Handy.
 Karten, Farben, Regeln, Figuren, Bilder, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -670,6 +670,11 @@ Nur `scene/` und `themes/` importieren `three`, ausgenommen `*.cards.ts` und `th
 **M4 – Robustheit**
 - Pause, Autopilot samt Farb- und Zielwahl, nahtlose Rückkehr, Timer-Cleanup
 - `tests/uno.test.ts`, README-Abschnitt, Absatz in `CLAUDE.md`
+
+**Stand M4 (26.12.2026):** umgesetzt. `npm run typecheck` und `npm run build` sind sauber, die sechs Testdateien aus der Tabelle unten laufen mit 127 Tests durch. Die volle Suite und der Browser liefen nicht.
+- Die Pause gilt jetzt auch, wenn kein Mensch am Tisch mehr verbunden ist. Am Fernseher steht dann „Pause: Kein Handy verbunden“.
+- Der Autopilot zählt nur Spielzeit, in der Pause also nicht. UNO ruft er ohne die 1,5 s Wartezeit, sonst wäre er in der Schonfrist zu spät dran. Am Fernseher steht an der Figur „🤖 Auto“.
+- Behoben: Zwischenwerfen auf die aufgedeckte Startkarte (Stand M2) ging bisher nicht.
 
 | Wann | Befehle |
 |---|---|

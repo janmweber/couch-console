@@ -52,7 +52,8 @@ function Player({ game, seat }: { game: UnoView; seat: Seat }) {
       <div className="un-count">
         <strong>{seat.handCount}</strong>
         {!seat.online ? (
-          <span>offline</span>
+          // Kurz, neben der Kartenzahl ist wenig Platz.
+          <span aria-label={seat.auto ? "Autopilot" : undefined}>{seat.auto ? "🤖 Auto" : "offline"}</span>
         ) : seat.handCount === 1 ? (
           <span className="un-one" data-called={seat.uno}>
             {seat.uno ? game.edition.labels.uno : "1 Karte"}
@@ -92,7 +93,8 @@ export function Hud({ game }: { game: UnoView }) {
   return (
     <>
       <div className="un-top" role="status">
-        <p className="un-status">{paused ? "Pause" : statusOf(game)}</p>
+        {/* Ist der Fernseher selbst getrennt, liegt „Verbindung“ darüber. Sonst fehlt jedes Handy. */}
+        <p className="un-status">{paused ? "Pause: Kein Handy verbunden" : statusOf(game)}</p>
       </div>
       {penalty > 0 && <Penalty game={game} />}
       {(["left", "right"] as const).map((side) => (
