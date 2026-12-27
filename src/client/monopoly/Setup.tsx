@@ -52,10 +52,10 @@ export function MonopolySetup({
               {e.title}
             </button>
           ))}
-          {note && <p className="mp-note">{note}</p>}
+          {note && <p className="mn-note">{note}</p>}
         </div>
       ) : (
-        <p className="mp-note">Edition: {edition.title}</p>
+        <p className="mn-note">Edition: {edition.title}</p>
       )}
       <div className="show-group" role="group" aria-label="Modus">
         <h2>Modus</h2>
@@ -70,10 +70,10 @@ export function MonopolySetup({
             {texts[mode].title}
           </button>
         ))}
-        <p className="mp-note">{texts[setup.mode].text}</p>
+        <p className="mn-note">{texts[setup.mode].text}</p>
       </div>
-      {game.tokens && <p className="mp-note">Eure Spielfiguren wählt ihr am Handy.</p>}
-      {players.length > maxPlayers && <p className="mp-note">Die ersten sechs spielen, alle anderen schauen zu.</p>}
+      {game.tokens && <p className="mn-note">Eure Spielfiguren wählt ihr am Handy.</p>}
+      {players.length > maxPlayers && <p className="mn-note">Die ersten sechs spielen, alle anderen schauen zu.</p>}
     </Setup>
   );
 }

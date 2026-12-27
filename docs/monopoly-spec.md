@@ -1,6 +1,6 @@
 # Spec: „Monopoly“ – 3D-Brett mit lebendiger Mittelstadt und austauschbaren Editionen
 
-Stand: 25.12.2026 · Status: Meilensteine 1 bis 4 umgesetzt (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: Meilensteine 1 bis 4 umgesetzt (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mn-`
 
 2–6 Personen spielen das vollständige Brettspiel: 3D-Brett am TV im Stil von *Monopoly Plus*, reines 2D am Handy. Weitere Personen schauen zu.
 Inhalte, Bilder, Figuren, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.

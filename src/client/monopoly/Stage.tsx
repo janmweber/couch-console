@@ -20,10 +20,10 @@ export function Stage({ game }: { game: MonopolyView }) {
     "Monopoly",
   );
   return (
-    <div className="mp-stage" data-scene={mode}>
+    <div className="mn-stage" data-scene={mode}>
       <canvas ref={canvas} aria-hidden="true" />
       {mode === "loading" && (
-        <p className="mp-hint" role="status">
+        <p className="mn-hint" role="status">
           Die Stadt wird aufgebaut …
         </p>
       )}
