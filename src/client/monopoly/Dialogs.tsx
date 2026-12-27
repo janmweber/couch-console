@@ -13,15 +13,15 @@ export function Dialogs({ game }: { game: MonopolyView }) {
   if (phase === "buy" && actor) {
     const tile = edition.tiles[actor.tile];
     return isProperty(tile) ? (
-      <div key={game.step} className="mp-dialog mp-high">
+      <div key={game.step} className="mn-dialog mn-high">
         <DeedCard edition={edition} tile={tile} />
       </div>
     ) : null;
   }
   if (phase === "card" && card)
     return (
-      <div key={card.n} className="mp-dialog mp-reveal" role="status">
-        <div className="mp-draw" data-deck={card.deck}>
+      <div key={card.n} className="mn-dialog mn-reveal" role="status">
+        <div className="mn-draw" data-deck={card.deck}>
           <h2>{edition.labels[card.deck]}</h2>
           <p>{card.text}</p>
         </div>
@@ -34,8 +34,8 @@ export function Dialogs({ game }: { game: MonopolyView }) {
   if (phase === "notice" && notice) {
     const { title, sub } = logText(game, notice);
     return (
-      <div key={notice.n} className="mp-dialog mp-high" role="status">
-        <div className="mp-notice" style={seatStyle(notice.seat)}>
+      <div key={notice.n} className="mn-dialog mn-high" role="status">
+        <div className="mn-notice" style={seatStyle(notice.seat)}>
           <strong>{title}</strong>
           {sub && <span>{sub}</span>}
         </div>
@@ -50,7 +50,7 @@ function Countdown({ game }: { game: MonopolyView }) {
   const clock = useClock(game);
   if (!clock) return null;
   return (
-    <div className="mp-count" role="timer" data-low={clock.seconds <= 3 || undefined}>
+    <div className="mn-count" role="timer" data-low={clock.seconds <= 3 || undefined}>
       <strong>{clock.seconds}</strong>
       <span>
         <span style={{ transform: `scaleX(${clock.share})` }} />
@@ -63,15 +63,15 @@ function Countdown({ game }: { game: MonopolyView }) {
 function Gifts({ game }: { game: MonopolyView }) {
   const { edition, deeds, seats } = game;
   return (
-    <div className="mp-dialog" role="status">
-      <div className="mp-panel mp-gifts">
+    <div className="mn-dialog" role="status">
+      <div className="mn-panel mn-gifts">
         <h2>Startstraßen</h2>
         <ul>
           {seats.map(({ seat, name, character }) => (
             <li key={seat} style={seatStyle(seat)}>
               <Avatar id={character} seat={seat} />
               <strong className="show-name">{name}</strong>
-              <span className="mp-gift">
+              <span className="mn-gift">
                 {ownedBy(deeds, seat).map((tile) => (
                   <span key={tile}>
                     <Swatch edition={edition} tile={tile} />
@@ -93,13 +93,13 @@ function AuctionBoard({ game }: { game: MonopolyView }) {
   const tile = edition.tiles[index];
   const first = seatOf(game, leader);
   return (
-    <div className="mp-dialog mp-high">
-      <div className="mp-panel mp-auction">
+    <div className="mn-dialog mn-high">
+      <div className="mn-panel mn-auction">
         {isProperty(tile) && <DeedCard edition={edition} tile={tile} />}
-        <div className="mp-bidding">
+        <div className="mn-bidding">
           <h2>Auktion</h2>
           <Countdown game={game} />
-          <div className="mp-top-bid" key={price} style={first && seatStyle(first.seat)} role="status">
+          <div className="mn-top-bid" key={price} style={first && seatStyle(first.seat)} role="status">
             {first ? (
               <>
                 <strong>{money(edition, price)}</strong>
@@ -115,7 +115,7 @@ function AuctionBoard({ game }: { game: MonopolyView }) {
               </>
             )}
           </div>
-          <ul className="mp-bidders" aria-label="Wer noch mitbietet">
+          <ul className="mn-bidders" aria-label="Wer noch mitbietet">
             {seats
               .filter((s) => s.out === undefined)
               .map((s) => (
@@ -139,12 +139,12 @@ function AuctionBoard({ game }: { game: MonopolyView }) {
 function TradeBoard({ game }: { game: MonopolyView }) {
   const { from, to, give, get } = game.trade!;
   return (
-    <div className="mp-dialog" role="status">
-      <div className="mp-panel mp-trading">
+    <div className="mn-dialog" role="status">
+      <div className="mn-panel mn-trading">
         <h2>
           Handel <Countdown game={game} />
         </h2>
-        <div className="mp-swap">
+        <div className="mn-swap">
           {(
             [
               [from, give],
@@ -172,8 +172,8 @@ function DebtBoard({ game }: { game: MonopolyView }) {
   const cash = seatOf(game, seat)?.cash ?? 0;
   const lack = Math.max(0, amount - cash);
   return (
-    <div className="mp-dialog" role="status">
-      <div className="mp-panel mp-debt" style={seatStyle(seat)}>
+    <div className="mn-dialog" role="status">
+      <div className="mn-panel mn-debt" style={seatStyle(seat)}>
         <h2>{nameOf(game, seat)} braucht Geld</h2>
         <p>{debtText(game)}</p>
         <dl>
@@ -217,7 +217,7 @@ export function Finale({
   lobby: () => void;
 }) {
   return (
-    <div className="mp-end" aria-live="polite">
+    <div className="mn-end" aria-live="polite">
       <h1>{verdict(game)}</h1>
       {game.reason && <p>{reasons[game.reason](game)}</p>}
       <Results game={game} />

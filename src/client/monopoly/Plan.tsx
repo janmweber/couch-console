@@ -43,20 +43,20 @@ export function Plan({ game, at }: { game: MonopolyView; at: number }) {
   const picture = (url?: string) => (url ? { backgroundImage: `url("${url}")` } : undefined);
   const paint = { "--paper": palette.tile, "--print": palette.ink, "--rim": palette.frame, "--green": palette.board, "--accent": palette.accent };
   return (
-    <div className="mp-plan" data-light={edition.theme.lighting} style={paint as CSSProperties}>
-      <ol className="mp-grid" aria-label="Spielbrett">
+    <div className="mn-plan" data-light={edition.theme.lighting} style={paint as CSSProperties}>
+      <ol className="mn-grid" aria-label="Spielbrett">
         {edition.tiles.map((_, index) => (
           <Cell key={index} game={game} index={index} focus={index === focus} image={assets?.tiles[index]} />
         ))}
       </ol>
-      <div className="mp-mid" style={picture(assets?.board.center)}>
+      <div className="mn-mid" style={picture(assets?.board.center)}>
         {assets?.board.logo ? (
           <img src={assets.board.logo} alt={edition.title} />
         ) : (
-          <strong className="mp-mid-title">{edition.title}</strong>
+          <strong className="mn-mid-title">{edition.title}</strong>
         )}
         {(["chance", "chest"] as const).map((deck) => (
-          <span key={deck} className="mp-pile" data-deck={deck} style={picture(assets?.cards[deck])}>
+          <span key={deck} className="mn-pile" data-deck={deck} style={picture(assets?.cards[deck])}>
             {!assets?.cards[deck] && edition.labels[deck]}
           </span>
         ))}
@@ -76,7 +76,7 @@ function Cell({ game, index, focus, image }: { game: MonopolyView; index: number
   const { labels } = edition;
   return (
     <li
-      className="mp-cell"
+      className="mn-cell"
       style={{ gridArea: gridArea(index), ...(deed && seatStyle(deed.owner)), "--pip": isProperty(tile) ? colorOf(edition, tile) : undefined } as CSSProperties}
       data-side={isCorner(index) ? "corner" : Math.floor(index / 10)}
       data-street={tile.type === "street" || undefined}
@@ -84,26 +84,26 @@ function Cell({ game, index, focus, image }: { game: MonopolyView; index: number
       data-pledged={deed?.mortgaged}
       data-focus={focus || undefined}
     >
-      <span className="mp-cell-bar">
+      <span className="mn-cell-bar">
         {level >= hotelLevel ? (
-          <span className="mp-cell-hotel" role="img" aria-label={labels.hotel} />
+          <span className="mn-cell-hotel" role="img" aria-label={labels.hotel} />
         ) : (
           Array.from({ length: level }, (_, i) => (
-            <span key={i} className="mp-cell-house" role={i ? undefined : "img"} aria-label={i ? undefined : `${level} × ${labels.house}`} />
+            <span key={i} className="mn-cell-house" role={i ? undefined : "img"} aria-label={i ? undefined : `${level} × ${labels.house}`} />
           ))
         )}
       </span>
-      <span className="mp-cell-face">
-        <span className="mp-cell-name" lang="de">
+      <span className="mn-cell-face">
+        <span className="mn-cell-name" lang="de">
           {tile.short}
         </span>
         {deed?.mortgaged ? (
-          <span className="mp-cell-pledge">{labels.mortgage}</span>
+          <span className="mn-cell-pledge">{labels.mortgage}</span>
         ) : image ? (
           <img src={image} alt="" />
         ) : (
           tile.type !== "street" && (
-            <span className="mp-cell-icon" aria-hidden="true">
+            <span className="mn-cell-icon" aria-hidden="true">
               {tile.icon ?? icons[tile.type]}
             </span>
           )
@@ -112,7 +112,7 @@ function Cell({ game, index, focus, image }: { game: MonopolyView; index: number
         {tile.type === "tax" && <small>{money(edition, tile.amount)}</small>}
       </span>
       {owner && (
-        <span className="mp-cell-own" role="img" aria-label={`gehört ${owner.name}`}>
+        <span className="mn-cell-own" role="img" aria-label={`gehört ${owner.name}`}>
           <Avatar id={owner.character} seat={owner.seat} />
         </span>
       )}
@@ -141,7 +141,7 @@ function Pieces({ game, at }: { game: MonopolyView; at: number }) {
   const start = useRef<{ n: number; x: number; z: number }>(undefined);
   const p = still() ? 1 : progress(game, at, performance.now());
   return (
-    <div className="mp-pieces">
+    <div className="mn-pieces">
       {game.seats.map((s) => {
         if (s.out !== undefined) return null;
         const { spot, count, going } = standing(game, s);
@@ -156,7 +156,7 @@ function Pieces({ game, at }: { game: MonopolyView; at: number }) {
         return (
           <span
             key={s.seat}
-            className="mp-piece"
+            className="mn-piece"
             data-active={game.actor === s.seat || undefined}
             data-moving={!!going || undefined}
             data-off={!s.online || undefined}
@@ -190,7 +190,7 @@ function Rolling({ game, at, dice }: { game: MonopolyView; at: number; dice: Dic
   const n = Math.floor(p * 18);
   const shown: Dice = p > 0.78 ? dice : [faces[n % 6], faces[(n * 5 + 2) % 6]];
   return (
-    <span className="mp-roll" data-landed={p > 0.78 || undefined}>
+    <span className="mn-roll" data-landed={p > 0.78 || undefined}>
       <DicePair dice={shown} />
     </span>
   );

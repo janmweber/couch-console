@@ -12,19 +12,19 @@ export function Figures({ tokens, player, online, send }: { tokens: TokenChoice[
   const [page, setPage] = useState(() => Math.max(0, Math.floor(tokens.findIndex((t) => t.mine) / pageSize)));
   const at = Math.min(page, pages - 1);
   return (
-    <div className="mp-figures">
-      <div className="mp-figure-grid" role="group" aria-label="Spielfigur">
+    <div className="mn-figures">
+      <div className="mn-figure-grid" role="group" aria-label="Spielfigur">
         {tokens.slice(at * pageSize, (at + 1) * pageSize).map(({ id, name, cast, image, icon, takenBy, mine }) => {
           const taken = takenBy !== undefined && !mine;
           return (
             <Tap
               key={id}
-              className="mp-figure"
+              className="mn-figure"
               pressed={!!mine}
               disabled={!online || taken}
               tap={() => !mine && send({ type: "token", token: id })}
             >
-              <span className="mp-figure-face" aria-hidden="true">
+              <span className="mn-figure-face" aria-hidden="true">
                 {cast ? <Avatar id={player.character} seat={player.seat} /> : image ? <img src={image} alt="" draggable={false} /> : (icon ?? "♟")}
               </span>
               <span className="show-name">{name}</span>
@@ -41,14 +41,14 @@ export function Figures({ tokens, player, online, send }: { tokens: TokenChoice[
 export function Pager({ at, pages, turn }: { at: number; pages: number; turn: (page: number) => void }) {
   if (pages < 2) return null;
   return (
-    <div className="mp-pages">
-      <Tap className="mp-step" disabled={!at} label="Vorherige Seite" tap={() => turn(at - 1)}>
+    <div className="mn-pages">
+      <Tap className="mn-step" disabled={!at} label="Vorherige Seite" tap={() => turn(at - 1)}>
         ‹
       </Tap>
       <span>
         {at + 1}/{pages}
       </span>
-      <Tap className="mp-step" disabled={at === pages - 1} label="Nächste Seite" tap={() => turn(at + 1)}>
+      <Tap className="mn-step" disabled={at === pages - 1} label="Nächste Seite" tap={() => turn(at + 1)}>
         ›
       </Tap>
     </div>

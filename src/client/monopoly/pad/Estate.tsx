@@ -43,7 +43,7 @@ export function Estate({
   const group = open === undefined ? undefined : groups[open];
   if (!group)
     return (
-      <div className="mp-estate">
+      <div className="mn-estate">
         {groups.map(({ color, tiles }, i) => {
           const mine = tiles.filter((t) => deeds[t]?.owner === self.seat);
           const levels = mine.reduce((sum, t) => sum + deeds[t].level, 0);
@@ -52,11 +52,11 @@ export function Estate({
           return (
             <Tap
               key={tiles[0]}
-              className="mp-group"
+              className="mn-group"
               style={{ "--pip": color, "--ink": inkOn(color) } as CSSProperties}
               tap={() => setOpen(i)}
             >
-              <span className="mp-group-head">{titleOf(edition, edition.tiles[tiles[0]] as Property)}</span>
+              <span className="mn-group-head">{titleOf(edition, edition.tiles[tiles[0]] as Property)}</span>
               <strong data-none={!mine.length || undefined}>
                 {mine.length}/{tiles.length}
               </strong>
@@ -69,8 +69,8 @@ export function Estate({
       </div>
     );
   return (
-    <div className="mp-lots">
-      <Tap className="mp-back" tap={() => setOpen()}>
+    <div className="mn-lots">
+      <Tap className="mn-back" tap={() => setOpen()}>
         ‹ {titleOf(edition, edition.tiles[group.tiles[0]] as Property)}
       </Tap>
       {group.tiles.map((index) => (
@@ -100,17 +100,17 @@ function Lot({ game, self, index, online, send }: { game: MonopolyView; self: Se
   const { seat, cash } = self;
   const level = deed?.level ?? 0;
   return (
-    <div className="mp-lot" style={{ "--pip": colorOf(edition, tile) } as CSSProperties} data-mine={mine || undefined}>
-      <div className="mp-lot-head">
+    <div className="mn-lot" style={{ "--pip": colorOf(edition, tile) } as CSSProperties} data-mine={mine || undefined}>
+      <div className="mn-lot-head">
         <strong>{tile.name}</strong>
         <span>{state}</span>
       </div>
       {mine && (
-        <div className="mp-lot-taps">
+        <div className="mn-lot-taps">
           {tile.type === "street" && (
             <>
               <Tap
-                className="mp-lot-tap"
+                className="mn-lot-tap"
                 disabled={!online || !can.build.includes(index)}
                 tap={() => send({ type: "build", tile: index, to: level + 1 })}
               >
@@ -122,7 +122,7 @@ function Lot({ game, self, index, online, send }: { game: MonopolyView; self: Se
                 </small>
               </Tap>
               <Tap
-                className="mp-lot-tap"
+                className="mn-lot-tap"
                 disabled={!online || !can.sell.includes(index)}
                 tap={() => send({ type: "sell", tile: index, to: level - 1 })}
               >
@@ -138,7 +138,7 @@ function Lot({ game, self, index, online, send }: { game: MonopolyView; self: Se
           {deed.mortgaged ? (
             <Tap
               key="redeem"
-              className="mp-lot-tap"
+              className="mn-lot-tap"
               disabled={!online || !can.redeem.includes(index)}
               tap={() => send({ type: "redeem", tile: index })}
             >
@@ -152,7 +152,7 @@ function Lot({ game, self, index, online, send }: { game: MonopolyView; self: Se
           ) : (
             <Tap
               key="mortgage"
-              className="mp-lot-tap"
+              className="mn-lot-tap"
               disabled={!online || !can.mortgage.includes(index)}
               tap={() => send({ type: "mortgage", tile: index })}
             >

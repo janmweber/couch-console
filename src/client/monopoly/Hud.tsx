@@ -1,11 +1,14 @@
 // Monopoly: HUD über dem Brett. Feldtexte sind aus drei Metern nicht lesbar, deshalb steht hier alles Spielwichtige.
 import { useEffect, useRef, useState } from "react";
-import { money, type LogKind, type MonopolyView, type Seat } from "../../shared/monopoly.ts";
+import { money, type LogKind, type MonopolyPhase, type MonopolyView, type Seat } from "../../shared/monopoly.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
 import { smooth } from "./motion.ts";
 import { DicePair, Pips, Timer } from "./parts.tsx";
-import { deciderOf, logText, nameOf, seatStyle, statusOf } from "./util.ts";
+import { logText, nameOf, seatStyle, statusOf } from "./util.ts";
+
+// Diese Phasen zeigen mitten im Bild einen eigenen Countdown.
+const ownCountdown: ReadonlySet<MonopolyPhase> = new Set(["auction", "trade", "debt"]);
 
 export function Hud({ game, online, evaluate }: { game: MonopolyView; online: boolean; evaluate: () => void }) {
   const { seats, phase, dice, round, rounds, lastRound, actor } = game;
@@ -14,18 +17,19 @@ export function Hud({ game, online, evaluate }: { game: MonopolyView; online: bo
   const landed = dice && phase !== "turn" && phase !== "rolling";
   return (
     <>
-      <div className="mp-top" style={actor === undefined ? undefined : seatStyle(actor)}>
-        <div className="mp-status">
+      <div className="mn-top" style={actor === undefined ? undefined : seatStyle(actor)}>
+        <div className="mn-status">
           {landed && <DicePair dice={dice} />}
           <p role="status">{phase === "notice" ? nameOf(game, actor) + " ist am Zug" : statusOf(game)}</p>
+          {!ownCountdown.has(phase) && <Timer game={game} />}
         </div>
-        <p className="mp-round" data-last={lastRound}>
+        <p className="mn-round" data-last={lastRound}>
           {lastRound ? "Letzte Runde!" : "Runde " + round + (rounds ? "/" + rounds : "")}
         </p>
         <Ticker game={game} />
       </div>
       {[seats.slice(0, half), seats.slice(half)].map((side, i) => (
-        <ul key={i} className="mp-side" data-side={i ? "right" : "left"}>
+        <ul key={i} className="mn-side" data-side={i ? "right" : "left"}>
           {side.map((seat) => (
             <PlayerCard key={seat.seat} game={game} seat={seat} />
           ))}
@@ -45,7 +49,7 @@ function Ticker({ game }: { game: MonopolyView }) {
   if (!last || last.n === first.current || !aside.has(last.kind)) return null;
   const { title, sub } = logText(game, last);
   return (
-    <p key={last.n} className="mp-ticker" style={seatStyle(last.seat)}>
+    <p key={last.n} className="mn-ticker" style={seatStyle(last.seat)}>
       {title}
       {sub && <span> · {sub}</span>}
     </p>
@@ -62,20 +66,19 @@ function PlayerCard({ game, seat }: { game: MonopolyView; seat: Seat }) {
   const where = out ? "Bankrott" : seat.auto ? "Autopilot" : moving ? "unterwegs …" : jailed ? edition.labels.jail : edition.tiles[seat.tile].short;
   return (
     <li
-      className="mp-card"
+      className="mn-card"
       data-active={active || undefined}
       data-out={out || undefined}
       data-off={(!seat.online && !out) || undefined}
       style={seatStyle(seat.seat)}
     >
       <Avatar id={seat.character} seat={seat.seat} />
-      <div className="mp-who">
+      <div className="mn-who">
         <span className="show-name">{seat.name}</span>
         <BotTag seat={seat.seat} />
-        {deciderOf(game) === seat.seat && <Timer game={game} />}
       </div>
       <Cash game={game} cash={seat.cash} />
-      <p className="mp-where" data-jailed={jailed || undefined}>
+      <p className="mn-where" data-jailed={jailed || undefined}>
         {jailed && "⛓ "}
         {where}
         {seat.pardons > 0 && <span title={edition.labels.pardon}> · 🗝{seat.pardons > 1 && seat.pardons}</span>}
@@ -97,10 +100,10 @@ function Cash({ game, cash }: { game: MonopolyView; cash: number }) {
     if (amount) setChange((last) => ({ n: (last?.n ?? 0) + 1, amount }));
   }, [cash]);
   return (
-    <div className="mp-cash">
+    <div className="mn-cash">
       <strong>{money(game.edition, shown)}</strong>
       {change && (
-        <span key={change.n} className="mp-change" data-plus={change.amount > 0 || undefined} aria-hidden="true">
+        <span key={change.n} className="mn-change" data-plus={change.amount > 0 || undefined} aria-hidden="true">
           {(change.amount > 0 ? "+" : "") + money(game.edition, change.amount)}
         </span>
       )}
@@ -132,12 +135,12 @@ function Evaluate({ online, evaluate }: { online: boolean; evaluate: () => void 
   const [asking, setAsking] = useState(false);
   if (!asking)
     return (
-      <button className="mp-evaluate" disabled={!online} onClick={() => setAsking(true)}>
+      <button className="mn-evaluate" disabled={!online} onClick={() => setAsking(true)}>
         Partie auswerten
       </button>
     );
   return (
-    <div className="mp-ask" role="group" aria-label="Partie auswerten">
+    <div className="mn-ask" role="group" aria-label="Partie auswerten">
       <p>Jetzt auswerten? Es gewinnt das größte Vermögen.</p>
       <div>
         <button className="show-quiet" onClick={() => setAsking(false)}>
