@@ -1,12 +1,14 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Museums-Einbruch, Luigi's Ghost Mansion, Shy Guy Says, Look Away, Bumper Balls, Augen auf!, Heiße Kartoffel, Bowser's Big Blast, Punktlandung, Ebbe & Flut, Blinde Stoppuhr, Perfect Slice, Balloon Burst, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Monopoly, Museums-Einbruch, Luigi's Ghost Mansion, Shy Guy Says, Look Away, Bumper Balls, Augen auf!, Heiße Kartoffel, Bowser's Big Blast, Punktlandung, Ebbe & Flut, Blinde Stoppuhr, Perfect Slice, Balloon Burst, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
 [Studio mit acht Spielern](docs/studio8.png) · [Figurenauswahl auf dem Handy](docs/pick.png)
 
 Beim Beitritt auf dem Handy eine der acht Tierfiguren antippen oder automatisch nach Platz zuweisen lassen. In der Lobby könnt ihr eure Wahl bis zum Spielstart ändern. Mehrere Spieler dürfen dasselbe Tier wählen. Die Figur bleibt beim Neuladen und beim Spielwechsel erhalten.
+
+Statt eines Tiers lässt sich unter **Mein Mii** eine eigene Figur gestalten: Kopf, Gesicht, Haare, Kleidung und Accessoires, dazu „Zufall“ und bis zu drei Plätze im Browser des Handys. Die TV-Lobby zeigt jede Änderung, in den Spielen erscheint dieselbe Figur. Nach dem Wiederverbinden gilt der Stand am Server, ein Wechsel zurück auf ein Tier löst den Mii ab. Bots bleiben Tiere. Neue Kleidungsstücke beschreibt [die Kleiderschrank-Anleitung](docs/mii-wardrobe-guide.md).
 
 Auf dem Fernseher sitzen die gewählten Tiere im 3D-Studio vor der Eule am Pult. Die Bühne nutzt Three.js und WebGL 2. Ohne WebGL zeigt der Browser automatisch das gezeichnete Studio. Die Handys laden die 3D-Szene nicht. Ein Häkchen am Sitz zeigt eine abgegebene Antwort. Nach der Auflösung jubeln die Figuren mit richtiger Antwort. Die Sitzordnung bleibt während der Partie gleich.
 
@@ -167,6 +169,34 @@ Im Setup wählt der Gastgeber nur den Modus (Klau-Kniffel oder Klassik) und die 
 - **Zeitablauf und Ausfall:** Läuft die Zugzeit ab, würfelt der Autopilot einmal und trägt das Beste ein. Verliert der aktive Spieler die Verbindung, übernimmt der Autopilot nach 10 Sekunden. Kommt er vorher zurück, spielt er normal weiter, ein früherer Zeitablauf bleibt bestehen. Spätere Aktionen mit altem Spielstand werden ignoriert. Fällt der Fernseher aus, pausiert die Partie.
 - **Couch-Reaktionen:** Wartende Spielende und Zuschauer haben drei Knöpfe („Wie mies!“, „Nur Glück!“, „Respekt!“) mit 2 s Pause je Platz, vom Server erzwungen. Sie steigen am Fernseher als Sprechblase mit Figur auf.
 - **Ton und Effekte (nur Fernseher):** Prozedurale Klänge für Becher, Sperren, Eintragen, Klauen, Siegelbruch, Niete, Kniffel-Fanfare und Schlussglocke, über den Lautstärkeregler des Einstellungsmenüs. Beim Klauen jubelt der Dieb, das Opfer klagt an, die Kamera schwenkt kurz. Bei einem Kniffel jubelt der ganze Tisch, die Lampe schwingt, und die Kamera wackelt leicht. Mit `prefers-reduced-motion` entfallen Fahrten, Wackeln und Animationen.
+
+## Monopoly
+
+Das vollständige Brettspiel für zwei bis sechs Personen: 3D-Brett am Fernseher, alle Entscheidungen am Handy. Wer darüber hinaus dabei ist, schaut zu.
+
+1. Am Laptop **Monopoly** wählen, Edition und Modus einstellen, dann **Los geht’s**. **Turbo** (Standard) verschenkt zu Beginn je zwei Straßen und wertet nach 20 Runden aus. **Klassik** läuft, bis nur noch eine Person übrig ist. **Partie auswerten** beendet beide Modi jederzeit, dann gewinnt das größte Vermögen.
+2. Würfeln, ziehen, freie Felder kaufen. Wer ablehnt oder zu wenig Geld hat, löst eine Auktion aus, bei der alle mitbieten. Ein Pasch bringt einen weiteren Wurf, der dritte in Folge das Gefängnis. Heraus kommt man mit Pasch, Kaution oder Karte.
+3. Eine komplette Farbgruppe bringt doppelte Grundmiete und darf gleichmäßig bebaut werden, bis zu vier Häusern und einem Hotel. Hypotheken bringen den halben Preis und keine Miete mehr, Ablösen kostet 10 % Aufschlag.
+4. Gehandelt wird im eigenen Zug, höchstens dreimal: Grundstücke, Geld und Gefängnis-Frei-Karten. Die andere Person hat 30 Sekunden zum Antworten.
+5. Reicht das Geld nicht, hilft Verkaufen, Beleihen oder Tauschen, sonst folgt der Bankrott.
+
+Trennt sich der Fernseher oder ist kein Mensch mehr verbunden, steht die Partie mit allen Fristen still. Für einzelne getrennte Handys entscheidet nach zehn Sekunden ein Autopilot, der nie freiwillig Geld ausgibt. Wer zurückkommt, spielt sofort selbst weiter.
+
+Eigene Editionen, Bilder, Figuren, Töne und ganze 3D-Welten: [Monopoly anpassen](docs/monopoly-customization.md).
+
+## UNO
+
+Eine schnelle Runde für zwei bis acht Personen: 3D-Tisch am Fernseher, die eigenen Karten am Handy. Wer später beitritt, schaut zu.
+
+1. Am Laptop **UNO** wählen, Edition und Modus einstellen, dann **Los geht’s**. Jede Person bekommt sieben Karten.
+2. Gelegt wird eine Karte mit gleicher Farbe, gleicher Zahl oder gleichem Zeichen, `wild`-Karten passen immer. Am Handy Finger auf die Karte, loslassen legt sie. Sonst **Ziehen**; passt die gezogene Karte, darf man sie sofort legen.
+3. Wer nur noch eine Karte hat, ruft **UNO!**. Wird es vergessen, tippen die anderen auf **ERWISCHT!**, dann gibt es zwei Strafkarten.
+4. **Chaos** (Standard): `+2` und `+4` stapeln, dieselbe Karte darf jederzeit dazwischengeworfen werden, die `7` tauscht die Hand mit einer Person, die `0` lässt alle Hände weiterwandern. **Klassik** lässt das weg.
+5. Wer zuerst keine Karte mehr hat, gewinnt. Die Rangliste folgt den Punkten der Restkarten.
+
+Trennt sich der Fernseher oder ist kein Mensch mehr verbunden, steht die Partie mit allen Fristen still. Für einzelne getrennte Handys spielt nach zehn Sekunden ein Autopilot: Er legt oder zieht, wählt Farbe und Person und ruft UNO, wirft aber nie dazwischen und erwischt niemanden. Wer zurückkommt, spielt sofort selbst weiter.
+
+Eigene Editionen, Karten, Figuren, Bilder, Töne und 3D-Themes: [UNO anpassen](docs/uno-customization.md).
 
 ## Cards Against Humanity
 
@@ -553,6 +583,11 @@ Der Workflow `.github/workflows/deploy-azure.yml` baut bei jedem Push auf `main`
 
 ## Prüfungen
 
+### Ebbe & Flut: Minispiele, Bereit-Phase und Brett-Aussehen, Zusammenführen mit `main` (27.12.2026)
+
+- Nach dem Zusammenführen: `npm run typecheck`, `npm test` (795 Tests: 793 bestanden, 2 übersprungen) und `npm run build` erfolgreich.
+- Kein Browserlauf und keine Probe an echten Geräten: Aussehen der drei Bretter, Lade- und Bereit-Ansicht sind nicht geprüft.
+
 ```sh
 npm run typecheck
 npm run build
@@ -560,6 +595,44 @@ npm test
 ```
 
 Die folgenden Abschnitte halten fest, was zum jeweiligen Zeitpunkt geprüft wurde. Die Spielnamen sind an die heutigen Titel angepasst. Rundenzahlen, Standards und Setup-Optionen (Rotation, Dauer, Demokratie, echtes Deck und andere) beschreiben den damaligen Stand.
+
+### Eigene Miis: Gürtel, Hennessy und Iced-Out Chain (27.12.2026)
+
+Lokal unter Windows ausgeführt: `npm run typecheck` ohne Fehler, `npm test` 767 von 769 bestanden (2 übersprungen), `npm run build` erfolgreich. Für die Iced-Out Chain zusätzlich die 3D-Figur ohne Browser gebaut (alle Outfits, stehend und sitzend, Platin und Gold): nach `dispose()` blieb keine Geometrie, kein Material und keine Textur übrig. Nicht geprüft: Aussehen der Iced-Out Chain in 2D und 3D, echte Handys.
+
+### Eigene Miis: Feintuning, Optik und Accessoires (26.12.2026)
+
+Lokal unter Windows ausgeführt: `npm run typecheck` ohne Fehler, `npm run build` erfolgreich, `node --test tests/customAvatar.test.ts` 11 von 11 bestanden. Im Browser angesehen: Figuren in 2D und 3D, Editor bei 390 × 844, Accessoires an einzelnen Figuren in den Posen der 3D-Spiele. Quizduell und Reaktionsduell gaben als vollständige Szene alles frei (0 Geometrien, 0 Texturen). Nicht geprüft: ganze Partien, die übrigen vollständigen Szenen, echte Handys.
+
+### Eigene Miis (Meilenstein 4, 26.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck`: ohne Fehler.
+- `npm run build`: erfolgreich, mit dem Vite-Hinweis auf Chunks über 500 kB.
+- `node --test tests/customAvatar.test.ts`: 6 von 6 bestanden. Abgedeckt sind Validator, Katalog, Rollenprofile ohne Änderung der Auswahl, defekter Gerätespeicher sowie Lobby mit Änderung, Wiederverbinden, verdrängter Verbindung und Rückkehr zum Tier.
+
+Nicht geprüft: Aussehen der Miis in 2D und 3D, Editor-Layout auf Handy und TV, Test mit echten Handys, Freigabe der GPU-Ressourcen zur Laufzeit. Die übrigen Testdateien liefen nicht.
+
+### UNO (Meilenstein 4, 26.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/uno.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts`, `tests/music.test.ts`, `tests/bots.test.ts` und `tests/remote.test.ts`: 127 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/uno.test.ts` (18 Tests) prüft Editionen samt fehlerhafter Dateien und der Vorlage aus der Anleitung, Dateiliste, Klassik- und Chaos-Regeln, jeden Effekt-Baustein, UNO-Ruf und Erwischen, Bot-Entscheidungen, Pause, Autopilot und Geheimhaltung. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mittendrin.
+- Nicht geprüft: 3D-Tisch, 2D-Tisch, Bildrate, Freigabe der Grafikressourcen, Ton und Bedienung im Browser, eigene Modelle, Figuren und Themes sowie echte Handys.
+
+Nach dem Zusammenführen mit `main` (27.12.2026) zeigt UNO auch die eigenen Miis, an Porträts und Figuren am Tisch. `npm run typecheck` ohne Fehler, `npm test` komplett 789 von 791 bestanden (2 übersprungen), `npm run build` erfolgreich. Die Miis in UNO sind nicht im Browser angesehen.
+
+### Monopoly (Meilenstein 4, 25.12.2026)
+
+Lokal unter Windows mit Node.js 26 ausgeführt:
+
+- `npm run typecheck` und `npm run build` bestanden.
+- `node --test` für `tests/monopoly.test.ts`, `tests/leave.test.ts`, `tests/catalog.test.ts`, `tests/music.test.ts`, `tests/bots.test.ts` und `tests/remote.test.ts`: 105 Tests bestanden. Die komplette Suite `npm test` lief nicht.
+- `tests/monopoly.test.ts` (19 Tests) prüft Editionen samt fehlerhafter Dateien und dem Beispiel aus der Anleitung, Dateiliste, Mieten, Bauen, Hypothek, Auktion, Handel, Gefängnis, Schulden, Bankrott, Turbo, Pause, Autopilot, Geheimhaltung und Bots. Ein Ablauf mit echten Socket.IO-Verbindungen trennt Handy und Fernseher, verbindet sie wieder und beendet das Spiel mittendrin.
+- Nicht geprüft: 3D-Bild, 2D-Brett, Bildrate, Ton und Bedienung im Browser, eigene Modelle und Themes sowie echte Handys.
 
 ### Blinde Stoppuhr (Meilenstein 4, 25.12.2026)
 

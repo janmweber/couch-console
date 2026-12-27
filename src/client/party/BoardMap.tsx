@@ -123,7 +123,7 @@ export function BoardMap({ game, tv = false }: { game: PartyView; tv?: boolean }
           <g key={f.seat} className="mp-token" style={{ transform: `translate(${at.x + d.x * 1.5}px, ${at.y + d.z * 1.5 - 0.3}px)` }}>
             <circle r="0.98" fill="#fffaf0" stroke={seatColor(f.seat)} strokeWidth={f.seat === game.active ? 0.34 : 0.2} />
             <g transform="translate(-.8 -.84) scale(.016)">
-              <Face id={f.character} />
+              <Face id={f.character} seat={f.seat} />
             </g>
             {f.shield && <circle r="1.32" fill="#7fdcff30" stroke="#a9ebff" strokeWidth="0.16" />}
             {f.cursed && (

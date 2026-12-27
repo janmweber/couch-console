@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../mii/appearance.ts";
 import * as T from "three";
 import { diceCount, type KniffelView } from "../../shared/kniffel.ts";
 import { openRoom } from "../saloon/room.ts";
@@ -32,10 +33,12 @@ export function mount(
   read: () => SceneInput,
   plates: Map<number, HTMLElement>,
   panel: number,
+  avatars: SceneLooks,
 ) {
   const first = read().game;
   const room = openRoom(canvas, {
     name: "kniffel",
+    avatars,
     seats: first.seats.map((s) => ({ ...s, color: seatColor(first, s.seat) })),
     plates,
     panel,

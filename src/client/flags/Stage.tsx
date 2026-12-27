@@ -159,7 +159,7 @@ export function Stage({ game, online }: { game: FlagsTvView; online: boolean }) 
               style={{ ...hue(s.seat), left: x, width: wide, "--chars": s.name.length, "--wide": wide } as CSSProperties}
             >
               <div className="fl-head" ref={(el) => void (el ? heads.current.set(s.seat, el) : heads.current.delete(s.seat))}>
-                <Avatar id={s.character} />
+                <Avatar id={s.character} seat={s.seat} />
               </div>
               {s.out && (
                 <div className="fl-out">

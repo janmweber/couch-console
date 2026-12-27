@@ -13,6 +13,8 @@ import { ice } from "./games/ice.ts";
 import { kniffel } from "./games/kniffel.ts";
 import { lookaway } from "./games/lookaway.ts";
 import { mansion } from "./games/mansion.ts";
+import { monopoly } from "./games/monopoly.ts";
+import { uno } from "./games/uno.ts";
 import { party } from "./games/party.ts";
 import { potato } from "./games/potato.ts";
 import { pinpoint } from "./games/pinpoint.ts";
@@ -44,6 +46,8 @@ export const adapters: BotAdapters = {
   kniffel,
   lookaway,
   mansion,
+  monopoly,
+  uno,
   party,
   potato,
   pinpoint,

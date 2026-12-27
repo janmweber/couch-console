@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../../mii/appearance.ts";
 // Eisschollen-Arena: 3D-Diorama am TV (Spec 3.1 bis 3.5). Wird per import() geladen, nie auf Handys. Eine Szene
 // lebt für die ganze Partie; sie hält keinen Spielzustand, sondern liest Ansicht und Interpolation.
 import * as T from "three";
@@ -84,14 +85,14 @@ function createTour() {
   };
 }
 
-export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: Motion, layer: HTMLElement) {
+export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: Motion, layer: HTMLElement, avatars: SceneLooks) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.setClearColor(haze);
-  const report = track("ice");
   const scene = new T.Scene();
+  const report = track("ice", { signal: avatars.signal, renderer, root: scene });
   const camera = new T.PerspectiveCamera(fov, 16 / 9, 0.5, 140);
 
   // Drei Lichter: Himmel, warme Sonne schräg von vorn, kühles Randlicht von hinten.
@@ -109,7 +110,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
   rim.position.set(6, 7, -11);
   scene.add(sky, sun, rim);
 
-  const k = kit(true);
+  const k = kit(true, avatars);
   const gray = grayMaterial();
   const floe = createFloe();
   const start = startRadius(read().seats.length);
@@ -131,7 +132,7 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
   // Die Teilnehmer stehen ab „Los geht’s“ fest, erst danach wird die Szene gemountet.
   const hue = (seat: number) => colors[(seat - 1) % colors.length];
   const cast = read().seats.map(({ seat, name, character }) => {
-    const figure = iceFigure(k, character, hue(seat), shade, gray);
+    const figure = iceFigure(k, character, seat, hue(seat), shade, gray);
     figure.root.visible = figure.ground.visible = false;
     scene.add(figure.root, figure.ground);
     const tag = document.createElement("div");
@@ -311,6 +312,6 @@ export function mount(canvas: HTMLCanvasElement, read: () => IceTvView, motion: 
     document.removeEventListener("visibilitychange", reset);
     for (const { tag } of cast) tag.remove();
     for (const { el } of popups) el.remove();
-    release(renderer, scene, [k, gray, floe, mods, fx, shore], report);
+    release(renderer, scene, [k, sun, gray, floe, mods, fx, shore], report);
   };
 }

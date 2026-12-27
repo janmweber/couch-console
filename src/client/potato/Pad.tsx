@@ -80,7 +80,7 @@ function Aim({ game, targets, usable, send }: Props & { targets: number[]; usabl
               onPointerDown={(e) => e.button === 0 && toss(seat)}
               onClick={(e) => e.detail === 0 && toss(seat)}
             >
-              <Avatar id={target.character} />
+              <Avatar id={target.character} seat={target.seat} />
               <span className="show-name">{target.name}</span>
               <BotTag seat={seat} />
               {!target.online && <small>getrennt</small>}
@@ -97,7 +97,7 @@ function Hero({ who, mood }: { who: { seat: number; character: number }; mood: "
   return (
     <div className="pt-hero" data-won={mood !== "caught" || undefined} style={seatStyle(who.seat)}>
       {mood === "caught" ? <Burst /> : mood === "won" && <Crown />}
-      <Avatar id={who.character} />
+      <Avatar id={who.character} seat={who.seat} />
     </div>
   );
 }
@@ -153,7 +153,7 @@ function Idle({ game, player }: Props) {
     <Wait title={title} text={!me ? next : gone ? "Du bist raus · " + place : own ? "Gleich kommt deine Aufgabe." : "Halt dich bereit!"}>
       {holder && (
         <div className="pt-holder" style={seatStyle(holder.seat)}>
-          <Avatar id={holder.character} />
+          <Avatar id={holder.character} seat={holder.seat} />
           <PotatoArt heat={game.heat} />
         </div>
       )}

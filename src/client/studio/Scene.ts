@@ -1,13 +1,16 @@
+import { release, track } from "../three/dispose.ts";
+import type { SceneLooks } from "../mii/appearance.ts";
 import * as T from "three";
 import { kit } from "../hunt/models.ts";
 import { candidate, presenter } from "./Cast.ts";
 import { buildSet } from "./Set.ts";
 import type { CastMember } from "./QuizStudio.tsx";
 
-export function mount(canvas: HTMLCanvasElement, cast: () => CastMember[]) {
+export function mount(canvas: HTMLCanvasElement, cast: () => CastMember[], avatars: SceneLooks) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(20, 1, 0.1, 45);
+  const report = track("studio", { signal: avatars.signal, renderer, root: scene });
   scene.background = new T.Color("#090832");
   scene.add(new T.HemisphereLight("#fff4ff", "#e1a8ff", 1.58));
   function sun(
@@ -24,7 +27,7 @@ export function mount(canvas: HTMLCanvasElement, cast: () => CastMember[]) {
   sun("#ffe4c1", 2.57, -4, 7, 5);
   sun("#84cfff", 3.9, 3, 4, -5);
   sun("#ff8bd4", 1.83, -5, 2, -3);
-  const k = kit(true);
+  const k = kit(true, avatars);
   const scenery = kit();
   const { floor, shadow, spots } = buildSet(scene, scenery);
   // With a fixed camera only the static set and chair bases are reflected.
@@ -36,11 +39,13 @@ export function mount(canvas: HTMLCanvasElement, cast: () => CastMember[]) {
   scene.add(owl.root);
   const people = cast();
   const scale = [0, 0.98, 0.94, 0.87, 0.76][Math.ceil(people.length / 2)];
-  const toys = people.map(({ character, x }) => {
+  const toys = people.map(({ seat, character, x }) => {
     const toy = candidate(
       k,
       character,
       -Math.sign(x) * (people.length > 4 ? 0.56 : 1.04),
+      false,
+      { seat },
     );
     toy.root.scale.setScalar(scale);
     toy.root.position.x = x;
@@ -103,17 +108,7 @@ export function mount(canvas: HTMLCanvasElement, cast: () => CastMember[]) {
   frame = requestAnimationFrame(draw);
   return () => {
     cancelAnimationFrame(frame);
-    floor.dispose();
-    scene.traverse((o) => {
-      if (o instanceof T.Mesh && o !== floor) {
-        o.geometry.dispose();
-        o.material.map?.dispose();
-        o.material.dispose();
-      }
-    });
-    floor.geometry.dispose();
-    scenery.dispose();
-    k.dispose();
-    renderer.dispose();
+    floor.getRenderTarget().dispose();
+    release(renderer, scene, [scenery, k], report);
   };
 }

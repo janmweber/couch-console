@@ -1,3 +1,4 @@
+import type { SceneLooks } from "../../mii/appearance.ts";
 // Ebbe & Flut: 3D-Brett am TV (Spec 4.1 und 4.2). Wird per import() geladen, nie auf Handys. Hält keinen Spielzustand,
 // sondern liest die Ansicht und spielt zwischen zwei Schritten nur die Zeit weiter. Figuren, Fass, Perle, Kamera und Schilder
 // sind für alle Bretter gleich, die Kulisse kommt über `CreateStage`.
@@ -40,16 +41,23 @@ function gloomy({ phase, effect, active, duel }: PartyView, seat: number) {
 }
 
 // painted: einmal, sobald das erste Bild wirklich steht
-export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PartyView, createStage: CreateStage, painted: () => void) {
+export function mount(
+  canvas: HTMLCanvasElement,
+  layer: HTMLElement,
+  read: () => PartyView,
+  createStage: CreateStage,
+  avatars: SceneLooks,
+  painted: () => void,
+) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  const report = track("party");
   const scene = new T.Scene();
+  const report = track("party", { signal: avatars.signal, renderer, root: scene });
   const stage = createStage(renderer, scene, Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const elevation = (stage.lens.elevation * Math.PI) / 180,
     azimuth = ((stage.lens.azimuth ?? 0) * Math.PI) / 180;
   const camera = new T.PerspectiveCamera(stage.lens.fov, 16 / 9, 0.5, 160);
 
-  const k = kit(true);
+  const k = kit(true, avatars);
   const shade = texture(128, (c) => {
     const g = c.createRadialGradient(64, 64, 6, 64, 64, 62);
     g.addColorStop(0, "#2b1a10");
@@ -72,7 +80,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
 
   // Die Mitspieler stehen ab „Los geht’s“ fest, erst danach wird die Szene gemountet.
   const cast = read().seats.map(({ seat, character }) => {
-    const figure = partyFigure(k, character, seatColor(seat), shade);
+    const figure = partyFigure(k, character, seat, seatColor(seat), shade);
     const charm = charms.guest();
     scene.add(figure.root, charm.root);
     return { seat, figure, charm, at: new T.Vector3(), tag: layer.querySelector<HTMLElement>(`[data-seat="${seat}"]`) };

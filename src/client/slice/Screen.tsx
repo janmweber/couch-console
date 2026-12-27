@@ -25,7 +25,7 @@ function Crew({ game }: { game: SliceView }) {
     <ul className="sl-crew">
       {game.seats.map((s) => (
         <li key={s.seat} className={"show-plate" + (s.online ? "" : " off")} style={hue(s.seat)}>
-          <Avatar id={s.character} />
+          <Avatar id={s.character} seat={s.seat} />
           <span className="sl-who">
             <span className="show-name">{s.name}</span>
             <small>{s.locked ? "Geschnitten!" : s.online ? "schneidet …" : "offline"}</small>
@@ -45,7 +45,7 @@ function Card({ game, result, at, now }: { game: SliceView; result: SliceResult;
   return (
     <li className={"sl-card" + (game.settled && winner ? " first" : "")} style={hue(seat)}>
       <div className="sl-head">
-        {person && <Avatar id={person.character} />}
+        {person && <Avatar id={person.character} seat={person.seat} />}
         <span className="show-name">{person?.name}</span>
         <BotTag seat={seat} />
         {game.settled && <strong>+{points}</strong>}

@@ -24,6 +24,7 @@ import {
 } from "../shared/kniffel.ts";
 import { maxPlayers as mansionMax } from "../shared/mansion.ts";
 import { mapKeys as mansionMaps, mapNames as mansionNames } from "../shared/mansionMaps.ts";
+import { modes as monopolyModes } from "../shared/monopoly.ts";
 import {
   boardIds as partyBoards,
   boards as partyLayouts,
@@ -37,6 +38,7 @@ import { categories, minPlayers, type Desk, type DeskButton, type View } from ".
 import { roundOptions as scaleRounds } from "../shared/scale.ts";
 import { roundOptions as stopwatchRounds } from "../shared/stopwatch.ts";
 import { roundOptions as sliceRounds } from "../shared/slice.ts";
+import { modeNames as unoModeNames, modes as unoModes } from "../shared/uno.ts";
 import { modes as tavernModes } from "../shared/tavern/text.ts";
 import { isPlayable, tableLimit, type TavernSetup } from "../shared/tavern/types.ts";
 
@@ -273,6 +275,85 @@ export function deskOf(view: HostView): Desk | undefined {
       ],
       problem,
       main: { label: "Los geht’s", off: !!problem, order: ["slice", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.monopoly) {
+    const { id, step, phase, setup, editions = [], edition } = view.monopoly;
+    if (phase === "finished") return desk(id, "monopoly", { over: true, main: again(id, "monopoly", "Revanche") });
+    if (phase !== "setup")
+      return desk(id, "monopoly", {
+        more: [
+          {
+            label: "Partie auswerten",
+            ask: "Jetzt auswerten? Es gewinnt das größte Vermögen.",
+            order: ["monopoly", id, step, { type: "evaluate" }],
+          },
+        ],
+      });
+    const change = (patch: Partial<typeof setup>): DeskButton["order"] => ["monopoly", id, step, { type: "setup", ...setup, ...patch }];
+    return desk(id, "monopoly", {
+      open: true,
+      groups: [
+        ...(editions.length > 1
+          ? [
+              {
+                title: "Edition",
+                options: editions.map((e) => ({
+                  label: e.title,
+                  note: e.note || undefined,
+                  on: setup.edition === e.id,
+                  order: change({ edition: e.id }),
+                })),
+              },
+            ]
+          : []),
+        {
+          title: "Modus",
+          options: monopolyModes.map((mode) => ({
+            label: mode === "turbo" ? "Turbo" : "Klassik",
+            note:
+              mode === "turbo" && edition.rules.turboRoundLimit
+                ? `Mit Startstraßen, Auswertung nach ${edition.rules.turboRoundLimit} Runden`
+                : "Bis nur noch eine Person übrig ist",
+            on: setup.mode === mode,
+            order: change({ mode }),
+          })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["monopoly", id, step, { type: "begin" }] },
+    });
+  }
+
+  if (view.uno) {
+    const { id, step, phase, setup, editions = [] } = view.uno;
+    if (phase === "finished") return desk(id, "uno", { over: true, main: again(id, "uno", "Nochmal") });
+    if (phase !== "setup") return desk(id, "uno", {});
+    const change = (patch: Partial<typeof setup>): DeskButton["order"] => ["uno", id, step, { type: "setup", ...setup, ...patch }];
+    return desk(id, "uno", {
+      open: true,
+      groups: [
+        ...(editions.length > 1
+          ? [
+              {
+                title: "Edition",
+                options: editions.map((e) => ({
+                  label: e.name,
+                  note: e.subtitle || undefined,
+                  on: setup.edition === e.id,
+                  order: change({ edition: e.id }),
+                })),
+              },
+            ]
+          : []),
+        {
+          title: "Modus",
+          options: unoModes.map((mode) => ({ label: unoModeNames[mode], on: setup.mode === mode, order: change({ mode }) })),
+        },
+      ],
+      problem: crowd,
+      main: { label: "Los geht’s", off: !!crowd, order: ["uno", id, step, { type: "begin" }] },
     });
   }
 

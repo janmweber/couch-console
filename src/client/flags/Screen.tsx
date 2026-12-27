@@ -57,7 +57,7 @@ function Order({ game }: { game: FlagsTvView }) {
         .map((s) => (
           <li key={s.seat} className={(game.champions ?? game.winners)?.includes(s.seat) ? "first" : ""} style={hue(s.seat)}>
             <span className="show-place">{place(s)}.</span>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span className="show-name">{s.name}</span>
             <BotTag seat={s.seat} />
             {single ? (
@@ -121,7 +121,7 @@ function Final({
         <FlagArt side="left" />
         {champions.map((seat, i) => (
           <span key={seat} style={{ ...hue(seat), "--i": i } as CSSProperties}>
-            <Avatar id={game.seats.find((s) => s.seat === seat)?.character ?? 0} />
+            <Avatar id={game.seats.find((s) => s.seat === seat)?.character ?? 0} seat={seat} />
           </span>
         ))}
         <FlagArt side="right" />

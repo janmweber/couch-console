@@ -204,7 +204,7 @@ export function Stage({ game, clock }: { game: BlastView; clock: Clock }) {
           data-turn={s.seat === game.turn || undefined}
           style={hue(s.seat)}
         >
-          <Avatar id={s.character} />
+          <Avatar id={s.character} seat={s.seat} />
           {game.out.includes(s.seat) && <Soot />}
         </div>
       ))}

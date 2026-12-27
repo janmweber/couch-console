@@ -49,7 +49,7 @@ type Slot = { mesh: T.Mesh; born: number; flipped?: number; at: T.Vector3 };
 
 export const blackjackScene: SceneFactory = (ctx) => {
   const root = new T.Group();
-  const k = ctx.own(kit());
+  const k = ctx.own(kit(false, ctx.avatars));
   const brass = new T.MeshStandardMaterial({ color: palette.brass, metalness: 1, roughness: 0.28 });
   const lacquer = new T.MeshStandardMaterial({ color: palette.mahogany, roughness: 0.34 });
   const add = (geometry: T.BufferGeometry, material: T.Material) => {

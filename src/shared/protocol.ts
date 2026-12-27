@@ -7,6 +7,7 @@ export const categories = [
   "Küche",
 ] as const;
 export type Category = (typeof categories)[number];
+import type { MiiConfig } from "./mii.ts";
 import type { HuntCommand, HuntView } from "./hunt.ts";
 import type { BombAction, BombMove, BombView } from "./bomb.ts";
 import type { HeistCommand, HeistView } from "./heist.ts";
@@ -19,6 +20,8 @@ import type { EyesAction, EyesView } from "./eyes.ts";
 import type { PinAction, PinView } from "./pinpoint.ts";
 import type { SwAction, SwView } from "./stopwatch.ts";
 import type { SliceAction, SliceView } from "./slice.ts";
+import type { MonopolyAction, MonopolyView } from "./monopoly.ts";
+import type { UnoAction, UnoView } from "./uno.ts";
 import type { FlagsAction, FlagsView } from "./flags.ts";
 import type { LookAction, LookView } from "./lookaway.ts";
 import type { BalloonAction, BalloonView } from "./balloon.ts";
@@ -49,10 +52,11 @@ export function isCharacter(value: unknown): value is number {
 }
 export type Action =
   | { type: "create" }
-  | { type: "join"; character?: number; code: string; name: string }
+  | { type: "join"; character?: number; mii?: MiiConfig; code: string; name: string }
   | { type: "resume"; token: string };
 export type Player = {
   character: number;
+  mii?: MiiConfig;
   name: string;
   online: boolean;
   seat: number;
@@ -95,7 +99,9 @@ type OrderEvent =
   | "flags"
   | "lookaway"
   | "balloon"
-  | "party";
+  | "party"
+  | "monopoly"
+  | "uno";
 export type HostOrder = { [K in OrderEvent]: [event: K, ...args: Parameters<ClientEvents[K]>] }[OrderEvent];
 
 // Steuerung des laufenden Spiels am Handy mit den Host-Rechten: dieselben Knöpfe wie am Fernseher, zusammengestellt
@@ -148,6 +154,8 @@ export type View = {
   stopwatch?: SwView;
   blast?: BlastView;
   slice?: SliceView;
+  monopoly?: MonopolyView;
+  uno?: UnoView;
   flags?: FlagsView;
   lookaway?: LookView;
   balloon?: BalloonView;
@@ -160,17 +168,25 @@ export type View = {
       players: Player[];
       botPace?: BotPace; // fehlt, wenn Bots abgeschaltet sind
     }
-  | { role: "player"; player: Player; count: number; remote?: Remote } // remote: nur mit Host-Rechten
+  | {
+      role: "player";
+      player: Player;
+      count: number;
+      remote?: Remote; // nur mit Host-Rechten
+      miis?: Partial<Record<number, MiiConfig>>; // bereits sichtbare Mitspieler im Spiel
+    }
 );
 export type Reply = { error: string } | { token: string; view: View };
+export type AvatarReply = { ok: true } | { error: string; retryAfterMs?: number };
 export interface ClientEvents {
   hunt: (id: string, round: number, cmd: HuntCommand) => void;
   // Stick der Lampionjagd: volatile, höchstens 20 Hz. x nach rechts, y nach unten.
   huntStick: (id: string, round: number, x: number, y: number) => void;
-  character: (value: number) => void;
+  character: (value: number, reply?: (result: AvatarReply) => void) => void;
+  mii: (value: MiiConfig, reply?: (result: AvatarReply) => void) => void;
   start: (
     previousId: string | null,
-    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "stopwatch" | "blast" | "slice" | "flags" | "lookaway" | "balloon" | "party" | "lobby",
+    kind?: "hunt" | "estimate" | "quiz" | "duel" | "bomb" | "tavern" | "heist" | "ghost-mansion" | "cah" | "kniffel" | "scale-guess" | "casino" | "draw" | "scribble" | "ice" | "eyes" | "potato" | "pinpoint" | "stopwatch" | "blast" | "slice" | "flags" | "lookaway" | "balloon" | "party" | "monopoly" | "uno" | "lobby",
   ) => void;
   // Nur Host, nur in der Vorphase von Quizduell, Schätzspiel, Reaktionsduell und Bombe.
   quiz: (id: string, action: QuizAction) => void;
@@ -204,6 +220,8 @@ export interface ClientEvents {
   pinpoint: (id: string, step: number, action: PinAction) => void;
   blast: (id: string, step: number, action: BlastAction) => void;
   slice: (id: string, step: number, action: SliceAction) => void;
+  monopoly: (id: string, step: number, action: MonopolyAction) => void;
+  uno: (id: string, step: number, action: UnoAction) => void;
   flags: (id: string, step: number, action: FlagsAction) => void;
   lookaway: (id: string, step: number, action: LookAction) => void;
   party: (id: string, step: number, action: PartyAction) => void;

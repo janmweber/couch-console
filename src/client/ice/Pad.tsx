@@ -72,7 +72,7 @@ function Board({ game, seat }: { game: IcePadView; seat: number }) {
         const wet = phase === "play" && !s.alive;
         return (
           <li key={s.seat} style={seatStyle(s.seat)} data-me={s.seat === seat || undefined} data-wet={wet || undefined}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <div>
               <strong>
                 {s.name}
@@ -115,7 +115,7 @@ function Watch({
     <div className="ic-watch" data-bar={bar ? true : undefined}>
       <div className="ic-news">
         <Ringed>
-          <Avatar id={character} />
+          <Avatar id={character} seat={seat} />
         </Ringed>
         <h1>{title}</h1>
         <p className={me || phase === "finished" ? undefined : "ic-soon"}>{text}</p>
@@ -204,7 +204,7 @@ export function IcePad({
       data-edge={(playing && me?.state === "edge") || undefined}
     >
       <header>
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
         <strong>{player.name}</strong>
         <span className="ic-status" role="status">
           {status(game, online, player.seat)}

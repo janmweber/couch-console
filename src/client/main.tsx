@@ -1,5 +1,8 @@
 import { HuntGame } from "./Hunt.tsx";
-import { Avatar, Picker } from "./Character.tsx";
+import { Avatar, AvatarLooks } from "./Character.tsx";
+import { JoinFigurePicker, LobbyFigurePicker } from "./mii/FigurePicker.tsx";
+import { useWardrobe } from "./mii/wardrobe.ts";
+import { readMii, type MiiConfig } from "../shared/mii.ts";
 import { QuizGame } from "./quiz/QuizGame.tsx";
 import { DuelGame } from "./duel/DuelGame.tsx";
 import { BombGame } from "./Bomb.tsx";
@@ -19,6 +22,8 @@ import { BlastGame } from "./blast/BlastGame.tsx";
 import { PinpointGame } from "./pinpoint/PinpointGame.tsx";
 import { StopwatchGame } from "./stopwatch/StopwatchGame.tsx";
 import { SliceGame } from "./slice/SliceGame.tsx";
+import { MonopolyGame } from "./monopoly/MonopolyGame.tsx";
+import { UnoGame } from "./uno/UnoGame.tsx";
 import { FlagsGame } from "./flags/FlagsGame.tsx";
 import { LookGame } from "./lookaway/LookGame.tsx";
 import { BalloonGame } from "./balloon/BalloonGame.tsx";
@@ -29,7 +34,7 @@ import { BotSeats } from "./BotTag.tsx";
 import { GamePicker, Roster, type Order } from "./HostPanel.tsx";
 import { RemoteBar, RemoteLobby } from "./Remote.tsx";
 import { useTvSound } from "./tvSound.ts";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { io, type Socket } from "socket.io-client";
 import { QRCodeSVG } from "qrcode.react";
@@ -43,7 +48,27 @@ import "./style.css";
 
 const socket: Socket<ServerEvents, ClientEvents> = io({ autoConnect: false });
 const [, route, initial = ""] = location.pathname.split("/");
-const key = (path: string) => "couch:" + path;
+const tokens = new Map<string, string | null>();
+const unsavedTokens = new Set<string>();
+function getToken(path: string) {
+  if (unsavedTokens.has(path)) return tokens.get(path);
+  try {
+    return localStorage.getItem("couch:" + path);
+  } catch {
+    return tokens.get(path);
+  }
+}
+function rememberToken(path: string, token: string | null) {
+  tokens.set(path, token);
+  try {
+    if (token) localStorage.setItem("couch:" + path, token);
+    else localStorage.removeItem("couch:" + path);
+    unsavedTokens.delete(path);
+  } catch {
+    // Die Sitzung lässt sich in diesem Tab weiterhin wiederverbinden.
+    unsavedTokens.add(path);
+  }
+}
 // Befehle des Hosts: vom Fernseher direkt, vom Handy mit den Host-Rechten über `remote`.
 const order: Order = (...args) => void (socket.emit as (...all: unknown[]) => unknown).apply(socket, args);
 const remoteOrder: Order = (...args) => void socket.emit("remote", args);
@@ -168,12 +193,30 @@ const noBots: number[] = [];
 
 function Root() {
   const [view, setView] = useState<View>();
+  const looks = useMemo(() => {
+    const result: Partial<Record<number, MiiConfig>> = {};
+    if (!view) return result;
+    if (view.role === "player") {
+      for (const [seat, selection] of Object.entries(view.miis ?? {})) {
+        const mii = readMii(selection);
+        if (mii) result[Number(seat)] = mii;
+      }
+    }
+    const players = view.role === "host" ? view.players : view.remote?.players ?? [view.player];
+    for (const player of players) {
+      const mii = readMii(player.mii);
+      if (mii) result[player.seat] = mii;
+    }
+    return result;
+  }, [view]);
   return (
     <BotSeats.Provider value={view?.bots ?? noBots}>
       {/* Mit Host-Rechten sitzt im Spiel oben die Steuerleiste. Der Rahmen rückt das Spiel darunter und bleibt immer
           stehen, damit es beim Wechsel der Rechte nicht neu lädt. */}
       <div className={view?.role === "player" && view.remote?.desk ? "remote-frame" : "frame"}>
-        <App view={view} setView={setView} />
+        <AvatarLooks.Provider value={looks}>
+          <App view={view} setView={setView} />
+        </AvatarLooks.Provider>
       </div>
     </BotSeats.Provider>
   );
@@ -184,7 +227,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [code, setCode] = useState(initial.toUpperCase());
-  const [character, choose] = useState<number>();
+  const wardrobe = useWardrobe();
   const [name, setName] = useState("");
   useHostMusic(view);
   const available = online && !busy;
@@ -197,7 +240,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
       setBusy(false);
       if ("error" in result) {
         if (action.type === "resume") {
-          localStorage.removeItem(key(storagePath));
+          rememberToken(storagePath, null);
           setView(undefined);
         }
         setError(result.error);
@@ -206,7 +249,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
       const { view, token } = result;
       const path =
         "/" + (view.role === "host" ? "host" : "join") + "/" + view.code;
-      localStorage.setItem(key(path), token);
+      rememberToken(path, token);
       history.replaceState(null, "", path);
       setView(view);
     });
@@ -214,13 +257,13 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
   useEffect(() => {
     socket.on("view", setView);
     socket.on("kicked", () => {
-      localStorage.removeItem(key(location.pathname));
+      rememberToken(location.pathname, null);
       setView(undefined);
       setError("Du wurdest aus der Runde entfernt.");
     });
     socket.on("connect", () => {
       setOnline(true);
-      const token = localStorage.getItem(key(location.pathname));
+      const token = getToken(location.pathname);
       if (token) enter({ type: "resume", token });
       else if (route === "host")
         setError("Öffne den Raum im ursprünglichen Gastgeber-Browser.");
@@ -253,6 +296,8 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
     view?.stopwatch?.id ??
     view?.blast?.id ??
     view?.slice?.id ??
+    view?.monopoly?.id ??
+    view?.uno?.id ??
     view?.flags?.id ??
     view?.lookaway?.id ??
     view?.balloon?.id ??
@@ -458,6 +503,32 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
         {menu}
       </>
     );
+  if (view?.uno)
+    return (
+      <>
+        <UnoGame
+          key={view.uno.id}
+          game={view.uno}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
+  if (view?.monopoly)
+    return (
+      <>
+        <MonopolyGame
+          key={view.monopoly.id}
+          game={view.monopoly}
+          view={view}
+          socket={socket}
+          online={available}
+        />
+        {menu}
+      </>
+    );
   if (view?.flags)
     return (
       <>
@@ -581,7 +652,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
       <header>
         <a href="/">
           {view?.role === "player" ? (
-            <Avatar id={view.player.character} />
+            <Avatar id={view.player.character} seat={view.player.seat} />
           ) : (
             <i>✦</i>
           )}{" "}
@@ -605,16 +676,17 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
                 Raum {view.code} · Platz {view.player.seat}
               </small>
               <div className="portrait">
-                <Avatar id={view.player.character} />
+                <Avatar id={view.player.character} seat={view.player.seat} />
               </div>
               <h1>Hi, {view.player.name}!</h1>
               <p>{available ? "Du bist dabei!" : "Verbindung unterbrochen"}</p>
               <p>{view.count} von 8 Plätzen belegt</p>
-              <Picker
-                id={view.player.character}
-                choose={(id) => {
-                  if (available) socket.emit("character", id);
-                }}
+              <LobbyFigurePicker
+                key={view.code}
+                player={view.player}
+                wardrobe={wardrobe}
+                socket={socket}
+                available={available}
               />
               <a href="/">Zur Startseite</a>
             </section>
@@ -638,11 +710,14 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
               onSubmit={(event) => {
                 event.preventDefault();
                 const normalized = code.trim().toUpperCase();
-                const token = localStorage.getItem(key("/join/" + normalized));
+                const token = getToken("/join/" + normalized);
                 enter(
                   token
                     ? { type: "resume", token }
-                    : { type: "join", code: normalized, name, character },
+                    : {
+                        type: "join", code: normalized, name, character: wardrobe.animal,
+                        ...(wardrobe.mode === "mii" && wardrobe.mii && { mii: wardrobe.mii }),
+                      },
                   "/join/" + normalized,
                 );
               }}
@@ -669,7 +744,7 @@ function App({ view, setView }: { view?: View; setView: (view?: View) => void })
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
-              <Picker id={character} choose={choose} />
+              <JoinFigurePicker wardrobe={wardrobe} busy={busy} />
               <button disabled={!available}>
                 Beitreten <span>→</span>
               </button>

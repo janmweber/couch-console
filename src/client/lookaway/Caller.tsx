@@ -3,10 +3,10 @@ import { Avatar } from "../Character.tsx";
 const ink = "#201835";
 
 // Im Modus „1 vs. Alle“ steht der Fänger des Takts auf der Bühne. Die Platzfarbe kommt aus `--hue`.
-export function Catcher({ character }: { character: number }) {
+export function Catcher({ character, seat }: { character: number; seat: number }) {
   return (
     <div className="la-catcher">
-      <Avatar id={character} />
+      <Avatar id={character} seat={seat} />
     </div>
   );
 }

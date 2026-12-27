@@ -126,7 +126,7 @@ export function BalloonScreen({
                     const s = seats.find((x) => x.seat === r.seat)!;
                     return (
                       <li key={r.seat} className={r.winner ? "first" : ""} style={hue(r.seat)}>
-                        <Avatar id={s.character} />
+                        <Avatar id={s.character} seat={s.seat} />
                         <span className="show-name">{s.name}</span>
                         <BotTag seat={r.seat} />
                         <span className="bl-value">{resultText(r)}</span>

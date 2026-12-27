@@ -1,6 +1,9 @@
 // 3D-Diorama am Fernseher. Wird per lazy import geladen, nie auf Handys.
 import * as T from "three";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+import type { SceneLooks } from "../mii/appearance.ts";
+import { release, track } from "../three/dispose.ts";
+import { useScene } from "../three/useScene.ts";
 import {
   angleDiff,
   camera as camRules,
@@ -38,28 +41,6 @@ import { closedDoors, Plan } from "./Plan.tsx";
 const center = new T.Vector3(width / 2 + 2.2, 0, depth / 2 + 1.2);
 const elevation = (50 * Math.PI) / 180,
   azimuth = (15 * Math.PI) / 180;
-
-function disposeScene(scene: T.Scene) {
-  const seen = new Set<unknown>();
-  scene.traverse((o) => {
-    if (!(o instanceof T.Mesh || o instanceof T.Line || o instanceof T.Points)) return;
-    if (!seen.has(o.geometry)) {
-      seen.add(o.geometry);
-      o.geometry.dispose();
-    }
-    const list = Array.isArray(o.material) ? o.material : [o.material];
-    for (const m of list) {
-      if (seen.has(m)) continue;
-      seen.add(m);
-      for (const value of Object.values(m))
-        if (value instanceof T.Texture && !seen.has(value)) {
-          seen.add(value);
-          value.dispose();
-        }
-      m.dispose();
-    }
-  });
-}
 
 // Fächer-Mesh (Boden-Fußabdruck plus Volumenkegel), über fan() an Wänden abgeschnitten.
 function makeCone(scene: T.Scene, color: string, footOpacity: number, coneOpacity: number, n: number) {
@@ -118,12 +99,13 @@ export function zoom(age: number, hard: boolean) {
 }
 const now = () => performance.now() / 1000;
 
-function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void) {
+function stage(canvas: HTMLCanvasElement, get: () => HeistView, avatars: SceneLooks) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   const scene = new T.Scene();
+  const report = track("heist", { signal: avatars.signal, renderer, root: scene });
   const camera = new T.PerspectiveCamera(32, 1, 0.5, 120);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const k = kit(true);
+  const k = kit(true, avatars);
   const first = get();
   const g = grid(first.map);
   const theme = themes[first.map];
@@ -158,11 +140,10 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
   const glass = new T.MeshLambertMaterial({ color: "#bfe8ff", transparent: true, opacity: 0.22, depthWrite: false });
   const broken = new T.MeshLambertMaterial({ color: "#ff5a6a", transparent: true, opacity: 0.28, depthWrite: false });
   const glassBox = new T.BoxGeometry(0.72, 0.62, 0.72);
-  const owned: T.Object3D[] = [];
   const cases = g.vitrines.map((v, i) => {
     const x = v.col + 0.5,
       z = v.row + 0.5;
-    const item = exhibit(k, g.def.exhibits[i], owned);
+    const item = exhibit(k, g.def.exhibits[i]);
     item.position.set(x, 0.53, z);
     const pane = new T.Mesh(glassBox, glass);
     pane.position.set(x, 0.84, z);
@@ -271,11 +252,13 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
     colors[((s.members.find((m) => m.stations.includes("W"))?.seat ?? 1) - 1) % colors.length];
 
   // Dieb: Live-Figur im Kegel, Silhouette bei Pings.
-  const thiefMember = () => get().members.find((m) => m.thief);
-  const live = burglar(k, thiefMember()?.character ?? 0);
-  live.visible = false;
+  const thief = first.members.find((m) => m.thief);
+  const live = burglar(k, thief?.character ?? 0, thief?.seat);
+  // Nur beim Mii den fertig kostümierten, sichtbaren Baum für den Ping übernehmen.
+  live.visible = thief !== undefined && !!avatars.at(thief.seat);
   scene.add(live);
   const ghost = ghostOf(live);
+  live.visible = false;
   ghost.group.visible = false;
   scene.add(ghost.group);
   const sonarGeo = new T.RingGeometry(0.85, 1, 48);
@@ -521,21 +504,9 @@ function stage(canvas: HTMLCanvasElement, get: () => HeistView, lost: () => void
     frame = requestAnimationFrame(draw);
   }
   frame = requestAnimationFrame(draw);
-  const onLost = (e: Event) => {
-    e.preventDefault();
-    lost();
-  };
-  canvas.addEventListener("webglcontextlost", onLost);
   return () => {
     cancelAnimationFrame(frame);
-    canvas.removeEventListener("webglcontextlost", onLost);
-    disposeScene(scene);
-    for (const o of owned) if (o instanceof T.Mesh) o.geometry.dispose();
-    for (const tex of textures) tex.dispose();
-    trailMat.dispose();
-    k.dispose();
-    renderer.dispose();
-    renderer.forceContextLoss();
+    release(renderer, scene, [k, trailMat, ...textures], report);
   };
 }
 
@@ -543,16 +514,11 @@ export default function TV({ game }: { game: HeistView }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const current = useRef(game);
   current.current = game;
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    if (error) return;
-    try {
-      return stage(ref.current!, () => current.current, () => setError(true));
-    } catch (e) {
-      console.error(e);
-      setError(true);
-    }
-  }, [error]);
-  if (error) return <Plan game={game} className="fallback" />;
+  const mode = useScene(
+    ref,
+    async () => (canvas, looks) => stage(canvas, () => current.current, looks),
+    "Museum",
+  );
+  if (mode === "fallback") return <Plan game={game} className="fallback" />;
   return <canvas ref={ref} className="heist-canvas" />;
 }

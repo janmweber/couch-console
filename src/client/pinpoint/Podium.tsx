@@ -21,7 +21,7 @@ export function Podium({ seats }: { seats: PinSeat[] }) {
                 {on.map((s) => (
                   <li key={s.seat} style={hue(s.seat)}>
                     <span className="pp-hero">
-                      <Avatar id={s.character} />
+                      <Avatar id={s.character} seat={s.seat} />
                     </span>
                     <span className="pp-who">
                       <span className="show-name">{s.name}</span>
@@ -43,7 +43,7 @@ export function Podium({ seats }: { seats: PinSeat[] }) {
           {rest.map((s) => (
             <li key={s.seat} style={hue(s.seat)}>
               <span className="show-place">{place(s)}.</span>
-              <Avatar id={s.character} />
+              <Avatar id={s.character} seat={s.seat} />
               <span className="show-name">{s.name}</span>
               <BotTag seat={s.seat} />
               <strong>{s.points.toLocaleString("de-DE")}</strong>

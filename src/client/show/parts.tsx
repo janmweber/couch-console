@@ -61,7 +61,7 @@ export function Setup({
       <ul className="show-crew">
         {players.map((p) => (
           <li key={p.seat} className={"show-plate" + (p.online ? "" : " off")} style={hue(p.seat)}>
-            <Avatar id={p.character} />
+            <Avatar id={p.character} seat={p.seat} />
             <span className="show-name">{p.name}</span>
             <BotTag seat={p.seat} />
             {!p.online && <small>offline</small>}
@@ -94,7 +94,7 @@ export function Ranks({ scores, players }: { scores: Score[]; players?: Player[]
           return (
             <li key={p.seat} className={first.some((f) => f.seat === p.seat) ? "first" : ""} style={hue(p.seat)}>
               <span className="show-place">{1 + scores.filter((other) => other.points > p.points).length}.</span>
-              {player && <Avatar id={player.character} />}
+              {player && <Avatar id={player.character} seat={player.seat} />}
               <span className="show-name">{p.name}</span>
               <BotTag seat={p.seat} />
               <strong>{p.points}</strong>
@@ -140,7 +140,7 @@ export function Encore({
 export function PadHead({ player, points, note }: { player: Player; points?: number; note?: string }) {
   return (
     <div className="show-me" style={hue(player.seat)}>
-      <Avatar id={player.character} />
+      <Avatar id={player.character} seat={player.seat} />
       <span className="show-name">{player.name}</span>
       {note && <span className="show-note">{note}</span>}
       {points !== undefined && <strong>{countPoints(points)}</strong>}

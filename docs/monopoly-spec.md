@@ -1,6 +1,6 @@
 # Spec: „Monopoly“ – 3D-Brett mit lebendiger Mittelstadt und austauschbaren Editionen
 
-Stand: 25.12.2026 · Status: freigegeben, noch nicht umgesetzt (Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mp-`
+Stand: 25.12.2026 · Status: Meilensteine 1 bis 4 umgesetzt (Stand: Abschnitt 10, Entscheidungen: Abschnitt 11) · intern `kind: "monopoly"`, Raumfeld `room.monopoly`, Wurzelklasse `.monopoly`, CSS-Präfix `mn-`
 
 2–6 Personen spielen das vollständige Brettspiel: 3D-Brett am TV im Stil von *Monopoly Plus*, reines 2D am Handy. Weitere Personen schauen zu.
 Inhalte, Bilder, Figuren, Modelle, Töne und ganze 3D-Welten lassen sich später austauschen, **ohne Engine, Regeln, Protokoll oder Controller anzufassen**.
@@ -79,14 +79,14 @@ type Rules = {
   stationRent: [25, 50, 100, 200]; utilityFactor: [4, 10];
   bidSteps: [10, 50, 100];                                       // Handyknöpfe, der erste ist das Mindestgebot
   doubleSalaryOnGo: false; parkingPot: false;                    // Hausregeln
-  turboDeal: 2; maxRounds: { turbo: 20; classic: 0 };            // 0 = ohne Limit
+  turboStartingProperties: 2; turboRoundLimit: 20;               // gelten nur in Turbo; Limit 0 = ohne Limit
 };
 
 type TokenSetup = {
   assign?: "choose" | "seat";    // Vorgabe "choose": am Handy im Setup wählbar; "seat": Liste nach Platz
   list: ({ id: string; name: string } & (
     | { type: "cast" }           // die eigene couch-console-Figur
-    | { type: "glb"; file: string; height?: number; yaw?: number; base?: boolean; icon?: string }
+    | { type: "glb"; file: string; height?: number; yaw?: number /* Grad */; base?: boolean; icon?: string }
     | { type: "standee"; file: string; height?: number }
   ))[];
 };
@@ -390,7 +390,7 @@ Zu Beginn des Zugs: würfeln, Kaution zahlen oder Karte einsetzen. Ein Pasch bef
 - Bleibt eine Person übrig, gewinnt sie. Die anderen folgen in umgekehrter Reihenfolge ihres Ausscheidens.
 - **„Partie auswerten“** (Host, am TV und am Handy mit Host-Rechten, mit Rückfrage) beendet jederzeit. Offene Auktionen und Angebote verfallen.
 - **Gesamtvermögen** = Geld + Preis je Grundstück (mit Hypothek nur die Hälfte) + Baukosten − offene Schulden. Gleichstand teilt den Rang.
-- **Rundenlimit:** Turbo wird nach 20 Runden automatisch ausgewertet, sofern nicht vorher jemand gewinnt. Klassik läuft bis zum letzten Spieler **[Entschieden 25.12.2026]**. Eine Runde ist vorbei, wenn alle Verbliebenen einmal am Zug waren. Der TV zeigt „Runde 7/20“ und kündigt die letzte an. Editionen ändern das über `maxRounds`.
+- **Rundenlimit:** Turbo wird nach 20 Runden automatisch ausgewertet, sofern nicht vorher jemand gewinnt. Klassik läuft bis zum letzten Spieler **[Entschieden 25.12.2026]**. Eine Runde ist vorbei, wenn alle Verbliebenen einmal am Zug waren. Der TV zeigt „Runde 7/20“ und kündigt die letzte an. Editionen ändern das über `rules.turboRoundLimit`.
 
 ### 5.9 Zustandsautomat
 
@@ -494,13 +494,13 @@ export type MonopolyView = {
   phase: "setup" | "intro" | "turn" | "rolling" | "moving" | "card" | "notice" | "buy" | "auction" | "trade" | "debt" | "manage" | "finished";
   setup: { edition: string; mode: "turbo" | "classic" };
   editions?: { id: string; title: string; note: string }[];             // nur setup
-  tokens?: { id: string; name: string; image?: string; takenBy?: number }[]; // nur setup, nur bei Auswahl
+  tokens?: { id: string; name: string; cast?: true; image?: string; icon?: string; takenBy?: number; mine?: true }[]; // nur setup, nur bei Auswahl
   edition: PublicEdition;                                               // ohne Kartentexte
   assets?: AssetManifest;                                               // nur TV
   round: number; rounds?: number; lastRound?: boolean; actor?: number; doubles: number; again: boolean;
   dice?: [number, number] | null;                                       // rolling: am Handy null
   clock?: { left: number; total: number }; autopilot?: boolean;
-  seats: { seat: number; name: string; character: number; online: boolean; token: string; tile: number;
+  seats: { seat: number; name: string; character: number; online: boolean; token?: string; tile: number;
            cash: number; worth: number; pardons: number; jail?: number; out?: number }[];
   deeds: Record<number, { owner: number; level: number; mortgaged?: true }>;
   move?: { n: number; seat: number; from: number; to: number; kind: "walk" | "back" | "jail"; ms: number };
@@ -664,18 +664,51 @@ Nur `scene/` und `themes/` importieren `three`. Vorphase, Endstand und Kopfzeile
 - `MonopolyThemePlugin`, Registry, einfache `classic-city`, Brett mit Feldtexturen, `Cast.ts`-Figuren mit Beinen und Sockelring, Würfel, Übersicht und Follow, `dispose()`; Handy mit Aktionsfläche
 - Vorläufig: Abgelehnte Felder bleiben frei, wer nicht zahlen kann, ist sofort bankrott, im Setup ist nur „Klassik“ wählbar, Ausfall des TV pausiert schon.
 
+**Stand M1 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. Tests, Build und Browser sind nicht gelaufen. Abweichungen und Ergänzungen:
+- Turbo ist schon wählbar, Standard bleibt bis M2 Klassik. Turbo heißt in M1 nur: Auswertung nach `turboRoundLimit` Runden, noch ohne geschenkte Straßen und `intro`.
+- `assets.ts` gibt es bereits: Der TV bekommt die Dateiliste, der Client lädt eigene Bilder, Modelle, Figuren und Töne aber erst ab M2/M3.
+- Kartentexte kennen die Platzhalter `{amount}`, `{house}`, `{hotel}` und `{tile}`. So passen Beträge und Feldnamen auch in Editionen, die nur Währung oder Namen ändern.
+- `level` (Häuser, Hotel) ist in Miete, Vermögen und Reparaturkarten schon eingerechnet, gebaut wird ab M2.
+- Kamera: Übersicht und Follow. Ohne WebGL bleibt das HUD spielbar, das 2D-Brett folgt in M3. Kein eigener Ton, der Lobby-Track läuft weiter.
+
 **M2 – vollständige Regeln**
 - Auktion, Bauen mit 3D-Häusern, Rückbau, Hypothek, Handel, Schulden und Bankrott, Turbo mit Rundenlimit als neuer Standard
 - alle drei Reiter am Handy, vollständige Bot-Taktik, Ton und Musik samt eigenen Audiodateien (`assets.ts` entsteht hier)
+
+**Stand M2 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. Tests, Build und Browser sind nicht gelaufen, `tests/music.test.ts` ist nur im Code ergänzt. Abweichungen und Ergänzungen:
+- `rules.turboStartingProperties` (0–4) ersetzt den früheren Namen `turboDeal`.
+- Neu in der Ansicht: `notice` nennt das Ereignis, das die Phase zeigt. `log` kann schon weiter sein, weil andere nebenbei bauen. Gebaute Häuser und Hypotheken stehen am TV als kurze Zeile unter der Runde.
+- Ein Handel endet immer mit einer kurzen `notice` (perfekt, abgelehnt, zurückgezogen, hinfällig) und kehrt dann mit alter Restzeit zurück. Handeln kann man nur mit Verbundenen. Wer Schulden hat, darf kein Geld weggeben.
+- In der Auktion bleibt im Rennen, wer das nächste Gebot mit Rückbau oder Hypotheken noch aufbringen könnte. Die Knöpfe zeigen nur, was das Bargeld hergibt.
+- Bots bieten weit unter ihrer Grenze in großen Schritten, damit Auktionen kurz bleiben, und fragen nach demselben Feld höchstens alle vier Runden.
+- `tradable` steht nicht in `me.can`, Handy, Server und Bot rechnen es mit derselben Funktion aus `shared/monopoly.ts`.
+- Eigene Töne und Musik (`audio/*`) werden geladen. `bid`, Zuschlag und Geldeingang bleiben immer prozedural. Eigene Bilder, Modelle und Figuren folgen in M3.
+- Offen bis M4: Der Autopilot nach 10 s Offline-Zeit. Bis dahin entscheidet bei Getrennten der Ablauf der Phasenfrist.
 
 **M3 – Anpassung und Schliff**
 - `GLTFLoader` mit `Box3`, Standees, Figurenwahl, eigene Texturen und Modelle, Ersatzkette
 - lebendige Mittelstadt, drei Lichtstimmungen, Kamera, Karten-Flip, Reduced Motion, 2D-Brett, Querformat, Zuschaueransicht
 - **`docs/monopoly-customization.md`**, höchstens zwei Seiten: 20-Zeilen-JSON, Ordnerbaum mit Größenangaben, Theme in einer Datei Schritt für Schritt, häufige Fehlermeldungen. Als Beweis entsteht das Beispiel daraus einmal lokal und wird nicht eingecheckt.
 
+**Stand M3 (25.12.2026):** umgesetzt, geprüft nur mit `npm run typecheck`. Tests, Build und Browser sind nicht gelaufen, Bildwirkung, Bildrate, freier Blick auf die hintere Reihe und `window.__couch3d` sind also noch ungesehen. Abweichungen und Ergänzungen:
+- `Seat.token` fehlt bei der eigenen Figur, statt immer gesetzt zu sein. Die Wahl läuft über die Aktion `{ type: "token" }` vom Handy, eine Revanche mit derselben Edition behält sie.
+- `assets.ts` prüft bei `.gltf` auch die Nachbardateien (`.bin`, Bilder). Fehlt eine, entfällt das Modell mit Meldung, sonst gäbe es doch eine 404.
+- Der Kopf auf den Besitzstreifen ist immer die Lobby-Figur der Person, auch wenn sie mit einem Modell oder Aufsteller spielt.
+- Kamera: zusätzliche Einstellung `finale` mit Siegerpodest auf dem Würfelplatz. Feld- und Ereignis-Overlays liegen am 3D-Brett oben, das Feld darunter; bei reduzierter Bewegung wieder in der Mitte.
+- Die gezogene 3D-Karte hebt ab und dreht sich, danach blendet der gestochen scharfe Text darüber ein.
+- `diorama.glb` ersetzt die ganze Stadt. Würfelplatz und Kartenstapel frei zu halten, ist Sache des Modells.
+- Handy: `pad/Figures.tsx` (Figurenwahl) und `pad/Watch.tsx` (Zuschauer und Bankrotte, folgt ohne Auswahl der Person am Zug). Bei Kauf, Auktion, Handel und Schulden rücken die Mitspieler in eine Zeile.
+- Das Theme-Beispiel aus `docs/monopoly-customization.md` lief durch die Typprüfung, das JSON-Beispiel wurde noch nicht geladen.
+
 **M4 – Robustheit**
 - Pause, Autopilot für Zug, Auktion, Handel und Schulden, nahtlose Rückkehr
 - `tests/monopoly.test.ts`, README-Abschnitt, Absatz in `CLAUDE.md`
+
+**Stand M4 (25.12.2026):** umgesetzt. `npm run typecheck`, `npm run build` und die sechs Testdateien aus der Tabelle unten sind einmal gelaufen, alle 105 Tests bestanden. Das JSON-Beispiel und der Figuren-Block aus `docs/monopoly-customization.md` werden im Test aus der Anleitung gelesen und geladen. Nicht geprüft sind Bild, Ton, Bedienung und `window.__couch3d` im Browser, echte Handys und die volle Suite. Abweichungen und Ergänzungen:
+- Statt `autopilot` für die ganze Partie steht `auto` an jedem Platz (`Seat.auto`), weil mehrere zugleich getrennt sein können. TV-Karte und Statuszeile zeigen „Autopilot“.
+- Der Autopilot (`cover` in `monopoly.ts`) nutzt dieselben Fortsetzungen wie der Fristablauf. Schulden tilgt er Schritt für Schritt über `relieve`, der Fristablauf erledigt dieselben Schritte auf einmal.
+- Die Pause ohne verbundene Menschen zählt nur, wer noch im Spiel ist: Bankrotte und Zuschauer halten nichts an. „Partie auswerten“ geht auch in der Pause.
+- Die zentralen Tests waren schon seit M1 und M2 aktuell und blieben unverändert.
 
 | Wann | Befehle |
 |---|---|
@@ -688,7 +721,7 @@ Kein Browser-Skript, keine Massensimulation, kein Fuzzing, kein Vitest. Die voll
 1. Editionen: `classic` ist gültig, `extends` ändert nur Genanntes, Typwechsel und `null`, Kreis und falscher Pfad werden mit Meldung übersprungen, leeres Asset-Manifest ohne Ordner, Figuren-Vorgabe `cast`.
 2. Rechnen: Mieten (Gruppe, Häuser, Bahnhof, Werk, Hypothek), gleichmäßiges Bauen, Rückbau, Ablösen mit 10 %, Vermögen.
 3. Auktion: gleichzeitige Gebote, Bargeldgrenze, Passen, ohne Gebot. Handel: Annahme, gesperrte Gruppe, veraltetes Angebot.
-4. Gefängnis: dritter Pasch, drei Versuche, Karte. Bankrott an Spieler und an die Bank, Schuldenfolge, Sieg, automatische Auswertung nach `maxRounds`.
+4. Gefängnis: dritter Pasch, drei Versuche, Karte. Bankrott an Spieler und an die Bank, Schuldenfolge, Sieg, automatische Auswertung nach `turboRoundLimit`.
 5. Ausfälle: TV-Pause hält die Restzeit, Autopilot nach 10 s, Rückkehr übernimmt sofort.
 6. Zero-Leak: Kein JSON von `view(0…n)` enthält Kartentexte außer der gezogenen; Handys sehen in `rolling` keine Augen.
 

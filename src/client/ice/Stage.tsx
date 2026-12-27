@@ -18,8 +18,8 @@ export default function Stage({ game }: { game: IceTvView }) {
     () =>
       import("./scene/scene.ts").then(
         ({ mount }) =>
-          (el: HTMLCanvasElement) =>
-            mount(el, () => latest.current, motion, layer.current!),
+          (el, looks) =>
+            mount(el, () => latest.current, motion, layer.current!, looks),
       ),
     "Bumper Balls",
   );

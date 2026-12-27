@@ -1,6 +1,7 @@
 // Prozedurales Museums-Diorama: Boden, geschnittene Wände, Vitrinen, Exponate, Schächte, Figuren.
 import * as T from "three";
-import { candidate } from "../studio/Cast.ts";
+import { surface } from "../mii/meshParts.ts";
+import { candidate, standingLegs } from "../studio/Cast.ts";
 import { texture, type Kit } from "../hunt/models.ts";
 import { depth, tile, width, type Grid, type HeistMap, type LaserDef } from "../../shared/heist.ts";
 import type { Exhibit } from "../../shared/heistMaps.ts";
@@ -221,7 +222,7 @@ export function building(k: Kit, g: Grid, theme: Theme) {
   return world;
 }
 
-export function exhibit(k: Kit, kind: Exhibit, owned: T.Object3D[]) {
+export function exhibit(k: Kit, kind: Exhibit) {
   const g = new T.Group();
   if (kind === "krone") {
     k.tube(g, gold, 0, 0.1, 0, 0.17, 0.1, 0.17, 18);
@@ -248,7 +249,6 @@ export function exhibit(k: Kit, kind: Exhibit, owned: T.Object3D[]) {
       new T.LatheGeometry(pts, 18),
       new T.MeshLambertMaterial({ color: "#c8673a" }),
     );
-    owned.push(m);
     g.add(m);
   } else if (kind === "diamant") {
     const m = new T.Mesh(
@@ -258,7 +258,6 @@ export function exhibit(k: Kit, kind: Exhibit, owned: T.Object3D[]) {
     m.scale.y = 1.3;
     m.position.y = 0.22;
     m.userData.spin = true;
-    owned.push(m);
     g.add(m);
   } else {
     k.box(g, gold, 0, 0.25, 0, 0.5, 0.4, 0.04);
@@ -280,7 +279,6 @@ export function exhibit(k: Kit, kind: Exhibit, owned: T.Object3D[]) {
       new T.MeshBasicMaterial({ map: art }),
     );
     m.position.set(0, 0.25, 0.025);
-    owned.push(m);
     g.add(m);
   }
   // Nur Kit-Teile zusammenfassen, eigene Meshes bleiben erhalten.
@@ -291,15 +289,37 @@ export function exhibit(k: Kit, kind: Exhibit, owned: T.Object3D[]) {
   return g;
 }
 
-// Silhouette und Live-Figur des Diebs: vorhandene Figur ohne Stuhl plus Maske und Mütze.
-export function burglar(k: Kit, character: number) {
-  const fig = candidate(k, character, 0, true);
+// Silhouette und Live-Figur des Diebs: vorhandene Figur ohne Stuhl plus Maske und Mütze. Der eigene Hut hängt am Gürtel.
+export function burglar(k: Kit, character: number, seat?: number) {
+  const fig = candidate(k, character, 0, true, {
+    seat, role: "mask", flattenHair: true, compact: true, taken: ["head"],
+  });
   const root = new T.Group();
   const extra = new T.Group();
-  k.box(extra, "#0b0b12", 0, 2.17, 0.27, 0.74, 0.15, 0.16, true);
-  k.ball(extra, "#20222d", 0, 2.38, -0.02, 0.62, 0.34, 0.58);
-  k.ball(extra, "#d8434f", 0, 2.7, -0.02, 0.12);
-  for (const s of [-1, 1]) k.tube(extra, "#151824", s * 0.17, 0.45, 0, 0.12, 0.9, 0.12, 8);
+  const form = fig.headForm;
+  if (form) {
+    // Die Maske liegt dicht auf der Kopfoberfläche, hinter den beweglichen Augen.
+    const costume = new T.Group();
+    const mask = k.shape(["mask", form.x, fig.eyeLift].join(":"), () => {
+      const strip = new T.PlaneGeometry(form.x * 1.77, 0.304, 28, 8);
+      const p = strip.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i) + 0.047 + fig.eyeLift;
+        p.setXYZ(i, x, y, surface(form, x, y) + 0.012);
+      }
+      strip.computeVertexNormals();
+      return strip;
+    });
+    k.put(costume, mask, "#0b0b12", 0, 0, 0, 1, 1, 1);
+    k.ball(costume, "#20222d", 0, form.y - 0.19, -0.02, form.x * 1.06, 0.36, form.z + 0.067);
+    k.ball(costume, "#d8434f", 0, form.y + 0.215, -0.02, 0.12);
+    fig.parts.head.add(k.batch(costume));
+  } else {
+    k.box(extra, "#0b0b12", 0, 2.17, 0.27, 0.74, 0.15, 0.16, true);
+    k.ball(extra, "#20222d", 0, 2.38, -0.02, 0.62, 0.34, 0.58);
+    k.ball(extra, "#d8434f", 0, 2.7, -0.02, 0.12);
+  }
+  standingLegs(k, extra, fig, "#151824");
   fig.root.add(k.batch(extra));
   fig.root.scale.setScalar(0.5);
   fig.root.position.y = -0.05;
@@ -326,7 +346,7 @@ export function ghostOf(live: T.Object3D) {
 }
 
 // Laser-Schranke: zwei rote Strahlen übereinander, Emitter-Pfosten, Glühen. Zustand per update().
-// Alles sind Meshes, damit disposeScene sie vollständig freigibt (keine Sprites).
+// Alles sind Meshes, damit disposeTree sie vollständig freigibt (keine Sprites).
 export type LaserState = "on" | "warm" | "off" | "jam";
 export function laserRig(l: LaserDef) {
   const root = new T.Group();

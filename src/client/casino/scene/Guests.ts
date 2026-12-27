@@ -11,8 +11,9 @@ export const moodOf = (result?: CasinoResult): Mood =>
   !result || result.payout === result.stake ? "calm" : result.payout > result.stake ? "cheer" : "sad";
 
 // Spielfigur ohne Stuhl aus dem Quizstudio, blickt nach +z. Ihr Rumpf beginnt bei y = 0,85.
-export function guest(k: Kit, character: number, seat: number) {
-  const { root, parts, pose } = candidate(k, character, 0, true);
+export function guest(k: Kit, character: number, seat: number, chair = false) {
+  // Am Barhocker hängt ein Rückenteil neben der Lehne.
+  const { root, parts, pose } = candidate(k, character, 0, true, { seat, compact: true, hipsHidden: true, chair: chair ? [0.78, 1.3, -0.5] : undefined });
   return {
     root,
     // `t` in Sekunden. Der Platz versetzt den Takt, damit nicht alle gleichzeitig nicken.
@@ -34,7 +35,7 @@ export type Guest = ReturnType<typeof guest>;
 
 // Figur auf einem Barhocker aus Messing, Lehne in Platzfarbe. Die Tischplatte liegt auf y = 0, der Boden auf −3,3.
 export function seated(k: Kit, character: number, seat: number) {
-  const figure = guest(k, character, seat);
+  const figure = guest(k, character, seat, true);
   figure.root.scale.setScalar(0.72);
   figure.root.position.y = -0.95;
   const chair = new T.Group();

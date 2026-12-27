@@ -254,6 +254,15 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   assert.deepEqual(slice("cut", 3000), { track: "slice", intensity: "rush", active: true });
   assert.deepEqual(slice("reveal"), { track: "slice", intensity: "calm", active: true });
   assert.deepEqual(slice("cut", 9000, "tv"), { track: "slice", intensity: "calm", active: false });
+  const monopoly = (phase: string, paused = false) =>
+    resolveMusic(hostView({ monopoly: { phase, paused } as unknown as View["monopoly"] }));
+  for (const phase of ["setup", "trade", "finished"])
+    assert.deepEqual(monopoly(phase), { track: "monopoly", intensity: "calm", active: true });
+  for (const phase of ["intro", "turn", "moving", "buy", "manage"])
+    assert.deepEqual(monopoly(phase), { track: "monopoly", intensity: "normal", active: true });
+  for (const phase of ["auction", "debt"])
+    assert.deepEqual(monopoly(phase), { track: "monopoly", intensity: "rush", active: true });
+  assert.deepEqual(monopoly("auction", true), { track: "monopoly", intensity: "calm", active: false });
 
   // Blinde Stoppuhr: schweigt, solange gezählt wird
   const stopwatch = (phase: string, paused?: string) =>
@@ -365,6 +374,15 @@ test("Host-Lobby und alle Spielmodi erhalten passende Musikzustände", () => {
   );
 });
 
+test("UNO: locker im Spiel, drängt bei der letzten Karte, Ruhe vor und nach der Partie", () => {
+  const uno = (phase: string, hands = [5, 7], paused = false) =>
+    resolveMusic(hostView({ uno: { phase, paused, seats: hands.map((handCount) => ({ handCount })) } as unknown as View["uno"] }));
+  for (const phase of ["setup", "finished"]) assert.deepEqual(uno(phase), { track: "uno", intensity: "calm", active: true });
+  for (const phase of ["deal", "turn", "settle"]) assert.deepEqual(uno(phase), { track: "uno", intensity: "normal", active: true });
+  assert.deepEqual(uno("turn", [1, 7]), { track: "uno", intensity: "rush", active: true });
+  assert.deepEqual(uno("turn", [1, 7], true), { track: "uno", intensity: "calm", active: false });
+});
+
 test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
   const expected: MusicTrackId[] = [
     "lobby",
@@ -383,6 +401,8 @@ test("Jeder Track besitzt vollständige 32-Schritt-Kompositionsdaten", () => {
     "stopwatch",
     "blast",
     "slice",
+    "monopoly",
+    "uno",
     "flags",
     "lookaway",
     "balloon",

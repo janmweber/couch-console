@@ -161,7 +161,7 @@ function Seat({ game, seat }: { game: ScaleView; seat: ScaleView["seats"][number
       data-off={!seat.online || undefined}
       data-locked={(phase === "guess" && seat.locked) || undefined}
     >
-      <Avatar id={seat.character} />
+      <Avatar id={seat.character} seat={seat.seat} />
       <span className="sg-name">{seat.name}</span>
       <BotTag seat={seat.seat} />
       <strong>
@@ -198,7 +198,7 @@ function Finale({
       <div className="sg-honors">
         {solo ? (
           <div className="sg-average" style={hue(game.seats[0].seat)}>
-            <Avatar id={game.seats[0].character} />
+            <Avatar id={game.seats[0].character} seat={game.seats[0].seat} />
             <span>Mittlere Abweichung</span>
             <strong>{game.average === undefined ? "–" : game.average.toLocaleString("de-DE") + " %"}</strong>
             {game.average === undefined && <span>Kein Tipp abgegeben</span>}
@@ -208,7 +208,7 @@ function Finale({
             {ranking(game).map((s) => (
               <li key={s.seat} style={hue(s.seat)} data-first={winners.includes(s.seat) || undefined}>
                 <span className="sg-place">{placeOf(game, s.points)}.</span>
-                <Avatar id={s.character} />
+                <Avatar id={s.character} seat={s.seat} />
                 <span className="sg-name">{s.name}</span>
                 <BotTag seat={s.seat} />
                 <strong>{s.points}</strong>

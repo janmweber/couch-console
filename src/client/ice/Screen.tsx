@@ -55,7 +55,7 @@ function Setup({ game, online, send, back }: Props) {
       <ul className="ic-crew">
         {game.seats.map((s) => (
           <li key={s.seat} style={seatStyle(s.seat)} data-off={!s.online || undefined}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <strong>
               {s.name}
               <BotTag seat={s.seat} />
@@ -180,7 +180,7 @@ function Arena({ game, online, send, again, lobby }: Props) {
               data-wet={(phase === "play" && !s.alive) || undefined}
               data-loud={!!emotes[s.seat] || undefined}
             >
-              <Avatar id={s.character} />
+              <Avatar id={s.character} seat={s.seat} />
               <strong>
                 {s.name}
                 <BotTag seat={s.seat} />
@@ -192,7 +192,7 @@ function Arena({ game, online, send, again, lobby }: Props) {
           ))}
           {guests.map((g) => (
             <li key={g.seat} className="ic-guest" style={seatStyle(g.seat)}>
-              <Avatar id={g.character} />
+              <Avatar id={g.character} seat={g.seat} />
               <strong>
                 {g.name}
                 <BotTag seat={g.seat} />
@@ -242,7 +242,7 @@ function RoundEnd({ game, online, send }: Pick<Props, "game" | "online" | "send"
       {winner && (
         <div className="ic-hero" style={seatStyle(winner.seat)}>
           <Ringed>
-            <Avatar id={who(winner.seat)?.character ?? 0} />
+            <Avatar id={who(winner.seat)?.character ?? 0} seat={winner.seat} />
           </Ringed>
         </div>
       )}
@@ -296,7 +296,7 @@ function Finale({
               <div key={s.seat} className="ic-hero" data-won style={seatStyle(s.seat)}>
                 <Crown />
                 <Ringed>
-                  <Avatar id={s.character} />
+                  <Avatar id={s.character} seat={s.seat} />
                 </Ringed>
               </div>
             ))}
@@ -306,7 +306,7 @@ function Finale({
           {ranking.map((s) => (
             <li key={s.seat} style={seatStyle(s.seat)} data-best={champions.includes(s.seat) || undefined}>
               <span>{ranking.findIndex((r) => r.points === s.points) + 1}.</span>
-              <Avatar id={s.character} />
+              <Avatar id={s.character} seat={s.seat} />
               <strong>
                 {s.name}
                 <BotTag seat={s.seat} />

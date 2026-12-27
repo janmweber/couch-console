@@ -21,6 +21,8 @@ export type GameField =
   | "stopwatch"
   | "blast"
   | "slice"
+  | "monopoly"
+  | "uno"
   | "flags"
   | "lookaway"
   | "balloon"
@@ -54,6 +56,8 @@ export const gameEvents = [
   "stopwatch",
   "blast",
   "slice",
+  "monopoly",
+  "uno",
   "flags",
   "lookaway",
   "balloon",

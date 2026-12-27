@@ -1,0 +1,344 @@
+.mii.mii-editor {
+  position: fixed;
+  inset: auto;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 100%;
+  max-width: none;
+  height: 100svh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: #281f38;
+  background: #f9f4e9;
+  overflow: hidden;
+}
+.mii-editor::backdrop {
+  background: #201835;
+}
+.mii-layout {
+  height: 100%;
+  padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  gap: 10px;
+}
+.mii-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mii-top h1 {
+  margin: 0;
+  font-size: clamp(24px, 6vw, 36px);
+}
+.mii button,
+button.mii {
+  min-height: 48px;
+  min-width: 48px;
+  touch-action: manipulation;
+}
+.mii-editor button, .mii-modes button, .mii-note button, button.mii {
+  padding: 6px 12px;
+  box-shadow: none;
+  border: 1.5px solid #352946;
+  border-radius: 12px;
+  background: #fffdf6;
+  font-size: 15px;
+  line-height: 1.1;
+  font-weight: 750;
+}
+.mii button:focus-visible,
+button.mii:focus-visible {
+  outline: 3px solid #5f45a5;
+  outline-offset: 2px;
+}
+.mii-editor .mii-done {
+  width: auto;
+  background: #72ecc2;
+}
+/* Vorschau: links „Meine Miis“, in der Mitte die Figur, rechts die Aktionen. Nichts davon scrollt. */
+.mii-preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px;
+  height: clamp(192px, 36svh, 330px);
+  padding: 8px;
+  border: 1.5px solid #6d588d;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 50% 34%, #f9eaff 0%, #e6dbfd 82%);
+}
+.mii-places, .mii-preview-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.mii-editor .mii-places button {
+  width: 52px;
+  height: 52px;
+  padding: 2px;
+}
+.mii-places .avatar {
+  width: 100%;
+  height: 100%;
+}
+.mii-editor .mii-places button[aria-pressed="true"] {
+  background: #ddf8ec;
+  border-width: 3px;
+}
+.mii-editor .mii-places .mii-empty {
+  border-style: dashed;
+  background: #fffdf699;
+  font-size: 24px;
+}
+.mii-stage {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+}
+.mii-stage .avatar--full {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.mii-preview-actions button {
+  width: auto;
+}
+.mii-editor .mii-random {
+  background: #fff0b7;
+}
+.mii-confirm {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: inherit;
+  background: #f9f4e9f2;
+}
+.mii-confirm p {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-weight: 850;
+}
+.mii-confirm button {
+  width: auto;
+}
+.mii-editor .mii-delete {
+  background: #ffb3b0;
+}
+.mii-editor button:hover, .mii-editor button:active {
+  transform: none;
+}
+.mii-edit {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 6px;
+}
+.mii-tabs {
+  display: flex;
+  gap: 5px;
+  overflow: auto;
+  padding: 3px;
+  scrollbar-width: thin;
+}
+.mii-tabs button {
+  width: auto;
+  flex: 1 0 auto;
+  justify-content: center;
+  padding-inline: 8px;
+  font-size: clamp(12px, 3.1vw, 15px);
+}
+.mii-fields {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 3px 8px;
+}
+.mii-options {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+  min-width: 0;
+}
+.mii-options legend {
+  margin-bottom: 5px;
+  font-size: 14px;
+  font-weight: 850;
+  color: #58456c;
+}
+.mii-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+  gap: 6px;
+}
+.mii-tiles button {
+  justify-content: flex-start;
+  text-align: left;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.mii-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 48px);
+  justify-content: space-between;
+  gap: 8px;
+}
+.mii-editor .mii-swatches button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--swatch);
+  font-size: 18px;
+}
+.mii-swatches button span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: auto;
+  border-radius: 50%;
+  color: #fff;
+  background: #352946;
+}
+.mii-editor .mii-swatches button[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #f9f4e9, 0 0 0 5px #352946;
+}
+/* Feintuning: je Zeile − Wert +, alles mit dem Daumen erreichbar. */
+.mii-tuner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 850;
+  color: #58456c;
+}
+.mii-editor .mii-tuner-head button {
+  width: auto;
+  padding-inline: 10px;
+  border-color: transparent;
+  background: none;
+  color: #47345f;
+  font-size: 13px;
+  text-decoration: underline;
+}
+.mii-steppers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(166px, 100%), 1fr));
+  gap: 6px;
+}
+.mii-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  border-radius: 12px;
+  background: #ece3f3;
+  font-size: 13px;
+  font-weight: 750;
+  text-align: center;
+  user-select: none;
+  touch-action: manipulation;
+}
+.mii-stepper output {
+  display: block;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.mii-editor .mii-stepper button {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  justify-content: center;
+  font-size: 24px;
+}
+.mii-tuner button:disabled {
+  opacity: 0.38;
+}
+.mii-accessory + .mii-tuner {
+  margin-top: 4px;
+}
+.mii-tuner + .mii-accessory {
+  padding-top: 10px;
+  border-top: 1px solid #d6c9dd;
+}
+.mii-mark {
+  flex: none;
+  margin-inline-start: auto;
+}
+.mii-tabs button[aria-pressed="true"], .mii-modes button[aria-pressed="true"] {
+  color: #fff;
+  background: #47345f;
+}
+.mii-tiles button[aria-pressed="true"] {
+  background: #ddf8ec;
+  box-shadow: inset 0 0 0 1px #352946;
+}
+.mii-accessory + .mii-accessory {
+  padding-top: 10px;
+  border-top: 1px solid #d6c9dd;
+}
+.mii-footer, .mii-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.mii-footer:empty {
+  display: none;
+}
+.mii-footer button, .mii-note button {
+  width: auto;
+}
+.mii-modes {
+  display: flex;
+  gap: 8px;
+  margin-block: 16px;
+}
+.mii-modes .avatar {
+  width: 32px;
+  height: 32px;
+}
+.mii-modes button {
+  justify-content: center;
+}
+button.mii-load-local {
+  margin-block-end: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mii-stage {
+    animation: mii-pop 0.22s ease-out;
+  }
+  @keyframes mii-pop {
+    from { transform: scale(0.94); }
+  }
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  .mii-layout {
+    grid-template: auto minmax(0, 1fr) auto / minmax(280px, 42%) minmax(0, 1fr);
+  }
+  .mii-top, .mii-footer {
+    grid-column: 1 / -1;
+  }
+  .mii-preview {
+    height: auto;
+    min-height: 0;
+  }
+}

@@ -1,4 +1,10 @@
-import { characters } from "../shared/protocol.ts";
+import { createContext, useContext } from "react";
+import type { MiiConfig } from "../shared/mii.ts";
+import { characters, isCharacter } from "../shared/protocol.ts";
+import { seated } from "./mii/appearance.ts";
+import { MiiDrawing } from "./mii/svgParts.tsx";
+
+export const AvatarLooks = createContext<Partial<Record<number, MiiConfig>>>({});
 const ink = "#201835";
 const cream = "#fff5db";
 export const coats = [
@@ -22,7 +28,20 @@ export const shirts = [
   "#52dfae",
 ];
 
-export function Face({ id, side = false }: { id: number; side?: boolean }) {
+export function Face({ id, seat, side = false }: { id: number; seat?: number; side?: boolean }) {
+  const miis = useContext(AvatarLooks);
+  const mii = seat === undefined ? undefined : miis[seat];
+  if (mii) {
+    return (
+      <svg width="100" height="96" viewBox="0 0 100 96" overflow="hidden">
+        <MiiDrawing mii={mii} side={side} options={side ? seated : undefined} />
+      </svg>
+    );
+  }
+  return <AnimalFace id={isCharacter(id) ? id : 0} side={side} />;
+}
+
+function AnimalFace({ id, side }: { id: number; side: boolean }) {
   const coat = coats[id];
   const x = side ? 8 : 0;
   return (
@@ -163,15 +182,27 @@ export function Face({ id, side = false }: { id: number; side?: boolean }) {
     </g>
   );
 }
-export function Avatar({ id }: { id: number }) {
+export function Avatar({
+  id, seat, mii: preview, full = false, compact = false,
+}: {
+  id: number;
+  seat?: number;
+  mii?: MiiConfig;
+  full?: boolean;
+  compact?: boolean;
+}) {
+  const miis = useContext(AvatarLooks);
+  const mii = preview ?? (seat === undefined ? undefined : miis[seat]);
+  const animal = isCharacter(id) ? id : 0;
+  const fullBody = !!mii && full;
   return (
     <svg
-      className="avatar"
-      viewBox="0 0 100 96"
+      className={fullBody ? "avatar avatar--full" : "avatar"}
+      viewBox={fullBody ? "0 0 100 180" : "0 0 100 96"}
       role="img"
-      aria-label={characters[id]}
+      aria-label={mii ? "Eigener Mii" : characters[animal]}
     >
-      <Face id={id} />
+      {mii ? <MiiDrawing mii={mii} full={fullBody} options={compact ? seated : undefined} /> : <AnimalFace id={animal} side={false} />}
     </svg>
   );
 }

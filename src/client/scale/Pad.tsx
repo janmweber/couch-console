@@ -32,7 +32,7 @@ export function ScalePad({
   return (
     <div className="sg-hand" style={{ "--hue": seatColor(player.seat) } as CSSProperties}>
       <div className="sg-bar">
-        <Avatar id={player.character} />
+        <Avatar id={player.character} seat={player.seat} />
         <span className="sg-name">{player.name}</span>
         {phase !== "setup" && phase !== "finished" && game.rounds > 1 && (
           <span>

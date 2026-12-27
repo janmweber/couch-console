@@ -81,7 +81,7 @@ export function Roles({ game, online }: { game: MansionPublic; online: (seat: nu
     <aside className="mv-roles">
       {ghost && (
         <div className="ghost">
-          <Avatar id={ghost.character} />
+          <Avatar id={ghost.character} seat={ghost.seat} />
           <span>
             <strong>
               {ghost.name}
@@ -101,7 +101,7 @@ export function Roles({ game, online }: { game: MansionPublic; online: (seat: nu
             className={"hunter " + h.state + (h.battery < lamp.low ? " low" : "")}
             style={{ "--seat": colors[(h.seat - 1) % colors.length] } as React.CSSProperties}
           >
-            <Avatar id={m?.character ?? 0} />
+            <Avatar id={m?.character ?? 0} seat={m?.seat} />
             <span>
               <strong>
                 {m?.name}

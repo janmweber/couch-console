@@ -8,6 +8,14 @@
 .roster li {
   min-height: 69px;
 }
+.lobby .roster:has(.avatar--full) li {
+  min-height: 54px;
+  padding-block: 3px;
+}
+.lobby .roster .avatar--full {
+  width: 48px;
+  height: 48px;
+}
 .roster-deputy {
   display: block;
   font-size: 12px;

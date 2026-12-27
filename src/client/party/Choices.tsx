@@ -62,7 +62,7 @@ const towersOf = ({ board }: PartyView): readonly HarborTower[] => (board.id ===
 function Rival({ seat, children }: { seat?: PartySeat; children: ReactNode }) {
   return (
     <>
-      {seat && <Avatar id={seat.character} />}
+      {seat && <Avatar id={seat.character} seat={seat.seat} />}
       <span className="mp-label">
         <strong>{seat?.name}</strong>
         <span>{children}</span>

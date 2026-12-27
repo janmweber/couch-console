@@ -51,7 +51,7 @@ export function Cards({ game }: { game: SwTvView }) {
       <ul className="sw-cards" aria-label="Mitspieler">
         {seats.map((s) => (
           <li key={s.seat} data-seat={s.seat} style={hue(s.seat)} data-off={!s.online || undefined}>
-            <Avatar id={s.character} />
+            <Avatar id={s.character} seat={s.seat} />
             <span className="show-name">{s.name}</span>
             <span className="sw-line">
               <strong>{s.online ? (flying ? s.points - gain(s.seat) : s.points).toLocaleString("de-DE") : "offline"}</strong>

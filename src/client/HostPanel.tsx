@@ -75,7 +75,7 @@ export function Roster({ players, botPace, available, order, me }: Props) {
           }
           return (
             <li key={p.seat}>
-              <Avatar id={p.character} />
+              <Avatar id={p.character} seat={p.seat} full={me === undefined} />
               <strong>
                 {p.name}
                 {p.deputy && <small className="roster-deputy">Host-Rechte</small>}

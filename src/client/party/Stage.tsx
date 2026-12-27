@@ -26,8 +26,8 @@ export function Stage({ game, online, built }: { game: PartyView; online: boolea
     () =>
       loadScene(game.board.id).then(
         ([{ mount }, { createStage }]) =>
-          (el: HTMLCanvasElement) =>
-            mount(el, layer.current!, () => latest.current, createStage, () => setPainted(true)),
+          (el, looks) =>
+            mount(el, layer.current!, () => latest.current, createStage, looks, () => setPainted(true)),
       ),
     "Ebbe & Flut",
   );

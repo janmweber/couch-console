@@ -209,7 +209,7 @@ export function PokerPad({
     <div className={"bar-pad poker-pad" + (myTurn ? " my-turn" : "")} style={style}>
       <div className="pad-head">
         <div className="pad-me">
-          <Avatar id={mine.character} />
+          <Avatar id={mine.character} seat={mine.seat} />
           <div>
             <b>{mine.name}</b>
             <small>

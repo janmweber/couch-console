@@ -1,0 +1,2025 @@
+/* Monopoly. Gemeinsame Bausteine stehen in show/show.css, eigene Klassen beginnen mit mn-.
+   Alle Regeln hängen an .monopoly (über :where, damit die Spezifität gleich bleibt). */
+.monopoly {
+  --from: #2b7a5e;
+  --desk: #17493a;
+  --to: #0c2a21;
+  --night: #0d2b22;
+  --plate: #0d2b22e0;
+  --soft: #cfeadf;
+  --line: #63a88f;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:where(.monopoly) .mn-note {
+  color: var(--soft);
+  font-size: 19px;
+}
+:where(.monopoly) .show-group .mn-note {
+  width: 100%;
+}
+.monopoly .die {
+  display: block;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+:where(.monopoly) .mn-dice {
+  display: flex;
+  gap: 0.18em;
+}
+
+/* ---------- Besitz: je Gruppe eine Spalte ---------- */
+:where(.monopoly) .mn-pips {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.22em;
+}
+:where(.monopoly) .mn-pips > span {
+  display: grid;
+  gap: 0.18em;
+}
+:where(.monopoly) .mn-pips > span > span {
+  box-sizing: border-box;
+  width: 1em;
+  height: 0.5em;
+  border-radius: 0.13em;
+  border: 0.1em solid color-mix(in srgb, var(--pip) 62%, transparent);
+}
+:where(.monopoly) .mn-pips [data-own] {
+  border-color: var(--pip);
+  background: var(--pip);
+}
+:where(.monopoly) .mn-pips [data-built] {
+  background: radial-gradient(circle, #14181f 0 0.13em, var(--pip) 0.16em);
+}
+
+/* ---------- Grundstückskarte ---------- */
+:where(.monopoly) .mn-deed {
+  overflow: hidden;
+  border-radius: 0.6em;
+  background: #fffaf0;
+  color: #1c1a24;
+}
+:where(.monopoly) .mn-deed-head {
+  display: grid;
+  padding: 0.45em 0.7em 0.5em;
+  border-bottom: 0.12em solid #1c1a24;
+  text-align: center;
+  line-height: 1.15;
+}
+:where(.monopoly) .mn-deed-head span {
+  font-size: 0.72em;
+  font-weight: 700;
+}
+:where(.monopoly) .mn-deed-head strong {
+  font-size: 1.25em;
+  overflow-wrap: anywhere;
+}
+:where(.monopoly) .mn-deed dl {
+  display: grid;
+  margin: 0;
+  padding: 0.4em 0.8em;
+}
+:where(.monopoly) .mn-deed dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  line-height: 1.4;
+}
+:where(.monopoly) .mn-deed dt {
+  font-weight: 600;
+}
+:where(.monopoly) .mn-deed dd {
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+:where(.monopoly) .mn-deed > p {
+  padding: 0.3em;
+  border-top: 0.1em solid #1c1a2433;
+  text-align: center;
+  font-size: 1.5em;
+  font-weight: 900;
+}
+
+/* ---------- Fernseher: alle Maße für 1280 × 720, --u ist dort 1 px ---------- */
+.monopoly.show-tv {
+  --base: min(0.078125vw, 0.138889vh);
+  --u: var(--base);
+}
+:where(.monopoly) .mn-stage,
+:where(.monopoly) .mn-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+:where(.monopoly) .mn-stage canvas {
+  display: block;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+:where(.monopoly) .mn-stage[data-scene="ready"] canvas {
+  opacity: 1;
+}
+:where(.monopoly) .mn-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 40);
+  width: max-content;
+  max-width: calc(var(--u) * 700);
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: calc(var(--u) * 26);
+}
+:where(.monopoly) .mn-top {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--u) * 14);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 6);
+  width: max-content;
+  max-width: calc(var(--u) * 800);
+}
+:where(.monopoly) .mn-status {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: calc(var(--u) * 8) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 14);
+  border-bottom: calc(var(--u) * 5) solid var(--hue, var(--line));
+  background: var(--plate);
+  font-size: calc(var(--u) * 30);
+  line-height: 1.2;
+}
+.monopoly .mn-status p {
+  font-weight: 800;
+}
+.monopoly .mn-round {
+  padding: calc(var(--u) * 3) calc(var(--u) * 14);
+  border-radius: calc(var(--u) * 9);
+  background: var(--plate);
+  font-size: calc(var(--u) * 20);
+  font-weight: 700;
+}
+.monopoly .mn-round[data-last] {
+  background: var(--sun);
+  color: var(--night);
+}
+
+/* Spielerkarten. Unten links bleibt Platz für das Zahnrad des Spielmenüs. */
+.monopoly .mn-side {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--u) * 84);
+  display: grid;
+  gap: calc(var(--u) * 16);
+}
+:where(.monopoly) .mn-side[data-side="left"] {
+  left: calc(var(--u) * 16);
+}
+:where(.monopoly) .mn-side[data-side="right"] {
+  right: calc(var(--u) * 16);
+}
+.monopoly .mn-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--u) * 40) minmax(0, 1fr);
+  grid-template-rows: calc(var(--u) * 24) calc(var(--u) * 34) calc(var(--u) * 18) minmax(0, 1fr);
+  /* gegen den globalen Abstand auf li, sonst rutschen die Zeilen ineinander */
+  gap: 0 calc(var(--u) * 6);
+  align-content: start;
+  align-items: center;
+  box-sizing: border-box;
+  width: calc(var(--u) * 212);
+  height: calc(var(--u) * 128);
+  padding: calc(var(--u) * 6) calc(var(--u) * 8) calc(var(--u) * 7) calc(var(--u) * 9);
+  border-radius: calc(var(--u) * 13);
+  border-left: calc(var(--u) * 7) solid var(--hue);
+  background: var(--plate);
+  transition: box-shadow 0.25s;
+}
+.monopoly .mn-card[data-active] {
+  background: #123d30f2;
+  box-shadow:
+    0 0 0 calc(var(--u) * 4) var(--hue),
+    0 0 calc(var(--u) * 26) var(--hue);
+}
+.monopoly .mn-card[data-out] {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+:where(.monopoly) .mn-card[data-off] .avatar {
+  opacity: 0.4;
+}
+.monopoly .mn-card .avatar {
+  grid-row: 1 / 4;
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 40);
+}
+:where(.monopoly) .mn-who {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-size: calc(var(--u) * 18);
+  font-weight: 800;
+}
+:where(.monopoly) .mn-who .bot-tag.bot-tag {
+  margin-left: calc(var(--u) * 5);
+  padding: 0 calc(var(--u) * 3);
+  font-size: calc(var(--u) * 10);
+}
+:where(.monopoly) .mn-timer {
+  flex: none;
+  min-width: 1.5em;
+  margin-left: auto;
+  padding: 0 0.35em;
+  border-radius: 0.4em;
+  background: var(--light);
+  color: var(--night);
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+:where(.monopoly) .mn-status .mn-timer {
+  margin-left: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 34);
+}
+:where(.monopoly) .mn-timer[data-low] {
+  background: #ff7a5c;
+}
+:where(.monopoly) .mn-cash {
+  font-size: calc(var(--u) * 30);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+/* Deckt kurz die Feldzeile ab: bleibt in der Karte, der Kontostand bleibt lesbar */
+:where(.monopoly) .mn-change {
+  position: absolute;
+  top: calc(var(--u) * 64);
+  right: calc(var(--u) * 10);
+  left: calc(var(--u) * 55);
+  height: calc(var(--u) * 18);
+  font-size: calc(var(--u) * 16);
+  line-height: calc(var(--u) * 18);
+  text-align: center;
+  border-radius: 0.3em;
+  background: #ff8a6e;
+  color: #2a0d06;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  animation: mn-rise 2.2s ease-out forwards;
+}
+:where(.monopoly) .mn-change[data-plus] {
+  background: #7be39a;
+  color: #06210f;
+}
+@keyframes mn-rise {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  14%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.monopoly .mn-where {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: calc(var(--u) * 16);
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.monopoly .mn-where[data-jailed] {
+  color: #ffc9a8;
+}
+:where(.monopoly) .mn-card .mn-pips {
+  grid-column: 1 / -1;
+  align-self: end;
+  font-size: calc(var(--u) * 14.6);
+}
+
+.monopoly .mn-evaluate {
+  position: absolute;
+  top: calc(var(--u) * 16);
+  right: calc(var(--u) * 16);
+  padding: calc(var(--u) * 9) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 10);
+  border: calc(var(--u) * 2) solid var(--line);
+  background: var(--plate);
+  font-size: calc(var(--u) * 17);
+}
+:where(.monopoly) .mn-ask {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--u) * 16);
+  right: calc(var(--u) * 16);
+  display: grid;
+  gap: calc(var(--u) * 14);
+  width: calc(var(--u) * 390);
+  padding: calc(var(--u) * 18);
+  border-radius: calc(var(--u) * 14);
+  background: #0d2b22;
+  box-shadow: 0 calc(var(--u) * 10) calc(var(--u) * 40) #0009;
+  font-size: calc(var(--u) * 22);
+}
+:where(.monopoly) .mn-ask > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--u) * 10);
+}
+.monopoly .mn-ask button {
+  padding: calc(var(--u) * 11) calc(var(--u) * 8);
+  font-size: calc(var(--u) * 19);
+}
+
+/* Overlays */
+/* Oben Platz für .mn-top: Statuszeile (auch zweizeilig), Runde und Ticker reichen bis höchstens 188. */
+:where(.monopoly) .mn-dialog {
+  position: absolute;
+  z-index: 3;
+  inset: calc(var(--u) * 192) calc(var(--u) * 244) calc(var(--u) * 12);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: mn-pop 0.28s cubic-bezier(0.2, 1.3, 0.5, 1) backwards;
+}
+@keyframes mn-pop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * 24)) scale(0.92);
+  }
+}
+:where(.monopoly) .mn-dialog > * {
+  box-shadow: 0 calc(var(--u) * 14) calc(var(--u) * 50) #000a;
+}
+:where(.monopoly) .mn-dialog .mn-deed {
+  width: calc(var(--u) * 390);
+  font-size: calc(var(--u) * 25);
+}
+:where(.monopoly) .mn-draw {
+  display: grid;
+  gap: calc(var(--u) * 16);
+  box-sizing: border-box;
+  width: calc(var(--u) * 640);
+  padding: calc(var(--u) * 26) calc(var(--u) * 34) calc(var(--u) * 34);
+  border-radius: calc(var(--u) * 20);
+  border: calc(var(--u) * 10) solid #ffb13b;
+  background: #fffaf0;
+  color: #1c1a24;
+  text-align: center;
+}
+:where(.monopoly) .mn-draw[data-deck="chest"] {
+  border-color: #6fb7e0;
+}
+.monopoly .mn-draw h2 {
+  font-size: calc(var(--u) * 28);
+}
+.monopoly .mn-draw p {
+  font-size: calc(var(--u) * 34);
+  line-height: 1.3;
+  font-weight: 700;
+  text-wrap: balance;
+}
+:where(.monopoly) .mn-notice {
+  display: grid;
+  gap: calc(var(--u) * 6);
+  max-width: calc(var(--u) * 700);
+  padding: calc(var(--u) * 22) calc(var(--u) * 38);
+  border-radius: calc(var(--u) * 18);
+  border-bottom: calc(var(--u) * 8) solid var(--hue);
+  background: #0d2b22f2;
+  text-align: center;
+  line-height: 1.2;
+}
+:where(.monopoly) .mn-notice strong {
+  font-size: calc(var(--u) * 38);
+  text-wrap: balance;
+}
+:where(.monopoly) .mn-notice span {
+  color: var(--soft);
+  font-size: calc(var(--u) * 25);
+  font-weight: 700;
+}
+
+/* Mit 3D-Brett: Die Kamera stellt das Feld in die untere Bildhälfte, das Overlay bleibt darüber. */
+:where(.monopoly) .mn-stage[data-scene="ready"] ~ .mn-high {
+  place-items: start center;
+}
+/* Die 3D-Karte fliegt zuerst heran, dann liegt der scharfe Text deckungsgleich darüber. */
+/* Die Ereigniskarte bleibt, wo die 3D-Karte hängt (Mitte bei 398); sie beginnt trotzdem erst unter .mn-top. */
+:where(.monopoly) .mn-stage[data-scene="ready"] ~ .mn-reveal {
+  inset: calc(var(--u) * 100) calc(var(--u) * 244) calc(var(--u) * 24);
+  animation: mn-fade 0.18s 0.5s linear backwards;
+}
+:where(.monopoly) .mn-stage[data-scene="ready"] ~ .mn-reveal .mn-draw {
+  align-content: center;
+  min-height: calc(var(--u) * 419);
+}
+@keyframes mn-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- 2D-Brett ohne WebGL: 11 × 11 Zellen in den Maßen des 3D-Bretts ---------- */
+:where(.monopoly) .mn-stage[data-scene="fallback"] canvas {
+  display: none;
+}
+:where(.monopoly) .mn-plan {
+  --unit: calc(var(--base) * 608 / 12.2); /* eine Feldbreite */
+  position: absolute;
+  top: calc(var(--base) * 102);
+  left: 50%;
+  width: calc(var(--base) * 608);
+  height: calc(var(--base) * 608);
+  transform: translateX(-50%);
+  border-radius: calc(var(--base) * 5);
+  background: var(--print);
+  box-shadow:
+    0 0 0 calc(var(--base) * 7) var(--rim),
+    0 calc(var(--base) * 12) calc(var(--base) * 40) calc(var(--base) * 6) #0008;
+}
+.monopoly .mn-grid {
+  display: grid;
+  grid-template: 1.6fr repeat(9, minmax(0, 1fr)) 1.6fr / 1.6fr repeat(9, minmax(0, 1fr)) 1.6fr;
+  width: 100%;
+  height: 100%;
+}
+.monopoly .mn-cell {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  margin: calc(var(--base) * 0.75);
+  background: var(--paper);
+  color: var(--print);
+  font-size: calc(var(--base) * 9.6);
+  line-height: 1.05;
+}
+.monopoly .mn-cell[data-owned] {
+  background: color-mix(in srgb, var(--hue) 26%, var(--paper));
+}
+.monopoly .mn-cell[data-pledged] {
+  background: repeating-linear-gradient(45deg, #8f8c98 0 4px, #a3a0ab 4px 8px);
+  color: #17141f;
+}
+.monopoly .mn-cell[data-focus] {
+  z-index: 1;
+  overflow: visible;
+  box-shadow: 0 0 0 calc(var(--base) * 4) var(--sun);
+}
+/* Farbleiste innen, Besitzstreifen außen: je Brettseite an einer anderen Kante */
+:where(.monopoly) .mn-cell-bar,
+:where(.monopoly) .mn-cell-own {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--base) * 1.5);
+}
+:where(.monopoly) .mn-cell-bar {
+  display: none;
+}
+:where(.monopoly) .mn-cell[data-street] .mn-cell-bar {
+  display: flex;
+  background: var(--pip);
+}
+:where(.monopoly) .mn-cell-own {
+  background: var(--hue);
+}
+.monopoly .mn-cell-own .avatar {
+  width: calc(var(--base) * 15);
+  height: calc(var(--base) * 15);
+  margin: calc(var(--base) * -4);
+}
+:where(.monopoly) .mn-cell:is([data-side="0"], [data-side="2"]) > :is(.mn-cell-bar, .mn-cell-own) {
+  left: 0;
+  right: 0;
+  height: calc(var(--base) * 14);
+}
+:where(.monopoly) .mn-cell:is([data-side="1"], [data-side="3"]) > :is(.mn-cell-bar, .mn-cell-own) {
+  top: 0;
+  bottom: 0;
+  flex-direction: column;
+  width: calc(var(--base) * 14);
+}
+:where(.monopoly) .mn-cell > .mn-cell-own.mn-cell-own {
+  --thick: calc(var(--base) * 9);
+}
+:where(.monopoly) .mn-cell:is([data-side="0"], [data-side="2"]) > .mn-cell-own {
+  height: var(--thick);
+}
+:where(.monopoly) .mn-cell:is([data-side="1"], [data-side="3"]) > .mn-cell-own {
+  width: var(--thick);
+}
+:where(.monopoly) .mn-cell[data-side="0"] > .mn-cell-bar,
+:where(.monopoly) .mn-cell[data-side="2"] > .mn-cell-own {
+  top: 0;
+}
+:where(.monopoly) .mn-cell[data-side="2"] > .mn-cell-bar,
+:where(.monopoly) .mn-cell[data-side="0"] > .mn-cell-own {
+  bottom: 0;
+}
+:where(.monopoly) .mn-cell[data-side="1"] > .mn-cell-bar,
+:where(.monopoly) .mn-cell[data-side="3"] > .mn-cell-own {
+  right: 0;
+}
+:where(.monopoly) .mn-cell[data-side="3"] > .mn-cell-bar,
+:where(.monopoly) .mn-cell[data-side="1"] > .mn-cell-own {
+  left: 0;
+}
+:where(.monopoly) .mn-cell-face {
+  position: absolute;
+  inset: calc(var(--base) * 2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--base) * 2);
+  text-align: center;
+  font-weight: 700;
+}
+:where(.monopoly) .mn-cell[data-street][data-side="0"] .mn-cell-face {
+  top: calc(var(--base) * 15);
+}
+:where(.monopoly) .mn-cell[data-street][data-side="1"] .mn-cell-face {
+  right: calc(var(--base) * 15);
+}
+:where(.monopoly) .mn-cell[data-street][data-side="2"] .mn-cell-face {
+  bottom: calc(var(--base) * 15);
+}
+:where(.monopoly) .mn-cell[data-street][data-side="3"] .mn-cell-face {
+  left: calc(var(--base) * 15);
+}
+:where(.monopoly) .mn-cell-name {
+  max-width: 100%;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+:where(.monopoly) .mn-cell[data-side="corner"] .mn-cell-name {
+  font-size: calc(var(--base) * 12);
+}
+:where(.monopoly) .mn-cell-face img {
+  min-height: 0;
+  max-width: 100%;
+  max-height: calc(var(--base) * 26);
+  object-fit: contain;
+}
+:where(.monopoly) .mn-cell-icon {
+  font-size: calc(var(--base) * 20);
+  font-weight: 900;
+  line-height: 1;
+}
+:where(.monopoly) .mn-cell[data-side="corner"] .mn-cell-icon {
+  font-size: calc(var(--base) * 28);
+}
+:where(.monopoly) .mn-cell-pledge {
+  padding: 0.15em 0.3em;
+  border-radius: 0.25em;
+  background: #c62f25;
+  color: #fff3e0;
+  font-size: calc(var(--base) * 8.2);
+  font-weight: 900;
+  rotate: -8deg;
+}
+.monopoly .mn-cell small {
+  font-size: calc(var(--base) * 9);
+}
+:where(.monopoly) .mn-cell-house,
+:where(.monopoly) .mn-cell-hotel {
+  box-sizing: border-box;
+  width: calc(var(--base) * 9);
+  height: calc(var(--base) * 9);
+  border: calc(var(--base) * 1.4) solid #fff;
+  border-radius: calc(var(--base) * 2);
+  background: #1f8a42;
+}
+:where(.monopoly) .mn-cell-hotel {
+  width: calc(var(--base) * 22);
+  background: #d8281c;
+}
+:where(.monopoly) .mn-cell:is([data-side="1"], [data-side="3"]) .mn-cell-hotel {
+  width: calc(var(--base) * 9);
+  height: calc(var(--base) * 22);
+}
+:where(.monopoly) .mn-mid {
+  position: absolute;
+  inset: calc(1.6 / 12.2 * 100%);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: center / cover radial-gradient(circle at 50% 38%, #ffffff30, #0000 62%), var(--green);
+  background-color: var(--green);
+}
+:where(.monopoly) .mn-plan[data-light="sunset"] .mn-mid {
+  box-shadow: inset 0 0 calc(var(--base) * 120) #ff8a4c88;
+}
+:where(.monopoly) .mn-plan[data-light="night"] .mn-mid {
+  box-shadow: inset 0 0 calc(var(--base) * 140) #0b1140dd;
+}
+:where(.monopoly) .mn-mid > img,
+:where(.monopoly) .mn-mid-title {
+  position: absolute;
+  top: 12%;
+  max-width: 78%;
+  max-height: 30%;
+  object-fit: contain;
+}
+:where(.monopoly) .mn-mid-title {
+  padding: 0.2em 0.6em;
+  border-radius: 0.3em;
+  border: calc(var(--base) * 4) solid var(--accent);
+  background: var(--rim);
+  color: #fff6e0;
+  font-size: calc(var(--base) * 42);
+  line-height: 1.1;
+  text-align: center;
+}
+:where(.monopoly) .mn-pile {
+  position: absolute;
+  bottom: 13%;
+  left: 7%;
+  display: grid;
+  place-items: center;
+  width: 27%;
+  aspect-ratio: 3 / 2;
+  rotate: -16deg;
+  border-radius: calc(var(--base) * 6);
+  border: calc(var(--base) * 3) solid #fffaf0;
+  background: center / cover var(--accent);
+  box-shadow: 0 calc(var(--base) * 5) 0 #0004;
+  color: #2b2135;
+  font-size: calc(var(--base) * 15);
+  font-weight: 800;
+}
+:where(.monopoly) .mn-pile[data-deck="chest"] {
+  left: auto;
+  right: 7%;
+  rotate: 16deg;
+  background-color: #6fb7e0;
+}
+:where(.monopoly) .mn-roll {
+  position: absolute;
+  bottom: 34%;
+  font-size: calc(var(--base) * 62);
+  animation: mn-shake 0.16s linear infinite alternate;
+}
+:where(.monopoly) .mn-roll[data-landed] {
+  animation: none;
+}
+@keyframes mn-shake {
+  from {
+    transform: rotate(-7deg) translateY(-6%);
+  }
+  to {
+    transform: rotate(7deg) translateY(6%);
+  }
+}
+:where(.monopoly) .mn-pieces {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+:where(.monopoly) .mn-piece {
+  position: absolute;
+  display: grid;
+  width: calc(var(--unit) * 0.56 * var(--size));
+  height: calc(var(--unit) * 0.56 * var(--size));
+  border-radius: 50%;
+  border: calc(var(--base) * 2.5) solid var(--hue);
+  background: #fff;
+  box-shadow: 0 calc(var(--base) * 2) calc(var(--base) * 5) #000a;
+  transition:
+    left 0.2s,
+    top 0.2s;
+}
+:where(.monopoly) .mn-piece[data-moving] {
+  z-index: 1;
+  transition: none;
+}
+:where(.monopoly) .mn-piece[data-active] {
+  box-shadow:
+    0 0 0 calc(var(--base) * 2.5) #fff,
+    0 0 calc(var(--base) * 14) calc(var(--base) * 5) var(--hue);
+}
+:where(.monopoly) .mn-piece[data-off] {
+  filter: grayscale(0.8);
+}
+:where(.monopoly) .mn-piece[data-jailed]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-linear-gradient(90deg, #2b2f3acc 0 12%, #0000 12% 30%);
+}
+.monopoly .mn-piece .avatar {
+  width: 100%;
+  height: 100%;
+}
+/* Overlays bleiben kleiner und über der Brettmitte, damit die Felder ringsum sichtbar sind. */
+:where(.monopoly) .mn-stage[data-scene="fallback"] ~ .mn-dialog {
+  --u: calc(var(--base) * 0.78);
+  inset: calc(var(--base) * 192) calc(var(--base) * 244) calc(var(--base) * 10);
+}
+:where(.monopoly) .mn-stage[data-scene="fallback"] ~ .mn-dialog .mn-draw {
+  width: calc(var(--u) * 550);
+}
+:where(.monopoly) .mn-stage[data-scene="fallback"] ~ .mn-dialog .mn-notice {
+  max-width: calc(var(--u) * 480);
+}
+
+/* Endstand unten in der Mitte, darüber bleibt die Stadt zu sehen */
+:where(.monopoly) .mn-end {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 20);
+  transform: translateX(-50%);
+  display: grid;
+  gap: calc(var(--u) * 12);
+  box-sizing: border-box;
+  width: calc(var(--u) * 660);
+  padding: calc(var(--u) * 22) calc(var(--u) * 30);
+  border-radius: calc(var(--u) * 20);
+  background: var(--plate);
+  box-shadow: 0 calc(var(--u) * 14) calc(var(--u) * 50) #0009;
+  text-align: center;
+}
+.monopoly .mn-end h1 {
+  color: var(--sun);
+  font-size: calc(var(--u) * 42);
+  line-height: 1.1;
+}
+.monopoly .mn-end > p {
+  color: var(--soft);
+  font-size: calc(var(--u) * 21);
+}
+:where(.monopoly) .mn-end .show-ranks {
+  font-size: calc(var(--u) * 23);
+}
+.monopoly .mn-end .show-actions button {
+  padding: calc(var(--u) * 12) calc(var(--u) * 26);
+  font-size: calc(var(--u) * 21);
+}
+
+.monopoly > .show-lost {
+  z-index: 5;
+}
+
+/* ---------- Handy ---------- */
+.monopoly.show-pad {
+  gap: 10px;
+  overflow: hidden;
+  touch-action: none;
+}
+.monopoly.show-pad button {
+  touch-action: none;
+}
+:where(.monopoly).show-pad .show-me .mn-timer {
+  margin-left: 0;
+}
+:where(.monopoly) .mn-act {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+:where(.monopoly) .mn-say {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.monopoly .mn-say h1 {
+  font-size: 27px;
+  line-height: 1.15;
+}
+:where(.monopoly) .mn-say .mn-dice {
+  margin-bottom: 4px;
+  font-size: 38px;
+}
+:where(.monopoly) .mn-say .mn-note {
+  font-size: 16px;
+}
+:where(.monopoly).show-pad .mn-deed {
+  flex: none;
+  font-size: 16px;
+}
+:where(.monopoly) .mn-deed[data-short] dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.2em;
+  font-size: 15px;
+}
+:where(.monopoly) .mn-deed[data-short] dl > div {
+  gap: 0.5em;
+}
+:where(.monopoly) .mn-buttons {
+  flex: none;
+  display: grid;
+  gap: 10px;
+}
+:where(.monopoly) .mn-buttons[data-pair] {
+  grid-template-columns: 1.35fr 1fr;
+}
+.monopoly .mn-big,
+.monopoly .mn-quiet {
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  font-size: 19px;
+  line-height: 1.2;
+}
+.monopoly .mn-big {
+  min-height: 84px;
+  background: var(--sun);
+  color: var(--night);
+  font-size: 25px;
+}
+:where(.monopoly) .mn-buttons[data-pair] .mn-big {
+  font-size: 21px;
+}
+.monopoly .mn-quiet {
+  border: 2px solid var(--line);
+  background: var(--plate);
+}
+.monopoly .mn-buttons button:active,
+.monopoly .mn-buttons button[data-sent] {
+  filter: brightness(0.82);
+  transform: scale(0.98);
+}
+:where(.monopoly) .mn-own {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--plate);
+  font-size: 14px;
+  font-weight: 700;
+}
+:where(.monopoly) .mn-own .mn-pips {
+  font-size: 22px;
+}
+.monopoly .mn-others {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.monopoly .mn-others li {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 10px;
+  border-left: 5px solid var(--hue);
+  background: var(--plate);
+  font-size: 15px;
+  line-height: 1.25;
+  text-align: left;
+}
+:where(.monopoly) .mn-others li > div {
+  min-width: 0;
+}
+.monopoly .mn-others li[data-active] {
+  box-shadow: inset 0 0 0 2px var(--hue);
+}
+.monopoly .mn-others li:is([data-out], [data-off]) {
+  opacity: 0.6;
+}
+:where(.monopoly) .mn-other-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-weight: 700;
+}
+:where(.monopoly) .mn-other-cash {
+  color: var(--soft);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* ---------- Meilenstein 2: Auktion, Handel, Schulden, Startstraßen ---------- */
+:where(.monopoly) .mn-swatch {
+  flex: none;
+  display: inline-block;
+  width: 0.7em;
+  height: 0.9em;
+  border-radius: 0.18em;
+  border: 0.08em solid #0006;
+}
+.monopoly .mn-bundle {
+  display: grid;
+  align-content: start;
+  gap: 0.3em;
+}
+.monopoly .mn-bundle li {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4em;
+  line-height: 1.15;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+:where(.monopoly) .mn-swap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.monopoly .mn-ticker {
+  max-width: 100%;
+  padding: calc(var(--u) * 4) calc(var(--u) * 14);
+  border-radius: calc(var(--u) * 9);
+  border-left: calc(var(--u) * 6) solid var(--hue);
+  background: var(--plate);
+  font-size: calc(var(--u) * 21);
+  font-weight: 700;
+  animation: mn-pass 3.4s ease-out forwards;
+}
+@keyframes mn-pass {
+  0% {
+    opacity: 0;
+    transform: translateY(-0.5em);
+  }
+  8%,
+  82% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+:where(.monopoly) .mn-panel {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: calc(var(--u) * 20) calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 20);
+  background: #0d2b22f2;
+  font-size: calc(var(--u) * 25);
+}
+.monopoly .mn-panel h2 {
+  font-size: calc(var(--u) * 32);
+  line-height: 1.1;
+}
+:where(.monopoly) .mn-count {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 12);
+}
+:where(.monopoly) .mn-count strong {
+  min-width: 1.4em;
+  font-size: calc(var(--u) * 38);
+  line-height: 1;
+  text-align: right;
+}
+:where(.monopoly) .mn-count > span {
+  flex: 1;
+  overflow: hidden;
+  height: calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 6);
+  background: #ffffff26;
+}
+:where(.monopoly) .mn-count > span > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sun);
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+:where(.monopoly) .mn-count[data-low] strong {
+  color: #ff9a80;
+}
+:where(.monopoly) .mn-count[data-low] > span > span {
+  background: #ff7a5c;
+}
+
+:where(.monopoly) .mn-gifts {
+  width: calc(var(--u) * 740);
+}
+.monopoly .mn-gifts ul {
+  display: grid;
+  gap: calc(var(--u) * 8);
+  margin-top: calc(var(--u) * 14);
+}
+.monopoly .mn-gifts li {
+  align-items: center;
+  justify-content: flex-start;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 6) calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 11);
+  border-left: calc(var(--u) * 7) solid var(--hue);
+  background: #ffffff14;
+}
+:where(.monopoly) .mn-gifts li strong {
+  width: calc(var(--u) * 170);
+  text-align: left;
+}
+:where(.monopoly) .mn-gift {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 2) calc(var(--u) * 20);
+  font-weight: 700;
+}
+:where(.monopoly) .mn-gift > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+:where(.monopoly) .mn-auction {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 310) calc(var(--u) * 390);
+  gap: calc(var(--u) * 24);
+  align-items: center;
+}
+:where(.monopoly) .mn-dialog .mn-auction .mn-deed {
+  width: auto;
+  font-size: calc(var(--u) * 21);
+}
+:where(.monopoly) .mn-bidding {
+  display: grid;
+  gap: calc(var(--u) * 14);
+}
+:where(.monopoly) .mn-top-bid {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 14);
+  border-bottom: calc(var(--u) * 7) solid var(--hue, var(--line));
+  background: #ffffff17;
+  font-size: calc(var(--u) * 27);
+  font-weight: 800;
+  animation: mn-pop 0.22s cubic-bezier(0.2, 1.3, 0.5, 1) backwards;
+}
+:where(.monopoly) .mn-top-bid > strong {
+  font-size: calc(var(--u) * 58);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+:where(.monopoly) .mn-top-bid > strong:has(+ span:not(:has(.avatar))) {
+  font-size: calc(var(--u) * 42);
+}
+:where(.monopoly) .mn-top-bid > span {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  max-width: 100%;
+}
+.monopoly .mn-bidders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(var(--u) * 7);
+}
+.monopoly .mn-bidders li {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35em;
+  min-width: 0;
+  padding: calc(var(--u) * 3) calc(var(--u) * 8);
+  border-radius: calc(var(--u) * 9);
+  border-left: calc(var(--u) * 5) solid var(--hue);
+  background: #ffffff14;
+  font-size: calc(var(--u) * 21);
+  font-weight: 700;
+}
+.monopoly .mn-bidders li[data-lead] {
+  box-shadow: inset 0 0 0 calc(var(--u) * 3) var(--hue);
+}
+.monopoly .mn-bidders li[data-gone] {
+  opacity: 0.38;
+  text-decoration: line-through;
+}
+
+:where(.monopoly) .mn-trading {
+  display: grid;
+  gap: calc(var(--u) * 16);
+  width: calc(var(--u) * 760);
+}
+.monopoly .mn-trading h2 {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: calc(var(--u) * 22);
+}
+:where(.monopoly) .mn-trading .mn-swap {
+  gap: calc(var(--u) * 16);
+}
+:where(.monopoly) .mn-trading .mn-swap > div {
+  padding: calc(var(--u) * 12) calc(var(--u) * 16) calc(var(--u) * 16);
+  border-radius: calc(var(--u) * 14);
+  border-top: calc(var(--u) * 7) solid var(--hue);
+  background: #ffffff14;
+}
+.monopoly .mn-trading h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0 0 calc(var(--u) * 10);
+  font-size: calc(var(--u) * 25);
+  letter-spacing: 0;
+}
+.monopoly .mn-trading > p {
+  color: var(--soft);
+  text-align: center;
+  font-size: calc(var(--u) * 23);
+}
+
+:where(.monopoly) .mn-debt {
+  display: grid;
+  gap: calc(var(--u) * 12);
+  width: calc(var(--u) * 560);
+  border-bottom: calc(var(--u) * 8) solid var(--hue);
+  text-align: center;
+}
+.monopoly .mn-debt > p {
+  color: var(--soft);
+}
+:where(.monopoly) .mn-debt dl {
+  display: grid;
+  gap: calc(var(--u) * 4);
+  margin: 0;
+}
+:where(.monopoly) .mn-debt dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: calc(var(--u) * 4) calc(var(--u) * 14);
+}
+:where(.monopoly) .mn-debt dt {
+  font-weight: 700;
+}
+:where(.monopoly) .mn-debt dd {
+  margin: 0;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+:where(.monopoly) .mn-debt dl > div:last-child {
+  border-radius: calc(var(--u) * 10);
+  background: #2f8f55;
+  font-size: calc(var(--u) * 32);
+}
+:where(.monopoly) .mn-debt dl > div[data-lack]:last-child {
+  background: #a83a2a;
+}
+
+/* ---------- Handy: Reiter, Auktion, Besitz, Handel ---------- */
+.monopoly.show-pad small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.monopoly.show-pad .mn-center {
+  text-align: center;
+  font-size: 16px;
+}
+:where(.monopoly) .mn-tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1fr;
+  gap: 6px;
+  margin-top: auto;
+}
+.monopoly .mn-tab {
+  position: relative;
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--plate);
+  font-size: 16px;
+}
+.monopoly .mn-tab[aria-pressed="true"] {
+  background: var(--light);
+  color: var(--night);
+}
+:where(.monopoly) .mn-dot {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ff7a5c;
+}
+.monopoly.show-pad button[data-sent] {
+  filter: brightness(0.82);
+}
+:where(.monopoly) .mn-bids {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.monopoly .mn-bids .mn-big {
+  padding: 8px 4px;
+}
+.monopoly .mn-danger {
+  border-color: #ff8a6e;
+  color: #ffc2b0;
+}
+:where(.monopoly).show-pad .mn-swap {
+  gap: 10px;
+  font-size: 15px;
+}
+:where(.monopoly).show-pad .mn-swap > div {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--plate);
+}
+.monopoly.show-pad .mn-swap h2 {
+  margin-bottom: 6px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+:where(.monopoly) .mn-estate {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+.monopoly .mn-group {
+  overflow: hidden;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr);
+  align-items: center;
+  max-height: 92px;
+  border-radius: 12px;
+  background: var(--plate);
+}
+:where(.monopoly) .mn-group-head {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  padding: 3px 8px;
+  background: var(--pip);
+  color: var(--ink);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.monopoly) .mn-group strong {
+  padding: 0 4px 0 12px;
+  font-size: 21px;
+}
+:where(.monopoly) .mn-group strong[data-none] {
+  opacity: 0.45;
+}
+.monopoly .mn-group small {
+  padding-right: 8px;
+  color: var(--soft);
+  text-align: right;
+}
+:where(.monopoly) .mn-lots {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.monopoly .mn-back {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--plate);
+  font-size: 18px;
+  text-align: left;
+}
+:where(.monopoly) .mn-lot {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  padding: 7px 8px 8px;
+  border-radius: 12px;
+  border-left: 8px solid var(--pip);
+  background: var(--plate);
+}
+:where(.monopoly) .mn-lot-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.2;
+}
+:where(.monopoly) .mn-lot-head span {
+  color: var(--soft);
+  font-weight: 700;
+  text-align: right;
+}
+:where(.monopoly) .mn-lot-taps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.monopoly .mn-lot-tap {
+  overflow: hidden;
+  min-height: 46px;
+  padding: 3px 4px;
+  border-radius: 10px;
+  background: var(--light);
+  color: var(--night);
+  font-size: 15px;
+  line-height: 1.15;
+}
+.monopoly .mn-lot-tap small {
+  font-size: 12px;
+}
+.monopoly.show-pad .mn-lot-tap:disabled {
+  opacity: 0.6;
+}
+
+:where(.monopoly) .mn-trade {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+:where(.monopoly) .mn-partners,
+:where(.monopoly) .mn-sides {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.monopoly .mn-partner {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  min-height: 48px;
+  padding: 3px;
+  border-radius: 10px;
+  border-bottom: 4px solid var(--hue);
+  background: var(--plate);
+  font-size: 13px;
+}
+:where(.monopoly) .mn-partner .show-name {
+  max-width: 100%;
+}
+.monopoly .mn-partner[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--hue);
+}
+.monopoly .mn-side-tab {
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--plate);
+  font-size: 16px;
+}
+.monopoly .mn-side-tab[aria-pressed="true"] {
+  background: var(--light);
+  color: var(--night);
+}
+:where(.monopoly) .mn-lot-chips {
+  flex: 0 1 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+:where(.monopoly) .mn-lot-chips > p {
+  grid-column: 1 / -1;
+}
+.monopoly .mn-chip {
+  overflow: hidden;
+  min-height: 44px;
+  padding: 2px 5px;
+  border-radius: 9px;
+  border: 2px solid transparent;
+  border-top: 7px solid var(--pip, var(--line));
+  background: var(--plate);
+  font-size: 13px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.monopoly .mn-chip small {
+  font-size: 10.5px;
+}
+.monopoly .mn-chip[aria-pressed="true"] {
+  border-color: var(--sun);
+  background: var(--sun);
+  color: var(--night);
+}
+.monopoly .mn-pardon {
+  flex: none;
+  font-size: 15px;
+}
+:where(.monopoly) .mn-trade-pick,
+:where(.monopoly) .mn-trade-sum {
+  display: contents;
+}
+/* Blättern und Frei-Karte teilen sich eine Zeile */
+:where(.monopoly) .mn-extras {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+:where(.monopoly) .mn-extras:empty {
+  display: none;
+}
+:where(.monopoly) .mn-pages {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+:where(.monopoly) .mn-cash-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+:where(.monopoly) .mn-cash-row strong {
+  flex: 1.5;
+  text-align: center;
+  font-size: 19px;
+  white-space: nowrap;
+}
+.monopoly .mn-step {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--plate);
+  font-size: 16px;
+}
+.monopoly .mn-pages .mn-step {
+  min-height: 36px;
+}
+:where(.monopoly) .mn-deal {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  margin-top: auto;
+}
+:where(.monopoly) .mn-deal > p {
+  display: grid;
+  gap: 2px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.2;
+}
+:where(.monopoly) .mn-deal > p > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.monopoly .mn-deal .mn-big {
+  min-height: 58px;
+  font-size: 21px;
+}
+/* Figurenwahl vor dem Start */
+:where(.monopoly) .mn-figures {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 460px);
+}
+:where(.monopoly) .mn-figure-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.monopoly .mn-figure {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 92px;
+  padding: 6px 4px;
+  border: 3px solid transparent;
+  border-radius: 14px;
+  background: var(--plate);
+  font-size: 14px;
+  line-height: 1.15;
+}
+.monopoly .mn-figure[aria-pressed="true"] {
+  border-color: var(--sun);
+}
+.monopoly.show-pad .mn-figure:disabled {
+  opacity: 0.45;
+}
+.monopoly.show-pad .mn-figure small {
+  color: var(--soft);
+  font-size: 12px;
+}
+:where(.monopoly) .mn-figure .show-name {
+  max-width: 100%;
+}
+:where(.monopoly) .mn-figure-face {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  font-size: 34px;
+  line-height: 1;
+}
+:where(.monopoly) .mn-figure-face img {
+  max-width: 64px;
+  height: 44px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.monopoly .mn-figure-face .avatar {
+  width: 44px;
+  height: 44px;
+}
+
+/* Mitspieler in einer Zeile: Figur und Bargeld. Der Name bleibt für Vorleseprogramme. */
+.monopoly .mn-others[data-compact] {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.monopoly .mn-others[data-compact] li {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  padding: 3px 2px;
+  border-left: 0;
+  border-bottom: 4px solid var(--hue);
+}
+.monopoly .mn-others[data-compact] .avatar {
+  width: 26px;
+  height: 26px;
+}
+:where(.monopoly) .mn-others[data-compact] .mn-other-name {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+:where(.monopoly) .mn-others[data-compact] .mn-other-cash {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Zuschauer */
+:where(.monopoly) .mn-watch {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+:where(.monopoly) .mn-watch .mn-say {
+  flex: 1 1 auto;
+  align-content: center;
+  min-height: 0;
+  font-size: 16px;
+}
+.monopoly .mn-watch .mn-say h1 {
+  font-size: 23px;
+}
+:where(.monopoly) .mn-watch .mn-note {
+  font-size: 14px;
+}
+:where(.monopoly) .mn-watch-seats {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.monopoly .mn-watch-seat {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 2px 5px;
+  border-radius: 10px;
+  border-bottom: 4px solid var(--hue);
+  background: var(--plate);
+  font-size: 13px;
+  line-height: 1.15;
+  text-align: left;
+}
+.monopoly .mn-watch-seat[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 3px var(--hue);
+}
+.monopoly .mn-watch-seat .avatar {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+:where(.monopoly) .mn-watch-seat > span {
+  min-width: 0;
+}
+:where(.monopoly) .mn-watch-seat .show-name {
+  display: block;
+  max-width: 100%;
+}
+.monopoly.show-pad .mn-watch-seat small {
+  color: var(--soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.monopoly .mn-holdings {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border-top: 5px solid var(--hue);
+  background: var(--plate);
+  text-align: left;
+}
+.monopoly .mn-holdings h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+:where(.monopoly) .mn-holdings h2 > span:last-child {
+  flex: none;
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 14px;
+}
+:where(.monopoly) .mn-holding-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+:where(.monopoly) .mn-holding {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  height: 22px;
+}
+:where(.monopoly) .mn-holding-name {
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.monopoly) .mn-holding-lot {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 20px;
+  border: 2px solid var(--pip);
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+:where(.monopoly) .mn-holding-lot[data-own] {
+  background: var(--pip);
+  color: var(--ink);
+}
+:where(.monopoly) .mn-holding-lot[data-pledged] {
+  background: none;
+  color: var(--light);
+}
+:where(.monopoly) .mn-holdings > p {
+  color: var(--soft);
+  font-size: 12px;
+}
+.monopoly .mn-watch-log {
+  flex: none;
+  display: grid;
+  gap: 3px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.monopoly .mn-watch-log li {
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.monopoly).show-pad .mn-swap[data-many] {
+  font-size: 12.5px;
+}
+
+@media (max-height: 700px) {
+  :where(.monopoly) .mn-own[data-compact] {
+    display: none;
+  }
+  :where(.monopoly) .mn-act {
+    gap: 8px;
+  }
+  .monopoly .mn-say h1 {
+    font-size: 24px;
+  }
+  .monopoly .mn-figure {
+    min-height: 80px;
+  }
+  :where(.monopoly) .mn-watch {
+    gap: 7px;
+  }
+  .monopoly .mn-watch-log li:nth-child(n + 3) {
+    display: none;
+  }
+  .monopoly .mn-tab {
+    min-height: 44px;
+  }
+  :where(.monopoly) .mn-trade,
+  :where(.monopoly) .mn-lots {
+    gap: 5px;
+  }
+  .monopoly .mn-deal .mn-big {
+    min-height: 48px;
+  }
+  :where(.monopoly) .mn-lot {
+    gap: 4px;
+    padding: 4px 6px 5px;
+  }
+  .monopoly .mn-lot-tap {
+    min-height: 42px;
+  }
+  .monopoly .mn-partner .avatar {
+    display: none;
+  }
+  .monopoly .mn-partner {
+    align-items: center;
+    min-height: 44px;
+  }
+}
+/* Niedrige Handys: erst schrumpft das Beiwerk, dann die Knöpfe. */
+@media (max-height: 640px) {
+  .monopoly .mn-big {
+    min-height: 64px;
+  }
+  .monopoly .mn-quiet {
+    min-height: 50px;
+  }
+  :where(.monopoly) .mn-own .mn-pips {
+    font-size: 18px;
+  }
+}
+/* Querformat: links der Bereich des Reiters, rechts Kopfzeile, Mitspieler und Reiter */
+@media (orientation: landscape) and (max-height: 600px) {
+  .monopoly.show-pad:has(.mn-tabs) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 33%);
+    grid-template-rows: repeat(3, auto) minmax(0, 1fr);
+    align-items: start;
+    gap: 6px 12px;
+  }
+  :where(.monopoly).show-pad > :is(.mn-act, .mn-estate, .mn-lots, .mn-trade) {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    align-self: stretch;
+  }
+  :where(.monopoly).show-pad:has(.mn-tabs) > :is(.show-me, .mn-own, .mn-others) {
+    grid-column: 2;
+  }
+  :where(.monopoly).show-pad > .mn-tabs {
+    grid-column: 2;
+    grid-row: 4;
+    align-self: end;
+    gap: 4px;
+  }
+  .monopoly .mn-tab {
+    padding: 0 2px;
+    font-size: 13px;
+  }
+  .monopoly .show-me {
+    font-size: 16px;
+  }
+  .monopoly .mn-others {
+    gap: 4px;
+  }
+  .monopoly .mn-others:not([data-compact]) li {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .monopoly .mn-others .avatar {
+    width: 26px;
+    height: 26px;
+  }
+  :where(.monopoly) .mn-own .mn-pips {
+    font-size: 15px;
+  }
+  :where(.monopoly) .mn-say {
+    gap: 3px;
+    font-size: 16px;
+  }
+  .monopoly .mn-say h1 {
+    font-size: 22px;
+  }
+  /* Karte links, Knöpfe rechts daneben */
+  :where(.monopoly) .mn-act:has(> .mn-deed) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    align-items: center;
+  }
+  :where(.monopoly) .mn-act:has(> .mn-deed) > :is(.mn-say, .mn-note) {
+    grid-column: 1 / -1;
+  }
+  :where(.monopoly) .mn-act:has(> .mn-deed) > .mn-deed {
+    grid-column: 1;
+    font-size: 14px;
+  }
+  :where(.monopoly) .mn-act > .mn-deed + .mn-buttons[data-pair] {
+    grid-template-columns: 1fr;
+  }
+  .monopoly .mn-buttons .mn-big {
+    min-height: 56px;
+    font-size: 20px;
+  }
+  .monopoly .mn-buttons .mn-quiet {
+    min-height: 46px;
+    font-size: 17px;
+  }
+  :where(.monopoly) .mn-estate {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-content: center;
+  }
+  :where(.monopoly) .mn-group-head {
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+  :where(.monopoly) .mn-group strong {
+    padding: 0 2px 0 6px;
+    font-size: 17px;
+  }
+  .monopoly.show-pad .mn-group small {
+    padding-right: 5px;
+    font-size: 11px;
+  }
+  :where(.monopoly) .mn-lots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+  }
+  .monopoly .mn-back {
+    grid-column: 1 / -1;
+  }
+  :where(.monopoly) .mn-lot-head {
+    font-size: 14px;
+  }
+  .monopoly .mn-lot-tap {
+    padding: 3px 2px;
+    font-size: 13px;
+  }
+  .monopoly.show-pad .mn-lot-tap small {
+    font-size: 11px;
+  }
+  :where(.monopoly) .mn-trade {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  :where(.monopoly) .mn-trade-pick,
+  :where(.monopoly) .mn-trade-sum {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  :where(.monopoly) .mn-cash-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  :where(.monopoly) .mn-cash-row strong {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+  .monopoly .mn-cash-row .mn-step {
+    padding: 0;
+    font-size: 14px;
+  }
+  :where(.monopoly) .mn-deal > p > span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .monopoly .mn-deal .mn-big {
+    padding: 4px;
+    font-size: 18px;
+  }
+  /* Vorbereitung: Text links, Figuren rechts */
+  :where(.monopoly) .show-wait:has(.mn-figures) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    align-content: center;
+    font-size: 16px;
+  }
+  :where(.monopoly) .show-wait:has(.mn-figures) h1 {
+    font-size: 24px;
+  }
+  :where(.monopoly) .show-wait > .mn-figures {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    gap: 5px;
+  }
+  :where(.monopoly) .mn-figure-grid {
+    gap: 5px;
+  }
+  .monopoly .mn-figure {
+    min-height: 66px;
+    padding: 2px;
+    font-size: 12px;
+  }
+  :where(.monopoly) .mn-figure-face,
+  :where(.monopoly) .mn-figure-face img {
+    height: 30px;
+  }
+  :where(.monopoly) .mn-figure-face {
+    font-size: 24px;
+  }
+  .monopoly .mn-figure-face .avatar {
+    width: 30px;
+    height: 30px;
+  }
+  :where(.monopoly) .mn-watch {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1.25fr);
+    gap: 6px 12px;
+  }
+  :where(.monopoly) .mn-watch > .mn-say,
+  :where(.monopoly) .mn-watch > .mn-watch-log {
+    grid-column: 1;
+  }
+  :where(.monopoly) .mn-watch > .mn-say {
+    grid-row: 1;
+  }
+  :where(.monopoly) .mn-watch > .mn-watch-log {
+    grid-row: 2;
+    align-self: end;
+  }
+  :where(.monopoly) .mn-watch > :is(.mn-watch-seats, .mn-holdings) {
+    grid-column: 2;
+  }
+  :where(.monopoly) .mn-watch > .mn-watch-seats {
+    grid-row: 1;
+  }
+  :where(.monopoly) .mn-watch > .mn-holdings {
+    grid-row: 2;
+    align-self: start;
+    gap: 3px;
+    padding: 4px 8px;
+  }
+  .monopoly .mn-watch-seat {
+    min-height: 40px;
+  }
+  :where(.monopoly) .mn-holding-grid {
+    gap: 1px 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.monopoly) .mn-dialog,
+  :where(.monopoly) .mn-top-bid,
+  :where(.monopoly) .mn-roll,
+  :where(.monopoly) .mn-stage[data-scene="ready"] ~ .mn-reveal {
+    animation: none;
+  }
+  /* Die Kamera bleibt in der Übersicht, also liegen Overlays wieder über der Stadt. */
+  :where(.monopoly) .mn-stage[data-scene="ready"] ~ .mn-high {
+    place-items: center;
+  }
+  :where(.monopoly) .mn-piece,
+  :where(.monopoly) .mn-stage canvas,
+  .monopoly .mn-card,
+  :where(.monopoly) .mn-count > span > span {
+    transition: none;
+  }
+  :where(.monopoly) .mn-ticker,
+  :where(.monopoly) .mn-change {
+    animation-timing-function: steps(1, end);
+  }
+}

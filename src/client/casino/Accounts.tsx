@@ -14,7 +14,7 @@ export function Accounts({ game }: { game: CasinoView }) {
           data-off={!account.online || undefined}
           data-ready={(game.table?.stage === "bet" && game.table.ready.includes(account.seat)) || undefined}
         >
-          <Avatar id={account.character} />
+          <Avatar id={account.character} seat={account.seat} />
           <span className="cs-name">
             {account.name}
             <BotTag seat={account.seat} />
