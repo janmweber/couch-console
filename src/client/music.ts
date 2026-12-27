@@ -248,7 +248,7 @@ export function resolveMusic(view?: View): MusicState | null {
     // Im Minispiel klingt dessen Musik, auch dessen Stille.
     const mini = miniOf(view.party);
     if (mini) return resolveMusic({ ...view, party: undefined, [mini.kind]: mini.view });
-    if (phase === "setup" || phase === "bonus" || phase === "awards" || phase === "finished")
+    if (["setup", "loading", "ready", "bonus", "awards", "finished"].includes(phase))
       return { track: "party", intensity: "calm", active: true };
     return { track: "party", intensity: rush ? "rush" : "normal", active: true };
   }

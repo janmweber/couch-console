@@ -30,6 +30,9 @@ export const party: TurnAdapter<PartyView, Memory> = {
   memory: () => ({}),
   cue(ctx) {
     const { game } = ctx;
+    // Die Partie zählt Bots selbst als bereit. Das hier greift nur, wo sie nicht als Bot gemeldet sind.
+    if (game.phase === "ready")
+      return !game.paused && game.role === "pad" && !game.ready!.includes(ctx.seat) ? { key: String(game.step), delay: "tap" } : undefined;
     if (game.phase === "bonus") {
       const mini = embedded(ctx);
       const cue = mini?.adapter.cue(mini.context);
@@ -43,6 +46,7 @@ export const party: TurnAdapter<PartyView, Memory> = {
   },
   act(ctx) {
     const { game } = ctx;
+    if (game.phase === "ready") return game.paused ? undefined : ["party", game.id, game.step, { type: "ready" }];
     if (game.phase === "bonus") {
       const mini = embedded(ctx);
       const sent = mini?.adapter.act(mini.context);

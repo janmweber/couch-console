@@ -44,7 +44,8 @@ function VolcanoGround({ game }: { game: PartyView }) {
   const lava = awake ? "#ffb52e" : "#ff8a2b";
   return (
     <>
-      <ellipse cx="0" cy="0.1" rx="13.7" ry="7.7" fill="#f3d9a0" stroke="#fff6dd" strokeWidth="0.25" />
+      {/* Erstarrte Lava statt Strand */}
+      <ellipse cx="0" cy="0.1" rx="13.7" ry="7.7" fill="#3a2a2a" stroke="#a8441f" strokeWidth="0.25" />
       <Terrace cx={0.8} cy={-1.5} rx={11.9} ry={6.5} wall={0.6} top="#a48d78" side="#6d5a50" />
       {/* Lavarinne am Fuß der Steilwand */}
       <Terrace cx={-0.5} cy={-3.2} rx={10} ry={4.9} wall={1.7} top="#8d7a70" side="#584a48" />

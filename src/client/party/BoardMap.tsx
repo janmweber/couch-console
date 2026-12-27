@@ -8,6 +8,13 @@ import { grounds } from "./grounds.tsx";
 import { centerOf, flatOf, flatten, groundOf, pearlAt, shift } from "./motion.ts";
 import { fieldLooks, seatColor } from "./parts.tsx";
 
+// Fassung der Felder und Farbe der Wege, je Brett
+const trims = {
+  island: { rim: "#fff", way: "#fff" },
+  volcano: { rim: "#e3a94a", way: "#f2c66a" },
+  harbor: { rim: "#e6cf9a", way: "#efe2c4" },
+} as const;
+
 // Feld, auf dem eine Figur gerade zu sehen ist. Laufende Figuren rücken Feld für Feld vor.
 function useSpots(game: PartyView) {
   const { walk, step, paused } = game;
@@ -32,6 +39,7 @@ export function BoardMap({ game, tv = false }: { game: PartyView; tv?: boolean }
   const { board } = game;
   const { spot, left } = useSpots(game);
   const { box, label, Ground, Top } = grounds[board.id];
+  const trim = trims[board.id];
   // Was weiter vorn liegt, wird später gezeichnet.
   const fields = [...boards[board.id].fields.values()].map((f) => ({ ...f, at: flatOf(board.id, f.id) })).sort((a, b) => a.z - b.z);
   const open = (from: PartyNode, to: PartyNode) => nextOf(board, from).includes(to);
@@ -56,7 +64,7 @@ export function BoardMap({ game, tv = false }: { game: PartyView; tv?: boolean }
               y1={f.at.y}
               x2={b.x}
               y2={b.y}
-              stroke={risk ? "#ffcf3f" : "#fff"}
+              stroke={risk ? "#ffcf3f" : trim.way}
               strokeWidth={risk ? 0.3 : 0.22}
               strokeDasharray={risk ? "0.45 0.3" : undefined}
               opacity={open(f.id, to) && reachable(to) ? 0.8 : 0.2}
@@ -65,30 +73,33 @@ export function BoardMap({ game, tv = false }: { game: PartyView; tv?: boolean }
         }),
       )}
       {fields.map(({ id, at, kind, zone }) => {
-        const look = fieldLooks[kind];
+        const look = fieldLooks[board.id][kind];
+        const ink = look.ink ?? "#fff";
         const way = ways.includes(id);
         return (
           <g key={id} transform={`translate(${at.x} ${at.y})`} opacity={reachable(id) ? 1 : 0.35}>
             <circle
               r="0.76"
               fill={look.color}
-              stroke={way ? "#ffd23f" : zone === "risk" ? "#ff7a2a" : "#fff"}
+              stroke={way ? "#ffd23f" : zone === "risk" ? "#ff7a2a" : trim.rim}
               strokeWidth={way ? 0.34 : zone === "risk" ? 0.24 : 0.14}
             />
-            {look.text ? (
-              <text y="0.32" textAnchor="middle" fontSize={look.text.length > 1 ? 0.72 : 0.94} fontWeight="900" fill="#fff">
-                {look.text}
-              </text>
-            ) : (
+            {look.path && (
               <path
                 transform="translate(-.56 -.56) scale(.0112)"
                 d={look.path}
                 fill="none"
-                stroke="#fff"
-                strokeWidth="9"
+                stroke={ink}
+                strokeWidth={look.text ? 7 : 9}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+            )}
+            {look.text && (
+              // Mit Kranz darum bleibt für das Zeichen weniger Platz.
+              <text y={look.path ? 0.23 : 0.32} textAnchor="middle" fontSize={look.path ? 0.66 : look.text.length > 1 ? 0.72 : 0.94} fontWeight="900" fill={ink}>
+                {look.text}
+              </text>
             )}
           </g>
         );

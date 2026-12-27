@@ -1,9 +1,9 @@
 // Ebbe & Flut: die Felder als Münzplatten mit Sockelring und vertiefter Mitte, dazu Pfeile und Trittsteine am Boden. Für
 // jedes Brett gleich, das Brett sagt nur, wie hoch der Boden dazwischen liegt.
 import * as T from "three";
-import type { FieldKind, PartyField } from "../../../shared/party.ts";
+import type { BoardId, FieldKind, PartyField } from "../../../shared/party.ts";
 import { texture } from "../../hunt/models.ts";
-import { fieldLooks } from "../parts.tsx";
+import { fieldLooks, type FieldLook } from "../parts.tsx";
 import { chunk } from "./craft.ts";
 
 // Pfeil auf dem Weg von `a` nach `b`, s: Meter ab der Mitte von `a`
@@ -28,9 +28,7 @@ export const marksOf = (fields: ReadonlyMap<string, PartyField>, radius = 0.9): 
     }),
   );
 
-function face(kind: FieldKind, sharp: number, tone?: string) {
-  const { color: usual, text, path } = fieldLooks[kind];
-  const color = tone ?? usual;
+function face({ color, ink = "#fffdf5", text, path }: FieldLook, sharp: number) {
   const map = texture(512, (c) => {
     c.fillStyle = color;
     c.fillRect(0, 0, 512, 512);
@@ -56,19 +54,23 @@ function face(kind: FieldKind, sharp: number, tone?: string) {
     c.shadowColor = "#00000066";
     c.shadowBlur = 8;
     c.shadowOffsetY = 7;
-    c.fillStyle = c.strokeStyle = "#fffdf5";
-    if (text) {
-      c.font = `900 ${text.length > 1 ? 216 : 318}px system-ui, sans-serif`;
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText(text, 256, 274);
-    } else {
+    c.fillStyle = c.strokeStyle = ink;
+    if (path) {
       const s = 3.9;
+      c.save();
       c.translate(256 - 50 * s, 256 - 51 * s);
       c.scale(s, s);
-      c.lineWidth = 9.5;
+      c.lineWidth = text ? 7 : 9.5;
       c.lineCap = c.lineJoin = "round";
       c.stroke(new Path2D(path));
+      c.restore();
+    }
+    if (text) {
+      // Mit Kranz darum bleibt für das Zeichen weniger Platz.
+      c.font = `900 ${path ? 170 : text.length > 1 ? 216 : 318}px system-ui, sans-serif`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(text, 256, path ? 266 : 274);
     }
   });
   map.anisotropy = sharp;
@@ -76,10 +78,12 @@ function face(kind: FieldKind, sharp: number, tone?: string) {
 }
 
 // size: Maßstab der Platten, rim: Breite des hellen Rands, turn: Drehung der Zeichen zur Kamera, arrow: Maßstab der Pfeile
-export type Plates = { size: number; rim: number; turn: number; arrow: number; tones?: Partial<Record<FieldKind, string>> };
+export type Plates = { size: number; rim: number; turn: number; arrow: number };
 const usual: Plates = { size: 1, rim: 0.184, turn: 0, arrow: 0.92 };
 
 type Options = {
+  board: BoardId; // bestimmt Farben und Zeichen der Platten
+  hoop?: string; // schmaler Metallreif innen am Sockel
   plates?: Plates;
   fields: readonly PartyField[];
   marks: readonly Mark[];
@@ -90,7 +94,7 @@ type Options = {
   sharp: number;
 };
 
-export function createFields({ plates = usual, fields, marks, floor, rim, pebbles, toy, sharp }: Options) {
+export function createFields({ board, hoop, plates = usual, fields, marks, floor, rim, pebbles, toy, sharp }: Options) {
   const root = new T.Group();
   const instanced: T.InstancedMesh[] = [];
   const matrix = new T.Matrix4(),
@@ -123,10 +127,15 @@ export function createFields({ plates = usual, fields, marks, floor, rim, pebble
   });
 
   const disc = new T.CircleGeometry(0.9 - 0.165 * slim, 48).rotateX(-Math.PI / 2).rotateY(plates.turn);
-  for (const kind of Object.keys(fieldLooks) as FieldKind[]) {
+  if (hoop) {
+    const band = new T.TorusGeometry(0.9 - 0.15 * slim, 0.028, 8, 56).rotateX(-Math.PI / 2);
+    const metal = many(band, new T.MeshStandardMaterial({ color: hoop, metalness: 0.65, roughness: 0.32 }), fields.length, false);
+    fields.forEach((f, i) => metal.setMatrixAt(i, matrix.compose(at.set(f.x, f.y - 0.006, f.z), spin, size)));
+  }
+  for (const [kind, look] of Object.entries(fieldLooks[board]) as [FieldKind, FieldLook][]) {
     const own = fields.filter((f) => f.kind === kind);
     if (!own.length) continue;
-    const mesh = many(disc, new T.MeshStandardMaterial({ map: face(kind, sharp, plates.tones?.[kind]), roughness: 0.46 }), own.length, false);
+    const mesh = many(disc, new T.MeshStandardMaterial({ map: face(look, sharp), roughness: 0.46 }), own.length, false);
     own.forEach((f, i) => mesh.setMatrixAt(i, matrix.compose(at.set(f.x, f.y - 0.032, f.z), spin, size)));
   }
 

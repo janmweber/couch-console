@@ -1,16 +1,20 @@
-// Ebbe & Flut: Tafeln über dem Brett am Fernseher – Duell, Rundenbonus, Siegerehrung und die Ansage des Endspurts (Spec 4.3).
-import { barrelMax, prizes, type PartySeat, type PartyView } from "../../shared/party.ts";
+// Ebbe & Flut: Tafeln über dem Brett am Fernseher – Duell, Minispiel, Siegerehrung und die Ansage des Endspurts (Spec 4.3).
+import { barrelMax, type PartyAction, type PartySeat, type PartyView } from "../../shared/party.ts";
 import { BotTag } from "../BotTag.tsx";
 import { Avatar } from "../Character.tsx";
-import { awardLooks, awardText, Coin, coinText, duelText, miniTitle, Pearl, rushStarts, seatOf, seatStyle } from "./parts.tsx";
+import { awardLooks, awardText, Coin, coinText, duelText, miniRules, miniTitle, Pearl, Prizes, rushStarts, seatOf, seatStyle } from "./parts.tsx";
 
-export function Panel({ game }: { game: PartyView }) {
+type Props = { game: PartyView; online: boolean; send: (action: PartyAction) => void };
+
+export function Panel({ game, online, send }: Props) {
   switch (game.phase) {
     case "round":
       return rushStarts(game) ? <Rush /> : null;
     case "duel":
     case "clash":
       return game.duel ? <Duel game={game} /> : null;
+    case "ready":
+      return game.bonus ? <Ready game={game} online={online} send={send} /> : null;
     case "bonus":
     case "payout":
       return game.bonus ? <Bonus game={game} /> : null;
@@ -76,27 +80,45 @@ function Duel({ game }: { game: PartyView }) {
   );
 }
 
-// Erst die Ankündigung des Minispiels, danach seine Plätze und Münzen. Dazwischen liegt das Spiel selbst darüber.
+// Vor dem Minispiel: Regel, Preisgeld und wer bereit ist. Ohne Frist, alle lesen in Ruhe.
+function Ready({ game, online, send }: Props) {
+  const { kind } = game.bonus!.game;
+  const ready = game.ready ?? [];
+  return (
+    <div className="mp-panel mp-ready">
+      <p>Minispiel</p>
+      <h2>{miniTitle(kind)}</h2>
+      <p className="mp-rules">
+        {miniRules[kind].map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+      </p>
+      <Prizes />
+      <ul className="mp-crew" aria-live="polite">
+        {game.seats.map((s) => {
+          const done = ready.includes(s.seat);
+          return (
+            <li key={s.seat} style={seatStyle(s.seat)} data-ready={done || undefined}>
+              {who(s)}
+              <strong aria-label={done ? "bereit" : "noch nicht bereit"}>{done ? "✓" : s.online ? "…" : "getrennt"}</strong>
+            </li>
+          );
+        })}
+      </ul>
+      <button type="button" className="show-go" disabled={!online || game.paused} onClick={() => send({ type: "start" })}>
+        Jetzt starten
+      </button>
+    </div>
+  );
+}
+
+// Plätze und Münzen nach dem Minispiel. Solange es läuft, liegt es selbst darüber.
 function Bonus({ game }: { game: PartyView }) {
   const { game: mini, ranks } = game.bonus!;
-  const title = miniTitle(mini.kind);
-  if (!ranks)
-    return mini.view ? null : (
-      <div className="mp-panel">
-        <p>Minispiel</p>
-        <h2>{title}</h2>
-        <p className="mp-stake">
-          {prizes.map((coins, i) => (
-            <span key={coins}>
-              {i + 1}. +{coins} <Coin />
-            </span>
-          ))}
-        </p>
-      </div>
-    );
+  if (!ranks) return null;
   return (
     <div className="mp-panel mp-bonus">
-      <h2>{title}</h2>
+      <h2>{miniTitle(mini.kind)}</h2>
       <ol>
         {ranks.map(({ seat, score, place, coins }) => {
           const s = seatOf(game, seat);

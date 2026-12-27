@@ -425,8 +425,8 @@ Pumpen, bis kurz vor dem Knall, für zwei bis acht Personen. Spec: [docs/balloon
 Ein 3D-Brettspiel für zwei bis vier Personen, weitere schauen zu. Spec: [docs/party-board-spec.md](docs/party-board-spec.md).
 
 1. Am Laptop **Ebbe & Flut** wählen, dann Brett und Länge (5, 10 oder 15 Runden, Standard 10). Bei mehr als vier Personen wählt der Gastgeber, wer mitspielt.
-2. Wer dran ist, stößt am Handy das Zahlenfass an (1–10) und läuft los. An Abzweigungen, Shops, Perlen und Türmen fragt das Handy nach. Alle beginnen mit 15 Münzen und einem Doppelfass.
-3. Nach jeder Runde folgt eines von sechs Minispielen: Shy Guy Says, Look Away, Balloon Burst, Blinde Stoppuhr, Bowser's Big Blast oder Perfect Slice. Die ersten drei Plätze bekommen 10, 5 und 2 Münzen. Kein Spiel kommt zweimal hintereinander, und erst wenn alle sechs dran waren, wiederholt sich eines.
+2. Wer dran ist, stößt am Handy das Zahlenfass an (1–10) und läuft los. An Abzweigungen, Shops, Perlen und Türmen fragt das Handy nach, ohne Zeitdruck. Alle beginnen mit 15 Münzen und einem Doppelfass.
+3. Nach jeder Runde folgt eines von sechs Minispielen. Vorher zeigt der Fernseher Regel und Preisgeld; es startet, sobald alle „Bereit!“ getippt haben oder der Gastgeber **Jetzt starten** drückt. Die sechs sind: Shy Guy Says, Look Away, Balloon Burst, Blinde Stoppuhr, Bowser's Big Blast oder Perfect Slice. Die ersten drei Plätze bekommen 10, 5 und 2 Münzen. Kein Spiel kommt zweimal hintereinander, und erst wenn alle sechs dran waren, wiederholt sich eines.
 4. In den letzten drei Runden zählen Blau und Rot doppelt (±6 statt ±3). Danach gibt es je eine Bonus-Perle für die meisten Felder, Gegenstände und Siege. Es gewinnt, wer die meisten Perlen hat, bei Gleichstand entscheiden Münzen, dann Siege.
 
 | Brett | Perlen | Besonderheit |
@@ -437,7 +437,7 @@ Ein 3D-Brettspiel für zwei bis vier Personen, weitere schauen zu. Spec: [docs/p
 
 - **Gegenstände** (höchstens drei, einer je Zug vor dem Wurf): Doppelfass, Wunschfass (1–6), Strudel zum Ziel, Schnecken-Fluch (nächster Wurf höchstens 3), Tausch-Handschuh und Schutzschild gegen Klau und Fluch.
 - **Felder:** Am Klau-Stand gibt es Münzen gratis, eine Perle für 40 Münzen oder am Hafen eine Sabotage für 25. Beim Duell gewinnt der höhere Wurf den Einsatz. `?` löst ein Ereignis aus.
-- **Ausfälle:** Fehlt der Fernseher, steht die Partie. Fehlt ein Handy, spielt nach 4 Sekunden der Autopilot für diesen Platz, bis es zurück ist.
+- **Ausfälle:** Fehlt der Fernseher, steht die Partie. Ist ein Handy getrennt, wenn es gefragt ist, spielt nach 12 Sekunden der Autopilot für diesen Platz, bis es zurück ist.
 - **Nochmal** startet mit denselben Leuten sofort die nächste Partie auf demselben Brett.
 
 ## Museums-Einbruch

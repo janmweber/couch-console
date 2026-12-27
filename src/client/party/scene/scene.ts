@@ -39,7 +39,8 @@ function gloomy({ phase, effect, active, duel }: PartyView, seat: number) {
   return effect?.kind === "curse" && !effect.blocked && effect.target === seat;
 }
 
-export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PartyView, createStage: CreateStage) {
+// painted: einmal, sobald das erste Bild wirklich steht
+export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () => PartyView, createStage: CreateStage, painted: () => void) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   const report = track("party");
   const scene = new T.Scene();
@@ -62,7 +63,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
   const charms = createCharms();
   const whirl = createWhirl();
   const fx = createFx();
-  const shrine = stage.shrine && createShrine(stage.pedestal);
+  const shrine = stage.shrine && createShrine(stage.pedestal, read().board.id === "island");
   const ringLook = new T.MeshBasicMaterial({ color: "#ffd23f", toneMapped: false });
   const ringShape = new T.RingGeometry(0.84, 1.04, 44).rotateX(-Math.PI / 2);
   const choices = [0, 1].map(() => new T.Mesh(ringShape, ringLook)); // mögliche Wege an einer Abzweigung
@@ -84,6 +85,7 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     v = new T.Vector3();
   const eye = { ...stage.wide };
   let fresh = true;
+  let told = false;
   let feast: number | undefined; // Beginn der Siegerehrung im Endstand. Dort steht die Uhr des Servers.
   const spotOf = ({ x, y, z }: T.Vector3) => ({ x, y, z });
   const places: Places = {
@@ -206,6 +208,10 @@ export function mount(canvas: HTMLCanvasElement, layer: HTMLElement, read: () =>
     if (phase === "finished") feast ??= now;
     fx.update(fxOf(game, feast === undefined ? since : now - feast, places, !moving), camera);
     renderer.render(scene, camera);
+    if (!told) {
+      told = true;
+      requestAnimationFrame(painted); // einen Bildwechsel später, dann ist das erste Bild auf dem Schirm
+    }
 
     for (const { seat, at, tag } of cast) {
       if (!tag) continue;

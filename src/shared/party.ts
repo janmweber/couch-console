@@ -39,29 +39,27 @@ export const prizes = [10, 5, 2] as const; // Rundenbonus nach Platz
 
 export const roundMs = 1_800;
 export const rushMs = 3_200; // Ansage des Endspurts
-export const turnMs = 12_000;
+export const loadMs = 8_000; // so lange wartet der Start höchstens auf die Szene am Fernseher
 export const rollMs = 1_300;
 export const secondMs = 600; // so viel später rollt beim Doppelfass das zweite Fass
 export const itemMs = 1_700;
 export const whirlMs = 2_300;
 export const swapMs = 2_100;
 export const shopMs = 1_200; // gekauft
-export const duelMs = 5_000; // beide stoßen ihr Fass an
 export const clashMs = 2_900; // Auflösung des Duells
-export const miniIntroMs = 2_000; // Ankündigung des Minispiels
+export const botStartMs = 2_000; // ohne verbundene Menschen startet das Minispiel so bald
 export const payoutMs = 3_000; // Plätze und Münzen danach
 export const awardMs = 2_700; // je Bonus-Perle
 export const hopMs = 300;
-export const askMs = 8_000;
-export const investMs = 10_000; // Einzahlen am Turm, dort gibt es mehr zu lesen
 export const towerMs = 1_900; // eingezahlt, der Turm wächst oder wechselt die Fahne
 export const fieldMs = 1_200;
 export const eventMs = 2_300; // Ereignis oder Klau, dort gibt es mehr zu lesen
 export const pearlMs = 2_600; // Kauf, danach zieht die Perle um oder wechselt den Preis
 export const flyMs = 2_400; // vom Gipfel zurück zum Start
 export const shiftMs = 2_600; // Gezeitenwechsel oder Vulkan-Grollen
-export const idleMs = 3_000; // Frist für alle, die zweimal hintereinander nichts getan haben
-export const graceMs = 4_000; // so lange am Stück getrennt, dann übernimmt der Autopilot
+// Entscheidungen auf dem Brett haben keine Frist. Nur wer gefragt und getrennt ist, bekommt diese Schonfrist.
+export const graceMs = 12_000; // dann übernimmt der Autopilot
+export const stuckMs = 10_000; // Notbremse für einen Bot, der nicht handelt
 export const autoMs = 1_000; // so lange lässt er jede Frage mindestens stehen
 
 export type PartyTide = "ebb" | "flood";
@@ -122,6 +120,7 @@ export function whirlSpots(board: BoardId, pearl?: PartyNode): { node: PartyNode
 
 export type PartyPhase =
   | "setup"
+  | "loading" // der Fernseher baut das Brett auf
   | "round" // Ansage der Runde
   | "turn" // wartet auf den Wurf
   | "item" // Gegenstand eingesetzt, danach folgt der Wurf
@@ -136,7 +135,8 @@ export type PartyPhase =
   | "fly" // vom Gipfel zurück zum Start
   | "field"
   | "shift" // das Brett ändert sich: Gezeiten oder Vulkan-Grollen
-  | "bonus" // Ankündigung und Minispiel am Rundenende
+  | "ready" // das nächste Minispiel steht an, alle lesen die Regel
+  | "bonus" // Minispiel am Rundenende
   | "payout" // Plätze und Prämien des Rundenbonus
   | "awards" // Siegerehrung, je Bonus-Perle ein Schritt
   | "finished";
@@ -192,6 +192,9 @@ export type PartyEffect =
 export type PartyAction =
   | { type: "setup"; board?: BoardId; rounds?: PartyRounds; seats?: number[] } // nur Host
   | { type: "begin" } // nur Host
+  | { type: "sceneReady" } // nur Fernseher: Das Brett ist aufgebaut.
+  | { type: "start" } // nur Host: Minispiel sofort starten
+  | { type: "ready" } // bereit für das Minispiel
   | { type: "roll" }
   | { type: "path"; to: PartyNode }
   | { type: "pearl"; buy: boolean }
@@ -239,7 +242,7 @@ export const miniKinds = ["flags", "lookaway", "balloon", "stopwatch", "blast", 
 export type MiniKind = (typeof miniKinds)[number];
 export type MiniViews = { flags: FlagsView; lookaway: LookView; balloon: BalloonView; stopwatch: SwView; blast: BlastView; slice: SliceView };
 export type MiniPlay = { [K in MiniKind]: { kind: K; view: MiniViews[K] } }[MiniKind];
-// view fehlt, solange die Ankündigung läuft.
+// view fehlt, solange das Minispiel noch nicht läuft.
 export type RoundBonusView = { [K in MiniKind]: { kind: K; view?: MiniViews[K] } }[MiniKind];
 // Eingabe eines Handys, als `input` der Aktion `bonus`: Partie-ID, Schritt und Aktion des Minispiels
 export type MiniInput = { id: string; step: number; action: unknown };
@@ -274,7 +277,7 @@ export type PartyView = {
   duel?: PartyDuel;
   bonus?: { game: RoundBonusView; ranks?: BonusRank[] }; // ranks: ab der Auszahlung, nach Platz
   awards?: PartyAward[]; // schon verliehene Bonus-Perlen
-  clock?: { left: number; total: number }; // ms, nur solange eine Eingabe offen ist
+  ready?: number[]; // Phase `ready`: wer bereit ist, Bots sofort
   elapsed: number; // ms in dieser Phase
   paused?: true; // Fernseher getrennt
   candidates?: { seat: number; name: string; character: number; online: boolean }[]; // nur Host im Setup

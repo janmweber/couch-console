@@ -43,17 +43,24 @@ export function PartyScreen(props: Props) {
   if (game.phase === "setup") return <Prepare {...props} />;
   const { phase, round, rounds } = game;
   const over = phase === "finished";
+  const loading = phase === "loading";
   // Die Runde steht schon oben, unten nur Meldungen zum Geschehen.
   const news = phase === "round" && round < rounds ? "" : headline(game);
   const item = newsItem(game);
   const { dice = [] } = game;
   // Die Tafeln in der Mitte sagen schon alles.
-  const covered = ["duel", "clash", "bonus", "payout", "awards"].includes(phase);
+  const covered = ["duel", "clash", "ready", "bonus", "payout", "awards"].includes(phase);
   return (
     <>
       {/* Der Schlüssel erzwingt je Brett eine eigene Szene, die alte wird dabei vollständig abgeräumt. */}
-      <Stage key={board} game={game} />
-      {!over && (
+      <Stage key={board} game={game} online={props.online} built={() => props.send({ type: "sceneReady" })} />
+      {loading && (
+        <div className="mp-loading" role="status">
+          <h1>{boards[board].name}</h1>
+          <p>wird geladen …</p>
+        </div>
+      )}
+      {!over && !loading && (
         <>
           <header className="mp-top" data-rush={game.rush || undefined}>
             <BoardStatus game={game} />
@@ -61,7 +68,7 @@ export function PartyScreen(props: Props) {
           {game.seats.map((s, i) => (
             <Card key={s.seat} seat={s} corner={i} active={s.seat === game.active} turn={game.order.indexOf(s.seat) + 1} />
           ))}
-          <Panel game={game} />
+          <Panel game={game} online={props.online} send={props.send} />
           <div className="mp-banner" role="status">
             {phase === "roll" && (
               <strong key={game.step} className="mp-roll" data-double={dice.length > 1 || undefined}>

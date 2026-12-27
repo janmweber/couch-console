@@ -12,19 +12,14 @@ import { createRoundBonus, rankBonus, type RoundBonusAdapter } from "../src/serv
 import { Party } from "../src/server/party/party.ts";
 import { seeded } from "../src/server/tavern/rng.ts";
 import {
-  askMs,
   autoMs,
   boards,
   distance,
   graceMs,
-  idleMs,
-  investMs,
-  miniIntroMs,
   miniKinds,
   nextOf,
   payoutMs,
   ranking,
-  turnMs,
   type BoardId,
   type FieldKind,
   type IslandState,
@@ -120,9 +115,11 @@ function table(t: TestContext, { board = "island", rounds = 10, count = 2, mini 
   };
   const endRound = () => {
     inside.endRound();
+    act(0, { type: "start" });
     until("round", "shift", "awards");
   };
   act(0, { type: "begin" });
+  act(0, { type: "sceneReady" });
   assert.deepEqual(view().order, people.map((p) => p.seat).slice(0, 4));
   until("turn");
   return { game, inside, on, dice, people, scores, inputs, view, act, pass, until, figure, put, turn, roll, walk, from, endRound, notes: () => notes };
@@ -488,7 +485,7 @@ test("Ereignisse: Münzregen, Platztausch, Fundstück, Hafen-Steuer, -Bonus und 
   assert.deepEqual([h.figure(1).coins, h.figure(2).coins], [0, 10], "die Steuer nimmt höchstens, was da ist");
 });
 
-test("Duell: Einsatz, Sieg, Gleichstand, Bank und Ablauf der Frist", (t) => {
+test("Duell: Einsatz, Sieg, Gleichstand, Bank und keine Frist", (t) => {
   freeze(t);
   const g = table(t, { count: 3 });
   const challenge = (mine: number, theirs: number, stake: number) => {
@@ -516,7 +513,10 @@ test("Duell: Einsatz, Sieg, Gleichstand, Bank und Ablauf der Frist", (t) => {
   assert.deepEqual([g.figure(1).coins, g.figure(2).coins, g.figure(1).wins], [25, 2, 1]);
 
   challenge(20, 20, 10);
-  g.pass(5_000); // niemand drückt, beide werfen 10
+  g.pass(60_000); // ohne Frist, erst beide Eingaben lösen auf
+  assert.equal(g.game.phase, "duel");
+  g.act(1, { type: "draw" });
+  g.act(2, { type: "draw" }); // beide werfen 10
   assert.deepEqual([g.game.phase, g.view().duel?.winner, g.figure(1).coins, g.figure(2).coins], ["clash", undefined, 20, 20]);
   challenge(20, 0, 3);
   g.dice.push(8, 2);
@@ -635,28 +635,15 @@ test("Bots und Autopilot treffen aus view(seat) dieselbe gültige Entscheidung",
   }
 });
 
-test("Fristablauf: Wurf ohne Gegenstand, vorgegebene Auswahl und kürzere Frist nach zwei Versäumnissen", (t) => {
+test("Keine Frist für verbundene Menschen: Wurf und Auswahl warten beliebig lange", (t) => {
   freeze(t);
   const g = table(t, { board: "harbor" });
-  g.pass(turnMs - 50);
-  assert.equal(g.game.phase, "turn");
-  g.pass(50);
-  assert.deepEqual([g.game.phase, g.view().dice?.length, g.figure(1).items], ["roll", 1, ["double"]]);
-  g.from(1, "q3", 20, 1); // eigene Eingabe, die Zählung beginnt neu
-  assert.equal(g.view().clock?.total, investMs);
-  g.pass(investMs);
-  assert.equal(g.game.phase, "tower");
-  g.from(1, "q0", 20, 3);
-  assert.equal(g.view().clock?.total, askMs);
-  g.pass(askMs);
-  assert.equal(g.game.phase, "move");
-  g.turn(1);
-  g.pass(turnMs);
-  g.turn(1);
-  assert.equal(g.view().clock?.total, idleMs);
-  g.act(1, { type: "roll" });
-  g.turn(1);
-  assert.equal(g.view().clock?.total, turnMs);
+  g.pass(120_000);
+  assert.deepEqual([g.game.phase, g.figure(1).items], ["turn", ["double"]]);
+  g.from(1, "q3", 20, 1);
+  assert.equal(g.view().asking, "tower");
+  g.pass(120_000);
+  assert.deepEqual([g.game.phase, g.view().asking], ["ask", "tower"]);
 });
 
 test("Getrenntes Handy: Schonfrist, Autopilot, Rückkehr in die offene Frage und Duell", (t) => {
@@ -674,11 +661,11 @@ test("Getrenntes Handy: Schonfrist, Autopilot, Rückkehr in die offene Frage und
   g.pass(50);
   g.walk();
   assert.equal(g.view().asking, "pearl");
-  // Zurück: dieselbe Frage, der Autopilot ruht sofort, und es bleibt die volle Frist.
+  // Zurück: dieselbe Frage, der Autopilot ruht sofort.
   g.pass(500);
   g.on.add(1);
   const { step } = g.game;
-  assert.deepEqual([g.view(1).me?.ask, g.view().seats[0].auto, g.view().clock?.total], [{ kind: "pearl" }, undefined, askMs]);
+  assert.deepEqual([g.view(1).me?.ask, g.view().seats[0].auto], [{ kind: "pearl" }, undefined]);
   g.pass(3_000);
   assert.equal(g.game.step, step);
   g.act(1, { type: "pearl", buy: false });
@@ -712,21 +699,22 @@ test("Getrennter Fernseher: Uhr und Schonfrist stehen, danach geht es ohne nachg
   g.pass(1_000);
   const live = g.view();
   g.on.delete(0);
-  const { clock, elapsed, step } = g.view();
+  const { elapsed, step } = g.view();
   const notes = g.notes();
   g.pass(60_000);
   g.act(1, { type: "roll" });
-  assert.deepEqual([g.view().paused, g.view().clock, g.view().elapsed, g.game.step, g.notes()], [true, clock, elapsed, step, notes]);
+  assert.deepEqual([g.view().paused, g.view().elapsed, g.game.step, g.notes()], [true, elapsed, step, notes]);
   assert.equal(bot.act({ game: g.view(1), seat: 1 } as unknown as Parameters<typeof bot.act>[0]), undefined);
   g.on.add(0);
   const back = g.view();
-  assert.deepEqual([back.paused, back.clock], [undefined, live.clock]);
+  assert.equal(back.paused, undefined);
   assert.deepEqual([partyCues(live, back), partyCues({ ...back, paused: true }, back)], [[], []]);
   g.pass(graceMs - 1_050);
   assert.equal(g.game.phase, "turn");
   g.pass(50);
   assert.equal(g.game.phase, "roll");
   // Auch mitten im Weg und im Rundenbonus
+  g.on.delete(2); // sonst wartet das Brett beliebig lange auf diesen Platz
   for (const phase of ["move", "bonus"] as const) {
     g.until(phase);
     g.on.delete(0);
@@ -753,7 +741,8 @@ test("Ohne ein einziges Handy endet jede Partie, danach und nach dispose() läuf
     const g = table(t, { mini: true });
     if (phase === "bonus") {
       g.inside.endRound();
-      g.pass(miniIntroMs + 1_000); // mitten im Minispiel
+      g.act(0, { type: "start" });
+      g.pass(1_000); // mitten im Minispiel
       assert(g.view().bonus?.game.view);
     }
     assert.equal(g.game.phase, phase);
@@ -770,12 +759,17 @@ test("Ohne ein einziges Handy endet jede Partie, danach und nach dispose() läuf
 type Inner = { id: string; step: number; phase: string; paused?: string; role?: string; me?: unknown; playing?: boolean; seats: { seat: number; points: number }[] };
 const inner = (view: PartyView) => view.bonus!.game.view as unknown as Inner;
 
-test("Minispiel: erst die Ankündigung, Eingaben nur von Mitspielern, danach Münzen, Sieg und die nächste Runde", (t) => {
+test("Minispiel: erst alle bereit, Eingaben nur von Mitspielern, danach Münzen, Sieg und die nächste Runde", (t) => {
   freeze(t);
   const g = table(t, { count: 5 });
   g.scores.push(7, 7, 4, 0);
   g.inside.endRound();
-  assert.deepEqual([g.game.phase, g.view().bonus], ["bonus", { game: { kind: "flags" }, ranks: undefined }]);
+  assert.deepEqual([g.game.phase, g.view().bonus], ["ready", { game: { kind: "flags" }, ranks: undefined }]);
+  for (const seat of [5, 1, 2, 3]) g.act(seat, { type: "ready" });
+  g.pass(60_000);
+  assert.deepEqual([g.game.phase, g.view().ready], ["ready", [1, 2, 3]]);
+  g.act(4, { type: "ready" });
+  assert.equal(g.game.phase, "bonus");
   const input = { id: "x", step: 1, action: { type: "press" } };
   g.act(0, { type: "bonus", input });
   g.act(5, { type: "bonus", input });
@@ -815,8 +809,8 @@ test("Alle sechs Minispiele: ganze Runde am Brett, je Platz die eigene Ansicht, 
   for (let n = 0; n < miniKinds.length; n++) {
     g.on.delete(2); // auch wer beim Start getrennt ist, spielt mit
     g.inside.endRound();
-    assert.equal(g.view().bonus!.game.view, undefined, "erst die Ankündigung");
-    g.pass(miniIntroMs);
+    assert.equal(g.view().bonus!.game.view, undefined, "erst die Regel");
+    g.act(0, { type: "start" });
     g.on.add(2);
     const { kind } = g.view().bonus!.game;
     seen.push(kind);
@@ -865,7 +859,8 @@ test("Minispiel ohne Fernseher steht, ohne Handys geht es ohne Münzen zurück a
   freeze(t);
   const g = table(t, { mini: true });
   g.inside.endRound();
-  g.pass(miniIntroMs + 500);
+  g.act(0, { type: "start" });
+  g.pass(500);
   g.on.delete(0);
   g.pass(50);
   const stand = () => [inner(g.view()).phase, inner(g.view()).step, inner(g.view()).paused];
@@ -914,6 +909,8 @@ test("Lobby: Zuschauer, Wiederverbinden, getrennter Fernseher und Spiel beenden"
   await until(() => assert.equal(tv.party()?.phase, "setup"));
   const { id } = tv.party();
   tv.socket.emit("party", id, tv.party().step, { type: "begin" });
+  await until(() => assert.equal(tv.party().phase, "loading"));
+  tv.socket.emit("party", id, tv.party().step, { type: "sceneReady" });
   await until(() => assert.equal(tv.party().phase, "turn"));
   const late = await enter({ type: "join", code: tv.code, name: "Cem" });
   assert.equal(late.party().role, "watch");

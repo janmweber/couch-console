@@ -1,5 +1,5 @@
 // Ebbe & Flut: Canvas mit Lebenszyklus über useScene. Die Schilder rendert React, die Szene schiebt sie nur.
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { BoardId, PartyView } from "../../shared/party.ts";
 import { useScene } from "../three/useScene.ts";
 import { BoardMap } from "./BoardMap.tsx";
@@ -14,21 +14,28 @@ const sceneries: Record<BoardId, () => Promise<{ createStage: CreateStage }>> = 
 };
 export const loadScene = (board: BoardId) => Promise.all([import("./scene/scene.ts"), sceneries[board]()]);
 
-export function Stage({ game }: { game: PartyView }) {
+// built: Der Server wartet mit Runde 1, bis das erste Bild steht oder der 2D-Ersatz übernommen hat.
+export function Stage({ game, online, built }: { game: PartyView; online: boolean; built: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const latest = useRef(game);
   latest.current = game;
+  const [painted, setPainted] = useState(false);
   const mode = useScene(
     canvas,
     () =>
       loadScene(game.board.id).then(
         ([{ mount }, { createStage }]) =>
           (el: HTMLCanvasElement) =>
-            mount(el, layer.current!, () => latest.current, createStage),
+            mount(el, layer.current!, () => latest.current, createStage, () => setPainted(true)),
       ),
     "Ebbe & Flut",
   );
+  const standing = painted || mode === "fallback";
+  // Auch nach dem Neuladen oder Wiederverbinden des Fernsehers noch einmal melden.
+  useEffect(() => {
+    if (standing && online && game.phase === "loading") built();
+  }, [standing, online, game.phase, game.step]);
   return (
     <div className="mp-stage" data-scene={mode}>
       <canvas ref={canvas} aria-hidden="true" />

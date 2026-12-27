@@ -1,6 +1,6 @@
 # Spec: „Ebbe & Flut“ – 3D-Party-Brettspiel auf Sonnen-Insel, Vulkan-Gipfel und Schatz-Hafen
 
-Stand: 25.12.2026 · Status: M1 bis M4 (Bretter, Mechaniken und Ton, Effekte und Layouts, Ausfälle und Tests) auf allen drei Brettern umgesetzt, die Regeln sind getestet, M2 bis M4 an TV und Handy noch nicht gespielt; die sechs Minispiele fehlen und hängen später am Rundenende-Hook (2.1) · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
+Stand: 26.12.2026 · Status: M1 bis M4 auf allen drei Brettern umgesetzt, die sechs Minispiele hängen am Rundenende-Hook (2.1). Neu: Bereit-Phase, Lade-Abgleich mit dem Fernseher, keine Fristen auf dem Brett, eigenes Aussehen je Brett (4.7). M2 bis M4 sind an TV und Handy noch nicht gespielt, die Neuerungen nur typgeprüft (Tests angepasst, nicht ausgeführt). · intern `kind: "party"`, Raumfeld `room.party`, Wurzelklasse `.party`, CSS-Präfix `mp-`
 
 2–4 Personen ziehen mit ihren Tierfiguren über ein Brett, sammeln Münzen und tauschen sie gegen Leuchtperlen. Nach jeder Brett-Runde spielen alle gleichzeitig ein kurzes Minispiel am Handy.
 Drei Bretter stehen zur Wahl: Auf der **Sonnen-Insel** wechselt alle drei Runden das Meer zwischen Ebbe und Flut und verändert die Wege (1.1 bis 1.7). Der **Vulkan-Gipfel** ist ein Aufstieg mit fester Perle am Ziel, schwankendem Preis und einem Berg, der alle drei Runden bebt (1.10). Im **Schatz-Hafen** gibt es keine Leuchtperle, dort bringen vier Türme Perlen, in die alle Münzen einzahlen (1.11).
@@ -111,7 +111,7 @@ Jedes `?` zieht zur Hälfte ein Ereignis des Bretts, zur Hälfte ein allgemeines
 - **Sabotage (Hafen):** Statt einer Perle kostet es 25 Münzen, einem Turm 15 Münzen Einsatz seines Besitzers zu nehmen. Danach gelten dieselben Regeln wie beim Einzahlen: Der Turm kann eine Stufe verlieren, an die nächste Person gehen (bei Gleichstand nicht) oder frei werden. Gerechnet wird nur in `raidIn`.
 - Auslassen geht immer. Ist bei niemandem etwas zu holen, zählt das Feld +3.
 - Wehrt ein Schutzschild ab, ist das Schild verbraucht und die Gebühr kommt zurück.
-- **Duell:** Der Auslöser wählt Gegner und Einsatz in einem Tipp, 5 oder 10 Münzen, höchstens was beide haben. Hat jemand weniger als 5, geht es um genau diesen Rest. Danach stoßen beide in höchstens 5 s ihr Zahlenfass (1–10) an. Der höhere Wurf gewinnt den Topf, bei Gleichstand behält jeder seinen Einsatz. Wer nicht drückt, wirft nach Ablauf trotzdem.
+- **Duell:** Der Auslöser wählt Gegner und Einsatz in einem Tipp, 5 oder 10 Münzen, höchstens was beide haben. Hat jemand weniger als 5, geht es um genau diesen Rest. Danach stoßen beide ihr Zahlenfass (1–10) an, ohne Zeitdruck. Der höhere Wurf gewinnt den Topf, bei Gleichstand behält jeder seinen Einsatz.
 - Hat jemand 0 Münzen, beträgt der Einsatz 3 und kommt aus der Bank, verlieren kostet dann nichts. So fällt das Feld nie aus. **[Annahme]**
 
 ### 1.7 Leuchtperlen
@@ -278,10 +278,9 @@ type RoundBonus = {
 type RoundBonusAdapter = (ctx: BonusContext) => RoundBonus;
 ```
 
-- Nach dem letzten Zug jeder Runde, auch der letzten, startet `party.ts` die Phase `bonus` mit `roundBonus(ctx)`. Sobald `done` gilt (spätestens nach 90 s), rechnet `rankBonus` aus `scores()` Plätze und Prämien, die Phase `payout` zeigt sie 2,3 s. Danach folgen Brettwechsel, nächste Runde oder Siegerehrung.
-- **Übergang:** Bis die Minispiele da sind, füllt der **Schatz-Wurf** den Hook. Nach 1,4 s zieht der Server für alle eine Zahl von 1 bis 20 aus `rng.ts`, zusammen mit der Auszahlung knapp 4 s. Niemand muss etwas drücken.
-- **Minispiele anhängen:** je Spiel ein Adapter, der dessen Instanz hält und `act`, `view` und `scores` durchreicht, dazu ein Beutel, aus dem `roundBonus` zieht. Am Client: Typ in `RoundBonusView`, TV-Bild in `Panels.tsx` (`Bonus`), Handy-Fläche in `Pad.tsx`, Klänge in `cues.ts`, ein Fall im Bot-Adapter.
-- **Dann noch zu klären:** Uhrenabgleich und Ansichten für einzelne Plätze (`partySync`, `push`) fehlen im Hook, weil der Schatz-Wurf sie nicht braucht. Eigenständige Spiele laufen auf eigenen Timern; in der TV-Pause steht nur `tick`, ihr Adapter muss sie selbst anhalten.
+- **Bereit-Phase (`ready`):** Nach dem letzten Zug jeder Runde, auch der letzten, steht das Minispiel zuerst an. Der TV zeigt Titel, zwei Regelzeilen, Preisgeld, den Bereit-Stand aller und **Jetzt starten** (auch am Handy mit Host-Rechten), jedes Mitspieler-Handy Kurzregel und **Bereit!**. Bots gelten sofort als bereit. Es geht los, sobald alle verbundenen Menschen bereit sind oder der Host startet. Ist kein Mensch verbunden, startet es nach 2 s (`botStartMs`), getrennte Menschen bekommen vorher die Schonfrist aus 3.8. Kein Countdown.
+- Dann beginnt die Phase `bonus` und das Minispiel läuft sofort. Sobald `done` gilt (spätestens nach 240 s), rechnet `rankBonus` aus `scores()` Plätze und Prämien, die Phase `payout` zeigt sie 2,3 s. Danach folgen Brettwechsel, nächste Runde oder Siegerehrung.
+- **Eingebettete Spiele:** Shy Guy Says, Look Away, Balloon Burst, Blinde Stoppuhr, Bowser's Big Blast und Perfect Slice laufen mit ihren eigenen Server-Klassen, ohne Setup und mit einer Runde. Ihre internen Fristen bleiben. Ist 15 s lang kein Handy verbunden, geht es ohne Wertung zurück aufs Brett.
 - Der Hook kennt weder Münzen noch Brett.
 - **Auswahl:** gemischter Beutel mit allen sechs, erst dann ein neuer. Nie zweimal hintereinander dasselbe.
 - **Ablauf je Minispiel (geplant):** `mgIntro` 4 s (Name, ein Satz, bewegtes Bild) → `mgPlay` → `mgReveal` 4–6 s (Auflösung, Plätze, Münzen).
@@ -354,7 +353,7 @@ type RoundBonusAdapter = (ctx: BonusContext) => RoundBonus;
 | `src/server/party/party.ts` | Zustandsautomat mit 50-ms-Takt, einziger Besitzer von Münzen und Positionen; `view(seat)` ist die einzige Stelle für Ansichten. Kennt kein einzelnes Brett |
 | `src/server/party/boards/` | `rules.ts` mit der Schnittstelle `BoardRules` (Perlen-Platz, Preis, Türme, Zoll, Ereignis, Rundenende, Wechsel), dazu `island.ts`, `volcano.ts` und `harbor.ts`. Leuchtperle, Türme und Wechsel sind je Brett optional |
 | `src/server/party/auto.ts` | `suggest(view, rng)`: Entscheidung auf dem Brett, genutzt von Autopilot **und** Bot |
-| `src/server/party/bonus.ts` | Schnittstelle `RoundBonusAdapter` fürs Rundenende, `rankBonus` und der Schatz-Wurf als Platzhalter für die sechs Minispiele |
+| `src/server/party/bonus.ts` | Schnittstelle `RoundBonusAdapter` fürs Rundenende, `rankBonus` und die sechs eingebetteten Minispiele |
 | `src/server/bots/games/party.ts` | Bot-Adapter |
 | `src/client/party/` | `PartyGame.tsx`, `Screen.tsx`, `Pad.tsx`, `Choices.tsx` (Auswahlen am Handy), `Panels.tsx` (Tafeln am TV), `items.tsx` (Gegenstände), `BoardMap.tsx` (2D-Karte) mit `grounds.tsx` (Untergrund je Brett), `parts.tsx`, `motion.ts`, `cues.ts`, `sound.ts`, `party.css` |
 | `src/client/party/scene/` | gemeinsam: `scene.ts` (Figuren, Fass, Perle, Kamera), `Charms.ts` (Schutzblase, Fluch-Schnecke, Strudel), `Fx.ts` (zeichnet Ringe und Teilchen aus `../fx.ts`), `stage.ts` (Schnittstelle `BoardStage`), Felder, Licht, Wasser, Gelände, Natur, Stände, Stege (`jetty.ts`). Je Brett eine Kulisse mit `createStage` in `island/`, `volcano/` und `harbor/` |
@@ -385,26 +384,28 @@ setup ─begin─▶ round ─▶ turn ─Wurf─▶ roll ─▶ move ─┬─ 
 
 | Phase | Dauer | Bei Ablauf |
 |---|---|---|
+| `loading` | bis der TV `sceneReady` meldet, höchstens 8 s (`loadMs`) | Runde 1 |
 | `round` | 1,8 s, erste Endspurt-Runde 3,2 s | weiter |
-| `turn` | 12 s | Wurf ohne Gegenstand |
+| `turn` | keine Frist | – |
 | `item` (Schild, Fluch, Strudel, Tausch) | 1,7 s, Strudel 2,3 s, Tausch 2,1 s | zurück zu `turn`, ohne weiteren Gegenstand |
 | `roll` | 1,3 s, Doppelfass 1,9 s | weiter |
 | `move` | 300 ms je Feld | weiter |
-| `ask` (Weg, Perle, Shop, Klau, Duell, Zoll, Zuschuss) | 8 s | `suggest` entscheidet |
-| `ask` am Turm (Hafen) | 10 s | `suggest` entscheidet |
+| `ask` (Weg, Perle, Shop, Klau, Duell, Turm, Zoll, Zuschuss) | keine Frist | – |
 | `shop` (gekauft) | 1,2 s | weiter |
-| `duel` | 5 s | beide Fässer rollen |
+| `duel` | keine Frist | – |
 | `clash` (Auflösung) | 2,9 s | nächster Platz |
 | `field` | 1,2 s, Klau und Ereignis 2,3 s | weiter |
 | `pearl` | 2,6 s | weiter |
 | `tower` (Hafen: eingezahlt) | 1,9 s | weiter |
 | `fly` (Vulkan: vom Gipfel zum Start) | 2,4 s | nächster Platz |
 | `shift` (Gezeiten oder Grollen) | 2,6 s | weiter |
-| `bonus` | bis `done`, höchstens 90 s | `payout` |
+| `ready` | keine Frist | – |
+| `bonus` | bis `done`, höchstens 240 s | `payout` |
 | `payout` | 2,3 s | weiter |
 | `awards` | 3 × 2,7 s, je Perle ein Schritt | `finished` |
 
-- Wer zweimal hintereinander eine Frist verstreichen lässt, hat ab dann nur noch 3 s, bis wieder eine eigene Eingabe kommt. Fristen, die getrennt ablaufen, zählen dafür nicht.
+- **Kein Zeitdruck auf dem Brett:** Verbundene Menschen haben für jede Entscheidung beliebig lange, TV und Handy zeigen keinen Balken. Ausnahmen: getrennte Plätze (3.8), Bots (handeln in ihrem Tempo, ein hängender wird nach 10 s vertreten, `stuckMs`) und die Zeiten innerhalb der Minispiele.
+- **Lade-Abgleich:** `begin` (auch bei „Nochmal“) führt nach `loading`. Der TV zeigt „… wird geladen“, die Handys „Brett wird geladen“. Steht das erste 3D-Bild oder der 2D-Ersatz, sendet der TV `sceneReady`.
 - Der Server berechnet den Weg bis zum nächsten Halt auf einmal und schickt ihn als `walk`. Die Clients spielen ihn ab, es gibt keine Ansicht je Feld.
 - Ein Feld ohne Nachfolger ist ein Gipfel: Dort endet der Weg immer, danach folgt `fly`. `shift` läuft mitten in der Runde (über `?`) mit dem nächsten Platz weiter, sonst mit der nächsten Runde.
 - `step` steigt bei jedem Phasen- und Zugwechsel. Eingaben in `duel` und im Rundenbonus ändern ihn nicht, sonst würden gleichzeitige Eingaben verworfen.
@@ -420,6 +421,9 @@ partySync: (id: string, reply: (now: number) => void) => void; // Spielzeit in m
 type PartyAction =
   | { type: "setup"; board?: "island" | "volcano" | "harbor"; rounds?: 5 | 10 | 15; seats?: number[] } // nur Host
   | { type: "begin" }                                            // nur Host
+  | { type: "sceneReady" }                                       // nur TV: Brett steht
+  | { type: "start" }                                            // nur Host: Minispiel sofort starten
+  | { type: "ready" }                                            // bereit fürs Minispiel
   | { type: "roll" }
   | { type: "item"; item: PartyItem; target?: number; value?: number; tower?: TowerId }
   | { type: "path"; to: PartyNode }
@@ -444,7 +448,7 @@ type PartyInput = // geplant, Eingaben der Minispiele
   | { type: "cut"; x1: number; y1: number; x2: number; y2: number };
 ```
 
-`PartyView` enthält für alle: `id`, `step`, `phase`, `role` (`tv`, `pad`, `watch`), `rounds`, `round`, `rush` (Endspurt), `board` (`{ id: "island", tide, tideLeft, toll }` `{ id: "volcano", rumbleLeft }` oder `{ id: "harbor", towers }` mit `stakes`, `owner` und `level` je Turm), `pearl` (Feld, fehlt am Hafen), `price`, `seats[]` (Platz, Name, Figur, Feld, Münzen, Perlen gesamt, `directPearls`, `towerPearls`, Gegenstände, Schild, Fluch, online, Autopilot), `order`, `active`, `ask` (Art, ohne Auswahl), `roll`, `walk`, `effect` (letztes Ergebnis für Banner und Ton), `duel`, `bonus`, `awards`, `clock`, `elapsed`, `paused`.
+`PartyView` enthält für alle: `id`, `step`, `phase`, `role` (`tv`, `pad`, `watch`), `rounds`, `round`, `rush` (Endspurt), `board` (`{ id: "island", tide, tideLeft, toll }` `{ id: "volcano", rumbleLeft }` oder `{ id: "harbor", towers }` mit `stakes`, `owner` und `level` je Turm), `pearl` (Feld, fehlt am Hafen), `price`, `seats[]` (Platz, Name, Figur, Feld, Münzen, Perlen gesamt, `directPearls`, `towerPearls`, Gegenstände, Schild, Fluch, online, Autopilot), `order`, `active`, `ask` (Art, ohne Auswahl), `roll`, `walk`, `effect` (letztes Ergebnis für Banner und Ton), `duel`, `ready` (wer bereit ist), `bonus`, `awards`, `elapsed`, `paused`.
 
 - Nur `me` ist persönlich: erlaubte Auswahl, eigene verdeckte Wahl, eigener Stand im Minispiel. Nur der Host bekommt im `setup` die `candidates`.
 - Ein Weg in der Auswahl nennt `distance` zur Perle, am Hafen zum nächsten Turm samt `tower`, dazu `toll` oder `risk` (Zahl der Risiko-Felder), falls es sie gibt.
@@ -503,7 +507,7 @@ Alle Zahlen sind Startwerte. Bei `pace: "fast"` halbieren sich nur Denkzeiten, n
 ### 3.8 Ausfälle
 
 - **Host offline:** `paused: "tv"`, die Spielzeit steht, Eingaben werden ignoriert. Danach geht es an derselben Stelle weiter. Der TV spielt nach der Rückkehr keine verpassten Klänge nach (4.5). Fällt die Pause in `mgIntro` oder `mgPlay`, beginnt dasselbe Minispiel neu mit frischen Werten, sonst wären Uhr und Takt unfair (kommt mit M2b, der Schatz-Wurf läuft einfach weiter).
-- **Aktiver Spieler offline:** 4 s Schonfrist (`graceMs`), dann übernimmt der Autopilot (`auto: true`, auf der Karte am TV steht „Autopilot“) mit `suggest`, also auch mit Gegenständen. Bleibt der Platz offline, handelt er bei jeder weiteren Frage schon nach 1 s (`autoMs`). Im Duell stößt er für jede getrennte Seite an. Die Schonfrist zählt am Stück und in Spielzeit, in der TV-Pause steht sie.
+- **Gefragter Spieler offline:** stille Schonfrist von 12 s (`graceMs`), die erst läuft, während der Platz gefragt ist. Dann übernimmt der Autopilot (`auto: true`, auf der Karte am TV steht „Autopilot“) mit `suggest`, also auch mit Gegenständen. Bleibt der Platz offline, handelt er bei jeder weiteren Frage schon nach 1 s (`autoMs`). Im Duell stößt er für jede getrennte Seite an. Die Schonfrist zählt am Stück und in Spielzeit, in der TV-Pause steht sie. Wer rechtzeitig zurückkommt, macht selbst weiter.
 - **Nie blockiert:** Gilt ein Vorschlag von `suggest` nicht, würfelt der Server, nimmt den ersten Weg oder überspringt die Frage.
 - **Offline im Minispiel:** Beim Roulette drückt der Autopilot. In den übrigen Spielen zählt eine fehlende Eingabe nach der jeweiligen Regel, alle haben eine feste Obergrenze.
 - **Rückkehr:** Die nächste Ansicht enthält den vollen Stand samt offener Auswahl, der Autopilot endet sofort. `walk`, `roll` und Minispiel steigen über `elapsed` an der richtigen Stelle ein.
@@ -634,6 +638,18 @@ Münzklänge richten sich nach den Kontoständen, nicht nach dem Anlass.
 - Hochformat (390 × 844): Aktion unten in Daumennähe. Querformat (844 × 390): Bestand links, Aktion rechts.
 - Statuswechsel über `aria-live`. Münzen, Perlen und Ergebnisse kommen immer vom Server.
 
+### 4.7 Aussehen je Brett
+
+| | Sonnen-Insel | Vulkan-Gipfel | Schatz-Hafen |
+|---|---|---|---|
+| Blau / Rot | Welle / Krabbe | Goldfunke / Flamme | Dublone mit Anker / Zoll-Kreuz |
+| `?` | Fragezeichen | im Funkenkranz | im Steuerrad |
+| Shop / Klau | Tasche / `K` | Tonkrug / Maske | Marktstand / Enterhaken |
+| Plattenfassung | Sandstein | dunkler Basalt mit Goldreif | Naturstein mit Messingreif |
+| Karte und HUD | Türkis | Basalt und Bernstein | Marine, Messing, Terrakotta |
+
+Zeichen und Farben stehen in `fieldLooks` (`parts.tsx`), 3D, 2D-Karte und Stand-Schilder lesen daraus. Die HUD-Farben setzt `.party[data-board]` in `party.css`. Die Münze ist auf allen Brettern eine Goldmünze, die Perle trägt nur auf der Insel eine Muschel, sonst eine Goldfassung, auch auf dem Podest im Vulkantempel.
+
 ## 5. Meilensteine und Prüfung
 
 **M1 – spielbares Brett**
@@ -696,4 +712,4 @@ node --test tests/party.test.ts tests/leave.test.ts tests/catalog.test.ts tests/
 
 1. **Titel** ist „Ebbe & Flut“.
 2. **Die Sandbank** führt nur nach Osten (1.1).
-3. **Der Shop** öffnet schon beim Vorbeilaufen, höchstens 8 s (1.2).
+3. **Der Shop** öffnet schon beim Vorbeilaufen, ohne Frist (1.2).

@@ -29,7 +29,7 @@ export function PartyGame({
   if (view.role === "player")
     // Im Minispiel gehört das Handy ganz ihm, auch für Zuschauer.
     return mini || (
-      <div className="show party show-pad" onContextMenu={(e) => e.preventDefault()}>
+      <div className="show party show-pad" data-board={game.board.id} onContextMenu={(e) => e.preventDefault()}>
         <PartyPad game={game} player={view.player} online={online} send={send} />
         {!online && <Lost />}
       </div>
@@ -37,7 +37,7 @@ export function PartyGame({
   return (
     <>
       {/* Bleibt im Minispiel verdeckt stehen, damit die 3D-Szene nicht jede Runde neu entsteht. */}
-      <div className="show party show-tv" data-mini={mini ? true : undefined}>
+      <div className="show party show-tv" data-board={game.board.id} data-mini={mini ? true : undefined}>
         <PartyScreen
           game={game}
           players={view.players}

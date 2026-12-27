@@ -73,8 +73,9 @@ function effectCues({ effect }: PartyView): PartyCue[] {
 
 export function partyCues(last: PartyView, game: PartyView): PartyCue[] {
   if (last.id !== game.id || game.paused) return [];
-  // Im Duell bleibt `step` gleich, wenn die erste Person ihr Fass anstößt.
-  if (last.step === game.step) return (game.duel?.ready.length ?? 0) > (last.duel?.ready.length ?? 0) ? once("ready") : [];
+  // Im Duell und vor dem Minispiel bleibt `step` gleich, während nach und nach alle bereit sind.
+  const prepared = (view: PartyView) => (view.duel?.ready.length ?? 0) + (view.ready?.length ?? 0);
+  if (last.step === game.step) return prepared(game) > prepared(last) ? once("ready") : [];
   const { phase, effect } = game;
   switch (phase) {
     case "round":
@@ -112,7 +113,7 @@ export function partyCues(last: PartyView, game: PartyView): PartyCue[] {
       return once("duel");
     case "clash":
       return [{ sound: "kick", at: 0, length: 600 }, ...(game.duel?.winner === undefined ? once("draw", 750) : [...once("clash", 750), ...coinCues(last, game, 1_050)])];
-    case "bonus":
+    case "ready":
       return once("toss");
     case "payout":
       return once("prize").concat(coinCues(last, game, 350));

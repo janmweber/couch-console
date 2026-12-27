@@ -78,8 +78,9 @@ function scallop() {
 
 const sparkles = 12;
 
-// Podest der Leuchtperle: Steinstufen mit Goldrand, dahinter eine goldene Muschel, davor schwebt die Perle.
-export function createShrine(tone = "#ffe9bf") {
+// Podest der Leuchtperle: Steinstufen mit Goldrand, dahinter eine goldene Muschel (nur am Meer) oder ein Goldreif,
+// davor schwebt die Perle.
+export function createShrine(tone = "#ffe9bf", sea = true) {
   const root = new T.Group();
   const stone = new T.MeshStandardMaterial({ color: tone, roughness: 0.6 });
   const gold = new T.MeshStandardMaterial({ color: "#ffbf3a", roughness: 0.28, metalness: 0.55, emissive: "#c46a00", emissiveIntensity: 0.12, side: T.DoubleSide });
@@ -97,9 +98,9 @@ export function createShrine(tone = "#ffe9bf") {
   solid(step(0.45, 0.17), stone, 0.12);
   solid(new T.TorusGeometry(0.4, 0.03, 10, 44).rotateX(Math.PI / 2), gold, 0.295);
   solid(new T.CylinderGeometry(0.15, 0.24, 0.16, 24), gold, 0.36);
-  const shell = solid(scallop(), gold, 0.36);
-  shell.position.z = -0.12;
-  shell.rotation.x = -0.38;
+  const back = sea ? solid(scallop(), gold, 0.36) : solid(new T.TorusGeometry(0.46, 0.06, 14, 56), gold, 0.86);
+  back.position.z = sea ? -0.12 : -0.2;
+  back.rotation.x = sea ? -0.38 : -0.2;
 
   // Perlmutt: warm, mit leichtem Farbspiel. Ein Band aus Glanzflecken macht die Drehung sichtbar.
   const sheen = texture(256, (c) => {

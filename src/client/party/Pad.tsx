@@ -1,6 +1,6 @@
 // Ebbe & Flut: Handy (Spec 4.6). Reines 2D, zeigt nur, was der Server meldet.
-import type { CSSProperties } from "react";
 import {
+  boards,
   ranking,
   type BoardId,
   type PartyAction,
@@ -26,7 +26,7 @@ import { BoardMap } from "./BoardMap.tsx";
 import { Grant, Press, Shop, Steal, Toll, Turn, Versus } from "./Choices.tsx";
 import { ItemIcon, itemName, Pocket } from "./items.tsx";
 import { flatOf } from "./motion.ts";
-import { boardTaglines, Coin, coinText, headline, Pearl, pearlText, rushStarts, seatOf, seatStyle, statusLine, wayName } from "./parts.tsx";
+import { boardTaglines, Coin, coinText, headline, miniRules, miniTitle, Pearl, pearlText, Prizes, rushStarts, seatOf, seatStyle, statusLine, wayName } from "./parts.tsx";
 
 type Props = { game: PartyView; player: Player; online: boolean; send: (action: PartyAction) => void };
 
@@ -47,6 +47,8 @@ export function PartyPad(props: Props) {
               : "Du schaust diesmal zu, am Fernseher wird ausgewählt."
           }
         />
+      ) : phase === "loading" ? (
+        <Wait title={boards[game.board.id].name} text="Brett wird geladen …" />
       ) : phase === "finished" ? (
         <Result {...props} />
       ) : (
@@ -66,6 +68,8 @@ export function PartyPad(props: Props) {
           )}
           {!me ? (
             <Crowd game={game} />
+          ) : phase === "ready" ? (
+            <Ready key={game.step} {...props} usable={usable} />
           ) : me.ask ? (
             <Ask key={game.step} {...props} usable={usable} />
           ) : (
@@ -82,6 +86,32 @@ export function PartyPad(props: Props) {
         </div>
       )}
     </>
+  );
+}
+
+// Vor dem Minispiel: Regel lesen, dann „Bereit!“. Ohne Frist.
+function Ready({ game, player, usable, send }: Props & { usable: boolean }) {
+  const { kind } = game.bonus!.game;
+  const done = game.ready?.includes(player.seat);
+  return (
+    <div className="mp-ask mp-prep">
+      <h1>{miniTitle(kind)}</h1>
+      <p className="mp-rules">
+        {miniRules[kind].map((line) => (
+          <span key={line}>{line}</span>
+        ))}
+      </p>
+      <Prizes />
+      {done ? (
+        <p className="mp-done" role="status">
+          Bereit ✓ – warte auf die anderen
+        </p>
+      ) : (
+        <Press className="mp-go" usable={usable} act={() => send({ type: "ready" })}>
+          Bereit!
+        </Press>
+      )}
+    </div>
   );
 }
 
@@ -193,22 +223,11 @@ function title(ask: PartyAsk) {
 // `usable` sperrt die Knöpfe nur, die Frage selbst bleibt stehen.
 function Ask({ game, player, usable, send }: Props & { usable: boolean }) {
   const ask = game.me!.ask!;
-  const { clock } = game;
   const self = seatOf(game, player.seat)!;
   const { at } = self;
   const props = { game, self, usable, send };
   return (
     <div className="mp-ask">
-      {clock && (
-        // Jeder neue Stand setzt den Balken neu auf, sonst zählte die schon verstrichene Zeit nach einer Pause doppelt.
-        <div
-          key={clock.left}
-          className="mp-clock"
-          data-still={game.paused}
-          style={{ "--total": clock.total + "ms", "--gone": clock.left - clock.total + "ms" } as CSSProperties}
-          aria-hidden="true"
-        />
-      )}
       <h1 role="status">
         {title(ask)}
       </h1>

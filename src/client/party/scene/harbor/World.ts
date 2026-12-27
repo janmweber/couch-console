@@ -37,7 +37,6 @@ const plates: Plates = {
   rim: 0.115,
   turn: facing,
   arrow: 0.66,
-  tones: { blue: "#2b69b8", red: "#cb443a", event: "#2f8d50", shop: "#e0821f", steal: "#6c43ab", versus: "#bd3a7d", tower: "#d9981c" },
 };
 
 // Die Buden stehen auf Vorsprüngen direkt am Becken und zeigen ihre Auslage der Kamera.
@@ -197,11 +196,13 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   const seabed = createSeabed(reefs.map(([x, z, s]) => ({ x, z, r: Math.max(0.05, s * 0.8 - 0.12) })), below);
   const water = createWater(seabed, mediterranean, sea, 0.35, { waves: 1, away: [-Math.sin(facing), -Math.cos(facing)], shadow: "#04243c" });
   const discs = createFields({
+    board: "harbor",
+    hoop: "#c99a45", // Messing in Naturstein
     plates,
     fields,
     marks: marksOf(harbor.fields, plateR),
     floor: build.floor,
-    rim: (f) => (f.kind === "tower" ? "#e9b84e" : "#f1e6cf"), // Turm-Felder tragen einen goldenen Ring.
+    rim: (f) => (f.kind === "tower" ? "#e9b84e" : "#cbbfa6"), // Turm-Felder tragen einen goldenen Ring.
     pebbles: [],
     toy,
     sharp,
@@ -210,7 +211,7 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   const boats = build.createBoats(moorings);
   root.add(quay, seabed.mesh, water.root, discs.root, towers.root, boats.root, forest.root);
   root.add(meshOf(b.build(), toy), new T.Mesh(lit.build(), glow), meshOf(roofs.build(), looks.roof), meshOf(plaster.build(), looks.plaster), meshOf(wrap(blocks.build()), looks.wall));
-  root.add(createBadges(shops, dens, heightAt, sharp));
+  root.add(createBadges("harbor", shops, dens, heightAt, sharp));
 
   // Der Turm, um den es gerade geht: beim Einzahlen, beim Ausbau und bei einer Sabotage
   function focus({ phase, effect, asking, active, seats }: PartyView) {

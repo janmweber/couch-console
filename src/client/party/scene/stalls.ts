@@ -1,5 +1,6 @@
 // Ebbe & Flut: Marktbude, Klau-Stand und Schilder, auf jedem Brett gleich.
 import * as T from "three";
+import type { BoardId } from "../../../shared/party.ts";
 import { texture } from "../../hunt/models.ts";
 import { fieldLooks } from "../parts.tsx";
 import { fade, meshOf, noise, wood, type Builder } from "./craft.ts";
@@ -17,17 +18,26 @@ const badge = (color: string, draw: (c: CanvasRenderingContext2D) => void) =>
     c.fillStyle = c.strokeStyle = "#fffdf5";
     draw(c);
   });
-export const shopBadge = () =>
-  badge(fieldLooks.shop.color, (c) => {
+export const shopBadge = (board: BoardId) =>
+  badge(fieldLooks[board].shop.color, (c) => {
     c.translate(28, 24);
     c.scale(2, 2);
     c.lineWidth = 9;
     c.lineCap = c.lineJoin = "round";
-    c.stroke(new Path2D(fieldLooks.shop.path));
+    c.stroke(new Path2D(fieldLooks[board].shop.path));
   });
-// Augenmaske
-export const stealBadge = () =>
+// Augenmaske, am Hafen der Enterhaken wie auf den Feldern
+export const stealBadge = (board: BoardId) =>
   badge("#3b2656", (c) => {
+    if (board === "harbor") {
+      const { ink, path } = fieldLooks.harbor.steal;
+      c.translate(28, 28);
+      c.scale(2, 2);
+      c.strokeStyle = ink!;
+      c.lineWidth = 8;
+      c.lineCap = c.lineJoin = "round";
+      return c.stroke(new Path2D(path));
+    }
     c.beginPath();
     c.moveTo(34, 104);
     c.quadraticCurveTo(128, 70, 222, 104);
@@ -109,11 +119,11 @@ export function buildDen(b: Builder, x: number, z: number, turn: number) {
 export const denSign = { y: 1.1, z: 0.62, size: 0.46 };
 
 // Runde Schilder an allen Ständen eines Bretts
-export function createBadges(shops: readonly StandAt[], dens: readonly StandAt[], ground: Builder["ground"], sharp: number) {
+export function createBadges(board: BoardId, shops: readonly StandAt[], dens: readonly StandAt[], ground: Builder["ground"], sharp: number) {
   const root = new T.Group();
   for (const { at, sign, map } of [
-    { at: shops, sign: shopSign, map: shopBadge() },
-    { at: dens, sign: denSign, map: stealBadge() },
+    { at: shops, sign: shopSign, map: shopBadge(board) },
+    { at: dens, sign: denSign, map: stealBadge(board) },
   ]) {
     map.anisotropy = sharp;
     const face = new T.MeshStandardMaterial({ map, roughness: 0.6 }),

@@ -138,11 +138,13 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   const columns = createColumns(columnSpots(), lava);
   const boulders = createBoulders(toy);
   const plates = createFields({
+    board: "volcano",
+    hoop: "#f0b23c", // Gold auf dunklem Basalt
     fields,
     marks,
     floor: build.floor,
     // Risiko-Felder tragen einen glutroten Ring, der Gipfel einen goldenen, die Sammelpunkte einen grünen.
-    rim: (f) => (f.zone === "risk" ? "#ff7440" : f.kind === "summit" ? "#ffcb57" : refugeNodes.includes(f.id) ? "#9ee0a0" : "#f6e3bd"),
+    rim: (f) => (f.zone === "risk" ? "#ff7440" : f.kind === "summit" ? "#ffcb57" : refugeNodes.includes(f.id) ? "#9ee0a0" : "#5a4642"),
     pebbles: [],
     toy,
     sharp,
@@ -153,7 +155,7 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   glider.visible = false;
 
   root.add(terrain.mesh, water.root, columns, meshOf(b.build(), toy), meshOf(shiny.build(), metal), basaltMesh(stone, lava), forest.root, plates.root, lava.root, boulders.mesh, glider);
-  root.add(createBadges(shops, dens, heightAt, sharp));
+  root.add(createBadges("volcano", shops, dens, heightAt, sharp));
 
   const rumbling = ({ phase, effect }: PartyView) => phase === "shift" && effect?.kind === "rumble";
   // Schwillt an, hält kurz und klingt ab.

@@ -2,6 +2,7 @@
 import type { CSSProperties } from "react";
 import {
   boards,
+  prizes,
   rainCoins,
   rushRounds,
   zoneOf,
@@ -25,8 +26,10 @@ export const seatColor = (seat: number) => colors[(seat - 1) % colors.length];
 export const seatStyle = (seat: number) => ({ "--hue": seatColor(seat) }) as CSSProperties;
 export const seatOf = (game: PartyView, seat?: number) => game.seats.find((s) => s.seat === seat);
 
-// Jeder Feldtyp hat Farbe und Zeichen. Pfade liegen in einem Quadrat von 100 × 100, gezeichnet als Linie.
-export const fieldLooks: Record<FieldKind, { color: string; text?: string; path?: string }> = {
+// Jeder Feldtyp hat Farbe und Zeichen, jedes Brett seine eigenen: Strand auf der Insel, Glut und Gold am Vulkan, Anker und
+// Dublonen am Hafen. Pfade liegen in einem Quadrat von 100 × 100, gezeichnet als Linie. ink: Farbe des Zeichens, sonst Weiß.
+export type FieldLook = { color: string; ink?: string; text?: string; path?: string };
+const beach: Record<FieldKind, FieldLook> = {
   blue: { color: "#2a78dc", path: "M18 44q16-18 32 0t32 0M18 64q16-18 32 0t32 0" },
   red: { color: "#e2463f", path: "M32 62a18 14 0 0 0 36 0a18 14 0 0 0-36 0M34 52L22 40m0 0q-6-14 8-16m36 28 12-12m0 0q6-14-8-16M36 74l-8 8m36-8 8 8" },
   event: { color: "#2a9d57", text: "?" },
@@ -37,12 +40,65 @@ export const fieldLooks: Record<FieldKind, { color: string; text?: string; path?
   summit: { color: "#e8a417", path: "M50 20l9 20 22 2-17 14 5 22-19-12-19 12 5-22-17-14 22-2z" },
   tower: { color: "#e8a417", path: "M32 80V44h-6V22h12v9h6v-9h12v9h6v-9h12v22h-6v36zM43 80V65q7-9 14 0v15" },
 };
+export const fieldLooks: Record<BoardId, Record<FieldKind, FieldLook>> = {
+  island: beach,
+  volcano: {
+    ...beach,
+    // Goldfunke
+    blue: { color: "#2f66a8", ink: "#ffd35c", path: "M50 16q5 29 34 34-29 5-34 34-5-29-34-34 29-5 34-34zM76 18v12M70 24h12" },
+    // Flamme
+    red: { color: "#c8321c", ink: "#ffe0a8", path: "M52 14q4 18 18 30 8 9 8 21a28 20 0 0 1-56 0q0-12 9-22 1 9 9 12-4-23 12-41zM50 82q-11-3-8-13l8-10 8 10q3 10-8 13z" },
+    // Ausbruch: Funkenkranz um das Fragezeichen
+    event: { color: "#2f8a55", ink: "#ffe6a3", text: "?", path: "M50 8v10M20 20l8 8M80 20l-8 8M8 50h10M82 50h10M20 80l8-8M80 80l-8-8M50 82v10" },
+    // Tonkrug
+    shop: { color: "#d9741a", path: "M37 20h26M42 20q3 11-6 19-13 12-7 27 5 16 21 16t21-16q6-15-7-27-9-8-6-19M33 45q-13-2-9 11M67 45q13-2 9 11" },
+    // Diebesmaske
+    steal: { color: "#6a3aa8", ink: "#ffe6a3", path: "M14 40q20-10 36 3 16-13 36-3-1 26-20 26-11 0-16-11-5 11-16 11-19 0-20-26zM27 48h11M62 48h11" },
+    versus: { color: "#b53a70", ink: "#ffe6a3", text: "VS" },
+  },
+  harbor: {
+    ...beach,
+    // Golddublone mit Anker
+    blue: { color: "#2a62a8", ink: "#ffd978", path: "M50 34v44M38 44h24M50 34a8 8 0 1 0-.1 0M24 60q5 18 26 18t26-18M24 60l-6 8M76 60l6 8M50 8a42 42 0 1 0 .1 0" },
+    // Zoll: Warnkreuz im Achteck
+    red: { color: "#c8452f", ink: "#fff2dc", path: "M33 12h34l21 21v34L67 88H33L12 67V33zM36 36l28 28M64 36L36 64" },
+    // Steuerrad um das Fragezeichen
+    event: { color: "#2f8a5f", ink: "#fff2dc", text: "?", path: "M50 22a28 28 0 1 0 .1 0M50 6v16M50 78v16M6 50h16M78 50h16M19 19l11 11M70 70l11 11M81 19L70 30M30 70L19 81" },
+    // Marktstand mit Markise
+    shop: { color: "#d67c1f", path: "M16 42l9-22h50l9 22q-8 11-17 0-9 11-17 0-8 11-17 0-9 11-17 0zM25 50v30h50V50M42 80V64h16v16" },
+    // Enterhaken
+    steal: { color: "#6a45a0", ink: "#ffd978", path: "M50 22v46M50 68q-2 16-18 14-11-2-12-16M50 68q2 16 18 14 11-2 12-16M20 66l-6 8M80 66l6 8M50 8a7 7 0 1 0 .1 0" },
+    versus: { color: "#b53d78", ink: "#fff2dc", text: "VS" },
+    tower: { color: "#d9981c", path: beach.tower.path },
+  },
+};
 
 const listed = new Intl.ListFormat("de", { type: "conjunction" });
 export const coinText = (n: number) => n + (n === 1 ? " Münze" : " Münzen");
 export const pearlText = (n: number) => n + (n === 1 ? " Perle" : " Perlen");
 export const tideName = { ebb: "Ebbe", flood: "Flut" } as const;
 export const miniTitle = (kind: MiniKind) => gameCatalog.find((g) => g.kind === kind)!.title;
+// Was am Handy zu tun ist, für die Bereit-Phase vor dem Minispiel
+export const miniRules: Record<MiniKind, readonly [string, string]> = {
+  flags: ["Tippe Rot oder Blau, je nachdem, welche Flagge der Ansager hebt.", "Bei Finten nichts drücken. Wer patzt, ist raus."],
+  lookaway: ["Wähle am Handy geheim eine Richtung.", "Schaut der Ansager bei „3!“ dorthin, bist du raus."],
+  balloon: ["Halte den Knopf gedrückt, um zu pumpen.", "Lass vor dem Platzen los: je später, desto mehr Punkte."],
+  stopwatch: ["Merk dir die Zielzeit, die Uhr verschwindet gleich.", "Zähl im Kopf weiter und stopp genau dort."],
+  blast: ["Reihum drückt jeder am Handy einen Zünder.", "Genau einer ist scharf. Wer übrig bleibt, gewinnt."],
+  slice: ["Zieh mit dem Finger einen Strich durch die Figur.", "Je gleicher die Hälften, desto besser."],
+};
+
+export function Prizes() {
+  return (
+    <p className="mp-stake">
+      {prizes.map((coins, i) => (
+        <span key={coins}>
+          {i + 1}. +{coins} <Coin />
+        </span>
+      ))}
+    </p>
+  );
+}
 
 export const boardTaglines: Record<BoardId, string> = {
   island: "Lauft über die Sonnen-Insel, sammelt Münzen und kauft Leuchtperlen. Das Meer ändert die Wege.",
@@ -64,6 +120,8 @@ export function headline(game: PartyView): string {
   const { phase, effect, roll, asking, dice, duel } = game;
   const name = seatOf(game, game.active)?.name;
   switch (phase) {
+    case "ready":
+      return `Gleich: ${miniTitle(game.bonus!.game.kind)}`;
     case "round":
       if (rushStarts(game)) return "Endspurt! Blau und Rot zählen doppelt";
       return game.round === game.rounds ? "Letzte Runde!" : "Runde " + game.round;
@@ -306,16 +364,19 @@ export function Coin() {
   return (
     <svg className="mp-icon" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="10.5" fill="#ffd23f" stroke="#a86a00" strokeWidth="2" />
-      <path d="M6 10q3-3.4 6 0t6 0M6 15q3-3.4 6 0t6 0" fill="none" stroke="#a86a00" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="6.6" fill="#ffc422" stroke="#c98a0c" strokeWidth="1.3" />
+      <path d="M12 7.6l1.3 3.1 3.1 1.3-3.1 1.3-1.3 3.1-1.3-3.1-3.1-1.3 3.1-1.3z" fill="#fff3b8" />
     </svg>
   );
 }
 export function Pearl() {
   return (
     <svg className="mp-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 22L2 12Q2 3 12 2q10 1 10 10z" fill="#ff9fb8" stroke="#b34468" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle cx="12" cy="13" r="5.6" fill="#f2fffd" stroke="#4fbfb8" strokeWidth="1.6" />
-      <circle cx="10.4" cy="11.4" r="1.5" fill="#fff" />
+      {/* Muschel auf der Insel, sonst eine Goldfassung. Welche zu sehen ist, entscheidet party.css je Brett. */}
+      <path className="mp-shellback" d="M12 22L2 12Q2 3 12 2q10 1 10 10z" fill="#ff9fb8" stroke="#b34468" strokeWidth="1.6" strokeLinejoin="round" />
+      <circle className="mp-setting" cx="12" cy="12" r="10" fill="#e3a62c" stroke="#8a5a08" strokeWidth="1.6" />
+      <circle cx="12" cy="12.5" r="6.2" fill="#f2fffd" stroke="#4fbfb8" strokeWidth="1.6" />
+      <circle cx="10.2" cy="10.6" r="1.7" fill="#fff" />
     </svg>
   );
 }

@@ -1,7 +1,7 @@
 // Ebbe & Flut: Die Phase am Ende jeder Brett-Runde (Spec 2.1). `party.ts` kennt nur `RoundBonusAdapter`.
 // Dahinter laufen die sechs eigenständigen Minispiele: dieselben Server-Klassen wie in der Lobby, ohne Setup, mit einer
 // Runde und den Personen vom Brett. Regeln, Fristen, Pause und Ansichten bleiben allein beim jeweiligen Spiel.
-import { miniIntroMs, miniKinds, prizes, type BonusRank, type MiniKind, type MiniViews, type RoundBonusView } from "../../shared/party.ts";
+import { miniKinds, prizes, type BonusRank, type MiniKind, type MiniViews, type RoundBonusView } from "../../shared/party.ts";
 import { Balloon } from "../balloon.ts";
 import { Blast } from "../blast/blast.ts";
 import { Flags } from "../flags/flags.ts";
@@ -87,7 +87,7 @@ function embed(kind: MiniKind, ctx: BonusContext, memory: Memory): RoundBonus {
     tick(t) {
       if (ctx.players.some((p) => ctx.online(p.seat))) seen = t;
       abandoned = t - seen >= emptyMs;
-      if (!game && t >= miniIntroMs) begin(); // vorher läuft die Ankündigung
+      if (!game) begin(); // Die Regel haben vorher alle in der Bereit-Phase gelesen.
     },
     action(seat, payload) {
       if (!game || !seat || !payload || typeof payload !== "object") return;

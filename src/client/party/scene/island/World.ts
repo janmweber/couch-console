@@ -147,7 +147,7 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   water.pond(-7.7, lagoonLevel, -0.15, 5.6, 3.8);
   water.pond(8.35, lagoonLevel, 1.5, 2.8, 1.9);
   water.cascade(build.cascade, 0.5);
-  const plates = createFields({ fields, marks: marksOf(island.fields), floor, rim: () => "#f6e3bd", pebbles: trail(), toy, sharp });
+  const plates = createFields({ board: "island", fields, marks: marksOf(island.fields), floor, rim: () => "#f6e3bd", pebbles: trail(), toy, sharp });
   const gates = build.createGates(toy);
   const lamp = build.createLamp();
   const turf = new T.Mesh(caps, terrain.mesh.material);
@@ -157,7 +157,7 @@ export const createStage: CreateStage = (renderer, scene, sharp) => {
   const price = createNumberBoard("ZOLL", 1.2, 0.7, sharp);
   price.mesh.position.set(0, 1.216, -2.0);
   price.mesh.rotation.x = -0.3;
-  root.add(price.mesh, createBadges(shops, dens, heightAt, sharp));
+  root.add(price.mesh, createBadges("island", shops, dens, heightAt, sharp));
 
   let level: number = waterLevel.ebb;
   return {

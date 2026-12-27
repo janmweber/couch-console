@@ -330,8 +330,9 @@ export function deskOf(view: HostView): Desk | undefined {
   if (view.party) {
     const { id, step, phase, board, rounds, candidates = [], picked = [] } = view.party;
     if (phase === "finished") return desk(id, "party", { over: true, main: again(id, "party", "Nochmal") });
-    if (phase !== "setup") return desk(id, "party", {});
     const send = (action: Extract<DeskButton["order"], ["party", ...unknown[]]>[3]): DeskButton["order"] => ["party", id, step, action];
+    if (phase === "ready") return desk(id, "party", { main: { label: "Jetzt starten", order: send({ type: "start" }) } });
+    if (phase !== "setup") return desk(id, "party", {});
     const table = seating(candidates, picked, { min: partyMin, max: partyMax }, (seats) => send({ type: "setup", seats }));
     return desk(id, "party", {
       open: true,

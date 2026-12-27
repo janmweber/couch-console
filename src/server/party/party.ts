@@ -1,9 +1,8 @@
-// Ebbe & Flut: Zustandsautomat setup → round → turn → roll → move … → field → nächster Zug, nach jeder Runde bonus, payout
+// Ebbe & Flut: Zustandsautomat setup → loading → round → turn → roll → move … → field → nächster Zug, nach jeder Runde ready, bonus, payout
 // und bei Bedarf shift, am Ende awards und finished (Spec 3.3). Einzige Stelle, die Münzen, Perlen und Positionen ändert. Alles, was nur ein Brett
 // betrifft, kommt über `BoardRules` aus boards/.
 import { randomUUID } from "node:crypto";
 import {
-  askMs,
   autoMs,
   awardKinds,
   awardMs,
@@ -12,12 +11,12 @@ import {
   barrelMax,
   boardIds,
   boards,
+  botStartMs,
   cheapest,
   clashMs,
   cursedMax,
   distance,
   dueCoins,
-  duelMs,
   duelStakes,
   eventMs,
   fieldCoins,
@@ -27,10 +26,9 @@ import {
   graceMs,
   grantCoins,
   hopMs,
-  idleMs,
-  investMs,
   itemKinds,
   itemMs,
+  loadMs,
   lootCoins,
   maxPlayers,
   minPlayers,
@@ -53,10 +51,10 @@ import {
   shopMs,
   startCoins,
   startItems,
+  stuckMs,
   swapMs,
   tollSteps,
   towerMs,
-  turnMs,
   whirlMs,
   whirlSpots,
   wishMax,
@@ -83,7 +81,7 @@ import { suggest } from "./auto.ts";
 import { createRoundBonus, rankBonus, type RoundBonus } from "./bonus.ts";
 import { createRules, type BoardRules } from "./boards/rules.ts";
 
-type Person = { seat: number; name: string; character: number };
+type Person = { seat: number; name: string; character: number; bot?: boolean };
 // directPearls: gekauft oder gewonnen. Perlen aus Türmen stehen nie hier, sie folgen immer dem Besitz (`board.towers`).
 type Player = Person & {
   at: PartyNode;
@@ -92,8 +90,7 @@ type Player = Person & {
   items: PartyItem[];
   shield: boolean;
   cursed: boolean;
-  idle: number; // verpasste Fristen in Folge
-  away: number; // ms Spielzeit am Stück getrennt
+  away: number; // ms Spielzeit, die die gefragte Person schon getrennt ist
   // Für die Bonus-Perlen: selbst gelaufene Felder, eingesetzte Gegenstände, gewonnene Duelle und Rundenboni
   steps: number;
   used: number;
@@ -128,6 +125,7 @@ export class Party {
   private asking?: PartyAsking;
   private duel?: PartyDuel;
   private bonus?: RoundBonus;
+  private ready: number[] = []; // Menschen, die vor dem Minispiel „Bereit!“ getippt haben
   private readonly nextBonus = createRoundBonus();
   private ranks?: BonusRank[];
   private awards: PartyAward[] = [];
@@ -205,6 +203,11 @@ export class Party {
     return this.phase === "turn" || this.phase === "ask" ? this.active : undefined;
   }
 
+  // Von wem gerade eine Eingabe fehlt
+  private demanded(player: Player) {
+    return this.waiting === player || this.draws(player.seat) || (this.phase === "ready" && !player.bot);
+  }
+
   // Wer seit der Schonfrist getrennt ist, für den spielt der Autopilot. Er endet mit der Rückkehr sofort.
   private auto(player: Player) {
     return player.away >= graceMs && !this.online(player.seat);
@@ -214,23 +217,19 @@ export class Party {
     return this.phase === "duel" && this.duel!.seats.includes(seat) && !this.duel!.ready.includes(seat);
   }
 
-  // Dauer der laufenden Phase. Ohne Eintrag läuft keine Frist.
+  // Dauer der laufenden Phase. Ohne Eintrag läuft keine Frist: Wer etwas entscheiden muss, hat Zeit.
   private get limit(): number {
     switch (this.phase) {
+      case "loading":
+        return loadMs;
       case "round":
         return this.round === this.rounds - rushRounds + 1 ? rushMs : roundMs;
-      case "turn":
-        return this.active.idle >= 2 ? idleMs : turnMs;
-      case "ask":
-        return this.active.idle >= 2 ? idleMs : this.asking === "tower" ? investMs : askMs;
       case "roll":
         return this.dice!.length > 1 ? rollMs + secondMs : rollMs;
       case "item":
         return this.effect?.kind === "whirl" ? whirlMs : this.effect?.kind === "swap" ? swapMs : itemMs;
       case "shop":
         return shopMs;
-      case "duel":
-        return duelMs;
       case "clash":
         return clashMs;
       case "payout":
@@ -264,6 +263,11 @@ export class Party {
   act(seat: number, step: unknown, action: unknown) {
     if (!action || typeof action !== "object" || step !== this.step || this.paused) return;
     const a = action as Record<string, unknown>;
+    if (this.phase === "loading") {
+      if (seat === 0 && a.type === "sceneReady") this.startRound();
+      return;
+    }
+    if (this.phase === "ready") return this.gather(seat, a.type);
     if (seat === 0) {
       if (this.phase !== "setup") return;
       if (a.type === "begin") this.begin();
@@ -279,8 +283,37 @@ export class Party {
       return;
     }
     // Nach dem Zug kann schon die nächste Person dran sein.
-    const player = this.waiting;
-    if (player?.seat === seat && this.move(a)) player.idle = 0;
+    if (this.waiting?.seat === seat) this.move(a);
+  }
+
+  // Bereit-Phase: `step` bleibt, sonst würde die zweite von zwei gleichzeitigen Eingaben verworfen.
+  private gather(seat: number, type: unknown) {
+    if (seat === 0) {
+      if (type === "start") this.play();
+      return;
+    }
+    if (type !== "ready" || this.ready.includes(seat) || !this.players.some((p) => p.seat === seat && !p.bot)) return;
+    this.ready = [...this.ready, seat];
+    if (this.gathered()) this.play();
+    else this.notify();
+  }
+
+  // Alle verbundenen Menschen sind bereit. Ist keiner verbunden, geht es nach einem kurzen Blick los, getrennte Menschen
+  // bekommen vorher ihre Schonfrist.
+  private gathered() {
+    const humans = this.players.filter((p) => !p.bot);
+    const here = humans.filter((p) => this.online(p.seat));
+    if (here.length) return here.every((p) => this.ready.includes(p.seat));
+    return this.elapsed >= botStartMs && humans.every((p) => p.away >= graceMs);
+  }
+
+  // Das Minispiel läuft sofort los.
+  private play() {
+    this.phase = "bonus";
+    this.elapsed = 0;
+    this.step++;
+    this.bonus!.tick(0);
+    this.notify();
   }
 
   private configure({ board, rounds, seats }: Record<string, unknown>) {
@@ -309,17 +342,17 @@ export class Party {
   private begin() {
     const cast = this.roster().filter((p) => this.picked.includes(p.seat) && this.online(p.seat));
     if (cast.length < minPlayers) return;
-    this.players = cast.map(({ seat, name, character }) => ({
+    this.players = cast.map(({ seat, name, character, bot }) => ({
       seat,
       name,
       character,
+      bot,
       at: boards[this.boardId].start,
       coins: startCoins,
       directPearls: 0,
       items: [...startItems],
       shield: false,
       cursed: false,
-      idle: 0,
       away: 0,
       steps: 0,
       used: 0,
@@ -330,7 +363,7 @@ export class Party {
       cast.map((p) => p.seat),
     );
     this.startTimer();
-    this.startRound();
+    this.enter("loading"); // Runde 1 beginnt erst, wenn das Brett am Fernseher steht.
   }
 
   // Verspätete Intervalle holen bis zu 5 Ticks nach.
@@ -351,12 +384,16 @@ export class Party {
     if (this.paused) return;
     let taken = false; // Der Autopilot hat gerade einen Platz übernommen.
     for (const p of this.players) {
-      p.away = this.online(p.seat) ? 0 : p.away + tickMs;
+      // Die Schonfrist läuft erst, wenn die Person gefragt ist. Wer sie einmal verpasst hat, bleibt bis zur Rückkehr beim
+      // Autopiloten.
+      p.away = !this.online(p.seat) && (p.away >= graceMs || this.demanded(p)) ? p.away + tickMs : 0;
       taken ||= p.away === graceMs;
     }
     this.elapsed += tickMs;
     const { step } = this;
-    if (this.phase === "bonus") {
+    if (this.phase === "ready") {
+      if (this.gathered()) return this.play();
+    } else if (this.phase === "bonus") {
       this.bonus!.tick(this.elapsed);
       if (this.bonus!.done || this.elapsed >= bonusCapMs) this.payOut();
     } else if (this.elapsed >= autoMs && this.pilot()) return;
@@ -364,9 +401,10 @@ export class Party {
     if (taken && step === this.step) this.notify(); // sonst ist die neue Ansicht schon unterwegs
   }
 
-  // Handelt für getrennte Plätze, sobald sie gefragt sind, und meldet, ob er etwas getan hat.
+  // Handelt für getrennte Plätze, sobald sie gefragt sind, und meldet, ob er etwas getan hat. Bots handeln selbst, nur
+  // ein hängender wird nach `stuckMs` vertreten.
   private pilot() {
-    const player = this.players.find((p) => this.auto(p) && (this.waiting === p || this.draws(p.seat)));
+    const player = this.players.find((p) => (this.auto(p) || (p.bot && this.elapsed >= stuckMs)) && (this.waiting === p || this.draws(p.seat)));
     if (!player) return false;
     if (this.phase === "duel") this.draw(player.seat);
     else this.decide(player);
@@ -391,16 +429,11 @@ export class Party {
 
   private expire() {
     switch (this.phase) {
+      case "loading": // kein Signal vom Fernseher
+        return this.startRound();
       case "round":
         this.turn = 0;
         return this.startTurn();
-      // Niemand hält die Runde auf: Nach der Frist fällt der Wurf ohne Gegenstand, sonst entscheidet dieselbe Regel wie beim Bot.
-      case "turn":
-        this.miss();
-        return this.throwBarrels([this.spin()]);
-      case "ask":
-        this.miss();
-        return this.decide(this.active);
       case "item":
         this.effect = undefined;
         return this.enter("turn");
@@ -413,8 +446,6 @@ export class Party {
       case "tower":
       case "shop":
         return this.goOn();
-      case "duel":
-        return this.clash();
       case "fly":
       case "field":
       case "clash":
@@ -426,11 +457,6 @@ export class Party {
       case "shift":
         return this.midRound ? this.nextTurn() : this.startRound();
     }
-  }
-
-  // Nur wer verbunden ist und nichts tut, bekommt beim nächsten Mal weniger Zeit.
-  private miss() {
-    if (this.online(this.active.seat)) this.active.idle++;
   }
 
   private startRound() {
@@ -945,7 +971,8 @@ export class Party {
       notify: this.notify,
       push: this.push,
     });
-    this.enter("bonus");
+    this.ready = [];
+    this.enter("ready");
   }
 
   // Serverzeit des eingebetteten Minispiels mit dieser ID, für den Uhrenabgleich
@@ -1055,7 +1082,7 @@ export class Party {
     const setup = phase === "setup";
     const plays = players.some((p) => p.seat === seat);
     const running = !setup && phase !== "finished";
-    const between = ["round", "shift", "bonus", "payout", "awards"].includes(phase); // niemand ist am Zug
+    const between = ["loading", "round", "shift", "ready", "bonus", "payout", "awards"].includes(phase); // niemand ist am Zug
     const view: PartyView = {
       id: this.id,
       step: this.step,
@@ -1098,7 +1125,7 @@ export class Party {
       duel: this.duel,
       bonus: this.bonus && { game: this.bonus.view(seat), ranks: this.ranks },
       awards: this.awards.length ? this.awards : undefined,
-      clock: waiting || phase === "duel" ? { left: Math.max(0, this.limit - this.elapsed), total: this.limit } : undefined,
+      ready: phase === "ready" ? players.filter((p) => p.bot || this.ready.includes(p.seat)).map((p) => p.seat) : undefined,
       elapsed: Math.round(this.now()),
       paused: this.paused || undefined,
     };
