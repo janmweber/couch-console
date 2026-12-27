@@ -176,7 +176,7 @@ try {
   const gl = () => host.ev(`({ created: window.__gl.length, live: window.__gl.filter((g) => !g.isContextLost()).length, canvases: document.querySelectorAll("canvas").length })`);
 
   // --- 1. Klassik-Galerie ---------------------------------------------------------------------------
-  await host.click("Museums-Einbruch starten");
+  await host.click("Museums-Einbruch");
   await host.until(`!!document.querySelector(".heist-card")`);
   check("Setup: Sieben Spieler, sechs spielen, einer schaut zu", game().members.length === 6 && game().watchers.length === 1 && gus.view().heist.role === "spectator");
   check("Setup: Rotation ist Standard", game().setup.rotation === true);

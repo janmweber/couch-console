@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BoardId, PartyView } from "../../shared/party.ts";
 import { useScene } from "../three/useScene.ts";
 import { BoardMap } from "./BoardMap.tsx";
-import { seatStyle, TowerSign } from "./parts.tsx";
+import { seatStyle, gameTitle, TowerSign } from "./parts.tsx";
 import type { CreateStage } from "./scene/stage.ts";
 
 // Jedes Brett bringt seine eigene Kulisse mit. Geladen wird nur die gewählte.
@@ -29,7 +29,7 @@ export function Stage({ game, online, built }: { game: PartyView; online: boolea
           (el, looks) =>
             mount(el, layer.current!, () => latest.current, createStage, looks, () => setPainted(true)),
       ),
-    "Ebbe & Flut",
+    gameTitle,
   );
   const standing = painted || mode === "fallback";
   // Auch nach dem Neuladen oder Wiederverbinden des Fernsehers noch einmal melden.

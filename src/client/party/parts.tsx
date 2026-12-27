@@ -77,6 +77,7 @@ const listed = new Intl.ListFormat("de", { type: "conjunction" });
 export const coinText = (n: number) => n + (n === 1 ? " Münze" : " Münzen");
 export const pearlText = (n: number) => n + (n === 1 ? " Perle" : " Perlen");
 export const tideName = { ebb: "Ebbe", flood: "Flut" } as const;
+export const gameTitle = gameCatalog.find((g) => g.kind === "party")!.title;
 export const miniTitle = (kind: MiniKind) => gameCatalog.find((g) => g.kind === kind)!.title;
 // Was am Handy zu tun ist, für die Bereit-Phase vor dem Minispiel
 export const miniRules: Record<MiniKind, readonly [string, string]> = {

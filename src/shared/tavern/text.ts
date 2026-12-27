@@ -1,7 +1,7 @@
 import type { DeckRank, Suit, TableRank } from "./deck.ts";
 import type { TavernMode } from "./types.ts";
 
-export const title = "Liar's Bar";
+export const title = "Lügen";
 
 export const rankNames: Record<DeckRank, string> = {
   "2": "Zwei",

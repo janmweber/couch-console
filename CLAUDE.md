@@ -24,11 +24,13 @@ Commit-Messages auf Deutsch.
   `sessions: Map<token, Session>`; Räume und Sitzungen leben im Speicher bis zum Neustart.
 - Anzeigetitel stehen in `src/shared/gameCatalog.ts` und in den Spielansichten. Sie weichen von den internen Namen ab, die unverändert bleiben (`kind`, Dateien, Events,
   Musik-Keys, CSS-Präfixe, Spec-Dateinamen): `hunt` = Mario Chase, `ghost-mansion`/`mansion` = Luigi's Ghost Mansion, `bomb` = Keep Talking and Nobody Explodes,
-  `tavern` = Liar's Bar (Liar's Deck, Dice, Poker), `cah` = Cards Against Humanity, `draw` = Drawful, `scribble` = skribbl.io, `ice` = Bumper Balls, `eyes` = „Augen auf!“, `potato` = „Heiße Kartoffel“, `blast` = Bowser's Big Blast, `flags` = Shy Guy Says.
+  `tavern` = Lügen (Liar's Deck, Dice, Poker; früher Liar's Bar), `party` = Mario Party (früher Ebbe & Flut, so noch in Kommentaren und Specs), `cah` = Cards Against Humanity, `draw` = Drawful, `scribble` = skribbl.io, `ice` = Bumper Balls, `eyes` = „Augen auf!“, `potato` = „Heiße Kartoffel“, `blast` = Bowser's Big Blast, `flags` = Shy Guy Says.
+- Die Spielübersicht ordnet `gameCatalog.ts`: `gameCategories` und die Reihenfolge im Katalog sind die Anzeigereihenfolge, `1 gegen alle` steht zuletzt.
+  Unter „Minispiele“ stehen oben die mit `sub: "mario-party"`. Die Karten tragen nur den Spielnamen.
 - Standard ist eine kurze Partie: Bumper Balls, Augenmaß und Reaktionsduell (`duelRounds`, nicht `rounds`) mit einer Runde direkt in den Endstand, Mario Chase, Luigi's Ghost Mansion
   und Museums-Einbruch mit `rotation: false`. Die Setups am TV zeigen nur ein bis zwei Kernoptionen. Übrige Optionen (Rotation, Dauer, Zugzeit, echtes Deck, Demokratie, Modifikatoren …)
   gibt es weiter am Server mit festen Standardwerten und in den Tests, aber ohne Knopf; nicht als toten Code entfernen.
-- Besetzung oder Sitze wählt der Host nur, wenn mehr Leute da sind als Plätze. In Liar's Bar und Kniffel setzt sonst `src/client/useAutoSeats.ts` alle Verbundenen an den Tisch.
+- Besetzung oder Sitze wählt der Host nur, wenn mehr Leute da sind als Plätze. In Lügen und Kniffel setzt sonst `src/client/useAutoSeats.ts` alle Verbundenen an den Tisch.
 - Single Source of Truth ist die Spielinstanz am Server (`room.duel | room.quiz | room.hunt | room.bomb | room.heist`). Höchstens eine aktiv.
   Kein Spiel im Raum = Lobby/Spielauswahl.
 - Nach jeder Änderung ruft das Spiel `notify()` → `update(room)` → jede Verbindung erhält `view` mit der
@@ -132,7 +134,7 @@ Commit-Messages auf Deutsch.
   `view(seat)` ist die einzige Stelle für Ansichten). `burstMs`, Haltedauern und kommende Typen liegen in `#secret`. An der Grenze selbst darf nichts geschehen, Fristen hängen nur am öffentlichen `maxMs`; `tests/balloon.test.ts` vergleicht dafür zwei Partien mit verschiedener Grenze. Drücken und Abbrechen gehen über `push(seat)`, nie über `notify()`.
   Eine Pause in `countdown` oder `pump` beginnt dieselbe Runde mit neuer Grenze, in `reveal` und `roundEnd` steht nur die Uhr. Während `pump` müssen am TV alle Stationen gleich aussehen und gleich klingen, am Handy hängt das Druckgefühl nur an der eigenen Haltedauer.
   Client: Canvas 2D ohne `three`; `draw.ts` zeichnet alles aus der Zeit in der Phase und nutzt Helfer aus `pinpoint/stage/` (Änderungen dort wirken auch hier). Neuer Ballon-Typ: `balloonKinds`, `balloons` und `looks` in `draw.ts`. Ton nur am TV: `sound.ts`, eingebunden in `Screen.tsx`.
-- Ebbe & Flut (`kind: "party"`, Spec `docs/party-board-spec.md`): `src/shared/party.ts` (Typen, alle Spielwerte, `nextOf`, `distance`, `ranking`), `src/shared/partyBoards/` (je Brett Graph und eigene Werte; Türme rechnen nur `investIn` und `raidIn`),
+- Mario Party (`kind: "party"`, Spec `docs/party-board-spec.md`): `src/shared/party.ts` (Typen, alle Spielwerte, `nextOf`, `distance`, `ranking`), `src/shared/partyBoards/` (je Brett Graph und eigene Werte; Türme rechnen nur `investIn` und `raidIn`),
   `src/server/party/party.ts` (50-ms-Takt, einzige Stelle, die Münzen, Perlen und Positionen ändert; `view(seat)` ist die einzige Stelle für Ansichten), `boards/` (Brettregeln hinter `BoardRules`, `party.ts` kennt kein einzelnes Brett), `bonus.ts` (Minispiel am Rundenende: die echten Server-Klassen von `flags`, `lookaway`, `balloon`, `stopwatch`, `blast` und `slice` mit einer Runde, als Beutel gemischt; Handys senden ihre Aktion als `bonus` über `party`, Bots und Client
   `party/Mini.tsx` nutzen Adapter und Komponenten der Spiele, `Embedded` blendet deren Endstand-Knöpfe aus. Eine Änderung an Ansicht oder Aktionen dieser Spiele wirkt auch hier).
   `auto.ts` (`suggest`) entscheidet für Bots und den Autopiloten (Entscheidungen auf dem Brett haben keine Frist), allein aus `view(seat)`. Eine neue Frage braucht dort einen Fall, sonst wird sie übersprungen. `paused` und `auto` werden aus den Verbindungen abgeleitet; Perlen aus Türmen werden nie gespeichert (`pearls = directPearls + towerPearls`).

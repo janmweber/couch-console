@@ -26,7 +26,7 @@ import { BoardMap } from "./BoardMap.tsx";
 import { Grant, Press, Shop, Steal, Toll, Turn, Versus } from "./Choices.tsx";
 import { ItemIcon, itemName, Pocket } from "./items.tsx";
 import { flatOf } from "./motion.ts";
-import { boardTaglines, Coin, coinText, headline, miniRules, miniTitle, Pearl, pearlText, Prizes, rushStarts, seatOf, seatStyle, statusLine, wayName } from "./parts.tsx";
+import { boardTaglines, Coin, coinText, headline, miniRules, miniTitle, Pearl, pearlText, Prizes, rushStarts, seatOf, seatStyle, statusLine, gameTitle, wayName } from "./parts.tsx";
 
 type Props = { game: PartyView; player: Player; online: boolean; send: (action: PartyAction) => void };
 
@@ -40,7 +40,7 @@ export function PartyPad(props: Props) {
       <PadHead player={player} />
       {phase === "setup" ? (
         <Wait
-          title="Ebbe & Flut"
+          title={gameTitle}
           text={
             game.picked?.includes(player.seat)
               ? boardTaglines[game.board.id] + " Gleich geht es los."

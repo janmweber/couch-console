@@ -1,6 +1,6 @@
 # Couch Console
 
-Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Liar's Bar, Kniffel, Monopoly, Museums-Einbruch, Luigi's Ghost Mansion, Shy Guy Says, Look Away, Bumper Balls, Augen auf!, Heiße Kartoffel, Bowser's Big Blast, Punktlandung, Ebbe & Flut, Blinde Stoppuhr, Perfect Slice, Balloon Burst, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
+Ein Laptop zeigt die Lobby, ein bis acht Handys dienen als Controller. Augenmaß und Casino sind auch solo spielbar, die übrigen Spiele brauchen mindestens zwei Personen. Nach dem Beitritt könnt ihr zwischen Mario Chase, Quizduell, Schätzspiel, Augenmaß, Casino, Reaktionsduell, Keep Talking and Nobody Explodes, Lügen, Kniffel, Monopoly, Museums-Einbruch, Luigi's Ghost Mansion, Shy Guy Says, Look Away, Bumper Balls, Augen auf!, Heiße Kartoffel, Bowser's Big Blast, Punktlandung, Mario Party, Blinde Stoppuhr, Perfect Slice, Balloon Burst, skribbl.io sowie Cards Against Humanity und Drawful (beide ab drei Personen) wählen.
 
 ![Quizduell am Fernseher: vier Stofftiere, die Eule am Pult und eine Frage mit vier Antworten](docs/studio2.png)
 
@@ -91,7 +91,7 @@ Umgesetzt sind die Meilensteine 1 bis 4 der Spezifikation `docs/lampionjagd-chas
 
 ## Quizduell
 
-Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind. In der Vorbereitung am Fernseher ein oder mehrere Themen auswählen und **Los geht’s** drücken; bis dahin kann noch jemand beitreten. **Alles gemischt** schöpft aus 240 Fragen, je 40 aus Geografie, Tierwelt, Wissenschaft, Kultur, Sport und Küche. Der Server verteilt fünf Fragen möglichst gleichmäßig über die ausgewählten Themen und mischt die vier Antworten pro Frage. Eine direkte Revanche behält die Auswahl und vermeidet Fragen der letzten Partie.
+Am Laptop **Quizduell** wählen, sobald zwei bis acht Handys online sind. In der Vorbereitung am Fernseher ein oder mehrere Themen auswählen und **Los geht’s** drücken; bis dahin kann noch jemand beitreten. **Alles gemischt** schöpft aus 240 Fragen, je 40 aus Geografie, Tierwelt, Wissenschaft, Kultur, Sport und Küche. Der Server verteilt fünf Fragen möglichst gleichmäßig über die ausgewählten Themen und mischt die vier Antworten pro Frage. Eine direkte Revanche behält die Auswahl und vermeidet Fragen der letzten Partie.
 
 - Auf dem Handy innerhalb von 15 Sekunden eine Antwort antippen. Bis zum Ende der Zeit lässt sich die Auswahl durch Antippen einer anderen Antwort ändern, die letzte zählt. Sie bleibt beim Neuladen erhalten. Die anderen sehen währenddessen nur, wer schon geantwortet hat.
 - Haben alle geantwortet, bleiben noch höchstens drei Sekunden zum Ändern. Danach oder bei Zeitablauf erscheint die richtige Lösung für 3,5 Sekunden. Jede richtige Antwort bringt einen Punkt. Falsche oder fehlende Antworten bringen null Punkte.
@@ -100,7 +100,7 @@ Am Laptop **Quizduell starten** wählen, sobald zwei bis acht Handys online sind
 
 ## Schätzspiel
 
-Am Laptop **Schätzspiel starten** wählen und mit **Los geht’s** beginnen. Fünf verschiedene Fragen aus einem Pool von 20 erscheinen auf Laptop und Handys.
+Am Laptop **Schätzspiel** wählen und mit **Los geht’s** beginnen. Fünf verschiedene Fragen aus einem Pool von 20 erscheinen auf Laptop und Handys.
 
 1. Pro Frage innerhalb von 15 Sekunden eine ganze Zahl von 0 bis 999999999 ohne Trennzeichen eingeben und **Tippen** drücken. Der erste gültige Tipp bleibt auch beim Neuladen gespeichert.
 2. Sobald alle geantwortet haben oder die Zeit abläuft, zeigt der Laptop für fünf Sekunden die Lösung und alle abgegebenen Tipps. Zuvor sieht jeder nur den eigenen Tipp.
@@ -113,7 +113,7 @@ Am Laptop **Schätzspiel starten** wählen und mit **Los geht’s** beginnen. F�
 
 Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe links in der Kopfzeile des Handys entspricht dem eigenen Pult. Ohne WebGL erscheinen die gezeichneten Figuren. Die Spielregeln bleiben gleich.
 
-1. Sobald mindestens zwei Handys online sind, am Laptop **Reaktionsduell starten** wählen und mit **Los geht’s** beginnen. Alle zu diesem Zeitpunkt verbundenen Spieler nehmen teil.
+1. Sobald mindestens zwei Handys online sind, am Laptop **Reaktionsduell** wählen und mit **Los geht’s** beginnen. Alle zu diesem Zeitpunkt verbundenen Spieler nehmen teil.
 2. Finger über die große Taste halten und auf den Laptop schauen. Nach 2 bis 5 Sekunden erscheint **JETZT**. Die Uhr läuft ab dem grünen Signal. Der erste gültige Druck am Server bringt einen Punkt. Die Anzeige hält bei der vom Server gemessenen Siegerzeit an. Alle anderen haben danach noch zwei Sekunden, um für ihre eigene Zeit zu drücken. Jede Zeit steht sofort am Pult auf dem Fernseher und auf dem Handy der Person. Die Zeit enthält auch die Übertragungsdauer im Netzwerk.
 3. Ein Frühstart sperrt den Platz für diese Runde. Wenn alle zu früh drücken oder fünf Sekunden nach dem Signal niemand trifft, gibt es keinen Punkt.
 4. Wer während der Partie neu beitritt, wartet bis zur nächsten. Dafür den bisherigen Link oder die Startseite mit dem Raumcode verwenden. Beim Neuladen bleibt der eigene Punktestand erhalten. Die Uhr läuft weiter.
@@ -123,7 +123,7 @@ Auf dem Fernseher stehen die gewählten Figuren an farbigen Pulten. Die Farbe li
 
 Kooperativ für zwei bis acht Personen, jede bekommt ein Modul. Der Fernseher zeigt die Bombe, den Countdown, die Fehlerlampen und pro Person eine Regelzeile. Die Bombe steht als 3D-Koffer auf einer Werkbank im Bunker: Countdown, Fehler-LEDs, Warnlicht und je Person ein Schacht in ihrer Farbe mit den Kabel- und Schalterfarben. Nummern und Symbole zeigt nur das Handy. Ohne WebGL zeigt der Fernseher dieselben Infos mit der flachen 2D-Bombe. Jedes Handy zeigt ein eigenes Modul und eine Plakette mit Farbe, Symbol und Zahl. Die eigene Regel steht nur am Fernseher und braucht fast immer die Plakette einer anderen Person. Ihr müsst also miteinander reden.
 
-1. Am Laptop **Keep Talking and Nobody Explodes starten** wählen, in der Vorbereitung am Fernseher die Regeln festlegen und **Los geht’s** drücken; bis dahin kann noch jemand beitreten. **Mit Namen** (Standard) nennt in jeder Regel, wessen Plakette ihr braucht, etwa „Schneide das Kabel in der Farbe von Ben“. **Mit Merkmalen** sagt ab Zünder 2 zum Beispiel „vom Herz“ oder „von der 5“. Dann ruft ihr durchs Wohnzimmer, wer diese Plakette hat.
+1. Am Laptop **Keep Talking and Nobody Explodes** wählen, in der Vorbereitung am Fernseher die Regeln festlegen und **Los geht’s** drücken; bis dahin kann noch jemand beitreten. **Mit Namen** (Standard) nennt in jeder Regel, wessen Plakette ihr braucht, etwa „Schneide das Kabel in der Farbe von Ben“. **Mit Merkmalen** sagt ab Zünder 2 zum Beispiel „vom Herz“ oder „von der 5“. Dann ruft ihr durchs Wohnzimmer, wer diese Plakette hat.
 2. Die Bombe hat drei Zünder mit 45, 35 und 30 Sekunden, mit Merkmalen 45, 35 und 25 Sekunden. Restzeit verfällt. Vor jedem Zünder habt ihr drei Sekunden zum Anschauen. Es gibt vier Module:
    - **Kabel:** das richtige Kabel antippen und **Schneiden**.
    - **Schalter:** stellen und **Einrasten**.
@@ -138,11 +138,11 @@ Kooperativ für zwei bis acht Personen, jede bekommt ein Modul. Der Fernseher ze
 
 Der Server erzeugt jeden Zünder aus einem Zufalls-Seed. Er probiert für jedes Modul alle möglichen Bestätigungen durch, also bis zu 729 Codes, und verwirft jede Bombe, bei der nicht genau eine Bestätigung stimmt. Verworfen wird auch eine Bombe, bei der eine Plakette ungenutzt bleibt, eine Regel keine fremde Plakette braucht oder ein Regeltext mit achtstelligen Namen länger als 80 Zeichen wäre. Die Spec mit Begründung und den nächsten Meilensteinen (3D-Bunker am Fernseher) steht in `docs/mini-bomb-defusal-spec.md`.
 
-## Liar's Bar
+## Lügen
 
 Ein Bluffspiel für zwei bis vier Personen am Tisch, in Liar's Dice, in Liar's Poker und mit dem echten 52er-Deck bis sechs. Weitere Verbundene schauen am Handy zu. Der Fernseher zeigt eine schummrige Kneipe in 3D mit rundem Tisch und Lampe, darüber Namensschilder, die Tischkarte und große Ansagen. Ohne WebGL zeigt er eine flache Ansicht mit denselben Informationen. Die Handys laden kein 3D. Spielbar sind **Liar's Deck** (Klassisch, Teufelskarte, Chaos) **Liar's Dice** (Klassisch, Traditionell) und **Liar's Poker** (Hold'em). Der geplante Bluff-Automat ist nicht umgesetzt und wird in der Auswahl nicht angezeigt. Die Grundlage ist [docs/liars-bar-spec.md](docs/liars-bar-spec.md).
 
-1. Am Laptop **Liar's Bar starten** wählen. In der Vorphase wählt der Gastgeber nur Spiel und Variante. Pro Zug gibt es 30 Sekunden. Am Tisch sitzen mindestens zwei und höchstens vier, in Liar's Dice, Liar's Poker und bei „Lügen ohne Revolver“ höchstens sechs. Passen alle an den Tisch, sitzen automatisch alle Verbundenen. Sind es mehr, setzt der Gastgeber sie per Antippen an den Tisch oder an den Tresen. Alle am Tisch müssen verbunden sein. **Runde geben** teilt aus.
+1. Am Laptop **Lügen** wählen. In der Vorphase wählt der Gastgeber nur Spiel und Variante. Pro Zug gibt es 30 Sekunden. Am Tisch sitzen mindestens zwei und höchstens vier, in Liar's Dice, Liar's Poker und bei „Lügen ohne Revolver“ höchstens sechs. Passen alle an den Tisch, sitzen automatisch alle Verbundenen. Sind es mehr, setzt der Gastgeber sie per Antippen an den Tisch oder an den Tresen. Alle am Tisch müssen verbunden sein. **Runde geben** teilt aus.
 2. Das Deck hat 20 Karten: je sechs Asse, Könige und Damen sowie zwei Joker. Jede Runde bestimmt eine Tischkarte, und alle bekommen fünf Karten. Wer dran ist, legt eine bis drei Karten verdeckt und behauptet damit, sie passen zur Tischkarte. Joker passen immer.
 3. Statt zu legen, darf man **LÜGNER!** rufen. Dann werden die zuletzt gelegten Karten aufgedeckt. Waren sie ehrlich, muss der Rufer abdrücken, sonst die Person, die gelegt hat. Wer keine Karten mehr hat, wird übersprungen. Hat außer einer Person niemand mehr Karten, muss diese die letzte Ablage anzweifeln.
 4. Jeder Gast hat einen eigenen Revolver mit sechs Kammern und einer Kugel. Mit jedem Abdrücken steigt das Risiko von 1 zu 6 bis 1 zu 1. Zum Abdrücken hält man den Knopf am Handy 0,8 Sekunden gedrückt. Nach zehn Sekunden drückt die Uhr selbst ab. Wer getroffen wird, scheidet aus. Danach wird neu ausgeteilt, und die Abzüge bleiben stehen. Die letzte Person am Tisch gewinnt.
@@ -159,7 +159,7 @@ Der Server mischt mit `node:crypto` und gibt jede Runde neue, zufällige Karten-
 
 ## Kniffel
 
-Würfelspiel für zwei bis sechs Personen am Tisch der Spelunke („Liar's Bar“), Spec: `docs/kniffel-tavern-spec.md`. Der Fernseher zeigt den 3D-Tisch mit Würfelteller und den Wertungsblock, die Handys sind Controller und Zuschauerplätze.
+Würfelspiel für zwei bis sechs Personen am Tisch der Spelunke (wie bei „Lügen“), Spec: `docs/kniffel-tavern-spec.md`. Der Fernseher zeigt den 3D-Tisch mit Würfelteller und den Wertungsblock, die Handys sind Controller und Zuschauerplätze.
 Im Setup wählt der Gastgeber nur den Modus (Klau-Kniffel oder Klassik) und die Länge (Kurz oder Standard). Pro Zug gibt es 30 Sekunden. Bis sechs Personen sitzen automatisch alle Verbundenen am Tisch, darüber wählt der Gastgeber aus. Die Dauer steht an der Länge (Kalkulation mit etwa 20 s je Zug, keine Messung).
 
 - **Zug:** Bis zu drei Würfe. Nach Wurf 1 und 2 sperrt oder entsperrt man beliebige Würfel, nur die freien werden neu geworfen. Eintragen geht ab Wurf 1.
@@ -202,7 +202,7 @@ Eigene Editionen, Karten, Figuren, Bilder, Töne und 3D-Themes: [UNO anpassen](d
 
 Ein bitterböses Kartenspiel ab 18 für drei bis acht Personen, komplett in 2D.
 
-1. Am Laptop **Cards Against Humanity starten** wählen und das Setup festlegen (siehe unten), dann **Los geht’s**.
+1. Am Laptop **Cards Against Humanity** wählen und das Setup festlegen (siehe unten), dann **Los geht’s**.
 2. Der Fernseher zeigt eine schwarze Karte mit einer oder zwei Lücken. Alle außer dem Zar wählen aus acht privaten Handkarten; das Handy zeigt den fertigen Satz vor dem Abschicken. Eine Abgabe ist endgültig.
 3. Der Zar deckt die gemischten Antworten am Handy einzeln auf und liest vor. Auch die letzte bleibt groß stehen, erst **Zur Wertung** öffnet die Übersicht, dann kürt er den Sieger. Erst danach erscheinen die Namen.
 4. Der Sieger bekommt einen Punkt, alle ziehen nach, und der nächste Platz wird Zar. Wer zuerst die Zielpunktzahl erreicht, gewinnt.
@@ -228,7 +228,7 @@ Wer länger als 15 Sekunden offline ist, hält die Auswahl nicht mehr auf. Der G
 
 Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplett in 2D, auf Deutsch oder Englisch. Spec: [docs/draw-bluff-spec.md](docs/draw-bluff-spec.md).
 
-1. Am Laptop **Drawful starten** wählen, Sprache und Packs festlegen, dann **Los geht’s**.
+1. Am Laptop **Drawful** wählen, Sprache und Packs festlegen, dann **Los geht’s**.
 2. **Zeichnen (60 s):** Alle zeichnen gleichzeitig einen geheimen, absurden Titel am Handy, mit vier Farben, zwei Pinseln und ohne Radiergummi. Einmal pro Bild lässt sich der letzte Strich zurücknehmen.
 3. **Lügen (45 s):** Der Fernseher zeigt ein Bild nach dem anderen. Alle außer dem Künstler erfinden dazu einen falschen Titel. Wer dem Original zu nahe kommt, auch mit Tippfehler, oder eine schon vergebene Lüge schreibt, muss sich etwas Neues ausdenken. Haus-Lügen füllen auf mindestens vier Titel auf.
 4. **Abstimmen (30 s):** Alle außer dem Künstler suchen den echten Titel. Die eigene Lüge ist gesperrt.
@@ -250,7 +250,7 @@ Zeichnen, lügen, entlarven: ein Partyspiel für drei bis acht Personen, komplet
 
 Eine Person zeichnet, alle anderen tippen um die Wette: für zwei bis acht Personen, komplett in 2D, auf Deutsch oder Englisch. Spec: [docs/scribble-spec.md](docs/scribble-spec.md).
 
-1. Am Laptop **skribbl.io starten** wählen, Sprache, Packs und Runden (1 oder 2, Standard 1) festlegen, dann **Los geht’s**. Jeder zeichnet einmal pro Runde.
+1. Am Laptop **skribbl.io** wählen, Sprache, Packs und Runden (1 oder 2, Standard 1) festlegen, dann **Los geht’s**. Jeder zeichnet einmal pro Runde.
 2. **Wort wählen (10 s):** Wer dran ist, bekommt am Handy geheim drei Wörter. Nach Ablauf wählt der Server.
 3. **Zeichnen und raten (80 s):** Der Fernseher zeichnet live mit. Am Handy gibt es zwölf Farben, drei Pinsel, Radierer, Zurücknehmen und Löschen. Alle anderen tippen ihre Lösung. Bei 40 und 20 Sekunden Rest deckt der Server Buchstaben auf, zusammen höchstens 40 Prozent. Sobald alle verbundenen Rater getroffen haben, endet der Zug.
 4. **Auflösung (4 s):** Wort und Punkte, dann ist die nächste Person dran. Am Ende folgt die Rangliste.
@@ -292,7 +292,7 @@ Flaggen heben, Finten widerstehen: ein Reaktionsspiel für zwei bis acht Persone
 
 Rammen, schlittern, nicht baden gehen: Zwei bis acht Personen stehen gleichzeitig auf einer Eisscholle, die Ring für Ring abbricht. Spec: [docs/ice-arena-3d-spec.md](docs/ice-arena-3d-spec.md).
 
-1. Am Laptop **Bumper Balls starten** wählen, bei Bedarf die Rundenzahl ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**.
+1. Am Laptop **Bumper Balls** wählen, bei Bedarf die Rundenzahl ändern (1, 3 oder 5, Standard 1), dann **Los geht’s**.
 2. **Steuern:** links am Handy der Stick, rechts **RAMMEN**. Der Rammstoß lädt 2,5 Sekunden nach. Wer trifft, bleibt fast stehen, wer verfehlt, rutscht weit.
 3. **Scholle:** Alle acht Sekunden bricht der äußere Ring, Risse kündigen das 2,5 Sekunden vorher an. Zuletzt schmilzt auch die Restscholle. An der Kante bleibt ein kurzer Moment, um sich zu retten.
 4. **Im Wasser** schickt ihr Reaktionen auf den Fernseher und seid zur nächsten Runde wieder dabei.
@@ -450,11 +450,11 @@ Pumpen, bis kurz vor dem Knall, für zwei bis acht Personen. Spec: [docs/balloon
 - **Ausfälle:** Fehlt der Fernseher oder sind alle Handys weg, pausiert die Partie. Wurde gerade gepumpt, beginnt die Runde danach mit neuer Grenze von vorn. Auf ein einzelnes getrenntes Handy wartet die Runde höchstens 3 Sekunden, sein angefangener Versuch verfällt.
 - **Revanche** startet im Endstand sofort die nächste Partie mit derselben Rundenzahl.
 
-## Ebbe & Flut
+## Mario Party
 
 Ein 3D-Brettspiel für zwei bis vier Personen, weitere schauen zu. Spec: [docs/party-board-spec.md](docs/party-board-spec.md).
 
-1. Am Laptop **Ebbe & Flut** wählen, dann Brett und Länge (5, 10 oder 15 Runden, Standard 10). Bei mehr als vier Personen wählt der Gastgeber, wer mitspielt.
+1. Am Laptop **Mario Party** wählen, dann Brett und Länge (5, 10 oder 15 Runden, Standard 10). Bei mehr als vier Personen wählt der Gastgeber, wer mitspielt.
 2. Wer dran ist, stößt am Handy das Zahlenfass an (1–10) und läuft los. An Abzweigungen, Shops, Perlen und Türmen fragt das Handy nach, ohne Zeitdruck. Alle beginnen mit 15 Münzen und einem Doppelfass.
 3. Nach jeder Runde folgt eines von sechs Minispielen. Vorher zeigt der Fernseher Regel und Preisgeld; es startet, sobald alle „Bereit!“ getippt haben oder der Gastgeber **Jetzt starten** drückt. Die sechs sind: Shy Guy Says, Look Away, Balloon Burst, Blinde Stoppuhr, Bowser's Big Blast oder Perfect Slice. Die ersten drei Plätze bekommen 10, 5 und 2 Münzen. Kein Spiel kommt zweimal hintereinander, und erst wenn alle sechs dran waren, wiederholt sich eines.
 4. In den letzten drei Runden zählen Blau und Rot doppelt (±6 statt ±3). Danach gibt es je eine Bonus-Perle für die meisten Felder, Gegenstände und Siege. Es gewinnt, wer die meisten Perlen hat, bei Gleichstand entscheiden Münzen, dann Siege.
@@ -474,7 +474,7 @@ Ein 3D-Brettspiel für zwei bis vier Personen, weitere schauen zu. Spec: [docs/p
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Sind mehr online, schauen die übrigen auf ihrem Handy zu (nur öffentliche Informationen). Technische Spec: [docs/museum-heist-3d-spec.md](docs/museum-heist-3d-spec.md). Stand: Meilenstein 4 (Robustheit und Anti-Cheat-Beweis); alle Meilensteine der Spec sind umgesetzt.
 
-1. Am Laptop **Museums-Einbruch starten** wählen. Der Gastgeber wählt nur das Museum (**Klassik-Galerie** oder **Juwelen-Tresor**) und den Dieb (oder **Zufall**). Gespielt wird eine Runde von 3:00 Minuten, das Beuteziel sind 3 von 5 Exponaten. Bei mehr als sechs Spielern legt er außerdem fest, wer zuschaut.
+1. Am Laptop **Museums-Einbruch** wählen. Der Gastgeber wählt nur das Museum (**Klassik-Galerie** oder **Juwelen-Tresor**) und den Dieb (oder **Zufall**). Gespielt wird eine Runde von 3:00 Minuten, das Beuteziel sind 3 von 5 Exponaten. Bei mehr als sechs Spielern legt er außerdem fest, wer zuschaut.
 2. Nach dem Start wählt der Dieb in 12 Sekunden geheim einen von zwei Einstiegsschächten. Der Fernseher zeigt die Klassik-Galerie als 3D-Diorama bei Nacht.
 3. **Dieb:** Auf dem dunklen Grundriss tippen, um hinzuschleichen (2 Kacheln/s). Halten hängt einen Wegpunkt an. Ein Tipp auf eine Vitrine läuft hin und knackt sie in 3 Sekunden. Sprinten ist schneller, hinterlässt aber alle drei Kacheln einen Fußabdruck am Fernseher und löst Bodensensoren aus. **Abblenden** dunkelt das Handy ab, damit niemand vom Nachbarplatz mitliest. Ist das Beuteziel erreicht, öffnen sich die Fluchtschächte.
 4. **Sicherheit:** Die Stationen werden automatisch verteilt, und auf dem Handy zeigt eine Teamleiste, wer welche Stationen steuert. Bei zwei bis drei Spielern übernimmt eine Person mehrere Stationen und wechselt über Tabs, ab fünf Personen gibt es zwei Wachen. Die Suchscheinwerfer werden durch Ziehen auf der Karte geschwenkt, drehen aber nur 45° pro Sekunde. Mit den Sicherheitstüren schließt ihr einzelne Durchgänge für 9 Sekunden. Höchstens zwei Türen dürfen gleichzeitig zu sein, danach kühlt jede Tür 12 Sekunden ab. Eine Tür, die einen Ausgang oder eine Vitrine abschneiden würde, bleibt offen.
@@ -497,7 +497,7 @@ Geheim bleibt die Position des Diebs auf allen Ebenen. Fernseher, Sicherheit und
 
 Asymmetrisch, eine Person gegen alle, zwei bis sechs Personen. Eine Person spukt als Geist unsichtbar durch die Villa Mondschein, alle anderen jagen sie mit Taschenlampen. Technische Spec: [docs/ghost-mansion-3d-spec.md](docs/ghost-mansion-3d-spec.md). Stand: Meilenstein 3 (zweiter Grundriss „Spiegel-Bibliothek“ mit Kartenwahl und Spiegelgleiten, Licht-Flackern, Runden-Rotation mit Zuschauern, Skalierung für 2–6 Spieler, Staub, Ektoplasma-Spuren und Schock-Effekt am Fernseher) auf Meilenstein 2 (Akku und Batterien, Erschrecken, Ohnmacht und Wiederbeleben, Geist-Sprint, Näherungs-Herzschlag und Spuk-Ton) und Meilenstein 1 (Engine, Villa, Licht und Gewitter).
 
-1. Am Laptop **Luigi's Ghost Mansion starten** wählen. Der Gastgeber bestimmt nur die **Karte** (Villa Mondschein oder Spiegel-Bibliothek) und den Geist (oder **Zufall**). Gespielt wird eine Nacht von 3:30 Minuten. Bei mehr als sechs Spielern legt er außerdem fest, wer mitspielt, die übrigen schauen zu.
+1. Am Laptop **Luigi's Ghost Mansion** wählen. Der Gastgeber bestimmt nur die **Karte** (Villa Mondschein oder Spiegel-Bibliothek) und den Geist (oder **Zufall**). Gespielt wird eine Nacht von 3:30 Minuten. Bei mehr als sechs Spielern legt er außerdem fest, wer mitspielt, die übrigen schauen zu.
 2. **Vorphase (8 Sekunden):** Der Geist wählt auf seinem Handy geheim eine der vier Startecken, ohne Wahl entscheidet der Zufall. Die Jäger starten in der Ahnengalerie.
 3. **Jäger** halten das Handy quer: links ein schwebender Stick (wenig auslenken = nur drehen und zielen, weiter auslenken = laufen), rechts der große **LICHT**-Knopf (Halten oder Umschalten, wählbar). Mit Licht laufen sie etwas langsamer.
 4. **Geist:** Das Handy zeigt die Villa in Nachtsicht mit der eigenen Position, allen Jägern und ihren Kegeln, dem Countdown zum nächsten Blitz und der eigenen Geisterkraft. Der Geist schwebt über Möbel, aber nicht durch Wände oder Säulen. **Abblenden** dunkelt das Handy ab; solange ein Daumen aufliegt, erscheint die Karte gedimmt („Spähen“).
@@ -582,6 +582,11 @@ Der Workflow `.github/workflows/deploy-azure.yml` baut bei jedem Push auf `main`
 - Ist das GHCR-Paket privat, muss die Container App die Registry-Zugangsdaten kennen (`az containerapp registry set`).
 
 ## Prüfungen
+
+### Spielübersicht: neue Kategorien und Namen (27.12.2026)
+
+- `npm run typecheck`, `npm run build` und `node --test` für `tests/catalog.test.ts`, `remote`, `party`, `tavern*`, `music` und `leave`: alle bestanden. Danach lief `npm test`: 796 Tests, 794 bestanden, keiner fehlgeschlagen.
+- In der Browservorschau die Übersicht am Laptop und bei 375 px Breite angesehen.
 
 ### Ebbe & Flut: Minispiele, Bereit-Phase und Brett-Aussehen, Zusammenführen mit `main` (27.12.2026)
 

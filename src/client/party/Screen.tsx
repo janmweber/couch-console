@@ -19,7 +19,7 @@ import { Encore, Setup } from "../show/parts.tsx";
 import { useAutoSeats } from "../useAutoSeats.ts";
 import { ItemIcon, Pocket } from "./items.tsx";
 import { AwardList, Change, Panel } from "./Panels.tsx";
-import { BoardStatus, boardTaglines, Coin, headline, newsItem, Pearl, seatStyle } from "./parts.tsx";
+import { BoardStatus, boardTaglines, Coin, headline, newsItem, Pearl, seatStyle, gameTitle } from "./parts.tsx";
 import { loadScene, Stage } from "./Stage.tsx";
 
 type Props = {
@@ -100,7 +100,7 @@ function Prepare({ game, players, online, send, back }: Props) {
     send({ type: "setup", seats: picked.includes(seat) ? picked.filter((s) => s !== seat) : [...picked, seat] });
   return (
     <Setup
-      title="Ebbe & Flut"
+      title={gameTitle}
       tagline={boardTaglines[game.board.id]}
       players={crowded ? players.filter((p) => picked.includes(p.seat)) : players}
       online={online}

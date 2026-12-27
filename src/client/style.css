@@ -383,6 +383,15 @@ main:has(.lobby) {
   font-weight: 650;
   color: #554c6b;
 }
+.game-section + .game-section {
+  margin-top: 16px;
+}
+.game-section h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #554c6b;
+}
 .games {
   display: grid;
   gap: 12px;

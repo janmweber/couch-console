@@ -69,3 +69,9 @@ test("Filter und Zufallsspiel wählen nur passende Modi", () => {
   assert.equal(pickRandomPlayable(1, () => 0.5)?.kind, "scale-guess");
   assert.equal(pickRandomPlayable(4, () => 0)?.kind, gameCatalog[0].kind);
 });
+
+test("Übersicht: „1 gegen alle“ steht zuletzt, Unterkategorien passen zu ihrer Kategorie", () => {
+  assert.equal(gameCategories.at(-1)?.id, "asymmetric");
+  for (const game of gameCatalog.filter((g) => g.sub))
+    assert.equal(gameCategories.find((c) => c.id === game.category)?.sub?.id, game.sub, game.kind);
+});

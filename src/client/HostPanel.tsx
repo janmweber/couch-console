@@ -5,6 +5,7 @@ import {
   gameCategories,
   pickRandomPlayable,
   playerFit,
+  type GameCategory,
   type GameCategoryId,
   type GameMeta,
 } from "../shared/gameCatalog.ts";
@@ -156,6 +157,15 @@ export function Roster({ players, botPace, available, order, me }: Props) {
   );
 }
 
+// Eine Kategorie mit Unterkategorie zeigt deren Spiele zuerst, sonst gibt es nur einen Abschnitt ohne Überschrift.
+function sections({ sub, games }: GameCategory & { games: GameMeta[] }) {
+  if (!sub) return [{ label: "", games }];
+  return [
+    { label: sub.label, games: games.filter((g) => g.sub === sub.id) },
+    { label: sub.rest, games: games.filter((g) => g.sub !== sub.id) },
+  ].filter((section) => section.games.length > 0);
+}
+
 export function GamePicker({
   players,
   available,
@@ -237,40 +247,45 @@ export function GamePicker({
                 <h3>{group.label}</h3>
                 <span>{group.description}</span>
               </div>
-              <div className="games">
-                {group.games.map((game) => {
-                  const playable = canStartGame(game, onlineCount);
-                  const fit = playerFit(game, onlineCount);
-                  return (
-                    <button
-                      key={game.kind}
-                      type="button"
-                      className={`game-card game-fit-${fit}`}
-                      style={{ "--card-accent": game.accent } as CSSProperties}
-                      disabled={!available || !playable}
-                      onClick={() => launch(game)}
-                    >
-                      <span className="game-card-top">
-                        <span className="game-card-title">
-                          {game.title} starten
-                        </span>
-                        <span className="game-badge">
-                          {fit === "spectators"
-                            ? `${game.maxPlayers} aktiv + Zuschauer`
-                            : game.playersLabel}
-                        </span>
-                      </span>
-                      <span className="game-card-summary">{game.summary}</span>
-                      <span className="game-tags">
-                        <span>{game.duration}</span>
-                        {game.tags.map((tag) => (
-                          <span key={tag}>{tag}</span>
-                        ))}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              {sections(group).map((section) => (
+                <div className="game-section" key={section.label}>
+                  {section.label && <h4>{section.label}</h4>}
+                  <div className="games">
+                    {section.games.map((game) => {
+                      const playable = canStartGame(game, onlineCount);
+                      const fit = playerFit(game, onlineCount);
+                      return (
+                        <button
+                          key={game.kind}
+                          type="button"
+                          className={`game-card game-fit-${fit}`}
+                          style={{ "--card-accent": game.accent } as CSSProperties}
+                          disabled={!available || !playable}
+                          onClick={() => launch(game)}
+                        >
+                          <span className="game-card-top">
+                            <span className="game-card-title">
+                              {game.title}
+                            </span>
+                            <span className="game-badge">
+                              {fit === "spectators"
+                                ? `${game.maxPlayers} aktiv + Zuschauer`
+                                : game.playersLabel}
+                            </span>
+                          </span>
+                          <span className="game-card-summary">{game.summary}</span>
+                          <span className="game-tags">
+                            <span>{game.duration}</span>
+                            {game.tags.map((tag) => (
+                              <span key={tag}>{tag}</span>
+                            ))}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </div>
           ))}
         </div>
